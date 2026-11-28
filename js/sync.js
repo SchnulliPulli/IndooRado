@@ -48,7 +48,7 @@ const SBK = {
     // Tresor an, aber Datei unverschlüsselt (z. B. von einem Gerät geschrieben, das den Tresor noch nicht kannte): annehmen
     // und gleich verschlüsselt neu ablegen, damit nichts unverschlüsselt online bleibt
     if (!isEncrypted(u8)) { if (vault.status === 'on' && rel !== 'vault.json') encrypt(u8).then(c => SBK.putRaw(rel, new Blob([c]), 'application/octet-stream')).catch(() => { }); return new Blob([u8], { type: typeOf(rel) }); }
-    return new Blob([await decrypt(u8)], { type: typeOf(rel) });
+    try { return new Blob([await decrypt(u8)], { type: typeOf(rel) }); } catch (e) { if (!e.locked) { const x = new Error('Online-Daten sind verschlüsselt und passen nicht zum Tresor-Schlüssel dieses Geräts: bitte unter Konto › Tresor das Tresor-Passwort neu eingeben.'); x.locked = true; throw x; } throw e; }
   },
   async delRaw(rel) { await ON.sb.storage.from('vault').remove([SBK.p(rel)]); },
   async putRaw(rel, body, type) { const { error } = await ON.sb.storage.from('vault').upload(SBK.p(rel), body instanceof Blob ? body : new Blob([body], { type: type || 'application/octet-stream' }), { upsert: true, contentType: type || 'application/octet-stream' }); if (error) throw new Error('Online: ' + sbErr(error)); },
@@ -77,7 +77,7 @@ async function recodeAll(encryptNow, onStep) {
   return files.length;
 }
 export async function vaultEnable(pass, onStep) { if (!ON) throw new Error('Nur mit IndooRado-Konto'); return exclusive(async () => { await enableVault(SBK, pass); return recodeAll(true, onStep); }); }
-export async function vaultUnlock(pass) { await loadVault(SBK); await unlockVault(pass); sync.error = null; bus.emit('sync'); }
+export async function vaultUnlock(pass) { await loadVault(SBK); await unlockVault(pass); sync.error = null; sync.locked = false; bus.emit('sync'); }
 export async function vaultDisable(onStep) { if (!ON) return; return exclusive(async () => { await loadVault(SBK); if (vault.status !== 'on') throw new Error('Zum Ausschalten muss der Tresor auf diesem Gerät entsperrt sein'); const n = await recodeAll(false, onStep); await disableVaultMeta(SBK); return n; }); }
 
 // Was online landen darf (Einstellungen › Konto › Daten online)
@@ -356,12 +356,12 @@ export async function syncAll({ preferRemote = false } = {}) {
   return { pulled: pulled && pulled.changed ? pulled : null, rides: pulled?.rides || 0, up: files, savedAt: mine.savedAt };
 }
 
-async function mark() { sync.last = new Date().toISOString(); sync.error = null; await kv.set(META(), { at: sync.last, rev: sync.rev, revAt: sync.revAt, devices: sync.devices }); bus.emit('sync'); }
+async function mark() { sync.last = new Date().toISOString(); sync.error = null; sync.locked = false; await kv.set(META(), { at: sync.last, rev: sync.rev, revAt: sync.revAt, devices: sync.devices }); bus.emit('sync'); }
 async function guarded(fn) {
   if (!configured() || sync.busy) return null;
   sync.busy = true; bus.emit('sync');
   try { const res = await fn(); await mark(); return res; }
-  catch (e) { if (e.login) sync.needLogin = true; sync.error = e.message === 'Failed to fetch' ? (isOAuth(sync.cfg?.mode) ? providerName() + ' nicht erreichbar (Internetverbindung?)' : 'NAS nicht erreichbar oder Zugriff von dieser Adresse nicht freigegeben (siehe Einrichtung)') : e.message; bus.emit('sync'); throw e; }
+  catch (e) { if (e.login) sync.needLogin = true; sync.locked = !!e.locked; sync.error = e.message === 'Failed to fetch' ? (isOAuth(sync.cfg?.mode) ? providerName() + ' nicht erreichbar (Internetverbindung?)' : 'NAS nicht erreichbar oder Zugriff von dieser Adresse nicht freigegeben (siehe Einrichtung)') : e.message; bus.emit('sync'); throw e; }
   finally { sync.busy = false; bus.emit('sync'); }
 }
 export const pushNow = () => guarded(() => syncAll());

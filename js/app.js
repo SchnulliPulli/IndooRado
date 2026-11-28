@@ -492,6 +492,18 @@ async function init() {
       else if (d.kind === 'missed') { bus.emit('callsignal', { kind: 'callend', uid: d.from, name: d.name }); toast(`📵 Verpasster Anruf von ${d.name || 'Freund'}`, 6000); import('./notilog.js').then(N => N.addNote({ icon: '📵', title: `Verpasster Anruf von ${d.name || 'Freund'}`, act: { t: 'chat', uid: d.from } })); bus.emit('inbox'); } }
   });
   bus.on('online', ev => { if (ev === 'SIGNED_IN' || ev === 'init') import('./push.js').then(m => m.refreshPush()).catch(() => { }); });
+  // Tresor auf einem anderen Gerät eingeschaltet: hier gesperrt → einmal pro Sitzung zum Entsperren auffordern (sonst gleicht dieses Gerät nichts mehr ab)
+  { let asking = false; bus.on('sync', async () => {
+    const S = await import('./sync.js'); if (!S.sync.locked || asking || currentKey === 'ride') return;
+    try { if (sessionStorage.getItem('vvVaultAsk')) return; sessionStorage.setItem('vvVaultAsk', '1'); } catch (e) { }
+    asking = true;
+    for (let tries = 0; tries < 3; tries++) {
+      let pw = ''; const pr = dialog({ title: '🔐 Tresor entsperren', html: `<p class="muted">Deine Online-Daten sind mit dem Tresor verschlüsselt. Damit dieses Gerät abgleichen kann (Fahrten, Einstellungen, Avatar, Geräteliste), gib einmal dein <b>Tresor-Passwort</b> ein – nicht das Login-Passwort. Danach merkt sich dieses Gerät den Schlüssel.</p>${tries ? '<p class="small" style="color:var(--hr)">Passwort stimmt nicht, bitte noch einmal.</p>' : ''}<input class="inp" id="vaPw" type="password" autocomplete="off" placeholder="Tresor-Passwort">`, buttons: [{ label: 'Später', value: 0 }, { label: 'Entsperren', value: 1, cls: 'pri' }] });
+      const i = document.getElementById('vaPw'); if (i) { i.focus(); i.oninput = () => pw = i.value; i.onkeydown = e => { if (e.key === 'Enter') i.closest('.dlg')?.querySelector('.btn.pri')?.click(); }; }
+      if (!(await pr) || !pw) break;
+      try { await S.vaultUnlock(pw); toast('🔓 Tresor entsperrt – gleiche jetzt ab …', 3000); await S.pushNow(); toast(S.sync.error ? 'Abgleich: ' + S.sync.error : '✅ Abgeglichen', 4000); break; } catch (e) { if (!/stimmt nicht/.test(e.message)) { toast(e.message, 5000); break; } }
+    }
+    asking = false; }); }
   bus.on('online', ev => { if (['SIGNED_IN', 'init', 'code', 'mfa', 'refresh'].includes(ev)) setTimeout(() => import('./invite.js').then(m => m.applyRef()).catch(() => { }), 1500); }); // Einladung annehmen: Freundschaftsanfrage an den Einladenden
   reconnectKnown().catch(() => { });
   // Barrierefreiheit: Sprunglink zum Inhalt (ohne den Hash-Router zu stören), Tastenkürzel-Übersicht mit ?
