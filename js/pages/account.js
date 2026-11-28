@@ -314,14 +314,19 @@ async function renderAccount(el) {
     </div>
     <section class="card form vaultcard" id="vaultCard"><h2>🔐 Tresor-Verschlüsselung <span class="prtag">empfohlen</span></h2><div id="vaultBody"><div class="small muted">Wird geprüft …</div></div></section>
   </section>
-  <section class="card form"><h2>Was online gespeichert wird</h2>
-    <p class="small muted">Dein Speicher im Konto ist privat: Nur du kommst an diese Daten, auch Admins nicht. Für Bestenlisten wird nur eine Zusammenfassung geteilt (Name, Strecke, Zeit).</p>
-    <div class="grid2 tight">
-      <label class="f">Fahrten<select class="inp" id="prRides">${[['full', 'Vollständig mit Verlauf'], ['summary', 'Nur Zusammenfassung (ohne Verlauf)'], ['none', 'Gar nicht hochladen']].map(([v, l]) => `<option value="${v}" ${P.rides === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
-      <div class="form">${opt('hr', 'Herzfrequenz (Einwilligung)', 'Puls ist ein Gesundheitsdatum. Ein = du willigst in die Speicherung im Konto ein, Aus = Widerruf, bereits hochgeladene Pulsdaten bleiben bis zum Löschen der Online-Daten.')}${opt('cad', 'Trittfrequenz')}${opt('power', 'Leistung')}${opt('gps', 'Virtuelle GPS-Spur')}<p class="small muted">Fotos der Fahrten werden nie online gespeichert, nur auf dem Gerät und in deinem eigenen Speicher (NAS/Cloud).</p></div>
+  <section class="card form storecard"><h2>Was online gespeichert wird</h2>
+    <p class="small muted">Dein Speicher im Konto ist privat: nur du kommst an diese Daten, auch Admins nicht.</p>
+    <div class="sthead">Fahrten</div>
+    <div class="seg stseg" id="prRidesSeg" role="radiogroup" aria-label="Fahrten hochladen">${[['full', 'Mit Verlauf'], ['summary', 'Nur Zusammenfassung'], ['none', 'Gar nicht']].map(([v, l]) => `<button type="button" data-rides="${v}" aria-pressed="${P.rides === v}">${l}</button>`).join('')}</div>
+    <div class="sthead">Messwerte im Verlauf</div>
+    <div class="stlist" ${P.rides === 'full' ? '' : 'data-off'}>
+      ${[['hr', '❤️', 'Herzfrequenz', 'Gesundheitsdatum: Ein = du willigst in die Speicherung im Konto ein, Aus = Widerruf. Bereits hochgeladene Pulsdaten bleiben bis zum Löschen der Online-Daten.'], ['cad', '🔄', 'Trittfrequenz', ''], ['power', '⚡', 'Leistung', ''], ['gps', '🗺️', 'Virtuelle GPS-Spur', 'Position auf der virtuellen Strecke']].map(([k, i, l, d]) => `<label class="strow"><span class="sti" aria-hidden="true">${i}</span><span class="stt"><b>${l}</b>${d ? `<small>${d}</small>` : ''}</span><span class="switch"><input type="checkbox" data-pref="${k}" ${P[k] ? 'checked' : ''}><span></span></span></label>`).join('')}
     </div>
-    ${opt('leaderboard', 'An Bestenlisten teilnehmen', 'Zusammenfassung je Fahrt: Strecke, Distanz, Zeit, Höhenmeter' + (P.power ? ', Ø Watt' : '') + '. Aus = vorhandene Einträge werden entfernt.')}
-    <p class="small muted">Gilt ab jetzt für neu hochgeladene Fahrten. Bereits hochgeladene bleiben, bis du unten die Online-Daten löschst.</p>
+    <div class="sthead">Mit anderen teilen</div>
+    <div class="stlist">
+      <label class="strow"><span class="sti" aria-hidden="true">🏆</span><span class="stt"><b>An Bestenlisten teilnehmen</b><small>Je Fahrt: Strecke, Distanz, Zeit, Höhenmeter${P.power ? ', Ø Watt' : ''}. Aus = vorhandene Einträge werden entfernt.</small></span><span class="switch"><input type="checkbox" data-pref="leaderboard" ${P.leaderboard ? 'checked' : ''}><span></span></span></label>
+    </div>
+    <p class="small muted stnote">📷 Fotos landen nie online, nur auf dem Gerät und in deinem eigenen Speicher (NAS/Cloud). Änderungen gelten für neu hochgeladene Fahrten; bereits hochgeladene bleiben, bis du unten die Online-Daten löschst.</p>
   </section>
   <h2 class="accsec" id="accSec">🛡️ Sicherheit</h2>
   <section class="card form"><h2>Anmeldung</h2>
@@ -356,7 +361,7 @@ async function renderAccount(el) {
   $('#sNow', el).onclick = async e => { e.target.disabled = true; await S.pushNow(); await OS.pushRides().catch(() => { }); toast(S.sync.error ? 'Fehler: ' + S.sync.error : 'Abgeglichen ✅', 3000); render(el); };
   $('#sPull', el).onclick = async () => { if (!(await dialog({ title: 'Stand aus dem Konto übernehmen?', html: '<p class="muted">Bei Abweichungen gewinnt der Stand im Konto. Fahrten dieses Geräts bleiben erhalten.</p>', buttons: [{ label: 'Abbrechen', value: false }, { label: 'Übernehmen', value: true, cls: 'pri' }] }))) return; await S.pullNow(); if (S.sync.error) return toast(S.sync.error, 5000); toast('Übernommen, App lädt neu'); setTimeout(() => location.reload(), 1000); };
   el.querySelectorAll('[data-pref]').forEach(c => c.onchange = async () => { await OS.setPrefs({ [c.dataset.pref]: c.checked, ...(c.dataset.pref === 'hr' ? { hrConsentAt: c.checked ? new Date().toISOString() : null } : {}) }); if (c.dataset.pref === 'leaderboard') OS.pushRides().catch(() => { }); toast('Gespeichert', 900); });
-  $('#prRides', el).onchange = async e => { await OS.setPrefs({ rides: e.target.value }); toast('Gespeichert', 900); };
+  el.querySelectorAll('[data-rides]').forEach(b => b.onclick = async () => { const v = b.dataset.rides; el.querySelectorAll('[data-rides]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); el.querySelector('.storecard .stlist')?.toggleAttribute('data-off', v !== 'full'); await OS.setPrefs({ rides: v }); toast('Gespeichert', 900); });
   // Passwort
   const chk = () => { const s = updMeter(el, $('#cNew', el).value, u.email); $('#cGo', el).disabled = !($('#cOld', el).value && $('#cNew', el).value.length >= 10 && s >= 3); };
   $('#cOld', el).addEventListener('input', chk); $('#cNew', el).addEventListener('input', chk);

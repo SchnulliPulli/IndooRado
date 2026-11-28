@@ -27,13 +27,17 @@ export async function checkRevoked() {
   if (busy || !O.loggedIn()) return; busy = true;
   try {
     const S = await import('../sync.js'), me = S.sync.device?.id; if (!me) return;
-    const sb = await O.client(); const { data, error } = await sb.from('device_revocations').select('device_id').eq('device_id', me).limit(1);
+    const sb = await O.client(); const { data, error } = await sb.from('device_revocations').select('device_id,at').eq('device_id', me).limit(1);
     if (error || !data?.length) return;
     await sb.from('device_revocations').delete().eq('device_id', me);
+    // Wurde hier nach dem Abmeldewunsch neu angemeldet, gilt er nicht mehr: nicht abmelden (sonst fliegt man direkt nach dem Anmelden wieder raus).
+    // Zeitpunkt der Anmeldung steht im Anmeldeschlüssel („amr“), er ändert sich beim Erneuern des Schlüssels nicht.
+    const loginAt = (() => { try { const t = O.online.session?.access_token, p = JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))); return Math.max(0, ...(p.amr || []).map(a => +a.timestamp || 0)) * 1000; } catch (e) { return 0; } })();
+    if (loginAt && +new Date(data[0].at) < loginAt) return;
     // neue Geräte-ID, damit eine spätere Anmeldung wieder in der Liste erscheint
     S.sync.device = { id: Math.random().toString(36).slice(2, 10), name: S.sync.device.name }; await kv.set('device', S.sync.device);
     try { await sb.auth.signOut({ scope: 'local' }); } catch (e) { }
-    toast('🔒 Dieses Gerät wurde von einem anderen Gerät abgemeldet.', 6000);
-    setTimeout(() => { location.hash = '#/'; location.reload(); }, 1800);
+    toast('🔒 Dieses Gerät wurde von einem anderen Gerät aus abgemeldet (Konto › Abgleich › ✕). Du kannst dich einfach wieder anmelden.', 7000);
+    setTimeout(() => { location.hash = '#/account'; location.reload(); }, 2500);
   } finally { busy = false; }
 }
