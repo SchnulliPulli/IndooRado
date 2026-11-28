@@ -35,6 +35,8 @@ export const THEMES = {
   deepsea: { sky: ['#010b14', '#063a52'], grass: ['#5d6b66', '#6f7867', '#8a8466'], hillAmp: 34, hillScale: 300, valley: 0.12, trees: 0.75, conifer: 0.55, houses: 0, rocks: 0.9, snow: 99999, mountains: 1.6, underwater: true, fish: true, dry: true, tints: ['#3f9a52', '#2f7a44', '#c0412f', '#e0703a', '#d65a9a', '#5a8a3a'] },
   dino: { sky: ['#d9774a', '#f8d9a4'], grass: ['#4f7f2f', '#5f8f36', '#7a9a3e'], hillAmp: 42, hillScale: 420, valley: 0.08, trees: 0.85, conifer: 0.15, palm: 0.6, houses: 0, rocks: 0.3, snow: 99999, mountains: 1.3, landmark: 'volcano', dinos: true },
   candy: { sky: ['#ff8fd0', '#ffe8f6'], grass: ['#ff6fbf', '#4fe0b0', '#ffcf3a'], hillAmp: 18, hillScale: 360, valley: 0.03, trees: 0.6, conifer: 0.2, houses: 0.06, rocks: 0, snow: 99999, mountains: 0.5, candy: true, tints: ['#ff5aa8', '#ffd23f', '#6fe0ff', '#9a7bff', '#5affb0', '#ff8a3d'], walls: ['#b8743e', '#c98a4e', '#a5652f', '#d29a5c'], roofs: ['#ffffff', '#ffe6f2', '#fff7d6', '#e8fbff'] },
+  jungle: { sky: ['#4f9a86', '#dcefe2'], grass: ['#2f6f2a', '#3a7d31', '#4a8a38'], hillAmp: 34, hillScale: 380, valley: 0.06, trees: 1.3, conifer: 0, palm: 0.3, houses: 0.004, rocks: 0.12, snow: 99999, mountains: 1.0, jungle: true },
+  egypt: { sky: ['#4b92dc', '#f7e6c2'], grass: ['#dcc28a', '#e4cb95', '#cfb47c'], hillAmp: 10, hillScale: 520, valley: 0.02, trees: 0.22, conifer: 0, palm: 0.95, houses: 0.03, rocks: 0.18, snow: 99999, mountains: 0.25, coast: 1, waterGap: 3, egypt: true, dry: true, walls: ['#d8c39a', '#e3cfa5', '#c9b083', '#e9dcc0'], roofs: ['#cbb388', '#d6c194', '#bfa678', '#c4ab7f'] },
   plains: { sky: ['#4790db', '#e4f1f8'], grass: ['#7ea94c', '#a8b85a', '#c9b864'], hillAmp: 6, hillScale: 700, valley: 0.01, trees: 0.25, conifer: 0.1, houses: 0.12, rocks: 0.01, snow: 9999, mountains: 0.2 },
 };
 
@@ -66,6 +68,9 @@ function resampleXY(P, lat0, lon0, shape) {
 }
 const S = (k, a, ph) => [k, a, ph];
 const BUILTIN_DEF = [
+  { id: 'b-jungle', name: 'Dschungel: Affen und Papageien', theme: 'jungle', surface: 'dirt', width: 2.4, desc: '14 km auf rotem Lehmpfad durch den Regenwald: Urwaldriesen mit Lianen, schaukelnde Affen, bunte Papageien und zirpende Insekten.', make: () => polarLoop({ len: 14000, lobes: [S(2, .2, 1.1), S(3, .13, .2), S(7, .04, 2)], lat0: -3.4, lon0: -62.2, ele: th => 90 + 28 * Math.sin(th * 3 + .9) + 12 * Math.sin(th * 8 + .2) }), loop: true, climbNames: ['Affenhügel', 'Lianenrampe', 'Jaguarbuckel'] },
+  { id: 'b-mix', name: 'Abenteuer-Mix: Straße, Schotter, Pfad', theme: 'meadow', desc: '20 km mit wechselndem Untergrund: Landstraße durch Dörfer, Schotter durchs Feld, ein schmaler Waldpfad und ein Feldweg. Der Rollwiderstand ändert sich mit.', make: () => polarLoop({ len: 20000, lobes: [S(2, .22, .4), S(3, .12, 2.2), S(6, .05, .9)], lat0: 48.9, lon0: 9.6, ele: th => 380 + 32 * Math.sin(th * 3 + 1.1) + 14 * Math.sin(th * 7 + .3) }), loop: true, climbNames: ['Schotterstich', 'Waldkante', 'Kapellenberg'] },
+  { id: 'b-nil', name: 'Ägypten: Am Nil zu den Pyramiden', theme: 'egypt', desc: '24 km am Nilufer entlang: Pyramiden von Gizeh, die Sphinx, Pharaonen-Kolosse, Obelisken, Krokodile, Nilpferde und eine Kamelkarawane.', make: () => pathOpen({ len: 24000, heading: d => 1.4 + 0.3 * Math.sin(d / 2100) + 0.12 * Math.sin(d / 520 + 1), ele: d => 40 + 6 * Math.sin(d / 1900) + 2 * Math.sin(d / 400), lat0: 29.97, lon0: 31.13 }), loop: false, climbNames: [] },
   { id: 'b-hills', name: 'Hügelland-Runde', theme: 'meadow', desc: 'Welliger Rundkurs durch Wiesen, Wälder und Dörfer.', make: () => polarLoop({ len: 24000, lobes: [S(2, .18, .5), S(3, .12, 1.3), S(5, .05, 2)], lat0: 49.55, lon0: 11.0, ele: th => 330 + 38 * Math.sin(th * 3 + .4) + 16 * Math.sin(th * 7 + 1.2) + 5 * Math.sin(th * 15 + .3) + 2 * Math.sin(th * 23) }), loop: true, climbNames: ['Kirchberg', 'Hohe Leite', 'Lindenbuck', 'Steinacker'] },
   { id: 'b-lake', name: 'Seenrunde', theme: 'lake', desc: 'Flache Runde um einen Bergsee, ideal für Intervalle.', make: () => polarLoop({ len: 16000, lobes: [S(2, .22, 0), S(3, .08, 2.1), S(4, .04, .7)], lat0: 47.7, lon0: 11.75, ele: th => 780 + 3 * Math.sin(th * 2) + 1.5 * Math.sin(th * 9 + 1) }), loop: true, climbNames: [] },
   { id: 'b-pass', name: 'Passo Bianco', theme: 'alpine', desc: '13 km Bergauffahrt mit Kehren bis über die Baumgrenze.', make: () => pathOpen({ len: 13000, heading: d => 0.3 + 1.5 * Math.sin(d / 230) + 0.25 * Math.sin(d / 71), ele: d => 920 + d * 0.074 + 9 * Math.sin(d / 400) + 4 * Math.sin(d / 130) + (d > 12400 ? -(d - 12400) * 0.05 : 0), lat0: 46.55, lon0: 11.85 }), loop: false, climbNames: ['Passo Bianco'] },
@@ -108,15 +113,18 @@ const EXTRAS = {
   'b-alps3': { towns: [[1500, 800, 'Andermatt-Dorf'], [22000, 700, 'Innertal'], [43000, 800, 'Wassen']], tunnels: [[30000, 30500]] },
   'b-rio': { towns: [[1200, 1500, 'Praia Clara'], [16000, 1200, 'Leme']], tunnels: [[8200, 8600]] },
   'b-himalaya': { towns: [[1500, 700, 'Namche'], [12000, 500, 'Tengbo']] },
+  'b-mix': { towns: [[1000, 500, 'Mühlbach'], [13000, 500, 'Waldheim']], surfaces: [[3000, 6500, 'gravel', 2.2], [8000, 9600, 'trail', 1.0], [9600, 11600, 'dirt', 1.6], [15000, 17500, 'gravel', 2.2]] },
+  'b-nil': { towns: [[3500, 700, 'Al-Gizeh'], [16000, 600, 'Saqqara']] },
+  'b-jungle': { towns: [[7000, 250, 'Aldeia Verde']], surfaces: [[3800, 5200, 'trail', 1.1], [10000, 11200, 'trail', 1.1]] },
   'b-desert': { towns: [[9000, 500, 'Dusty Springs']] },
   'b-fjord': { towns: [[2000, 900, 'Flåm-by'], [20500, 700, 'Nesvik']], tunnels: [[7000, 7900], [12500, 13100]] },
-  'b-tuscany': { towns: [[3000, 800, 'Montalba'], [13500, 700, 'Pienzia'], [24000, 900, 'Castel Lupo']] },
+  'b-tuscany': { towns: [[3000, 800, 'Montalba'], [13500, 700, 'Pienzia'], [24000, 900, 'Castel Lupo']], surfaces: [[6000, 9500, 'gravel', 2.4], [18500, 22000, 'gravel', 2.4]] }, // Strade Bianche
   'b-feldweg': { towns: [[6000, 300, 'Hof Sonnleiten']] },
   'b-mond': { tunnels: [[7400, 7800]] },
   'b-flat': { towns: [[5000, 900, 'Feldheim'], [14000, 700, 'Kornau']] },
 };
 // Reihenfolge in der Auswahl: bunt gemischt (Klassiker, Fantasie, Jahreszeiten, Berge, Gelände), nicht alle Alpen am Stück
-const ORDER = ['b-hills', 'b-candy', 'b-coast', 'b-dino', 'b-pass', 'b-wolken', 'b-winter', 'b-lake', 'b-marianen', 'b-flat', 'b-rio', 'b-pilze', 'b-forest', 'b-sakura', 'b-savanne', 'b-mond', 'b-tuscany', 'b-lava', 'b-desert', 'b-weltall', 'b-glacier', 'b-fjord', 'b-himalaya', 'b-gravel', 'b-tour', 'b-feldweg', 'b-alps3', 'b-trail', 'b-grat'];
+const ORDER = ['b-hills', 'b-jungle', 'b-mix', 'b-candy', 'b-coast', 'b-nil', 'b-dino', 'b-pass', 'b-wolken', 'b-winter', 'b-lake', 'b-marianen', 'b-flat', 'b-rio', 'b-pilze', 'b-forest', 'b-sakura', 'b-savanne', 'b-mond', 'b-tuscany', 'b-lava', 'b-desert', 'b-weltall', 'b-glacier', 'b-fjord', 'b-himalaya', 'b-gravel', 'b-tour', 'b-feldweg', 'b-alps3', 'b-trail', 'b-grat'];
 BUILTIN_DEF.sort((a, b) => (ORDER.indexOf(a.id) + 1 || 999) - (ORDER.indexOf(b.id) + 1 || 999));
 export const BUILTIN = BUILTIN_DEF.map(r => ({ id: r.id, name: r.name, theme: r.theme, desc: r.desc, loop: r.loop, builtin: true, climbNames: r.climbNames, surface: r.surface, width: r.width, _make: r.make, ...EXTRAS[r.id] }));
 
@@ -327,6 +335,13 @@ export function prepare(raw) {
   if (!raw.builtin && !raw.towns && total > 8000 && !raw.osm?.b?.length) towns = [[.3, 'Ortschaft'], [.7, 'Weiler']].map(([f, name]) => ({ from: total * f, to: total * f + 600, name }));
   const tunnels = (raw.tunnels || []).map(([from, to]) => ({ from, to })).filter(t => t.to < total - 60);
   const townAt = d => towns.find(t => d >= t.from && d <= t.to) || null;
+  // Wechselnder Belag: Abschnitte [von, bis, Art, Breite]; dazwischen gilt der Grundbelag der Strecke
+  const baseSurf = raw.surface || (theme.moon ? 'moon' : 'asphalt'), baseW = raw.width || 3.3;
+  const surfs = (raw.surfaces || []).map(([from, to, kind, w]) => ({ from, to: Math.min(total, to), kind, w: w || baseW })).filter(x => x.to > x.from).sort((a, b) => a.from - b.from);
+  const surfAt = d => surfs.find(x => d >= x.from && d < x.to) || null;
+  const surfaceAt = d => surfAt(d)?.kind || baseSurf;
+  // Breite mit 20 m weichem Übergang an den Abschnittsgrenzen
+  const widthAt = d => { let w = baseW; for (const x of surfs) { const k = Math.min(1, Math.max(0, (d - x.from) / 20), Math.max(0, (x.to - d) / 20)); if (k > 0) w = baseW + (x.w - baseW) * k; } return w; };
   const tunnelAt = (d, pad = 0) => tunnels.find(t => d >= t.from - pad && d <= t.to + pad) || null;
   const cover = d => { let c = 0; for (const t of tunnels) c = Math.max(c, smooth(t.from - 30, t.from + 15, d) * (1 - smooth(t.to - 15, t.to + 30, d))); return c; };
   const RW = raw.width || 3.3;
@@ -403,7 +418,7 @@ export function prepare(raw) {
   }
   return {
     id: raw.id, name: raw.name, desc: raw.desc, builtin: raw.builtin, loop: raw.loop, themeKey, theme, water, surface: raw.surface || (theme.moon ? 'moon' : 'asphalt'), roadW: raw.width || 3.3,
-    N, step, total, x, z, e, head, grade, asc, minE, maxE, climbs, lat, lon, towns, tunnels, sprints, townAt, tunnelAt,
+    N, step, total, x, z, e, head, grade, asc, minE, maxE, climbs, lat, lon, towns, tunnels, sprints, townAt, tunnelAt, surfaces: surfs, mixed: surfs.length > 0, surfaceAt, widthAt,
     eleAt: d => sample(e, d), gradeAt: d => sample(grade, d), xAt: d => sample(x, d), zAt: d => sample(z, d), headAt,
     latAt: d => lat0 - sample(z, d) / M_DEG, lonAt: d => lon0 + sample(x, d) / kx,
     heightAt, nearest, realTerrain: !!dem, dem, demAt,

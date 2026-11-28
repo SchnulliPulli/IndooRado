@@ -2,7 +2,7 @@
 import { $, esc, fmtT, fmtKm, clamp, bus, toast, dialog, fitCanvas, zoneColor, ZONES, HRZONES } from '../util.js';
 import { profile, sel, live, progress, saveSel, levelOf } from '../state.js';
 import { setPower, setGrade, control, trainer, status, demo, click, setDemo } from '../ble.js';
-import { GEARS, gearPower, integrate, steadySpeed, setSurface, setGears, gearGrade, setUpgrades, env as physEnv } from '../physics.js';
+import { GEARS, gearPower, integrate, steadySpeed, setSurface, setGears, gearGrade, setUpgrades, env as physEnv, crrOf } from '../physics.js';
 import { upgradeEffect } from '../season.js';
 import { getRoute, clearRouteCache } from '../routes.js';
 import { getWorkout, at as woAt, drawWorkout, total as woTotal } from '../workouts.js';
@@ -1100,6 +1100,8 @@ function step(dt, first) {
   if (S.pacer?.buddy) S.draft = Math.max(S.draft, buddyDraft(S.buddyGap ?? 99)); // Windschatten hinter dem Buddy
   if (!running) { S.v *= Math.pow(.25, dt); return; }
   // Bewegung
+  // Wechselnder Belag: Rollwiderstand anpassen und Bescheid geben
+  if (S.route.mixed) { const k = S.route.surfaceAt(S.dist); if (k !== S.surfK) { const first = S.surfK == null; S.surfK = k; physEnv.crr = crrOf(k); if (!first) flash({ asphalt: '🛣️ Asphalt – rollt leicht', gravel: '🪨 Schotter – rollt schwerer', dirt: '🟤 Feldweg', trail: '🌲 Pfad – schmal und holprig', sand: '🏖️ Sand' }[k] || k, 2200); } }
   const md = mods(S, grade, S.draft);
   S.v = integrate(S.v, pw * md.power, grade, dt, md.draft);
   if (S.brake) S.v = Math.max(0, S.v - 3.5 * dt); // Demo-Bremse
@@ -1222,7 +1224,7 @@ function hud() {
   const zi = $('#hZone', el); zi.style.width = clamp(p3 / profile.ftp / 1.5 * 100, 0, 100) + '%'; zi.style.background = zc;
   $('#hHr', el).textContent = live.heart ?? '--'; $('#hCad', el).textContent = live.cadence != null ? Math.round(live.cadence) : '--';
   $('#hSpd', el).textContent = f(S.v * 3.6); $('#hDist', el).textContent = f(S.odo / 1000, 1);
-  sound.update({ v: S.v, cad: live.cadence, hr: live.heart, power: p3, ftp: profile.ftp, theme: R.themeKey, tunnel: !!R.tunnelAt(S.dist, 15), surface: R.surface, cows: S.world.cows && S.world.cows.some(c => Math.abs(c - S.dist) < 40), riding: S.state === 'riding', weather: S.env.weather, night: S.env.time === 'night' });
+  sound.update({ v: S.v, cad: live.cadence, hr: live.heart, power: p3, ftp: profile.ftp, theme: R.themeKey, tunnel: !!R.tunnelAt(S.dist, 15), surface: R.mixed ? R.surfaceAt(S.dist) : R.surface, fauna: S.world.faunaNear?.(S.dist), riding: S.state === 'riding', weather: S.env.weather, night: S.env.time === 'night' });
   $('#hTime', el).textContent = fmtT(S.t); $('#hTimeL', el).textContent = S.state === 'paused' ? 'Pause' : S.state === 'auto' ? 'Auto-Pause' : 'Zeit';
   $('#hAsc', el).textContent = Math.round(S.asc);
   // Zweite Zeile: Schnitt, NP, Arbeit, Kalorien, XP
@@ -1465,6 +1467,11 @@ async function endRide(auto = false, forced = null) {
   if (v !== 'save') { resume(); return; }
   $('#load', S.el).hidden = false; $('#loadTxt', S.el).textContent = 'Fahrt wird gespeichert …';
   const id = await saveRide(S);
+  // Großes Fazit noch in der Fahrt: wichtigste Zahlen, Fakten, Erfolge; „Weiter“ öffnet die ausführliche Auswertung
+  try {
+    const r = await db.get('rides', id); $('#load', S.el).hidden = true;
+    if (r) { sound.fanfare(); const { rideDoneHtml } = await import('../ridedone.js'); await dialog({ title: '🏁 Fahrt gespeichert', html: rideDoneHtml(r), buttons: [{ label: 'Weiter zur Auswertung ›', value: true, cls: 'pri big' }], cls: 'rddlg' }); }
+  } catch (e) { console.warn('Fazit', e); }
   leave();
   location.hash = '#/summary/' + id + '?neu';
 }

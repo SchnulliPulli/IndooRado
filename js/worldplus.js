@@ -5,7 +5,7 @@
 // Stromleitungen. Alles hängt an der vorhandenen Welt (world.js); ohne „ultra“ bleibt die bisherige Grafik unverändert.
 import * as THREE from 'three';
 
-const NATURAL = new Set(['meadow', 'lake', 'alpine', 'coast', 'forest', 'tropical', 'himalaya', 'desert', 'fjord', 'ridge', 'farm', 'tuscany', 'autumn', 'winter', 'lavender', 'sakura', 'savanna', 'plains']);
+const NATURAL = new Set(['meadow', 'lake', 'alpine', 'coast', 'forest', 'tropical', 'himalaya', 'desert', 'fjord', 'ridge', 'farm', 'tuscany', 'autumn', 'winter', 'lavender', 'sakura', 'savanna', 'plains', 'jungle', 'egypt']);
 const has = (k, ...l) => l.includes(k);
 function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V3(0, 1, 0);
@@ -27,7 +27,7 @@ export function buildPlus(w, R, H) {
   const vc = w.vcMat, r = rng(4242 + Math.round(R.total));
 
   /* ---------------- Städte ---------------- */
-  if (asphalt) for (const [ti, t] of R.towns.entries()) buildTown(ti, t);
+  if (asphalt) for (const [ti, t] of R.towns.entries()) if (!R.mixed || R.surfaceAt((t.from + t.to) / 2) === 'asphalt') buildTown(ti, t);
   function buildTown(ti, t) {
     const len = t.to - t.from, city = len >= 700, core = [t.from + len * .25, t.to - len * .25], T = { t, peds: null, near: false };
     const tr = rng(77 + ti * 131);
@@ -184,7 +184,7 @@ export function buildPlus(w, R, H) {
   }
 
   /* ---------------- Natur ---------------- */
-  const winter = theme === 'winter', dry = has(theme, 'desert', 'savanna', 'himalaya', 'ridge'), farmy = has(theme, 'meadow', 'farm', 'plains', 'tuscany', 'lavender', 'autumn', 'lake', 'sakura');
+  const winter = theme === 'winter', dry = has(theme, 'desert', 'savanna', 'himalaya', 'ridge', 'egypt'), farmy = has(theme, 'meadow', 'farm', 'plains', 'tuscany', 'lavender', 'autumn', 'lake', 'sakura');
   const spotOut = (min, max, avoidTown = 40) => { for (let k = 0; k < 12; k++) { const d = r() * R.total, s = r() < .5 ? -1 : 1, off = min + Math.pow(r(), 1.4) * (max - min), p = at(d, s * off); if (inTown(d, avoidTown) || R.tunnelAt(d, 20)) continue; if (!free(p.x, p.z, EDGE + 1)) continue; p.y = gy(p.x, p.z); return { d, s, p }; } return null; };
   // Blumen
   if (!winter) {
@@ -239,7 +239,7 @@ export function buildPlus(w, R, H) {
     }
   }
   // Seen mit Uferstreifen, Schilf, Seerosen und Enten
-  if (!dry && !has(theme, 'coast', 'tropical')) {
+  if (!dry && !has(theme, 'coast', 'tropical', 'jungle')) {
     P.ducks = []; let lakes = 0; const reedG = merge([colored(new THREE.ConeGeometry(.05, 1.6, 4).translate(0, .8, 0), '#6f7f3a'), colored(new THREE.ConeGeometry(.04, 1.3, 4).translate(.12, .65, .05), '#7f8f44'), colored(new THREE.CylinderGeometry(.05, .05, .25, 6).translate(0, 1.55, 0), '#5b3f2a')]);
     const reeds = im(reedG, w.vegMat || vc, 3000), pads = im(colored(new THREE.CircleGeometry(.45, 10, .3, Math.PI * 1.85).rotateX(-Math.PI / 2), '#4f8a3a'), vc, 600); let rk = 0, pk = 0;
     const duckG = merge([colored(new THREE.SphereGeometry(.22, 10, 8).scale(1, .7, 1.5), '#f4f4f0'), colored(new THREE.SphereGeometry(.12, 8, 6).translate(0, .2, -.28), '#2f6a3a'), colored(new THREE.ConeGeometry(.04, .12, 6).rotateX(-Math.PI / 2).translate(0, .18, -.42), '#f2a33a')]);
@@ -275,7 +275,7 @@ export function buildPlus(w, R, H) {
   if (has(theme, 'meadow', 'farm', 'plains', 'tuscany', 'lavender', 'lake', 'autumn')) herds.push(['horse', 5, 4, 25, 120]);
   if (has(theme, 'meadow', 'farm', 'alpine', 'fjord', 'himalaya', 'ridge', 'tuscany')) herds.push(['sheep', 7, 8, 20, 130]);
   if (theme === 'savanna') herds.push(['zebra', 6, 7, 30, 220], ['giraffe', 4, 4, 40, 260], ['elephant', 3, 4, 60, 300]);
-  if (theme === 'desert') herds.push(['camel', 4, 4, 30, 220]);
+  if (theme === 'desert' || theme === 'egypt') herds.push(['camel', 4, 4, 30, 220]);
   if (theme === 'tropical') herds.push(['rabbit', 6, 1, 10, 50]);
   for (const [kind, groups, per, min, max] of herds) {
     const geo = animalGeo(kind, colored, merge), n = groups * per, m = im(geo, vc, n, true); let k = 0;
@@ -320,7 +320,7 @@ function pedGeos() {
     arm: col(new THREE.CapsuleGeometry(.05, .5, 4, 8).translate(0, -.3, 0), '#ffffff'), // Drehpunkt an der Schulter
   };
 }
-function animalGeo(kind, colored, merge) {
+export function animalGeo(kind, colored, merge) {
   const B = (w, h, l, x, y, z, c) => colored(new THREE.BoxGeometry(w, h, l).translate(x, y, z), c), Sp = (r, x, y, z, c, sx = 1, sy = 1, sz = 1) => colored(new THREE.SphereGeometry(r, 10, 8).scale(sx, sy, sz).translate(x, y, z), c);
   const legs = (h, w, l, c, th = .1) => [[-w, -l], [w, -l], [-w, l], [w, l]].map(([x, z]) => colored(new THREE.CylinderGeometry(th * .8, th, h, 6).translate(x, h / 2, z), c));
   const quad = (o) => merge([Sp(1, 0, o.h + o.bh / 2, 0, o.c, o.bw / 2, o.bh / 2, o.bl / 2), colored(new THREE.CylinderGeometry(o.nw * .7, o.nw, o.nl, 8).rotateX(-o.na).translate(0, o.h + o.bh * .55 + Math.cos(o.na) * o.nl / 2, -o.bl / 2 + .05 - Math.sin(o.na) * o.nl / 2), o.c),
@@ -333,6 +333,14 @@ function animalGeo(kind, colored, merge) {
     case 'elephant': return quad({ h: 1.2, bw: 1.5, bh: 1.5, bl: 2.6, c: '#8a8f94', nw: .45, nl: .4, na: 1.1, hw: 1, hl: 1, lt: .3, extra: [colored(new THREE.CylinderGeometry(.12, .2, 1.4, 8).translate(0, 1.3, -2.25), '#7a7f84'), ...[-1, 1].map(s => colored(new THREE.CircleGeometry(.6, 10).scale(.3, 1, 1).rotateY(Math.PI / 2).translate(s * .55, 2.4, -1.4), '#7a7f84'))] });
     case 'camel': return quad({ h: 1.2, bw: .6, bh: .65, bl: 1.6, c: '#c9a06a', nw: .14, nl: 1.0, na: .9, hw: .24, hl: .5, lt: .08, extra: [Sp(.38, 0, 2.15, .1, '#b98f5a', 1, .9, 1.3)] });
     case 'sheep': return merge([Sp(1, 0, .62, 0, '#f1eee6', .42, .36, .55), Sp(1, 0, .72, -.55, '#2a2626', .14, .16, .2), ...legs(.42, .14, .3, '#2a2626', .04)]);
+    case 'pig': return merge([Sp(1, 0, .5, 0, '#f2b4b0', .38, .32, .6), Sp(.24, 0, .55, -.6, '#f2b4b0'), colored(new THREE.CylinderGeometry(.1, .11, .08, 10).rotateX(Math.PI / 2).translate(0, .52, -.83), '#e89a96'), ...[-1, 1].map(s => colored(new THREE.ConeGeometry(.08, .14, 4).rotateX(-.6).translate(s * .12, .78, -.55), '#e89a96')), ...legs(.32, .2, .35, '#e8a8a4', .06), colored(new THREE.TorusGeometry(.05, .015, 4, 8).translate(0, .6, .62), '#e89a96')]);
+    case 'donkey': return quad({ h: .75, bw: .45, bh: .55, bl: 1.25, c: '#8a8580', nw: .12, nl: .6, na: .5, hw: .22, hl: .5, hc: '#9a958f', lt: .06, extra: [...[-1, 1].map(s => colored(new THREE.ConeGeometry(.06, .4, 4).translate(s * .09, 2.05, -.86), '#6f6a65')), Sp(.09, 0, 1.22, -1.15, '#d9d4cc')] });
+    case 'dog': return merge([Sp(1, 0, .42, 0, '#9a6a3a', .17, .17, .36), Sp(.15, 0, .62, -.38, '#9a6a3a'), B(.12, .1, .2, 0, .58, -.55, '#7a5230'), Sp(.03, 0, .6, -.66, '#1b1b1d'), ...[-1, 1].map(s => B(.05, .14, .09, s * .1, .72, -.36, '#6a4528')), ...legs(.3, .1, .22, '#8a5a32', .04), colored(new THREE.CylinderGeometry(.025, .02, .3, 5).rotateX(-.8).translate(0, .55, .45), '#9a6a3a')]);
+    case 'cat': return merge([Sp(1, 0, .2, 0, '#5a5a60', .13, .16, .2), Sp(.11, 0, .42, -.08, '#5a5a60'), ...[-1, 1].map(s => colored(new THREE.ConeGeometry(.04, .09, 4).translate(s * .06, .54, -.08), '#4a4a50')), ...[-1, 1].map(s => Sp(.018, s * .04, .44, -.18, '#c8e04a')), colored(new THREE.CylinderGeometry(.02, .015, .34, 5).rotateX(.4).translate(0, .25, .25), '#5a5a60')]);
+    case 'chicken': return merge([Sp(1, 0, .22, 0, '#f4f2ee', .1, .12, .15), Sp(.06, 0, .36, -.1, '#f4f2ee'), B(.02, .05, .06, 0, .43, -.1, '#d8322f'), colored(new THREE.ConeGeometry(.02, .05, 4).rotateX(-Math.PI / 2).translate(0, .35, -.17), '#f2a33a'), ...[-1, 1].map(s => colored(new THREE.CylinderGeometry(.008, .008, .14, 4).translate(s * .04, .07, 0), '#f2a33a'))]);
+    case 'monkey': return merge([Sp(1, 0, .45, 0, '#6b4a30', .2, .26, .17), Sp(.15, 0, .82, -.02, '#6b4a30'), Sp(1, 0, .8, -.12, '#d9b48a', .1, .09, .05), ...[-1, 1].map(s => Sp(.05, s * .15, .85, 0, '#d9b48a')), ...[-1, 1].map(s => colored(new THREE.CylinderGeometry(.04, .035, .5, 6).rotateZ(s * .5).translate(s * .26, .5, 0), '#5d3f28')), ...[-1, 1].map(s => colored(new THREE.CylinderGeometry(.045, .04, .4, 6).rotateX(.9).translate(s * .1, .15, -.12), '#5d3f28')), colored(new THREE.TorusGeometry(.22, .025, 5, 10, Math.PI * 1.3).rotateY(Math.PI / 2).translate(0, .35, .25), '#5d3f28')]);
+    case 'croc': return merge([colored(new THREE.BoxGeometry(.7, .28, 2.2).translate(0, .2, 0), '#4f6a3a'), colored(new THREE.BoxGeometry(.4, .2, 1.1).translate(0, .18, -1.6), '#56703f'), colored(new THREE.BoxGeometry(.22, .14, .5).translate(0, .16, -2.35), '#56703f'), colored(new THREE.ConeGeometry(.3, 2.2, 5).rotateX(Math.PI / 2).scale(1, .5, 1).translate(0, .16, 2.2), '#4f6a3a'), ...[-1, 1].map(s => Sp(.06, s * .14, .32, -1.4, '#c8b04a')), ...[[-1, -.6], [1, -.6], [-1, .6], [1, .6]].map(([s, z]) => colored(new THREE.BoxGeometry(.3, .12, .14).translate(s * .45, .08, z), '#435a32')), ...[0, 1, 2, 3, 4].map(i => colored(new THREE.ConeGeometry(.05, .1, 4).translate(0, .38, -.8 + i * .4), '#3f5530'))]);
+    case 'hippo': return merge([Sp(1, 0, .5, 0, '#7a6a72', 1, .75, 1.6), Sp(1, 0, .75, -1.65, '#7a6a72', .65, .55, .7), Sp(1, 0, .62, -2.2, '#8a7a82', .6, .4, .4), ...[-1, 1].map(s => Sp(.12, s * .35, 1.25, -1.6, '#6a5a62')), ...[-1, 1].map(s => Sp(.07, s * .18, .85, -2.5, '#4a3a42')), ...[-1, 1].map(s => Sp(.09, s * .3, 1.2, -1.95, '#f0e8d8'))]);
     case 'rabbit': return merge([Sp(1, 0, .16, 0, '#8a7560', .13, .13, .2), Sp(.09, 0, .3, -.16, '#8a7560'), ...[-1, 1].map(s => colored(new THREE.CapsuleGeometry(.025, .14, 3, 6).translate(s * .035, .45, -.15), '#8a7560')), Sp(.05, 0, .2, .2, '#f4f0e8')]);
   }
   return merge([B(.4, .4, .8, 0, .5, 0, '#777777')]);
@@ -372,6 +380,7 @@ function updatePlus(P, st, dt) {
     const total = R.total;
     for (const c of P.cars) {
       const rel = c.d == null ? -1e9 : (R.loop ? ((c.d - d0 + total * 1.5) % total) - total / 2 : c.d - d0);
+      if (c.d != null && R.mixed && R.surfaceAt(c.d) !== 'asphalt') { c.d = null; c.g.visible = false; continue; }
       if (c.d == null || rel < -70 || rel > 1300) { // neu vorne einsetzen
         const nd = d0 + 250 + Math.random() * 900; if (!R.loop && nd > total - 10) { c.g.visible = false; c.d = null; continue; }
         c.d = wrapD(R, nd); c.v = c.vmax; c.g.visible = true;

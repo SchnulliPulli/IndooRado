@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { rng, hash2, fbm, clamp, lerp, smooth } from './util.js';
 import * as FX from './worldfx.js';
 import { buildThemeExtras, updateThemeExtras, ringPlanetTex } from './worldthemes.js';
+import { buildLife } from './worldlife.js';
 
 const CHUNK = 256;
 const QUALITY = {
@@ -409,34 +410,40 @@ export class World {
 
   /* Straße als Band entlang der Strecke */
   buildRoad() {
-    const R = this.route, N = R.N, W = R.roadW || 3.3, SH = W < 3 ? .6 : 1.7, offroad = (R.surface || 'asphalt') !== 'asphalt';
+    const R = this.route, N = R.N, W0 = R.roadW || 3.3, offroad0 = (R.surface || 'asphalt') !== 'asphalt';
+    // Wechselnder Belag: Art und Breite je Stützpunkt
+    const kindAt = i => R.mixed ? R.surfaceAt(i * R.step) : (R.surface || 'asphalt'), widthAt = i => R.mixed ? R.widthAt(i * R.step) : W0;
     const pos = new Float32Array((N + 1) * 2 * 3), uv = new Float32Array((N + 1) * 2 * 2);
     const sp = new Float32Array((N + 1) * 4 * 3), sc = new Float32Array((N + 1) * 4 * 3);
     const gravel = col('#8a8275'), grass = col(R.theme.grass[0]);
     for (let i = 0; i <= N; i++) {
-      const h = R.head[i], rx = Math.cos(h), rz = Math.sin(h), x = R.x[i], z = R.z[i], y = R.e[i] + .1;
+      const h = R.head[i], rx = Math.cos(h), rz = Math.sin(h), x = R.x[i], z = R.z[i], y = R.e[i] + .1, W = widthAt(i), SH = W < 3 ? .6 : 1.7, offroad = kindAt(i) !== 'asphalt';
       pos.set([x - rx * W, y, z - rz * W, x + rx * W, y, z + rz * W], i * 6);
       uv.set([0, i * R.step / 8, 1, i * R.step / 8], i * 4);
       sp.set([x - rx * (W + SH), y - .32, z - rz * (W + SH), x - rx * W, y - .02, z - rz * W, x + rx * W, y - .02, z + rz * W, x + rx * (W + SH), y - .32, z + rz * (W + SH)], i * 12);
       for (let k = 0; k < 4; k++) { const c = (k === 0 || k === 3 || offroad) ? grass : gravel; sc.set([c.r, c.g, c.b], i * 12 + k * 3); }
     }
-    const idx = [], sidx = [];
+    const idx = [], sidx = [], byKind = new Map();
     for (let i = 0; i < N; i++) {
-      const a = i * 2, b = a + 1, c = a + 2, d = a + 3; idx.push(a, b, c, b, d, c);
+      const a = i * 2, b = a + 1, c = a + 2, d = a + 3, k = kindAt(i); (k === kindAt(0) ? idx : (byKind.get(k) || byKind.set(k, []).get(k))).push(a, b, c, b, d, c);
       const s = i * 4, t = s + 4; sidx.push(s, s + 1, t, s + 1, t + 1, t, s + 2, s + 3, t + 2, s + 3, t + 3, t + 2);
     }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
-    const tex = offroad ? pathTexture(R.surface) : roadTexture();
-    const road = new THREE.Mesh(g, new THREE.MeshPhongMaterial({ map: tex, specular: 0x0b0b0b, shininess: 20, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    g.setIndex([...idx, ...[...byKind.values()].flat()]); g.computeVertexNormals(); g.setIndex(idx); // Normalen über alle Abschnitte
+    const texOf = k => k !== 'asphalt' ? pathTexture(k) : roadTexture(), k0 = kindAt(0);
+    const road = new THREE.Mesh(g, new THREE.MeshPhongMaterial({ map: texOf(k0), specular: 0x0b0b0b, shininess: 20, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
     road.receiveShadow = true; this.scene.add(road);
+    // weitere Belagsarten als eigene Flächen auf denselben Stützpunkten
+    for (const [k, ix] of byKind) { const gk = new THREE.BufferGeometry(); gk.setAttribute('position', g.attributes.position); gk.setAttribute('uv', g.attributes.uv); gk.setAttribute('normal', g.attributes.normal); gk.setIndex(ix);
+      const m = new THREE.Mesh(gk, new THREE.MeshPhongMaterial({ map: texOf(k), specular: 0x0b0b0b, shininess: 12, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 })); m.receiveShadow = true; this.scene.add(m); }
     const g2 = new THREE.BufferGeometry(); g2.setAttribute('position', new THREE.BufferAttribute(sp, 3)); g2.setAttribute('color', new THREE.BufferAttribute(sc, 3)); g2.setIndex(sidx); g2.computeVertexNormals();
     const sh = new THREE.Mesh(g2, new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 })); sh.receiveShadow = true; this.scene.add(sh);
     // Steigungsband am Straßenrand: Farbe zeigt die Steigung (blau bergab, grün flach, gelb, orange, rot steil)
     const gb = new Float32Array((N + 1) * 4 * 3), gcol = new Float32Array((N + 1) * 4 * 3), gidx = [];
     const gc = g => col(g > 8 ? '#ef4458' : g > 5 ? '#ff8a3d' : g > 2.5 ? '#f5c542' : g > -1.5 ? '#4fd18b' : '#3fa7f5');
     for (let i = 0; i <= N; i++) {
-      const h = R.head[i], rx = Math.cos(h), rz = Math.sin(h), x = R.x[i], z = R.z[i], y = R.e[i] + .11, c = gc(R.grade[i]);
-      const BW = offroad ? .18 : .5; gb.set([x - rx * (W + BW), y - .08, z - rz * (W + BW), x - rx * (W + .02), y, z - rz * (W + .02), x + rx * (W + .02), y, z + rz * (W + .02), x + rx * (W + BW), y - .08, z + rz * (W + BW)], i * 12);
+      const h = R.head[i], rx = Math.cos(h), rz = Math.sin(h), x = R.x[i], z = R.z[i], y = R.e[i] + .11, c = gc(R.grade[i]), W = widthAt(i);
+      const BW = kindAt(i) !== 'asphalt' ? .18 : .5; gb.set([x - rx * (W + BW), y - .08, z - rz * (W + BW), x - rx * (W + .02), y, z - rz * (W + .02), x + rx * (W + .02), y, z + rz * (W + .02), x + rx * (W + BW), y - .08, z + rz * (W + BW)], i * 12);
       for (let k = 0; k < 4; k++) gcol.set([c.r, c.g, c.b], i * 12 + k * 3);
     }
     for (let i = 0; i < N; i++) { const s = i * 4, t = s + 4; gidx.push(s, s + 1, t, s + 1, t + 1, t, s + 2, s + 3, t + 2, s + 3, t + 3, t + 2); }
@@ -547,7 +554,7 @@ export class World {
       this.scene.add(tower);
     }
     // Küste: Leuchtturm und Segelboote auf dem Meer
-    if (R.theme.coast && R.water != null) {
+    if (R.theme.coast && R.water != null && !R.theme.egypt) {
       const dl = R.total * .55, h = R.headAt(dl), side = R.theme.coast;
       const lx = R.xAt(dl) - Math.cos(h) * side * 34, lz = R.zAt(dl) - Math.sin(h) * side * 34;
       const lh = new THREE.Group(); lh.position.set(lx, Math.max(R.heightAt(lx, lz), R.water + .5), lz);
@@ -618,6 +625,7 @@ export class World {
     }
     // Fantasiewelten (Dinos, Vulkan, Tiefsee, Zuckerland, Kristalle)
     this.themeX = buildThemeExtras(this, R, { colored, merge, canvasTex });
+    try { this.life = buildLife(this, R, { colored, merge }); } catch (e) { console.warn('Tiere/Höfe', e); }
     // Intervall-Zieltor (wird bei Bedarf positioniert)
     const gate = this.gate = new THREE.Group(); gate.visible = false;
     const gm = new THREE.MeshLambertMaterial({ color: 0x1b1e22 });
@@ -981,6 +989,17 @@ export class World {
     });
   }
   setColors(p) { this.rider.setColors(p); }
+  // Tiere in Hörweite: { Art: Abstand in m } für die Geräusche
+  faunaNear(d) {
+    const R = this.route, out = {}, add = (k, dist) => { if (dist < (out[k] ?? 1e9)) out[k] = dist; }, gap = x => { let g = Math.abs(x - d); if (R.loop) g = Math.min(g, R.total - g); return g; };
+    for (const s of this.life?.src || []) { const g = gap(s.d); if (g < 140) add(s.k, Math.hypot(g, s.off)); }
+    for (const [k, v] of Object.entries(this.life?.ambient || {})) add(k, v);
+    for (const c of this.life?.caravan || []) { const g = gap(c.d); if (g < 140) add('camel', Math.hypot(g, Math.abs(c.off))); }
+    if (this.cows) for (const c of this.cows) { const g = gap(c); if (g < 140) add('cow', g + 15); }
+    if (this.plus?.animals) { const x = R.xAt(d), z = R.zAt(d), SND = { horse: 'horse', sheep: 'sheep', zebra: 'zebra', elephant: 'elephant', camel: 'camel' };
+      for (const a of this.plus.animals) { const k = SND[a.kind]; if (!k) continue; const dd = Math.hypot(a.p.x - x, a.p.z - z); if (dd < 130) add(k, dd); } }
+    return out;
+  }
   // Power-ups: schwebende, leuchtende Symbole über der Fahrspur
   setPickups(list) {
     this.pickups?.forEach(p => this.scene.remove(p)); this.pickups = [];
@@ -1020,8 +1039,8 @@ export class World {
 
   // Position auf der Strecke mit Seitenversatz
   place(obj, d, lat) {
-    lat *= this.latK ?? 1; // schmale Wege: Fahrer bleiben auf dem Pfad
-    const R = this.route, h = R.headAt(d), x = R.xAt(d) + Math.cos(h) * lat, z = R.zAt(d) + Math.sin(h) * lat;
+    const R = this.route; lat *= R.mixed ? Math.min(1, R.widthAt(d) / 3.3) : this.latK ?? 1; // schmale Wege: Fahrer bleiben auf dem Pfad
+    const h = R.headAt(d), x = R.xAt(d) + Math.cos(h) * lat, z = R.zAt(d) + Math.sin(h) * lat;
     obj.position.set(x, R.eleAt(d) + .1, z); obj.rotation.y = -h;
     obj.rotation.x = Math.atan(R.gradeAt(d) / 100);
   }
@@ -1029,7 +1048,7 @@ export class World {
     const R = this.route, d = st.dist;
     const L = st.lat ?? 1.5; this.place(this.rider.root, d, L); this.rider.root.visible = this.view !== 4;
     this.rider.update(st.crank, st.v, dt, R.gradeAt(d));
-    this.plus?.update(st, dt);
+    this.plus?.update(st, dt); this.life?.update(st, dt);
     if (this.pacer && st.pacerDist != null) { this.place(this.pacer.root, st.pacerDist, .6); this.pacer.update(st.pacerCrank, st.pacerV, dt, R.gradeAt(st.pacerDist)); }
     if (this.fghosts && st.fghosts) this.fghosts.forEach((g, i) => { const f = st.fghosts[i]; if (!f) return; g.root.visible = f.show; if (f.show) { this.place(g.root, f.d, f.lat); g.update(f.crank, f.v, dt, R.gradeAt(f.d)); } });
     if (this.ghost && st.ghostDist != null) { this.place(this.ghost.root, st.ghostDist, 2.4); this.ghost.update(st.crank * 1.02, st.v, dt, R.gradeAt(st.ghostDist)); }

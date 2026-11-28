@@ -1,0 +1,45 @@
+// Fahrt-Fazit direkt nach dem Speichern, noch über der Fahrt: die wichtigsten Zahlen, Fakten und Erfolge auf einen Blick.
+// „Weiter zur Auswertung“ öffnet danach die ausführliche Auswertung.
+import { esc, fmtT, fmtKm } from './util.js';
+import { BADGES } from './analysis.js';
+
+export function rideDoneHtml(r) {
+  const s = r.sum || {}, kmh = s.dur ? s.dist / s.dur * 3.6 : 0;
+  const big = [['🛣️', fmtKm(s.dist || 0), 'km'], ['⏱️', fmtT(s.dur || 0), 'Zeit'], ['⚡', s.avgP + ' W', 'Ø Leistung'], ['⛰️', (s.asc || 0) + ' m', 'Höhenmeter']];
+  const small = [
+    ['NP', s.np + ' W'], ['W/kg', String(s.wkg).replace('.', ',')], ['Ø km/h', kmh.toFixed(1).replace('.', ',')], ['Max W', s.maxP],
+    ['TSS', s.tss], ['kcal', s.kcal], s.avgHr ? ['Ø Puls', s.avgHr] : null, s.avgCad ? ['Ø rpm', s.avgCad] : null,
+  ].filter(Boolean);
+  // Erfolge: Level, Abzeichen, Bestwerte, Missionen, Saison, Strecke, Plan, Test
+  const ach = [];
+  if (r.lvAfter > r.lvBefore) ach.push(['🆙', `Level ${r.lvAfter} erreicht`, `vorher Level ${r.lvBefore}`]);
+  for (const id of r.newBadges || []) { const b = BADGES.find(x => x.id === id); if (b) ach.push(['🏅', b.name, b.desc]); }
+  if (r.routeBadge) ach.push(['🗺️', 'Routen-Abzeichen', r.routeBadge]);
+  if (r.prs?.length) ach.push(['📈', `${r.prs.length} neue Leistungs-Bestwerte`, r.prs.slice(0, 5).map(d => d < 60 ? d + ' s' : Math.round(d / 60) + ' min').join(' · ') + (r.prs.length > 5 ? ' …' : '')]);
+  for (const c of (r.climbs || []).filter(c => c.pr)) ach.push(['⛰️', `Bestzeit ${c.name}`, fmtT(c.time)]);
+  for (const c of (r.sprints || []).filter(c => c.pr)) ach.push(['🏁', `Sprint-Bestzeit ${c.name}`, fmtT(c.time)]);
+  if (r.routePr?.pr) ach.push(['🏆', 'Streckenrekord', fmtT(r.routePr.time) + (r.routePr.best ? ` (vorher ${fmtT(r.routePr.best)})` : '')]);
+  for (const m of r.missionsDone || []) ach.push(['🎯', 'Mission erfüllt', m]);
+  if (r.season?.got?.length) ach.push(['🎁', 'Saison-Belohnung', r.season.got.join(', ')]);
+  if (r.plan?.finished) ach.push(['🎓', 'Trainingsplan abgeschlossen', r.plan.name]);
+  if (r.test?.ftp) ach.push(['🧪', `FTP-Schätzung ${r.test.ftp} W`, r.test.type]);
+  if (r.race) ach.push(['🥇', `Rennen: Platz ${r.race.place} von ${r.race.of}`, '']);
+  // Fakten
+  const facts = [];
+  if (r.workoutName) { const ok = (r.intervals || []).filter(v => v.a != null && v.dur >= 30), hit = ok.filter(v => { const t = (v.a + v.b) / 2 * r.ftpUsed; return Math.abs(v.avg - t) / t < .06; }).length; facts.push(['🏋️', r.workoutDone ? 'Workout komplett' : 'Workout begonnen', ok.length ? `${hit} von ${ok.length} Intervallen im Ziel` : r.workoutName]); }
+  if (r.climbs?.length) facts.push(['⛰️', `${r.climbs.length} Anstieg${r.climbs.length > 1 ? 'e' : ''}`, r.climbs.slice(0, 3).map(c => `${c.name} ${fmtT(c.time)}`).join(' · ')]);
+  if (r.overtakes) facts.push(['💨', `${r.overtakes}× überholt`, '']);
+  if (r.rideOns?.got || r.rideOns?.given) facts.push(['👍', `Ride Ons: ${r.rideOns.got} bekommen, ${r.rideOns.given} gegeben`, '']);
+  if (r.mp?.riders?.length) facts.push(['👥', `Mit ${r.mp.riders.length} anderen gefahren`, r.mp.riders.slice(0, 4).join(', ')]);
+  if (r.shots) facts.push(['📷', `${r.shots} Foto${r.shots > 1 ? 's' : ''}`, '']);
+  const zoneTop = s.zones ? s.zones.indexOf(Math.max(...s.zones)) : -1; if (zoneTop >= 0 && s.dur > 300) facts.push(['🎨', `Meiste Zeit in Zone ${zoneTop + 1}`, Math.round(s.zones[zoneTop] / Math.max(1, s.dur) * 100) + ' % der Fahrt']);
+  const row = ([i, t, sub]) => `<div class="rdrow"><span class="rdi">${i}</span><div><b>${esc(t)}</b>${sub ? `<small>${esc(String(sub))}</small>` : ''}</div></div>`;
+  return `<div class="ridedone">
+    <div class="rdhero"><div class="rdtitle">${esc(r.routeName || '')}${r.workoutName ? ' · ' + esc(r.workoutName) : ''}</div>
+      <div class="rdxp"><b class="num">+${r.xp || 0}</b><span>XP</span></div></div>
+    <div class="rdbig">${big.map(([i, v, l]) => `<div><span>${i}</span><b class="num">${esc(String(v))}</b><small>${l}</small></div>`).join('')}</div>
+    <div class="rdsmall">${small.map(([l, v]) => `<div><b class="num">${esc(String(v ?? '–'))}</b><small>${l}</small></div>`).join('')}</div>
+    ${ach.length ? `<h3>🏆 Erfolge</h3><div class="rdlist ach">${ach.map(row).join('')}</div>` : ''}
+    ${facts.length ? `<h3>📋 Fakten</h3><div class="rdlist">${facts.map(row).join('')}</div>` : ''}
+  </div>`;
+}
