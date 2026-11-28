@@ -63,15 +63,16 @@ export async function render(el) {
     </div>
     <div class="hud-left">
       <div class="hud-wo" id="woBox" data-drag="wo" hidden>
-        <div class="row between"><div style="flex:1"><div class="small muted" id="woName"></div><div class="wo-step" id="woStep"></div></div><div class="wo-left num" id="woLeft"></div></div>
+        <div class="wo-head"><span class="wo-name" id="woName"></span><span class="wo-segn num" id="woSegN"></span></div>
+        <div class="wo-main"><div class="wo-target"><span class="num" id="woTgt">–</span><span class="wo-u">W</span><span class="wo-cad" id="woCad"></span></div><div class="wo-left num" id="woLeft"></div></div>
+        <div class="wo-step" id="woStep"></div>
         <div class="bar thin"><i id="woSegBar"></i></div>
-        <div class="wo-target"><span class="num" id="woTgt">–</span><span class="small">Ziel W</span><span class="wo-cad small" id="woCad"></span><span class="wo-next small muted" id="woNext"></span></div>
-        <div class="ontarget" id="onT"><i id="onTi"></i><span class="small" id="onTt"></span></div>
-        <div class="cadtarget" id="cadT" hidden><span class="small">Kadenz</span><div class="cadbar"><b id="cadZone"></b><i id="cadMark"></i></div><span class="small num" id="cadTxt"></span></div>
-        <div class="tip small" id="woTip" hidden></div>
+        <div class="ontarget" id="onT"><i id="onTi"></i><span id="onTt"></span></div>
+        <div class="cadtarget" id="cadT" hidden><span>rpm</span><div class="cadbar"><b id="cadZone"></b><i id="cadMark"></i></div><span class="num" id="cadTxt"></span></div>
+        <span id="woNext" hidden></span><div class="tip small" id="woTip" hidden></div>
+        <div class="wo-list num" id="woList" aria-label="Intervalle"></div>
         <canvas id="woChart" class="wo-chart"></canvas>
-        <div class="row between small num"><span id="woTot"></span><span id="woSegN"></span></div>
-        <div class="row between small"><span>Intensität <b id="woOff">100</b> % <span class="adapt" id="adapt" title="Adaptive Steuerung"></span></span><span class="row" style="gap:4px"><button class="btn xs" id="woM">−</button><button class="btn xs" id="woP">+</button><button class="btn xs" id="woSkip">Weiter</button></span></div>
+        <div class="wo-foot num"><span id="woTot"></span><span class="row" style="gap:4px;align-items:center"><span title="Intensität">Int. <b id="woOff">100</b>%</span><span class="adapt" id="adapt" title="Adaptive Steuerung"></span><button class="btn xs" id="woM" aria-label="Intensität −2 %">−</button><button class="btn xs" id="woP" aria-label="Intensität +2 %">+</button><button class="btn xs" id="woSkip" title="Nächstes Intervall" aria-label="Nächstes Intervall">⏭</button></span></div>
       </div>
       <div class="riders" id="riders" data-drag="riders"></div>
     </div>
@@ -85,9 +86,10 @@ export async function render(el) {
       <div class="mpch" id="mpCh" hidden></div>
       <div class="climb" id="climbBox" hidden><div class="climb-name" id="clName"></div><div class="climb-row num"><span id="clLeft"></span><span id="clGrade"></span><span id="clTime"></span></div><div class="bar"><i id="clBar"></i></div></div>
       <div class="banner" id="banner" role="status" aria-live="polite"></div>
-      <div class="woprev" id="woPrev" hidden aria-live="polite"></div><div class="wocd" id="woCd" hidden aria-hidden="true"></div>
+      <div class="woprev" id="woPrev" hidden aria-live="polite"></div>
       <div class="xpfloat" id="xpFloat"></div>
     </div>
+    <div class="wocd" id="woCd" hidden aria-hidden="true"></div>
     <div class="xlayer"></div>
     <div class="editbar" id="editBar" hidden></div>
     <div class="hud-bottom">
@@ -929,18 +931,19 @@ function zoneCoach() {
 function segInfo(g) {
   const k = 1 + S.wOff / 100, ftp = profile.ftp, cr = cadRange(g);
   const w = g.a == null ? 'frei fahren' : Math.abs(g.b - g.a) > .03 ? `${Math.round(g.a * ftp * k)} → ${Math.round(g.b * ftp * k)} W` : `${Math.round((g.a + g.b) / 2 * ftp * k)} W`;
-  const pct = g.a == null ? '' : ` (${Math.round((g.a + g.b) / 2 * 100 * k)} % FTP)`;
-  return { w, pct, cad: cr ? `${cr[0]}–${cr[1]} U/min` : '', dur: fmtT(g.dur), text: g.text || '' };
+  const pct = g.a == null ? '' : ` · ${Math.round((g.a + g.b) / 2 * 100 * k)} %`;
+  return { w, pct, cad: cr ? `${cr[0]}–${cr[1]} rpm` : '', dur: fmtT(g.dur), text: g.text || '' };
 }
 function showPreview(wi) {
   const b = $('#woPrev', S.el); if (!b) return; const nx = wi.next, f = segInfo(nx), cur = wi.g.a == null ? null : (wi.g.a + wi.g.b) / 2, nf = nx.a == null ? null : (nx.a + nx.b) / 2;
   const dir = cur == null || nf == null ? '' : nf > cur + .03 ? '⬆️ härter' : nf < cur - .03 ? '⬇️ leichter' : '↔️ gleich';
-  b.innerHTML = `<small>Gleich · ${dir}</small><b>${esc(f.w)}</b><span>${f.cad ? '🔄 ' + esc(f.cad) + ' · ' : ''}⏱ ${esc(f.dur)}${esc(f.pct)}</span>${f.text ? `<em>${esc(f.text)}</em>` : `<em>${esc(tipFor(nx, wi.i + 1, wi.g))}</em>`}`;
+  b.innerHTML = `<small>Gleich · ${dir}</small><b>${esc(f.w)}</b><span>⏱ ${esc(f.dur)}${f.cad ? ' · ' + esc(f.cad) : ''}${esc(f.pct)}</span>${f.text ? `<em>${esc(f.text)}</em>` : `<em>${esc(tipFor(nx, wi.i + 1, wi.g))}</em>`}`;
   b.hidden = false; requestAnimationFrame(() => b.classList.add('show'));
-  say(`In ${Math.round(wi.left)} Sekunden: ${f.w.replace('→', 'bis')}${f.cad ? ', Trittfrequenz ' + f.cad.replace('–', ' bis ').replace('U/min', '') : ''}, für ${f.dur.replace(':', ' Minuten ')}${f.text ? '. ' + f.text : ''}`, 'workout');
+  say(`In ${Math.round(wi.left)} Sekunden: ${f.w.replace('→', 'bis')}${f.cad ? ', Trittfrequenz ' + f.cad.replace('–', ' bis ').replace(' rpm', '') : ''}, für ${f.dur.replace(':', ' Minuten ')}${f.text ? '. ' + f.text : ''}`, 'workout');
 }
 function hidePreview() { const b = $('#woPrev', S?.el); if (!b) return; b.classList.remove('show'); setTimeout(() => { if (!b.classList.contains('show')) b.hidden = true; }, 400); }
 function cdShow(n) {
+  if (n && n <= 5 && S?.el.clientWidth < 700) hidePreview(); // Handy: Platz für Restzeit und Countdown
   const c = $('#woCd', S?.el); if (!c || profile.countdown === false) return;
   c.textContent = n || 'Los!'; c.hidden = false; c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop');
   clearTimeout(S.cdT); S.cdT = setTimeout(() => { c.hidden = true; }, n ? 1100 : 900);
@@ -1278,16 +1281,19 @@ function woHud(el, f) {
   const wo = S.wo, wi = S.wi || woAt(wo, S.wT), tot = woTotal(wo), ftp = profile.ftp, k = 1 + S.wOff / 100;
   $('#woOff', el).textContent = 100 + S.wOff;
   const A = S.adapt, ad = $('#adapt', el);
-  ad.textContent = A.on ? (A.cap ? '⚠ angepasst' : 'adaptiv') : 'fix'; ad.dataset.on = A.on; ad.title = A.note && performance.now() - A.noteT < 15000 ? A.note : 'Ziele passen sich an Kadenz, Puls und Trainer an. Klicken zum Umschalten.';
-  $('#woTot', el).textContent = `${fmtT(Math.min(S.wT, tot))} / ${fmtT(tot)} · noch ${fmtT(Math.max(0, tot - S.wT))}`;
+  ad.textContent = A.on ? (A.cap || S.ergOff ? '⚠ ERG' : 'auto') : 'fix'; ad.dataset.on = A.on; ad.title = A.note && performance.now() - A.noteT < 15000 ? A.note : 'Ziele passen sich an Kadenz, Puls und Trainer an. Klicken zum Umschalten.';
+  $('#woTot', el).textContent = `${fmtT(Math.min(S.wT, tot))} / ${fmtT(tot)}`;
+  woList(el, wo, wi, ftp, k);
+  const hard = !!(wi && !wi.done && wi.target != null && wi.target >= 1.05) || (live.heart && live.heart >= profile.hrMax * .9);
+  if (S.el.dataset.hard !== String(hard)) S.el.querySelector('.ridewrap')?.toggleAttribute('data-hard', hard), S.el.dataset.hard = String(hard);
   if (wi && !wi.done) {
     const g = wi.g, tgt = wi.target == null ? null : Math.round(Math.min(wi.target * ftp * k, A.cap ? ftp * .55 : 1e9));
     $('#woStep', el).textContent = g.text || (wi.target == null ? 'Frei fahren' : ZONES[Math.max(0, ZONES.findIndex(z => wi.target < z.max))].n);
-    $('#woSegN', el).textContent = `Intervall ${wi.i + 1} / ${wo.segs.length}`;
+    $('#woSegN', el).textContent = `${wi.i + 1}/${wo.segs.length}`;
     $('#woLeft', el).textContent = fmtT(wi.left);
     $('#woSegBar', el).style.width = ((1 - wi.left / g.dur) * 100).toFixed(1) + '%';
     const tg = $('#woTgt', el); tg.textContent = tgt == null ? 'frei' : tgt; tg.style.color = tgt == null ? '#c3ccd5' : zoneColor(wi.target);
-    $('#woCad', el).textContent = g.cad ? `◎ ${g.cad} U/min` : '';
+    $('#woCad', el).textContent = g.cad ? `${g.cad} rpm` : '';
     // Kadenz-Ziel und Tipp
     const cr = cadRange(g), cadNow = live.cadence, ct = $('#cadT', el);
     ct.hidden = !cr || S.state !== 'riding';
@@ -1300,8 +1306,8 @@ function woHud(el, f) {
       $('#cadTxt', el).textContent = `${cr[0]}–${cr[1]}`;
     }
     const tip = $('#woTip', el);
-    tip.hidden = profile.tips === false;
-    if (profile.tips !== false && S.tipSeg !== wi.i) { S.tipSeg = wi.i; tip.textContent = '💡 ' + tipFor(g, wi.i, wo.segs[wi.i - 1]); }
+    tip.hidden = true; // Tipp steht jetzt in der Vorschau vor dem Intervall
+    if (false) { S.tipSeg = wi.i; tip.textContent = '💡 ' + tipFor(g, wi.i, wo.segs[wi.i - 1]); }
     const nx = wi.next; $('#woNext', el).textContent = nx ? 'danach ' + (nx.a == null ? 'frei' : Math.round((nx.a + nx.b) / 2 * ftp * k) + ' W') + ' · ' + fmtT(nx.dur) : 'letztes Intervall';
     // Liegt die Leistung im Ziel?
     const p3 = S.p3.length ? S.p3.slice(-5).reduce((a, b) => a + b, 0) / Math.min(5, S.p3.length) : 0;
@@ -1310,7 +1316,7 @@ function woHud(el, f) {
       const dev = (p3 - tgt) / tgt; box.hidden = false;
       const st = Math.abs(dev) < .05 ? 'ok' : dev < 0 ? 'low' : 'high';
       box.dataset.s = st; $('#onTi', el).style.left = clamp(50 + dev * 250, 2, 98) + '%';
-      $('#onTt', el).textContent = st === 'ok' ? 'Im Ziel' : (dev < 0 ? '−' : '+') + Math.abs(Math.round(p3 - tgt)) + ' W';
+      $('#onTt', el).textContent = st === 'ok' ? '✓' : (dev < 0 ? '−' : '+') + Math.abs(Math.round(p3 - tgt)) + ' W';
     } else box.hidden = true;
   } else {
     $('#cadT', el).hidden = true; $('#woTip', el).hidden = true;
@@ -1318,6 +1324,25 @@ function woHud(el, f) {
   }
   const act = []; for (const s of S.samples) if (s.wt != null) act.push([s.wt, s.p]);
   drawWorkout($('#woChart', el), wo, { pos: S.wT, actual: act.length > 600 ? act.filter((_, i) => i % 3 === 0) : act, ftp });
+}
+// Intervall-Liste im Workout-Widget: zwei gefahrene (mit Ø-Watt), das aktuelle und die nächsten (Dauer, Watt, rpm)
+function woList(el, wo, wi, ftp, k) {
+  const box = $('#woList', el); if (!box) return;
+  const cur = wi && !wi.done ? wi.i : wo.segs.length, small = S.el.clientWidth < 700;
+  const key = cur + '|' + S.wOff + '|' + small; if (box.dataset.k === key) return; box.dataset.k = key;
+  // Ø-Leistung abgeschlossener Intervalle
+  const avg = S.segAvg ??= {}; let st = 0;
+  wo.segs.forEach((g, i) => { if (i < cur && avg[i] == null) { const ps = S.samples.filter(x => x.wt != null && x.wt >= st && x.wt < st + g.dur && x.p != null); avg[i] = ps.length ? Math.round(ps.reduce((a, x) => a + x.p, 0) / ps.length) : null; } st += g.dur; });
+  const from = Math.max(0, cur - (small ? 1 : 2)), to = Math.min(wo.segs.length, cur + (small ? 4 : 5));
+  const W = g => g.a == null ? 'frei' : Math.abs(g.b - g.a) > .03 ? Math.round(g.a * ftp * k) + '→' + Math.round(g.b * ftp * k) : String(Math.round((g.a + g.b) / 2 * ftp * k));
+  const zn = f => f == null ? '–' : 'Z' + (Math.max(0, ZONES.findIndex(z => f < z.max)) + 1);
+  let h = '';
+  for (let i = from; i < to; i++) {
+    const g = wo.segs[i], f = g.a == null ? null : (g.a + g.b) / 2, cr = cadRange(g), cls = i < cur ? 'done' : i === cur ? 'now' : '';
+    h += `<div class="wl ${cls}"><i style="background:${f == null ? '#8a96a3' : zoneColor(f)}">${zn(f)}</i><span>${fmtT(g.dur)}</span><b>${W(g)}${g.a == null ? '' : '<small>W</small>'}</b><span class="wlc">${i < cur ? (avg[i] != null ? 'Ø ' + avg[i] : '') : cr ? cr[0] + '–' + cr[1] : ''}</span></div>`;
+  }
+  if (to < wo.segs.length) h += `<div class="wl more">+${wo.segs.length - to} weitere</div>`;
+  box.innerHTML = h;
 }
 function riderList(el) {
   const R = S.route;
