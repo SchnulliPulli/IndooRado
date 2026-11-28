@@ -1694,3 +1694,9 @@ html.pwa .fsbtn, html.pwa #tFull { display: none !important; }
   .hud-wo{gap:4px}
 }
 @media (max-width:700px){.msgstack .woprev em{display:none}.msgstack .woprev{padding:8px 12px}}
+/* Fernbedienung: Raster mit Paaren links */
+.remote .rmgrid.rmmain{grid-template-columns:repeat(12,1fr);grid-template-rows:repeat(3,auto)}
+.remote.rmfull > .rmgrid.rmmain{grid-template-rows:repeat(3,1fr);grid-auto-rows:auto}
+.remote .rmb.rmpair{background:color-mix(in srgb,var(--acc,#ff6a3d) 22%,var(--panel2,#1c2228));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--acc,#ff6a3d) 55%,transparent)}
+.remote .rmb.rmpair b{font-size:30px}
+.remote .rmb span{overflow-wrap:anywhere}

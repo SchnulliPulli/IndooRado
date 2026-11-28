@@ -36,7 +36,7 @@ export async function render(el) {
       ${OC.loggedIn() ? `<div id="cRemote" class="remote" hidden>
         <div class="rmhead"><span class="small muted" id="rmSt">Steuert die Fahrt auf deinem anderen Gerät</span><button class="btn sm rmx" id="rmFull">⛶ Vollbild</button></div>
         <button class="btn rmpause" data-rm="pause" id="rmPause"><b>⏯️</b> Pause / Weiter</button>
-        <div class="rmgrid">${[['down', '➖', 'Leichter'], ['up', '➕', 'Schwerer'], ['rideon', '👍', 'Ride On'], ['cam', '🎥', 'Kamera'], ['left', '⬅️', 'Spur links'], ['right', '➡️', 'Spur rechts'], ['photo', '📷', 'Foto'], ['music', '🎵', 'Musik']].map(([c, i, l]) => `<button class="btn rmb" data-rm="${c}"><b>${i}</b><span>${l}</span></button>`).join('')}</div>
+        <div class="rmgrid rmmain" id="rmMain">${rmLayout({ gear: true, wo: false })}</div>
         <div id="rmWo"><div class="rmsub">🏋️ Workout</div><div class="rmgrid three">${[['prev', '⏮️', 'Zurück'], ['restart', '↺', 'Neu'], ['next', '⏭️', 'Weiter']].map(([c, i, l]) => `<button class="btn rmb" data-rm="${c}"><b>${i}</b><span>${l}</span></button>`).join('')}</div></div>
         <div id="rmDemo" hidden><div class="rmsub">🧪 Demo-Steuerung</div>
           <div class="demorm">
@@ -45,7 +45,7 @@ export async function render(el) {
             <div class="dmact"><button class="dmb wide brake" data-rm="demo:brake">🛑 Bremsen</button><button class="dmb wide sprint" data-rm="demo:sprint">🚀 Sprint</button></div>
           </div></div>
         <button class="btn danger rmend" data-rm="end">⏹️ Fahrt beenden</button>
-        <p class="small muted">➕/➖ ändern im Workout die Intensität, sonst den Gang. ⏮️ springt an den Anfang des Intervalls, zweimal schnell ins vorherige.</p>
+        <p class="small muted">Hochschalten/Runterschalten bedient die virtuellen Gänge (nur sichtbar, wenn sie aktiv sind), Stärker/Schwächer ändert die Workout-Intensität um 2 %. ⏮️ springt an den Anfang des Intervalls, zweimal schnell ins vorherige.</p>
       </div>` : ''}
     </div>
 
@@ -106,6 +106,23 @@ export async function render(el) {
 }
 function syncText() { return sync.needLogin ? '🔑 Anmeldung beim Cloud-Speicher abgelaufen, unter Einstellungen › Verbindungen neu anmelden' : sync.error ? '⚠ ' + sync.error : sync.last ? 'Abgeglichen: ' + fmtDate(sync.last, { dateStyle: 'short', timeStyle: 'short' }) : 'Noch nicht abgeglichen'; }
 
+// Fernbedienung: oben links die Paare Hoch/Runter (virtuelle Gänge aktiv) und Stärker/Schwächer (Workout mit Zielwatt),
+// daneben Einzelknöpfe; darunter Spur links/rechts und weitere Einzelknöpfe. Fehlt ein Paar, rücken die Einzelknöpfe nach.
+const RMB = { up: ['⬆️', 'Hochschalten'], down: ['⬇️', 'Runterschalten'], harder: ['💪', 'Stärker'], easier: ['🪶', 'Schwächer'], rideon: ['👍', 'Ride On'], cam: ['🎥', 'Kamera'], photo: ['📷', 'Foto'], music: ['🎵', 'Musik'], map: ['🗺️', 'Karte'], pup: ['⚡', 'Power-up'], left: ['⬅️', 'Spur links'], right: ['➡️', 'Spur rechts'] };
+function rmLayout({ gear, wo }) {
+  // Raster aus 12 Einheiten: ein Paar ist 3 Einheiten breit, Einzelknöpfe teilen sich den Rest gleichmäßig
+  const U = 12, pairs = [gear && ['up', 'down'], wo && ['harder', 'easier']].filter(Boolean), singles = ['rideon', 'cam', 'photo', 'music', 'map', 'pup'];
+  const btn = (c, col, row, span) => `<button class="btn rmb${/^(up|down|harder|easier)$/.test(c) ? ' rmpair' : ''}" data-rm="${c}" style="grid-column:${col} / span ${span};grid-row:${row}"><b>${RMB[c][0]}</b><span>${RMB[c][1]}</span></button>`;
+  let h = '', col = 1;
+  for (const [a, b] of pairs) { h += btn(a, col, 1, 3) + btn(b, col, 2, 3); col += 3; }
+  const free = U - col + 1, maxTop = 2 * (free / 3), top = singles.splice(0, Math.min(singles.length, maxTop));
+  const n = Math.ceil(top.length / 2), w = free / n; // Spalten für Einzelknöpfe oben
+  top.forEach((c, i) => { const ci = Math.floor(i / 2); h += btn(c, col + Math.round(ci * w), 1 + (i % 2), Math.round((ci + 1) * w) - Math.round(ci * w)); });
+  // darunter: Spur links/rechts, rechts daneben die übrigen Einzelknöpfe (höchstens zwei)
+  const row3 = ['left', 'right', ...singles.slice(0, 2)], w3 = U / row3.length;
+  row3.forEach((c, i) => { h += btn(c, 1 + i * w3, 3, w3); });
+  return h;
+}
 async function liveTick(el) {
   const box = $('#cLive', el); if (!box) { clearInterval(timer); return; }
   let L = null; try { L = await (await import('../tv.js')).liveNow(); } catch (e) { }
@@ -113,7 +130,8 @@ async function liveTick(el) {
   let fresh = liveFresh(L); if (!fresh && L === null && !$('#cLiveWrap', el)?.hidden && (liveMiss = (liveMiss || 0) + 1) < 2) return; if (fresh || L) liveMiss = 0;
   const wrap = $('#cLiveWrap', el); if (wrap) wrap.hidden = !fresh;
   // Fernbedienung nur zusammen mit einer laufenden Fahrt; Workout- und Demo-Felder nur, wenn dort aktiv
-  const rc = $('#cRemote', el); if (rc) { const wo = $('#rmWo', el); if (wo) wo.hidden = !(fresh && L.wo); const dm = $('#rmDemo', el); if (dm) { dm.hidden = !(fresh && L.demo); if (L?.demo) { $('#dmCad', el).textContent = L.demo.cad; $('#dmW', el).textContent = L.demo.w; } } }
+  const rc = $('#cRemote', el); if (rc && fresh) { const st = { gear: L.rc ? L.rc.gear : true, wo: L.rc ? L.rc.wo : !!L.wo }, k = JSON.stringify(st), m = $('#rmMain', el); if (m && m.dataset.k !== k) { m.dataset.k = k; m.innerHTML = rmLayout(st); } }
+  if (rc) { const wo = $('#rmWo', el); if (wo) wo.hidden = !(fresh && L.wo); const dm = $('#rmDemo', el); if (dm) { dm.hidden = !(fresh && L.demo); if (L?.demo) { $('#dmCad', el).textContent = L.demo.cad; $('#dmW', el).textContent = L.demo.w; } } }
   if (!fresh) return;
   const pct = L.total ? Math.min(100, (L.pos / L.total) * 100) : 0, w = L.wo;
   const map = await (await import('../livemap.js')).liveMapSvg(L.routeId, L.pos); if (!el.isConnected) return;

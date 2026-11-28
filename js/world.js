@@ -6,11 +6,15 @@ import { buildThemeExtras, updateThemeExtras, ringPlanetTex } from './worldtheme
 
 const CHUNK = 256;
 const QUALITY = {
+  // Ultra: zweite, deutlich detailreichere Darstellung (Städte, Verkehr, Tiere, Seen …) für starke Geräte, siehe worldplus.js
+  ultra: { pr: 2, shadow: 4096, radius: 5, res: 48, trees: 1.35, aa: true, ultra: true },
   high: { pr: 1.75, shadow: 2048, radius: 4, res: 40, trees: 1, aa: true },
   medium: { pr: 1.25, shadow: 1024, radius: 3, res: 32, trees: .75, aa: true },
   low: { pr: 1, shadow: 0, radius: 2, res: 24, trees: .45, aa: false },
 };
 export function autoQuality() {
+  // Ergebnis des Grafik-Tests (bench.js), sonst nach Gerätetyp
+  try { const b = JSON.parse(localStorage.getItem('vvBench') || 'null'); if (b?.q && QUALITY[b.q]) return b.q; } catch (e) { }
   const mobile = navigator.userAgentData?.mobile || /Android|Mobi|iPad|Tablet/i.test(navigator.userAgent);
   return mobile ? 'medium' : 'high';
 }
@@ -214,13 +218,42 @@ export class Rider {
     this.crank = [add(new THREE.BoxGeometry(.015, .17, .025), this.mat.rim), add(new THREE.BoxGeometry(.015, .17, .025), this.mat.rim)];
     // Fahrer
     this.hip = V(0, .96, .2); this.sh = T === 'city' || T === 'cargo' ? V(0, 1.44, 0) : T === 'tt' ? V(0, 1.27, -.3) : V(0, 1.36, -.2);
-    this.torso = add(new THREE.CapsuleGeometry(.15, .32, 4, 10), this.mat.jersey); this.torso.scale.set(1.15, 1, .85);
-    this.head = add(new THREE.SphereGeometry(.1, 14, 12), this.mat.skin);
+    const hi = Rider.hi, sg = n => hi ? Math.round(n * 2) : n; // Ultra: rundere Formen
+    this.torso = add(new THREE.CapsuleGeometry(.15, .32, sg(4), sg(10)), this.mat.jersey); this.torso.scale.set(1.15, 1, .85);
+    this.head = add(new THREE.SphereGeometry(.1, sg(14), sg(12)), this.mat.skin);
     this.helmet = add(new THREE.SphereGeometry(.13, 14, 10, 0, Math.PI * 2, 0, Math.PI / 1.9), this.mat.helmet); this.helmet.scale.set(.95, .85, 1.25);
-    this.arms = [-1, 1].map(s => ({ s, up: add(new THREE.CylinderGeometry(.045, .04, 1, 8), this.mat.jersey), lo: add(new THREE.CylinderGeometry(.038, .033, 1, 8), this.mat.skin), elb: add(new THREE.SphereGeometry(.042, 8, 6), this.mat.skin) }));
-    this.legs = [-1, 1].map(s => ({ s, th: add(new THREE.CylinderGeometry(.075, .055, 1, 10), this.mat.shorts), sh: add(new THREE.CylinderGeometry(.052, .04, 1, 10), this.mat.skin), knee: add(new THREE.SphereGeometry(.058, 10, 8), this.mat.skin), sock: add(new THREE.CylinderGeometry(.042, .042, .12, 8), this.mat.sock), shoe: add(new THREE.BoxGeometry(.08, .07, .25), this.mat.shoes) }));
+    this.arms = [-1, 1].map(s => ({ s, up: add(new THREE.CylinderGeometry(.045, .04, 1, sg(8)), this.mat.jersey), lo: add(new THREE.CylinderGeometry(.038, .033, 1, sg(8)), this.mat.skin), elb: add(new THREE.SphereGeometry(.042, sg(8), sg(6)), this.mat.skin) }));
+    this.legs = [-1, 1].map(s => ({ s, th: add(new THREE.CylinderGeometry(.075, .055, 1, sg(10)), this.mat.shorts), sh: add(new THREE.CylinderGeometry(.052, .04, 1, sg(10)), this.mat.skin), knee: add(new THREE.SphereGeometry(.058, sg(10), sg(8)), this.mat.skin), sock: add(new THREE.CylinderGeometry(.042, .042, .12, 8), this.mat.sock), shoe: add(new THREE.BoxGeometry(.08, .07, .25), this.mat.shoes) }));
     this.buildAcc(add, V);
+    if (hi) this.buildHi(add, V, T);
     this.wheelA = 0; this.update(0, 0, 0, 0);
+  }
+  // Ultra: Speichen, Antrieb (Kettenblatt, Kassette, Kette, Schaltwerk), Bremsen, Griffe, Handschuhe, Hals, Ohren, Sattel, Trikottaschen
+  buildHi(add, V, T) {
+    const P = this.P, M = (c, r = .5, m = 0) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m });
+    const alu = M('#c9ced3', .3, .7), blk = M('#18191b', .6), dark = this.mat.dark;
+    // Speichen: 20 pro Rad statt 4
+    for (const w of this.wheels) { w.children.filter(c => c.geometry?.type === 'BoxGeometry' && c.geometry.parameters.height > .5).forEach(c => { c.visible = false; });
+      for (let k = 0; k < 20; k++) { const sp = new THREE.Mesh(new THREE.CylinderGeometry(.0025, .0025, .6, 4), alu); sp.rotation.x = k * Math.PI / 10; sp.position.x = (k % 2 ? 1 : -1) * .012; w.add(sp); }
+      const tread = new THREE.Mesh(new THREE.TorusGeometry(.337, .006, 4, 48), M('#2a2b2d', .9)); tread.rotation.y = Math.PI / 2; w.add(tread); }
+    // Antrieb rechts
+    const ring = add(new THREE.TorusGeometry(.105, .01, 6, 40), alu); ring.rotation.y = Math.PI / 2; ring.position.copy(P.BB).add(V(.065, 0, 0));
+    const ring2 = add(new THREE.TorusGeometry(.075, .008, 6, 32), alu); ring2.rotation.y = Math.PI / 2; ring2.position.copy(P.BB).add(V(.058, 0, 0));
+    for (let k = 0; k < 9; k++) { const c = add(new THREE.CylinderGeometry(.03 + k * .0045, .03 + k * .0045, .004, 20).rotateZ(Math.PI / 2), alu); c.position.copy(P.R).add(V(.03 + k * .005, 0, 0)); }
+    const chainM = M('#5a5d61', .4, .6), ct = P.BB.clone().add(V(.062, .105, 0)), cb = P.BB.clone().add(V(.062, -.105, 0)), rt = P.R.clone().add(V(.05, .065, 0)), rb = P.R.clone().add(V(.05, -.09, .03));
+    for (const [a, b] of [[ct, rt], [cb, rb]]) { const ch = add(new THREE.CylinderGeometry(.005, .005, 1, 4), chainM); this.limb(ch, a, b); }
+    const der = add(new THREE.BoxGeometry(.02, .1, .04), blk); der.position.copy(P.R).add(V(.06, -.1, .02)); der.rotation.x = .3;
+    // Bremsen vorn und hinten, Steuersatz, Sattelstütze-Klemme
+    for (const [p, z] of [[P.F, -.01], [P.R, .01]]) { const cal = add(new THREE.BoxGeometry(.05, .05, .07), blk); cal.position.copy(p).add(V(0, .33, z)); }
+    const hs = add(new THREE.CylinderGeometry(.03, .03, .05, 12), alu); hs.position.copy(P.H).add(V(0, .02, 0));
+    // Rennrad: Bremsgriffe und Schalthebel an den Händen
+    if (T === 'road' || T === 'gravel') for (const s of [-1, 1]) { const hood = add(new THREE.BoxGeometry(.035, .06, .09), blk); hood.position.set(s * this.hand.x, this.hand.y + .03, this.hand.z - .03); }
+    // Sattel rund, Flaschenhalter
+    const sad = add(new THREE.SphereGeometry(.1, 16, 8).scale(.65, .22, 1.4), dark); sad.position.set(0, .9, .23);
+    // Handschuhe, Hals, Ohren
+    this.gloves = [-1, 1].map(() => add(new THREE.SphereGeometry(.04, 12, 10).scale(1, .8, 1.2), blk));
+    this.neck = add(new THREE.CylinderGeometry(.045, .05, 1, 12), this.mat.skin);
+    if (this.head.visible) for (const s of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(.024, 8, 6).scale(.5, 1, .8), this.mat.skin); e.position.set(s * .1, -.01, .01); this.headG.add(e); }
   }
   // Zubehör: Helmform, Brille, Bart, Zopf, Trinkflasche und freischaltbare Extras. Alles hängt an einer Kopfgruppe.
   buildAcc(add, V) {
@@ -275,10 +308,12 @@ export class Rider {
     // Oberkörper
     const mid = hip.clone().lerp(sh, .5); this.torso.position.copy(mid);
     this.torso.quaternion.setFromUnitVectors(V(0, 1, 0), sh.clone().sub(hip).normalize());
-    const headP = sh.clone().add(V(0, .15, -.1)); this.head.position.copy(headP); this.helmet.position.copy(headP).add(V(0, .03, .01)); this.helmet.rotation.x = -.35; if (this.headG) { this.headG.position.copy(this.head.position); this.headG.rotation.x = -.25; }
+    const headP = sh.clone().add(V(0, .15, -.1));
+    if (this.neck) { this.limb(this.neck, sh.clone().add(V(0, .02, 0)), headP.clone().add(V(0, -.06, .02))); } this.head.position.copy(headP); this.helmet.position.copy(headP).add(V(0, .03, .01)); this.helmet.rotation.x = -.35; if (this.headG) { this.headG.position.copy(this.head.position); this.headG.rotation.x = -.25; }
     for (const a of this.arms) {
       const Hd = this.hand || { x: .2, y: .9, z: -.46 }, s0 = sh.clone().add(V(a.s * .17, .02, .02)), hand = V(a.s * Hd.x, Hd.y, Hd.z), el = s0.clone().lerp(hand, .5).add(V(a.s * .03, .06, .05));
       this.limb(a.up, s0, el); this.limb(a.lo, el, hand); a.elb.position.copy(el);
+      if (this.gloves) this.gloves[a.s < 0 ? 0 : 1].position.copy(hand);
     }
     const r = .17, L1 = .45, L2 = .46;
     for (const l of this.legs) {
@@ -346,7 +381,7 @@ export class World {
     if (this.living) { FX.cloudShadows(this.terrainMat); this.vegMat = new THREE.MeshLambertMaterial({ vertexColors: true }); FX.windSway(this.vegMat); }
     this.chunks = new Map(); this.queue = [];
     this.buildRoad(); this.buildInstances(); this.buildFar(); this.buildClouds(); this.buildProps(); this.buildTunnels();
-    if (this.living) { this.flare = FX.makeFlare(this.scene); this.parts = FX.makeParticles(this.scene, FX.particleKind(route.theme), this.qKey === 'high' ? 320 : 180); this.specs = FX.makeSpectators(this, route, this.vcMat); }
+    if (this.living) { this.flare = FX.makeFlare(this.scene); this.parts = FX.makeParticles(this.scene, FX.particleKind(route.theme), this.qKey === 'ultra' ? 480 : this.qKey === 'high' ? 320 : 180); this.specs = FX.makeSpectators(this, route, this.vcMat); }
     if (route.realTerrain) { this.buildDemFar(); this.scene.fog.far = 7000; this.scene.fog.near = viewR * .6; }
     if (route.osm) this.buildOsm();
     this.npcs = [];
@@ -354,7 +389,9 @@ export class World {
       const wm = new THREE.MeshPhongMaterial({ color: 0x1f5f8f, specular: 0x5f8fb8, shininess: 60, transparent: true, opacity: .94 });
       this.water = new THREE.Mesh(new THREE.PlaneGeometry(9000, 9000), wm); this.water.rotation.x = -Math.PI / 2; this.water.position.y = route.water; this.water.receiveShadow = true; this.scene.add(this.water);
     }
+    Rider.hi = !!Q.ultra; // detailreichere Fahrer und Räder
     this.rider = new Rider(profile); this.scene.add(this.rider.root);
+    if (Q.ultra) import('./worldplus.js').then(m => { if (this.scene.children.length) this.plus = m.buildPlus(this, route, { colored, merge }); }).catch(e => console.warn('Ultra-Grafik', e));
     // Fahrradlicht für die Nacht
     this.lamp = new THREE.SpotLight(0xfff2d0, 0, 60, .5, .6, 1.2); this.lamp.position.set(0, 1.1, -.6); this.lamp.target.position.set(0, 0, -14);
     this.rider.root.add(this.lamp, this.lamp.target);
@@ -992,6 +1029,7 @@ export class World {
     const R = this.route, d = st.dist;
     const L = st.lat ?? 1.5; this.place(this.rider.root, d, L); this.rider.root.visible = this.view !== 4;
     this.rider.update(st.crank, st.v, dt, R.gradeAt(d));
+    this.plus?.update(st, dt);
     if (this.pacer && st.pacerDist != null) { this.place(this.pacer.root, st.pacerDist, .6); this.pacer.update(st.pacerCrank, st.pacerV, dt, R.gradeAt(st.pacerDist)); }
     if (this.fghosts && st.fghosts) this.fghosts.forEach((g, i) => { const f = st.fghosts[i]; if (!f) return; g.root.visible = f.show; if (f.show) { this.place(g.root, f.d, f.lat); g.update(f.crank, f.v, dt, R.gradeAt(f.d)); } });
     if (this.ghost && st.ghostDist != null) { this.place(this.ghost.root, st.ghostDist, 2.4); this.ghost.update(st.crank * 1.02, st.v, dt, R.gradeAt(st.ghostDist)); }
@@ -1110,6 +1148,6 @@ export class World {
     this.renderer.renderLists?.dispose?.();
     this.renderer.dispose();
     try { this.renderer.forceContextLoss(); } catch (e) { }
-    this.npcs = []; this.boats = null;
+    this.npcs = []; this.boats = null; this.plus = null;
   }
 }

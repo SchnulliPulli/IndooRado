@@ -1472,3 +1472,26 @@ Int.	Int.
 frei	libre
 Ø #	Ø #
 auto	auto
+Hoch	Alta
+Stärker	Más fuerte
+Schwächer	Más suave
+Power-up	Power-up
+Hochschalten/Runterschalten bedient die virtuellen Gänge (nur sichtbar, wenn sie aktiv sind), Stärker/Schwächer ändert die Workout-Intensität um # %.	Subir/Bajar cambia las marchas virtuales (solo visible si están activas), Más fuerte/Más suave cambia la intensidad del entrenamiento en un # %.
+Ultra: Städte mit Verkehr und Ampeln, Fußgänger, Tiere, Seen, detailreiche Fahrer (starke Geräte)	Ultra: ciudades con tráfico y semáforos, peatones, animales, lagos, ciclistas detallados (dispositivos potentes)
+Hoch: Schatten, weite Sicht (bisherige Grafik)	Alta: sombras, gran distancia de visión (gráficos anteriores)
+Automatisch (ultra)	Automático (ultra)
+Automatisch (mittel)	Automático (media)
+Automatisch (niedrig)	Automático (baja)
+Automatisch (Grafik-Test)	Automático (prueba gráfica)
+Ultra (detailreich)	Ultra (detallado)
+Grafik-Test starten	Iniciar prueba gráfica
+Teste …	Probando …
+Noch nicht getestet	Aún no probado
+Ergebnis	Resultado
+# ms pro Bild	# ms por fotograma
+Für „Automatisch“ gilt jetzt	“Automático” ahora significa
+Grafik-Test	Prueba gráfica
+Ändern unter Einstellungen › App	Cámbialo en Ajustes › App
+Städte, Verkehr, Tiere und Seen in voller Pracht	ciudades, tráfico, animales y lagos con todo detalle
+Ultra	Ultra
+Niedrig	Baja

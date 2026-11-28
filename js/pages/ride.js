@@ -41,7 +41,7 @@ const ENV_L = { morning: 'Morgen', day: 'Tag', evening: 'Abend', night: 'Nacht',
 
 const VIEWS = { 0: 'Verfolger', 1: 'Weit', 2: 'Seite', 3: 'Vogel', 4: 'Fahrer', 6: 'Rückblick' };
 const SPEED = +new URLSearchParams(location.search).get('speed') || 1; // nur zum Testen
-const NPC_COUNT = { high: 14, medium: 10, low: 6 };
+const NPC_COUNT = { ultra: 18, high: 14, medium: 10, low: 6 };
 let S = null;
 
 export async function render(el) {
@@ -965,7 +965,7 @@ function liveShare() {
   const R = S.route, wi = S.wi, p3 = S.p3.length ? S.p3.reduce((a, b) => a + b, 0) / S.p3.length : 0, np = S.np.n ? Math.pow(S.np.s4 / S.np.n, .25) : p3;
   putLive({ state: S.state, route: R.name, routeId: R.id, total: R.total, loop: R.loop, pos: S.dist, odo: Math.round(S.odo), t: Math.round(S.t), p: Math.round(p3), hr: live.heart, cad: live.cadence != null ? Math.round(live.cadence) : null, v: +(S.v * 3.6).toFixed(1), asc: Math.round(S.asc), kj: Math.round(S.kj), np: Math.round(np), grade: +R.gradeAt(S.dist).toFixed(1),
     wo: S.wo ? { name: S.wo.name, i: wi && !wi.done ? wi.i + 1 : null, n: S.wo.segs.length, left: wi && !wi.done ? Math.round(wi.left) : 0, target: S.target ? Math.round(S.target) : null, done: Math.round(S.wT), total: woTotal(S.wo) } : null,
-    ghost: S.ghost ? Math.round(S.ghostGap) : null, place: S.npcOn ? S.field.filter(n => gapOf(R, n.d, S.dist) > 0).length + 1 : null, hist: S.liveHist, demo: demo.on ? { cad: Math.round(live.cadence ?? demo.cad ?? 0), w: Math.round(live.power ?? 0) } : null, ...me }, { store });
+    ghost: S.ghost ? Math.round(S.ghostGap) : null, place: S.npcOn ? S.field.filter(n => gapOf(R, n.d, S.dist) > 0).length + 1 : null, hist: S.liveHist, rc: { gear: S.mode === 'gear' || !!S.ergOff || false, wo: !!(wi && !wi.done && wi.target != null) }, demo: demo.on ? { cad: Math.round(live.cadence ?? demo.cad ?? 0), w: Math.round(live.power ?? 0) } : null, ...me }, { store });
   watchPush(p3);
   // Alle 20 s prüfen, ob trotzdem woanders eine Fahrt läuft (beide fast gleichzeitig gestartet)
   if (!S.dupCheckAt || performance.now() > S.dupCheckAt) { S.dupCheckAt = performance.now() + 20000; setTimeout(async () => { const L = await getLive().catch(() => null); if (S?.alive && L && L.tab && L.tab !== TAB && L.state !== 'ended' && Date.now() - L.ts < 4000 && !S.dupWarned) { S.dupWarned = true; flash(`⚠️ Auf „${L.devName || 'einem anderen Gerät'}“ läuft ebenfalls eine Fahrt mit deinem Konto. Bitte eine davon beenden.`, 6000); } }, 2500); }

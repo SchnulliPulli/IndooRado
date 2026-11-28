@@ -440,6 +440,9 @@ async function init() {
   await loadState(); await loadClickMap(); await loadPlan();
   import('./tv.js').then(m => m.applyTv()); // Fernseher-Modus, Gamepad, Handy-Fernbedienung
   import('./comfort.js').then(m => m.scheduleReminders()); // Erinnerungen, App installieren
+  // Einmaliger Grafik-Test im Hintergrund (für „Automatisch“): nicht während einer Fahrt, nicht im Test-Browser
+  if ((profile.quality || 'auto') === 'auto' && !navigator.webdriver) import('./bench.js').then(B => { if (B.benchResult()) return;
+    setTimeout(() => { if (currentKey === 'ride' || document.hidden) return; B.runBench().then(b => { if (currentKey !== 'ride') toast(`🎮 Grafik-Test: Stufe „${B.QNAMES[b.q]}“ gewählt${b.q === 'ultra' ? ' – Städte, Verkehr, Tiere und Seen in voller Pracht' : ''}. Ändern unter Einstellungen › App`, 6000); }); }, 6000); });
   { const F = await import('./family.js'); await F.applySeed(); document.body.classList.toggle('kidmode', !!profile.kid); // Familienprofile / Kindermodus
     const fn = F.currentName(); if (fn) { const fc = document.createElement('a'); fc.className = 'chip famchip'; fc.href = '#/profile'; fc.title = 'Familienprofil wechseln'; fc.textContent = (profile.kid ? '🧒 ' : '🚴 ') + fn; const lbx = document.querySelector('.loginbtn'); if (lbx) lbx.before(fc); else document.querySelector('.topbar .ridebtn')?.before(fc); } }
   const { applyAppTheme } = await import('./pages/profile.js'); applyAppTheme();

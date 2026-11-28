@@ -2743,3 +2743,26 @@ Int.	Int.
 frei	free
 Ø #	avg #
 auto	auto
+Hoch	High
+Stärker	Harder
+Schwächer	Easier
+Power-up	Power-up
+Hochschalten/Runterschalten bedient die virtuellen Gänge (nur sichtbar, wenn sie aktiv sind), Stärker/Schwächer ändert die Workout-Intensität um # %.	Up/Down shifts the virtual gears (only shown when they are active), Harder/Easier changes the workout intensity by # %.
+Ultra: Städte mit Verkehr und Ampeln, Fußgänger, Tiere, Seen, detailreiche Fahrer (starke Geräte)	Ultra: towns with traffic and traffic lights, pedestrians, animals, lakes, detailed riders (powerful devices)
+Hoch: Schatten, weite Sicht (bisherige Grafik)	High: shadows, long view distance (previous graphics)
+Automatisch (ultra)	Automatic (ultra)
+Automatisch (mittel)	Automatic (medium)
+Automatisch (niedrig)	Automatic (low)
+Automatisch (Grafik-Test)	Automatic (graphics test)
+Ultra (detailreich)	Ultra (detailed)
+Grafik-Test starten	Start graphics test
+Teste …	Testing …
+Noch nicht getestet	Not tested yet
+Ergebnis	Result
+# ms pro Bild	# ms per frame
+Für „Automatisch“ gilt jetzt	“Automatic” now means
+Grafik-Test	Graphics test
+Ändern unter Einstellungen › App	Change under Settings › App
+Städte, Verkehr, Tiere und Seen in voller Pracht	towns, traffic, animals and lakes in full detail
+Ultra	Ultra
+Niedrig	Low
