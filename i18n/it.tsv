@@ -1491,3 +1491,71 @@ An Bestenlisten teilnehmen	Partecipa alle classifiche
 Gesundheitsdatum: Ein = du willigst in die Speicherung im Konto ein, Aus = Widerruf. Bereits hochgeladene Pulsdaten bleiben bis zum Löschen der Online-Daten.	Dato sanitario: Attivo = acconsenti al salvataggio nell'account, Disattivo = revoca. I dati cardiaci già caricati restano fino alla cancellazione dei dati online.
 📷 Fotos landen nie online, nur auf dem Gerät und in deinem eigenen Speicher (NAS/Cloud). Änderungen gelten für neu hochgeladene Fahrten; bereits hochgeladene bleiben, bis du unten die Online-Daten löschst.	📷 Le foto non vanno mai online, solo sul dispositivo e nel tuo archivio (NAS/cloud). Le modifiche valgono per le nuove uscite; quelle già caricate restano finché non cancelli sotto i dati online.
 🔒 Dieses Gerät wurde von einem anderen Gerät aus abgemeldet (Konto › Abgleich › ✕). Du kannst dich einfach wieder anmelden.	🔒 Questo dispositivo è stato disconnesso da un altro dispositivo (Account › Sincronizzazione › ✕). Puoi semplicemente accedere di nuovo.
+Kadenz-Abriss: ERG aus – schalte mit +/− hoch. ERG kommt zurück, sobald du wieder im Zielbereich trittst.	Crollo di cadenza: ERG spento – cambia rapporto con +/−. L'ERG torna appena pedali di nuovo nella zona obiettivo.
+ERG wieder an	ERG di nuovo attivo
+ERG aus – virtuelle Gänge, schalten mit +/− oder Lenkertasten	ERG spento – marce virtuali, cambia con +/− o i pulsanti al manubrio
+ERG wieder an – der Trainer regelt die Zielwatt	ERG attivo – il rullo regola i watt obiettivo
+Gänge (ERG aus)	Marce (ERG spento)
+ERG aus	ERG spento
+ERG aus, schalte hoch	ERG spento, cambia più duro
+Kadenz-Abriss: ERG aus, virtuelle Gänge	Crollo di cadenza: ERG spento, marce virtuali
+kein Workout aktiv	nessun allenamento attivo
+Kein Workout aktiv	Nessun allenamento attivo
+Lenkertasten und Fernbedienung	Pulsanti al manubrio e telecomando
+Mehrfachklicks für Zusatzfunktionen	Clic multipli per funzioni extra
+Zwei-, drei- oder viermal schnell Plus bzw. Minus löst die unten gewählte Aktion aus. Aus: jeder Klick schaltet sofort.	Premere più o meno due, tre o quattro volte velocemente attiva l'azione scelta sotto. Spento: ogni clic cambia subito.
+Damit nicht erst geschaltet und dann zurückgeschaltet wird, setzt die App einen Klick erst kurz danach um (#,# s), wenn für die Taste eine Mehrfach-Aktion belegt ist. Ohne Belegung schaltet jeder Klick sofort.	Per non cambiare prima e poi tornare indietro, l'app applica un clic poco dopo (#,# s) se al pulsante è assegnata un'azione multipla. Senza assegnazione ogni clic cambia subito.
+#× Plus	#× più
+#× Minus	#× meno
+Einfach so oft schalten	Cambiare semplicemente tante volte
+Nächstes Intervall	Intervallo successivo
+Intervall neu starten	Riavvia intervallo
+Vorheriges Intervall	Intervallo precedente
+ERG aus/an (im Workout) · Widerstand	ERG spento/acceso (in allenamento) · resistenza
+ERG aus/an (im Workout)	ERG spento/acceso (in allenamento)
+Intensität +# %	Intensità +# %
+Intensität −# %	Intensità −# %
+Pause/Weiter	Pausa/riprendi
+Power-up einsetzen	Usa power-up
+Kamera wechseln	Cambia telecamera
+Nächster Musiktitel	Brano successivo
+Karte auf/zu	Apri/chiudi mappa
+Hinweise außerhalb der Zielzone	Avvisi fuori dalla zona obiettivo
+Nach etwa # s zu wenig/zu viel Watt oder zu langsam/zu schnell getreten: kurzer Hinweis mit Ton und Ansage	Dopo circa # s con troppi pochi/troppi watt o pedalata troppo lenta/veloce: breve avviso con suono e voce
+Countdown #-#-#-#-# mit Piepen vor dem Intervallwechsel	Conto alla rovescia #-#-#-#-# con bip prima del cambio intervallo
+Dazu rechtzeitig vorher: Watt, Trittfrequenz und Anweisung für das nächste Intervall	In più, in anticipo: watt, cadenza e istruzioni per l'intervallo successivo
+Countdown #-#-#-#-#	Conto alla rovescia #-#-#-#-#
+Lenkertasten: Mehrfachklicks (z. B. #× Plus = nächstes Intervall)	Pulsanti al manubrio: clic multipli (es. #× più = intervallo successivo)
+Gleich	Tra poco
+härter	più duro
+gleich	uguale
+frei fahren	pedala libero
+Los!	Via!
+In # Sekunden	Tra # secondi
+Trittfrequenz # bis #	cadenza da # a #
+für # Minuten #	per # minuti #
+Mehr Watt	Più watt
+Weniger Watt	Meno watt
+Etwas weniger Watt	Un po' meno watt
+# W Ziel	# W obiettivo
+gerade # W	ora # W
+gerade #	ora #
+hochschalten oder fester treten	cambia più duro o spingi di più
+runterschalten	cambia più leggero
+Schneller treten	Pedala più veloce
+Langsamer treten	Pedala più lento
+Etwas ruhiger treten	Pedala un po' più calmo
+leichter schalten	metti un rapporto più leggero
+schwerer schalten	metti un rapporto più duro
+#–# U/min	#–# rpm
+Ziel #	obiettivo #
+Ziel #–# U/min	obiettivo #–# rpm
+# bis #	# a #
+Trittfrequenz hoch	Aumenta la cadenza
+dann kommt die Leistung	così arriva la potenza
+Trittfrequenz erhöhen	Aumenta la cadenza
+Wählen	Scegli
+Schritt # von #	Passo # di #
+Ohne Workout	Senza allenamento
+Mit Workout fahren	Pedala con l'allenamento
+Workout gewählt	Allenamento scelto

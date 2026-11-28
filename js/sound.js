@@ -10,7 +10,7 @@ const V = k => profile.snd?.[k] ?? 1; // Einzelregler
 // Alle einzeln regelbaren Geräusche (für die Einstellungen)
 export const SOUNDS = {
   amb: [['wind', 'Fahrtwind'], ['roll', 'Reifen auf Asphalt'], ['chain', 'Kette und Kurbel'], ['hum', 'Antrieb, Brummen'], ['free', 'Freilauf-Klicken'], ['birds', 'Vögel'], ['sea', 'Meer und Wellen'], ['rain', 'Regen']],
-  fx: [['shift', 'Schalten'], ['beep', 'Countdown 3-2-1'], ['gate', 'Zieltor'], ['fanfare', 'Fanfaren: Gipfel, Sprint, Ziel'], ['levelup', 'Level-up'], ['pass', 'Überholen, Ride On'], ['traffic', 'Autos und Lkw'], ['warn', 'Warnungen'], ['whoosh', 'Beamen, Überspringen']],
+  fx: [['shift', 'Schalten'], ['beep', 'Countdown 5-4-3-2-1'], ['gate', 'Zieltor'], ['fanfare', 'Fanfaren: Gipfel, Sprint, Ziel'], ['levelup', 'Level-up'], ['pass', 'Überholen, Ride On'], ['traffic', 'Autos und Lkw'], ['warn', 'Warnungen'], ['whoosh', 'Beamen, Überspringen']],
 };
 
 function noiseBuffer(type = 'white', sec = 2) {
@@ -312,7 +312,7 @@ export function resumeAll() {
 export const sound = {
   unlock, apply, update,
   shift(up) { if (!ok() || !V('shift')) return; const t = now(); click(t, .2 * V('shift'), 2200); click(t + .035, .12 * V('shift'), 3200); tone(up ? 880 : 660, t, .05, { type: 'triangle', vol: .035 * V('shift') }); },
-  beep(last = false) { if (!ok() || !V('beep')) return; bell(last ? 1320 : 880, now(), last ? .6 : .22, .22 * V('beep')); },
+  beep(last = false) { if (!ok() || !V('beep')) return; bell(last ? 1320 : 880, now(), last ? 1.1 : .2, (last ? .28 : .22) * V('beep')); },
   gate() { if (!ok() || !V('gate')) return; const t = now(); [784, 1047, 1319, 1568].forEach((f, i) => bell(f, t + i * .065, .7, .13 * V('gate'))); },
   fanfare() { if (!ok() || !V('fanfare')) return; const t = now(), v = V('fanfare'); [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, t + i * .11, i === 5 ? .8 : .22, { type: 'sawtooth', vol: .07 * v, lp: 2400, attack: .015 })); [523, 659, 784].forEach((f, i) => tone(f, t + .55, 1.1, { type: 'triangle', vol: .1 * v, pan: (i - 1) * .4, attack: .02 })); },
   levelUp() { if (!ok() || !V('levelup')) return; const t = now(); [392, 523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, t + i * .09, .5, { type: 'triangle', vol: .2 * V('levelup') })); },

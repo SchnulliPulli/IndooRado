@@ -17,8 +17,13 @@ export const THEME_N = { clouds: 'Wolken', lava: 'Lava-Insel', mushroom: 'Riesen
 export async function render(el, [rid]) {
   const routes = await listRoutes();
   const cur = routes.find(r => r.id === (rid || sel.routeId)) || routes[0];
+  // Kommt man von der Workout-Auswahl: Hinweis oben, „Mit Workout fahren“ bei der Strecke
+  const RP = await import('../routepick.js'), pick = RP.picking() && sel.workoutId;
+  const pw = pick ? await (await import('../workouts.js')).getWorkout(sel.workoutId).catch(() => null) : null;
+  const pickBanner = pw ? `<section class="card pickbanner"><div><div class="small muted">Schritt 2 von 2 · Strecke wählen</div><b>🏋️ ${esc(pw.name)}</b><div class="small muted">Wähle links eine Strecke und tippe auf „Mit Workout fahren“.</div></div><button class="btn sm ghost" id="rPickX" title="Workout abwählen">✕ Ohne Workout</button></section>` : '';
   el.innerHTML = `
   <section class="pagehead"><h1>Strecken</h1><span class="row"><a class="btn pri" href="#/builder">🧱 Baukasten</a><button class="btn" id="rVideo" title="Eigene Aufnahme (GoPro, Handy) mit GPX: das Video läuft passend zu deinem Tempo">🎬 Videofahrt</button><button class="btn" id="rStrava">Von Strava laden</button><label class="btn">GPX importieren<input type="file" id="rFile" accept=".gpx,.xml" multiple hidden></label></span></section>
+  ${pickBanner}
   <div class="routes-layout">
     <div class="rlistwrap"><input class="inp sm" id="rQ" type="search" placeholder="🔍 Strecke suchen … (${routes.length})">
     <div class="rlist">${routes.map(r => { const s = quickStats(r); return `<a class="ritem ${r.id === cur.id ? 'on' : ''}" data-q="${esc((r.name + ' ' + (r.desc || '') + ' ' + (THEME_N[r.theme] || '')).toLowerCase())}" href="#/routes/${esc(r.id)}" data-id="${esc(r.id)}"><span class="rthumb">${routeMapSvg(r, 48)}</span><div style="flex:1;min-width:0"><div class="t">${progress.routeBadges?.[r.id] ? '🏅 ' : ''}${esc(r.name)}</div><div class="small muted num">${fmtKm(s.dist)} km · ${Math.round(s.asc)} hm${r.builtin ? '' : ' · eigene'}</div></div></a>`; }).join('')}</div>
@@ -69,7 +74,7 @@ export async function render(el, [rid]) {
   const dist = [], ele = []; for (let i = 0; i <= R.N; i += Math.max(1, Math.floor(R.N / 600))) { dist.push(i * R.step); ele.push(R.e[i]); }
   $('#rd', el).innerHTML = `
     <div class="row between"><div><h2>${esc(cur.name)}</h2><div class="small muted">${esc(cur.desc || (cur.loop ? 'Rundkurs' : 'Einzelstrecke'))}</div></div>
-      <div class="row"><button class="btn ${cur.id === sel.routeId ? '' : 'pri'}" id="rSel">${cur.id === sel.routeId ? 'Ausgewählt' : 'Auswählen'}</button><a class="btn" href="#/ride" id="rGo">Jetzt fahren</a><a class="btn" href="#/ride" id="rRace">🏁 Rennen gegen Bots</a><a class="btn" href="#/ride" id="rTT">⏱️ Zeitfahren</a>${cur.kit ? `<a class="btn" href="#/builder/${esc(cur.id)}">🧱 Im Baukasten bearbeiten</a>` : ''}</div>${progress.routeBadges?.[cur.id] ? `<div class="small muted">🏅 Routen-Abzeichen seit ${new Date(progress.routeBadges[cur.id].date).toLocaleDateString(document.documentElement.lang)}</div>` : '<div class="small muted">🏅 Abzeichen: einmal die ganze Strecke fahren (+100 XP)</div>'}<div class="small muted">🔔 Goldene Glocken: ${(progress.bells?.[cur.id] || []).length} von 3 gefunden${progress.ttBest?.[cur.id] ? ' · ⏱️ Zeitfahr-Bestzeit ' + fmtT(progress.ttBest[cur.id].time) : ''}</div></div>
+      <div class="row"><button class="btn ${cur.id === sel.routeId ? '' : 'pri'}" id="rSel">${cur.id === sel.routeId ? 'Ausgewählt' : 'Auswählen'}</button><a class="btn ${pw ? 'pri' : ''}" href="#/ride" id="rGo">${pw ? '🏋️ Mit Workout fahren' : 'Jetzt fahren'}</a><a class="btn" href="#/ride" id="rRace">🏁 Rennen gegen Bots</a><a class="btn" href="#/ride" id="rTT">⏱️ Zeitfahren</a>${cur.kit ? `<a class="btn" href="#/builder/${esc(cur.id)}">🧱 Im Baukasten bearbeiten</a>` : ''}</div>${progress.routeBadges?.[cur.id] ? `<div class="small muted">🏅 Routen-Abzeichen seit ${new Date(progress.routeBadges[cur.id].date).toLocaleDateString(document.documentElement.lang)}</div>` : '<div class="small muted">🏅 Abzeichen: einmal die ganze Strecke fahren (+100 XP)</div>'}<div class="small muted">🔔 Goldene Glocken: ${(progress.bells?.[cur.id] || []).length} von 3 gefunden${progress.ttBest?.[cur.id] ? ' · ⏱️ Zeitfahr-Bestzeit ' + fmtT(progress.ttBest[cur.id].time) : ''}</div></div>
     <div class="tiles">${[[fmtKm(R.total), 'km'], [Math.round(R.asc), 'Höhenmeter'], [Math.round(R.minE) + '–' + Math.round(R.maxE), 'm ü. NN'], [R.climbs.length, 'Anstiege'], [best ? fmtT(best.time) : '–', 'Bestzeit']].map(([v, l]) => `<div class="tile"><b class="num">${v}</b><span>${l}</span></div>`).join('')}</div>
     ${cur.video ? `<div class="vinfo row between"><span class="small">🎬 Video: <b>${esc(cur.video.name)}</b> · ${Math.round(cur.video.dur / 60)} min · Versatz ${cur.video.offset} s</span><button class="btn sm ghost" id="rVidRe">Video neu verknüpfen / Versatz</button></div>` : ''}
     <div class="rprev" id="rPrev"><div class="rprevwait"><div class="spinner"></div><span class="small muted">Vorschau wird gerendert …</span></div></div>
@@ -97,7 +102,8 @@ export async function render(el, [rid]) {
   profileChart($('#rProf', el), dist, ele, { climbs: R.climbs });
   $('#rSel', el).onclick = () => { sel.routeId = cur.id; saveSel(); render(el, [cur.id]); };
   $('#rVidRe', el)?.addEventListener('click', () => videoWizard(cur));
-  $('#rGo', el).onclick = () => { sel.routeId = cur.id; saveSel(); };
+  $('#rGo', el).onclick = () => { sel.routeId = cur.id; saveSel(); RP.donePicking(); };
+  if ($('#rPickX', el)) $('#rPickX', el).onclick = () => { sel.workoutId = null; saveSel(); RP.donePicking(); render(el, [cur.id]); };
   $('#rTT', el).onclick = () => { sel.routeId = cur.id; saveSel(); sessionStorage.setItem('ttNext', '1'); };
   $('#rRace', el).onclick = () => { sel.routeId = cur.id; saveSel(); sessionStorage.setItem('raceNext', '1'); };
   $('#rTheme', el)?.addEventListener('change', async e => { cur.theme = e.target.value; await saveRoute(cur); toast('Landschaft geändert'); });

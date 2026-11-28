@@ -81,8 +81,7 @@ export async function render(el) {
       return;
     }
     if (b.dataset.delplan) { if (await dialog({ title: 'Eigenen Plan löschen?', buttons: [{ label: 'Abbrechen', value: false }, { label: 'Löschen', value: true, cls: 'danger' }] })) { await deleteCustomPlan(b.dataset.delplan); render(el); } return; }
-    if (b.dataset.go) { sel.workoutId = b.dataset.go; saveSel(); location.hash = '#/ride'; }
-    if (b.dataset.pick) { sel.workoutId = b.dataset.pick; saveSel(); toast('Für die nächste Fahrt ausgewählt'); }
+    if (b.dataset.go || b.dataset.pick) { (await import('../routepick.js')).pickRouteFor(b.dataset.go || b.dataset.pick); return; }
     if (b.dataset.skip) { skip(b.dataset.skip); render(el); }
     if (b.dataset.unskip) { unskip(b.dataset.unskip); render(el); }
     if (b.dataset.stop != null) { if (await dialog({ title: 'Plan beenden?', buttons: [{ label: 'Abbrechen', value: false }, { label: 'Beenden', value: true, cls: 'danger' }] })) { stopPlan(); render(el); } }
@@ -102,10 +101,10 @@ function active(pr) {
     <div class="small muted">${pr.done} von ${pr.total} Einheiten · ${pr.finished ? 'Plan abgeschlossen 🎉' : 'Woche ' + pr.week + ' von ' + p.weeks.length}</div>
     <div class="small" title="Gut getroffene Einheiten heben die Intensität um 2 %, abgebrochene oder gedrosselte senken sie um 3 %">📈 Plan passt sich an: Intensität <b>${100 + (progress.planAdapt || 0)} %</b>${progress.planAdapt ? '' : ' (noch keine Anpassung)'}</div>
     ${next ? `<div class="nextwo"><div><div class="small muted">Als Nächstes</div><b>${esc(next.name)}</b> <span class="small muted num">· ${fmtDur(stats(next).dur)} · TSS ${stats(next).tss}</span></div><canvas class="pwc" data-id="${next.id}"></canvas>
-      <div class="row end"><button class="btn sm ghost" data-skip="${next.id}">Überspringen</button><button class="btn sm" data-pick="${next.id}">Auswählen</button><button class="btn sm pri" data-go="${next.id}">Jetzt fahren</button></div></div>` : ''}
+      <div class="row end"><button class="btn sm ghost" data-skip="${next.id}">Überspringen</button><button class="btn sm pri" data-go="${next.id}">Auswählen · Strecke ›</button></div></div>` : ''}
     <div class="weeks">${p.weeks.map((w, i) => `<div class="wk ${next?.week === i + 1 ? 'cur' : ''}"><div class="small muted">Woche ${i + 1} · ${wkDates(i)}${isNow(i) ? ' · <b style="color:var(--acc)">diese Woche</b>' : ''}</div>${w.map(x => {
       const st = d[x.id] ? (d[x.id].skipped ? 'skip' : 'done') : x.id === next?.id ? 'next' : '';
-      return `<div class="wkit ${st}" title="${esc(x.name)}"><span class="dot"></span><span class="nm">${esc(x.name)}</span><span class="small muted num">${Math.round(stats(x).dur / 60)}′</span>${st === 'skip' ? `<button class="btn xs ghost" data-unskip="${x.id}">↺</button>` : st === '' || st === 'next' ? `<button class="btn xs ghost" data-go="${x.id}" title="Fahren">▶</button>` : ''}</div>`;
+      return `<div class="wkit ${st}" title="${esc(x.name)}"><span class="dot"></span><span class="nm">${esc(x.name)}</span><span class="small muted num">${Math.round(stats(x).dur / 60)}′</span>${st === 'skip' ? `<button class="btn xs ghost" data-unskip="${x.id}">↺</button>` : st === '' || st === 'next' ? `<button class="btn xs ghost" data-go="${x.id}" title="Auswählen und Strecke wählen">Wählen ›</button>` : ''}</div>`;
     }).join('')}</div>`).join('')}</div>
     <div class="row end"><button class="btn sm ghost danger" data-stop>Plan beenden</button></div>
   </section>`;

@@ -1399,3 +1399,71 @@ An Bestenlisten teilnehmen	Participar en clasificaciones
 Gesundheitsdatum: Ein = du willigst in die Speicherung im Konto ein, Aus = Widerruf. Bereits hochgeladene Pulsdaten bleiben bis zum Löschen der Online-Daten.	Dato de salud: Activado = consientes guardarlo en la cuenta, Desactivado = revocación. Los datos de pulso ya subidos se quedan hasta borrar los datos en línea.
 📷 Fotos landen nie online, nur auf dem Gerät und in deinem eigenen Speicher (NAS/Cloud). Änderungen gelten für neu hochgeladene Fahrten; bereits hochgeladene bleiben, bis du unten die Online-Daten löschst.	📷 Las fotos nunca van en línea, solo al dispositivo y a tu propio almacenamiento (NAS/nube). Los cambios valen para salidas nuevas; las ya subidas se quedan hasta que borres abajo los datos en línea.
 🔒 Dieses Gerät wurde von einem anderen Gerät aus abgemeldet (Konto › Abgleich › ✕). Du kannst dich einfach wieder anmelden.	🔒 Este dispositivo se cerró desde otro dispositivo (Cuenta › Sincronización › ✕). Puedes volver a iniciar sesión.
+Kadenz-Abriss: ERG aus – schalte mit +/− hoch. ERG kommt zurück, sobald du wieder im Zielbereich trittst.	Caída de cadencia: ERG desactivado – sube de marcha con +/−. ERG vuelve cuando pedalees de nuevo en la zona objetivo.
+ERG wieder an	ERG activado de nuevo
+ERG aus – virtuelle Gänge, schalten mit +/− oder Lenkertasten	ERG desactivado – marchas virtuales, cambia con +/− o botones del manillar
+ERG wieder an – der Trainer regelt die Zielwatt	ERG activado – el rodillo regula los vatios objetivo
+Gänge (ERG aus)	Marchas (ERG desact.)
+ERG aus	ERG desactivado
+ERG aus, schalte hoch	ERG desactivado, sube de marcha
+Kadenz-Abriss: ERG aus, virtuelle Gänge	Caída de cadencia: ERG desactivado, marchas virtuales
+kein Workout aktiv	ningún entrenamiento activo
+Kein Workout aktiv	Ningún entrenamiento activo
+Lenkertasten und Fernbedienung	Botones del manillar y mando
+Mehrfachklicks für Zusatzfunktionen	Clics múltiples para funciones extra
+Zwei-, drei- oder viermal schnell Plus bzw. Minus löst die unten gewählte Aktion aus. Aus: jeder Klick schaltet sofort.	Pulsar más o menos dos, tres o cuatro veces rápido ejecuta la acción elegida abajo. Desactivado: cada clic cambia al instante.
+Damit nicht erst geschaltet und dann zurückgeschaltet wird, setzt die App einen Klick erst kurz danach um (#,# s), wenn für die Taste eine Mehrfach-Aktion belegt ist. Ohne Belegung schaltet jeder Klick sofort.	Para no cambiar primero y luego deshacerlo, la app aplica un clic un poco después (#,# s) si el botón tiene asignada una acción múltiple. Sin asignación, cada clic cambia al instante.
+#× Plus	#× más
+#× Minus	#× menos
+Einfach so oft schalten	Simplemente cambiar esas veces
+Nächstes Intervall	Siguiente intervalo
+Intervall neu starten	Reiniciar intervalo
+Vorheriges Intervall	Intervalo anterior
+ERG aus/an (im Workout) · Widerstand	ERG desact./act. (en entrenamiento) · resistencia
+ERG aus/an (im Workout)	ERG desact./act. (en entrenamiento)
+Intensität +# %	Intensidad +# %
+Intensität −# %	Intensidad −# %
+Pause/Weiter	Pausa/seguir
+Power-up einsetzen	Usar power-up
+Kamera wechseln	Cambiar cámara
+Nächster Musiktitel	Siguiente canción
+Karte auf/zu	Abrir/cerrar mapa
+Hinweise außerhalb der Zielzone	Avisos fuera de la zona objetivo
+Nach etwa # s zu wenig/zu viel Watt oder zu langsam/zu schnell getreten: kurzer Hinweis mit Ton und Ansage	Tras unos # s con pocos/demasiados vatios o pedaleando muy lento/rápido: un aviso breve con sonido y voz
+Countdown #-#-#-#-# mit Piepen vor dem Intervallwechsel	Cuenta atrás #-#-#-#-# con pitidos antes del cambio de intervalo
+Dazu rechtzeitig vorher: Watt, Trittfrequenz und Anweisung für das nächste Intervall	Además, con antelación: vatios, cadencia e indicaciones para el siguiente intervalo
+Countdown #-#-#-#-#	Cuenta atrás #-#-#-#-#
+Lenkertasten: Mehrfachklicks (z. B. #× Plus = nächstes Intervall)	Botones del manillar: clics múltiples (p. ej. #× más = siguiente intervalo)
+Gleich	A continuación
+härter	más duro
+gleich	igual
+frei fahren	rodar libre
+Los!	¡Ya!
+In # Sekunden	En # segundos
+Trittfrequenz # bis #	cadencia de # a #
+für # Minuten #	durante # minutos #
+Mehr Watt	Más vatios
+Weniger Watt	Menos vatios
+Etwas weniger Watt	Algo menos de vatios
+# W Ziel	# W objetivo
+gerade # W	ahora # W
+gerade #	ahora #
+hochschalten oder fester treten	sube de marcha o pedalea más fuerte
+runterschalten	baja de marcha
+Schneller treten	Pedalea más rápido
+Langsamer treten	Pedalea más despacio
+Etwas ruhiger treten	Pedalea algo más tranquilo
+leichter schalten	pon una marcha más suave
+schwerer schalten	pon una marcha más dura
+#–# U/min	#–# rpm
+Ziel #	objetivo #
+Ziel #–# U/min	objetivo #–# rpm
+# bis #	# a #
+Trittfrequenz hoch	Sube la cadencia
+dann kommt die Leistung	así llega la potencia
+Trittfrequenz erhöhen	Aumenta la cadencia
+Wählen	Elegir
+Schritt # von #	Paso # de #
+Ohne Workout	Sin entrenamiento
+Mit Workout fahren	Rodar con entrenamiento
+Workout gewählt	Entrenamiento elegido

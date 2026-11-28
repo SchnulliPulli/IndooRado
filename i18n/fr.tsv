@@ -1482,3 +1482,71 @@ An Bestenlisten teilnehmen	Participer aux classements
 Gesundheitsdatum: Ein = du willigst in die Speicherung im Konto ein, Aus = Widerruf. Bereits hochgeladene Pulsdaten bleiben bis zum Löschen der Online-Daten.	Donnée de santé : Activé = tu consens au stockage dans le compte, Désactivé = retrait. Les données cardiaques déjà envoyées restent jusqu'à la suppression des données en ligne.
 📷 Fotos landen nie online, nur auf dem Gerät und in deinem eigenen Speicher (NAS/Cloud). Änderungen gelten für neu hochgeladene Fahrten; bereits hochgeladene bleiben, bis du unten die Online-Daten löschst.	📷 Les photos ne vont jamais en ligne, seulement sur l'appareil et dans ton propre stockage (NAS/cloud). Les changements valent pour les nouvelles sorties ; celles déjà envoyées restent jusqu'à ce que tu supprimes les données en ligne ci-dessous.
 🔒 Dieses Gerät wurde von einem anderen Gerät aus abgemeldet (Konto › Abgleich › ✕). Du kannst dich einfach wieder anmelden.	🔒 Cet appareil a été déconnecté depuis un autre appareil (Compte › Synchronisation › ✕). Tu peux simplement te reconnecter.
+Kadenz-Abriss: ERG aus – schalte mit +/− hoch. ERG kommt zurück, sobald du wieder im Zielbereich trittst.	Chute de cadence : ERG désactivé – passe les vitesses avec +/−. L'ERG revient dès que tu pédales à nouveau dans la zone cible.
+ERG wieder an	ERG réactivé
+ERG aus – virtuelle Gänge, schalten mit +/− oder Lenkertasten	ERG désactivé – vitesses virtuelles, change avec +/− ou les boutons du guidon
+ERG wieder an – der Trainer regelt die Zielwatt	ERG réactivé – le home trainer règle les watts cibles
+Gänge (ERG aus)	Vitesses (ERG désact.)
+ERG aus	ERG désactivé
+ERG aus, schalte hoch	ERG désactivé, passe une vitesse plus dure
+Kadenz-Abriss: ERG aus, virtuelle Gänge	Chute de cadence : ERG désactivé, vitesses virtuelles
+kein Workout aktiv	aucune séance active
+Kein Workout aktiv	Aucune séance active
+Lenkertasten und Fernbedienung	Boutons du guidon et télécommande
+Mehrfachklicks für Zusatzfunktionen	Clics multiples pour fonctions supplémentaires
+Zwei-, drei- oder viermal schnell Plus bzw. Minus löst die unten gewählte Aktion aus. Aus: jeder Klick schaltet sofort.	Appuyer deux, trois ou quatre fois rapidement sur plus ou moins déclenche l'action choisie ci-dessous. Désactivé : chaque clic change de vitesse immédiatement.
+Damit nicht erst geschaltet und dann zurückgeschaltet wird, setzt die App einen Klick erst kurz danach um (#,# s), wenn für die Taste eine Mehrfach-Aktion belegt ist. Ohne Belegung schaltet jeder Klick sofort.	Pour éviter de changer puis de revenir en arrière, l'appli applique un clic peu après (#,# s) si une action multiple est attribuée au bouton. Sans attribution, chaque clic change immédiatement.
+#× Plus	#× plus
+#× Minus	#× moins
+Einfach so oft schalten	Simplement changer autant de fois
+Nächstes Intervall	Intervalle suivant
+Intervall neu starten	Recommencer l'intervalle
+Vorheriges Intervall	Intervalle précédent
+ERG aus/an (im Workout) · Widerstand	ERG désact./act. (en séance) · résistance
+ERG aus/an (im Workout)	ERG désact./act. (en séance)
+Intensität +# %	Intensité +# %
+Intensität −# %	Intensité −# %
+Pause/Weiter	Pause/reprendre
+Power-up einsetzen	Utiliser un bonus
+Kamera wechseln	Changer de caméra
+Nächster Musiktitel	Morceau suivant
+Karte auf/zu	Ouvrir/fermer la carte
+Hinweise außerhalb der Zielzone	Conseils hors de la zone cible
+Nach etwa # s zu wenig/zu viel Watt oder zu langsam/zu schnell getreten: kurzer Hinweis mit Ton und Ansage	Après environ # s avec trop peu/trop de watts ou un pédalage trop lent/rapide : un court conseil avec son et voix
+Countdown #-#-#-#-# mit Piepen vor dem Intervallwechsel	Compte à rebours #-#-#-#-# avec bips avant le changement d'intervalle
+Dazu rechtzeitig vorher: Watt, Trittfrequenz und Anweisung für das nächste Intervall	Et à l'avance : watts, cadence et consignes pour l'intervalle suivant
+Countdown #-#-#-#-#	Compte à rebours #-#-#-#-#
+Lenkertasten: Mehrfachklicks (z. B. #× Plus = nächstes Intervall)	Boutons du guidon : clics multiples (p. ex. #× plus = intervalle suivant)
+Gleich	À suivre
+härter	plus dur
+gleich	pareil
+frei fahren	rouler librement
+Los!	C'est parti !
+In # Sekunden	Dans # secondes
+Trittfrequenz # bis #	cadence de # à #
+für # Minuten #	pendant # minutes #
+Mehr Watt	Plus de watts
+Weniger Watt	Moins de watts
+Etwas weniger Watt	Un peu moins de watts
+# W Ziel	# W cible
+gerade # W	actuellement # W
+gerade #	actuellement #
+hochschalten oder fester treten	passe une vitesse plus dure ou appuie plus fort
+runterschalten	passe une vitesse plus facile
+Schneller treten	Pédale plus vite
+Langsamer treten	Pédale plus lentement
+Etwas ruhiger treten	Pédale un peu plus calmement
+leichter schalten	passe une vitesse plus facile
+schwerer schalten	passe une vitesse plus dure
+#–# U/min	#–# tr/min
+Ziel #	cible #
+Ziel #–# U/min	cible #–# tr/min
+# bis #	# à #
+Trittfrequenz hoch	Augmente la cadence
+dann kommt die Leistung	la puissance suivra
+Trittfrequenz erhöhen	Augmente la cadence
+Wählen	Choisir
+Schritt # von #	Étape # sur #
+Ohne Workout	Sans séance
+Mit Workout fahren	Rouler avec la séance
+Workout gewählt	Séance choisie

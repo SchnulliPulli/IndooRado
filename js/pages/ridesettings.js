@@ -12,6 +12,7 @@ const get = (o, k, d) => (o === 's' ? sel : profile)[k] ?? d;
 const SW = (o, k, label, hint = '', d = true) => `<label class="switch"><input type="checkbox" data-o="${o}" data-k="${k}" ${get(o, k, d) !== false && get(o, k, d) ? 'checked' : ''}><span></span> <div class="swt">${label}${hint ? `<small class="muted">${hint}</small>` : ''}</div></label>`;
 const SEL = (o, k, label, opts, d) => `<label class="f">${label}<select class="inp" data-o="${o}" data-k="${k}">${opts.map(([v, l]) => `<option value="${v}" ${String(get(o, k, d)) === String(v) ? 'selected' : ''}>${l}</option>`).join('')}</select></label>`;
 const RNG = (o, k, label, min, max, step, d, fmt) => `<label class="f">${label}: <b data-v="${k}">${fmt(get(o, k, d))}</b><input type="range" data-o="${o}" data-k="${k}" data-fmt="${k}" min="${min}" max="${max}" step="${step}" value="${get(o, k, d)}"></label>`;
+const CLICK_ACTS = [['shift', 'Einfach so oft schalten'],['next', 'Nächstes Intervall'],['restart', 'Intervall neu starten'],['prev', 'Vorheriges Intervall'],['ergtoggle', 'ERG aus/an (im Workout) · Widerstand'],['harder', 'Intensität +2 %'],['easier', 'Intensität −2 %'],['pause', 'Pause/Weiter'],['pup', 'Power-up einsetzen'],['rideon', 'Ride On geben'],['cam', 'Kamera wechseln'],['photo', 'Foto'],['music', 'Nächster Musiktitel'],['map', 'Karte auf/zu']];
 const FMT = {
   voiceRate: v => `${Math.round(v * 100)} %`,
   musicBpm: v => `${v} BPM`,
@@ -113,12 +114,21 @@ export async function render(el, params = []) {
     <div class="card form"><h2>Workout und Spiel</h2>
       ${SW('p', 'gates', 'Zieltore am Intervallende')}
       ${SW('p', 'powerups', 'Power-ups auf der Strecke', 'Alle 2,5 km einsammeln, mit U oder Antippen einsetzen: Feder, Aero, Windschatten-Magnet')}
-      ${SW('p', 'countdown', 'Countdown-Töne 3-2-1 vor dem Intervallwechsel')}
+      ${SW('p', 'countdown', 'Countdown 5-4-3-2-1 mit Piepen vor dem Intervallwechsel', 'Dazu rechtzeitig vorher: Watt, Trittfrequenz und Anweisung für das nächste Intervall')}
       ${SW('p', 'tips', 'Trainer-Tipps zu Kadenz und Fahrweise')}
+      ${SW('p', 'zoneHints', 'Hinweise außerhalb der Zielzone', 'Nach etwa 12 s zu wenig/zu viel Watt oder zu langsam/zu schnell getreten: kurzer Hinweis mit Ton und Ansage')}
       ${SW('s', 'adaptive', 'Adaptive Workouts', 'Widerstand senken bei Kadenzeinbruch, Intensität senken bei Puls am Anschlag')}
       ${SW('p', 'ergSoft', 'Sanfter ERG-Einstieg', 'Große Wattsprünge über 5 Sekunden hochfahren')}
-      ${SW('p', 'tripleSkip', 'Lenkertasten: dreimal schnell = Intervall vor/zurück')}
       ${SW('p', 'liveShare', 'Live-Fahrt an die Companion-Ansicht senden', 'Über den NAS-Ordner alle 5 Sekunden, so siehst du die Fahrt auf dem Handy')}
+    </div>
+  </section>
+  <section class="grid2">
+    <div class="card form"><h2>Lenkertasten und Fernbedienung</h2>
+      ${SW('p', 'tripleSkip', 'Mehrfachklicks für Zusatzfunktionen', 'Zwei-, drei- oder viermal schnell Plus bzw. Minus löst die unten gewählte Aktion aus. Aus: jeder Klick schaltet sofort.')}
+      <p class="small muted">Damit nicht erst geschaltet und dann zurückgeschaltet wird, setzt die App einen Klick erst kurz danach um (0,3 s), wenn für die Taste eine Mehrfach-Aktion belegt ist. Ohne Belegung schaltet jeder Klick sofort.</p>
+      <div class="grid2 tight">
+      ${[2, 3, 4].map(n => SEL('p', 'clickUp' + n, n + '× Plus', CLICK_ACTS, n === 3 ? 'next' : 'shift') + SEL('p', 'clickDn' + n, n + '× Minus', CLICK_ACTS, n === 3 ? 'restart' : 'shift')).join('')}
+      </div>
     </div>
   </section>
   <section class="grid2">

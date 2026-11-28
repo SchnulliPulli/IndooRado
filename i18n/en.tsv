@@ -2672,3 +2672,69 @@ An Bestenlisten teilnehmen	Take part in leaderboards
 Gesundheitsdatum: Ein = du willigst in die Speicherung im Konto ein, Aus = Widerruf. Bereits hochgeladene Pulsdaten bleiben bis zum Löschen der Online-Daten.	Health data: On = you consent to storage in your account, Off = withdrawal. Heart rate data already uploaded stays until you delete your online data.
 📷 Fotos landen nie online, nur auf dem Gerät und in deinem eigenen Speicher (NAS/Cloud). Änderungen gelten für neu hochgeladene Fahrten; bereits hochgeladene bleiben, bis du unten die Online-Daten löschst.	📷 Photos never go online, only on the device and in your own storage (NAS/cloud). Changes apply to newly uploaded rides; rides already uploaded stay until you delete your online data below.
 🔒 Dieses Gerät wurde von einem anderen Gerät aus abgemeldet (Konto › Abgleich › ✕). Du kannst dich einfach wieder anmelden.	🔒 This device was signed out from another device (Account › Sync › ✕). You can simply sign in again.
+Kadenz-Abriss: ERG aus – schalte mit +/− hoch. ERG kommt zurück, sobald du wieder im Zielbereich trittst.	Cadence collapse: ERG off – shift up with +/−. ERG comes back once you're pedalling in the target zone again.
+ERG wieder an	ERG back on
+ERG aus – virtuelle Gänge, schalten mit +/− oder Lenkertasten	ERG off – virtual gears, shift with +/− or handlebar buttons
+ERG wieder an – der Trainer regelt die Zielwatt	ERG back on – the trainer controls the target watts
+Gänge (ERG aus)	Gears (ERG off)
+ERG aus	ERG off
+ERG aus, schalte hoch	ERG off, shift up
+Kadenz-Abriss: ERG aus, virtuelle Gänge	Cadence collapse: ERG off, virtual gears
+kein Workout aktiv	no workout active
+Kein Workout aktiv	No workout active
+Lenkertasten und Fernbedienung	Handlebar buttons and remote
+Mehrfachklicks für Zusatzfunktionen	Multi-clicks for extra functions
+Zwei-, drei- oder viermal schnell Plus bzw. Minus löst die unten gewählte Aktion aus. Aus: jeder Klick schaltet sofort.	Pressing plus or minus two, three or four times quickly triggers the action chosen below. Off: every click shifts immediately.
+Damit nicht erst geschaltet und dann zurückgeschaltet wird, setzt die App einen Klick erst kurz danach um (#,# s), wenn für die Taste eine Mehrfach-Aktion belegt ist. Ohne Belegung schaltet jeder Klick sofort.	So that the app doesn't shift first and then shift back, a click is applied shortly afterwards (#.# s) when a multi-click action is assigned to the button. Without an assignment every click shifts immediately.
+#× Plus	#× plus
+#× Minus	#× minus
+Einfach so oft schalten	Just shift that many times
+Intervall neu starten	Restart interval
+Vorheriges Intervall	Previous interval
+ERG aus/an (im Workout) · Widerstand	ERG off/on (in workouts) · resistance
+ERG aus/an (im Workout)	ERG off/on (in workouts)
+Intensität +# %	Intensity +# %
+Intensität −# %	Intensity −# %
+Pause/Weiter	Pause/resume
+Kamera wechseln	Change camera
+Nächster Musiktitel	Next music track
+Karte auf/zu	Map open/close
+Hinweise außerhalb der Zielzone	Hints outside the target zone
+Nach etwa # s zu wenig/zu viel Watt oder zu langsam/zu schnell getreten: kurzer Hinweis mit Ton und Ansage	After about # s with too few/too many watts or pedalling too slow/too fast: a short hint with sound and voice
+Countdown #-#-#-#-# mit Piepen vor dem Intervallwechsel	Countdown #-#-#-#-# with beeps before the interval change
+Dazu rechtzeitig vorher: Watt, Trittfrequenz und Anweisung für das nächste Intervall	Plus, well in advance: watts, cadence and instructions for the next interval
+Countdown #-#-#-#-#	Countdown #-#-#-#-#
+Lenkertasten: Mehrfachklicks (z. B. #× Plus = nächstes Intervall)	Handlebar buttons: multi-clicks (e.g. #× plus = next interval)
+Gleich	Coming up
+härter	harder
+gleich	same
+frei fahren	ride freely
+Los!	Go!
+In # Sekunden	In # seconds
+Trittfrequenz # bis #	cadence # to #
+für # Minuten #	for # minutes #
+Mehr Watt	More watts
+Weniger Watt	Fewer watts
+Etwas weniger Watt	A few fewer watts
+# W Ziel	# W target
+gerade # W	now # W
+gerade #	now #
+hochschalten oder fester treten	shift up or push harder
+runterschalten	shift down
+Schneller treten	Pedal faster
+Langsamer treten	Pedal slower
+Etwas ruhiger treten	Pedal a bit calmer
+leichter schalten	shift to an easier gear
+schwerer schalten	shift to a harder gear
+#–# U/min	#–# rpm
+Ziel #	target #
+Ziel #–# U/min	target #–# rpm
+# bis #	# to #
+Trittfrequenz hoch	Raise your cadence
+dann kommt die Leistung	then the power follows
+Trittfrequenz erhöhen	Increase cadence
+Wählen	Choose
+Schritt # von #	Step # of #
+Ohne Workout	Without workout
+Mit Workout fahren	Ride with workout
+Workout gewählt	Workout selected

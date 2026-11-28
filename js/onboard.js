@@ -31,7 +31,7 @@ const steps = [
       ${SW('s:adaptive', sel.adaptive !== false, 'Workouts adaptiv anpassen (Kadenz, Puls, Trainer)')}
       ${SW('p:ergSoft', profile.ergSoft !== false, 'Sanfter ERG-Einstieg bei großen Sprüngen')}
       ${SW('p:autoPause', profile.autoPause, 'Automatische Pause, wenn du aufhörst zu treten')}
-      ${SW('p:tripleSkip', profile.tripleSkip !== false, 'Lenkertasten: dreimal Plus/Minus springt im Workout vor/zurück')}
+      ${SW('p:tripleSkip', profile.tripleSkip !== false, 'Lenkertasten: Mehrfachklicks (z. B. 3× Plus = nächstes Intervall)')}
     </div>` },
   { t: 'Anzeige, Ton und Hinweise', h: () => `
     <div class="grid2 tight">

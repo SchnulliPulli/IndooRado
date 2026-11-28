@@ -256,8 +256,29 @@ function press(id, down) {
     click.learn = null; bus.emit('clickmap'); return;
   }
   const a = click.map?.[id];
-  if (a) bus.emit('shift', a === 'up' ? 1 : -1);
   bus.emit('clickpress', id);
+  if (a) clickTap(a === 'up' ? 1 : -1);
+}
+
+// Mehrfachklicks auf Plus/Minus (Lenkertasten, Fernbedienung): 2×, 3×, 4× schnell hintereinander lösen eine einstellbare
+// Aktion aus. Damit dabei nicht erst dreimal geschaltet und dann zurückgeschaltet wird, wartet ein Klick kurz (0,3 s), ob
+// noch einer kommt. Wer keine Mehrfach-Aktion für eine Richtung belegt hat (oder die Zusatzfunktionen aus hat), schaltet sofort.
+export const CLICK_GAP = 300;
+export const clickActs = dir => { const pre = dir > 0 ? 'clickUp' : 'clickDn'; return { 2: profile[pre + 2] ?? 'shift', 3: profile[pre + 3] ?? (dir > 0 ? 'next' : 'restart'), 4: profile[pre + 4] ?? 'shift' }; };
+const tap = { dir: 0, n: 0, t: null };
+export function clickTap(dir) {
+  const acts = clickActs(dir), used = profile.tripleSkip !== false ? [2, 3, 4].filter(n => acts[n] && acts[n] !== 'shift') : [];
+  if (!used.length) { flushTap(); bus.emit('shift', dir); return; }
+  if (tap.n && tap.dir !== dir) flushTap();
+  tap.dir = dir; tap.n++; clearTimeout(tap.t);
+  if (tap.n >= Math.max(...used)) return flushTap(); // mehr kann nicht kommen: gleich ausführen
+  tap.t = setTimeout(flushTap, CLICK_GAP);
+}
+function flushTap() {
+  clearTimeout(tap.t); const { dir, n } = tap; tap.n = 0; tap.dir = 0; if (!n) return;
+  const act = n >= 2 ? clickActs(dir)[Math.min(4, n)] : 'shift';
+  if (n >= 2 && act && act !== 'shift' && profile.tripleSkip !== false) bus.emit('clickmulti', { dir, n, act });
+  else for (let i = 0; i < n; i++) bus.emit('shift', dir);
 }
 
 /* ---------------- Demo-Geräte ---------------- */

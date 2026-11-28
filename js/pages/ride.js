@@ -85,6 +85,7 @@ export async function render(el) {
       <div class="mpch" id="mpCh" hidden></div>
       <div class="climb" id="climbBox" hidden><div class="climb-name" id="clName"></div><div class="climb-row num"><span id="clLeft"></span><span id="clGrade"></span><span id="clTime"></span></div><div class="bar"><i id="clBar"></i></div></div>
       <div class="banner" id="banner" role="status" aria-live="polite"></div>
+      <div class="woprev" id="woPrev" hidden aria-live="polite"></div><div class="wocd" id="woCd" hidden aria-hidden="true"></div>
       <div class="xpfloat" id="xpFloat"></div>
     </div>
     <div class="xlayer"></div>
@@ -544,50 +545,40 @@ function bindUi() {
     else if (c === 'end') endRide();
     else if (c === 'endsave') { document.querySelector('.modal.on .enddlg')?.closest('.modal')?.remove(); endRide(false, 'save'); }
   }));
-  // Lenkertasten: drei schnelle Klicks auf dieselbe Taste überspringen das Intervall, einzelne Klicks schalten
-  S.offs.push(bus.on('clickpress', id => {
-    const now = performance.now(), P = S.presses = (S.presses || []).filter(p => now - p.t < 900 && p.id === id);
-    P.push({ id, t: now });
-    if (P.length < 3 || profile.tripleSkip === false || !S.wo) return;
-    const wi = woAt(S.wo, S.wT); if (!wi || wi.done) return;
-    // die drei Schaltvorgänge zurücknehmen
-    for (const s of (S.shiftLog || []).filter(s => now - s.t < 1000).slice(-3)) {
-      if (s.k === 'woff') S.wOff = clamp(S.wOff - s.dir * 2, -40, 40);
-      else if (s.k === 'erg') { S.ergW = clamp(S.ergW - s.dir * 10, 30, profile.maxW); sel.ergW = S.ergW; }
-      else if (s.k === 'gear') { S.gear = clamp(S.gear - s.dir, 0, GEARS.length - 1); sel.gear = S.gear; }
-    }
-    S.shiftLog = []; S.presses = []; updGear();
-    // Plus-Taste: nächstes Intervall. Minus-Taste: Intervall neu starten, in den ersten 10 s eins zurück.
-    if (click.map?.[id] === 'down') {
-      const into = wi.g.dur - wi.left;
-      if (into > 10 || wi.i === 0) { S.wT = wi.start + .01; flash('⏮ Intervall ' + (wi.i + 1) + ' von vorn', 1500); }
-      else { const prev = woAt(S.wo, wi.start - .5); S.wT = prev.start + .01; flash('⏮ Zurück zu Intervall ' + wi.i, 1500); }
-      S.lastSeg = -2; S.gateFor = null; S.world.setGate(null);
-    } else { S.wT += wi.left + .01; flash('⏭ Intervall übersprungen', 1500); }
-    sound.whoosh();
+  // Lenkertasten/Fernbedienung: Mehrfachklick-Aktionen (Belegung unter Einstellungen › Fahrt › Lenkertasten)
+  S.offs.push(bus.on('clickmulti', ({ act, n, dir }) => {
+    if (!S?.alive) return;
+    if (act === 'ergtoggle' || act === 'mode') { cycleMode(); return; }
+    if ((act === 'next' || act === 'restart' || act === 'prev') && !(S.wo && woAt(S.wo, S.wT) && !woAt(S.wo, S.wT).done)) { flash(`${n}× ${dir > 0 ? '+' : '−'}: kein Workout aktiv`, 1200); return; }
+    bus.emit('remoteCmd', act); if (act === 'next' || act === 'restart' || act === 'prev') sound.whoosh();
   }));
 }
 
 /* ---------- Steuerung ---------- */
 function shift(dir) {
   const w = S.wo && S.state !== 'ready' ? woAt(S.wo, S.wT) : null, log = k => { (S.shiftLog = (S.shiftLog || []).slice(-5)).push({ t: performance.now(), dir, k }); };
-  if (w && !w.done && w.target != null) { S.wOff = clamp(S.wOff + dir * 2, -40, 40); log('woff'); flash(`Intensität ${100 + S.wOff} %`, 700); return; }
-  if (S.mode === 'erg') { S.ergW = clamp(S.ergW + dir * 10, 30, profile.maxW); sel.ergW = S.ergW; saveSel(); log('erg'); flash(S.ergW + ' W', 700); return; }
-  if (S.mode === 'hr') { sel.hrTarget = clamp((sel.hrTarget || 140) + dir * 2, 80, profile.hrMax - 5); saveSel(); updGear(); flash('Zielpuls ' + sel.hrTarget, 700); return; }
-  if (S.mode === 'sim') { flash('Im Steigungsmodus gibt es keine virtuellen Gänge', 1200); return; }
+  if (w && !w.done && w.target != null && !S.ergOff) { S.wOff = clamp(S.wOff + dir * 2, -40, 40); log('woff'); flash(`Intensität ${100 + S.wOff} %`, 700); return; }
+  if (S.mode === 'erg' && !S.ergOff) { S.ergW = clamp(S.ergW + dir * 10, 30, profile.maxW); sel.ergW = S.ergW; saveSel(); log('erg'); flash(S.ergW + ' W', 700); return; }
+  if (S.mode === 'hr' && !S.ergOff) { sel.hrTarget = clamp((sel.hrTarget || 140) + dir * 2, 80, profile.hrMax - 5); saveSel(); updGear(); flash('Zielpuls ' + sel.hrTarget, 700); return; }
+  if (S.mode === 'sim' && !S.ergOff) { flash('Im Steigungsmodus gibt es keine virtuellen Gänge', 1200); return; }
   const g0 = S.gear; S.gear = clamp(S.gear + dir, 0, GEARS.length - 1); if (S.gear !== g0) log('gear'); sel.gear = S.gear; updGear(); sound.shift(dir > 0);
   flash((dir > 0 ? '▲ ' : '▼ ') + 'Gang ' + (S.gear + 1), 600);
 }
 function updGear() {
   const el = S.el;
-  if (S.mode === 'erg') { $('#hGear', el).textContent = S.ergW; $('#hGearSub', el).textContent = 'W fix'; }
+  if (S.ergOff) { $('#hGear', el).textContent = S.gear + 1; $('#hGearSub', el).textContent = 'Gang · ERG aus'; }
+  else if (S.mode === 'erg') { $('#hGear', el).textContent = S.ergW; $('#hGearSub', el).textContent = 'W fix'; }
   else if (S.mode === 'sim') { $('#hGear', el).textContent = '–'; $('#hGearSub', el).textContent = 'Steigung'; }
   else if (S.mode === 'hr') { $('#hGear', el).textContent = sel.hrTarget || 140; $('#hGearSub', el).textContent = 'Zielpuls · ' + Math.round(S.hrW || 0) + ' W'; }
   else { $('#hGear', el).textContent = S.gear + 1; $('#hGearSub', el).textContent = 'Gang · ' + GEARS[S.gear].toFixed(2).replace('.', ','); }
 }
 const MODES = { gear: 'Gänge', sim: 'Steigung', erg: 'ERG', hr: 'Puls' };
-function cycleMode() { const k = Object.keys(MODES); S.mode = k[(k.indexOf(S.mode) + 1) % k.length]; sel.mode = S.mode; saveSel(); updMode(); trainer.last = ''; flash('Widerstand: ' + { gear: 'virtuelle Gänge', sim: 'Steigung an Trainer', erg: 'feste Wattzahl', hr: 'Zielpuls, der Trainer regelt die Watt' }[S.mode]); }
-function updMode() { $('#tModeL', S.el).textContent = MODES[S.mode]; updGear(); }
+function cycleMode() {
+  // Im Workout mit Zielwatt: „Widerstand“ schaltet ERG aus (virtuelle Gänge) und wieder ein
+  const w = S.wo && S.state !== 'ready' ? woAt(S.wo, S.wT) : null;
+  if (w && !w.done && w.target != null) { setErgOff(!S.ergOff, true); flash(S.ergOff ? '⚙️ ERG aus – virtuelle Gänge, schalten mit +/− oder Lenkertasten' : '✅ ERG wieder an – der Trainer regelt die Zielwatt', 2600); return; }
+  const k = Object.keys(MODES); S.mode = k[(k.indexOf(S.mode) + 1) % k.length]; sel.mode = S.mode; saveSel(); updMode(); trainer.last = ''; flash('Widerstand: ' + { gear: 'virtuelle Gänge', sim: 'Steigung an Trainer', erg: 'feste Wattzahl', hr: 'Zielpuls, der Trainer regelt die Watt' }[S.mode]); }
+function updMode() { $('#tModeL', S.el).textContent = S.ergOff ? 'Gänge (ERG aus)' : MODES[S.mode]; updGear(); }
 function emoFly(e) { const f = document.createElement('div'); f.className = 'cheerfly'; f.textContent = e; f.style.left = (30 + Math.random() * 40) + '%'; S?.el.querySelector('.ridewrap')?.appendChild(f); setTimeout(() => f.remove(), 2600); }
 /* ---------- Pace-Partner ---------- */
 async function choosePace() {
@@ -908,6 +899,52 @@ function begin() { S.state = 'riding'; S.startWall = Date.now(); $('#startCard',
 let bannerT = 0;
 function flash(txt, ms = 1600) { const b = $('#banner', S?.el); if (!b) return; b.textContent = txt; b.classList.add('show'); requestAnimationFrame(layout); clearTimeout(bannerT); bannerT = setTimeout(() => b.classList.remove('show'), ms); }
 function xpPop(txt) { if (profile.xpPops === false) return; const f = $('#xpFloat', S.el); if (!f) return; const s = document.createElement('span'); s.textContent = txt; f.appendChild(s); setTimeout(() => s.remove(), 1600); }
+// Länger außerhalb der Zielzone (Watt oder Trittfrequenz): klarer Hinweis, was zu tun ist. Einmal pro Sekunde.
+// Nach 12 s außerhalb (Ruhezeit danach 25 s), nicht in den ersten 8 s eines Intervalls und nicht im Countdown.
+function zoneCoach() {
+  const Z = S.zc ??= { w: 0, c: 0, wd: 0, cd: 0, at: -99 }, wi = S.wi;
+  if (profile.zoneHints === false || !wi || wi.done || S.state !== 'riding' || !live.fresh) { Z.w = Z.c = 0; return; }
+  const into = wi.g.dur - wi.left; if (into < 8 || wi.left < 6) { Z.w = Z.c = 0; return; }
+  const cad = live.cadence, cr = cadRange(wi.g), pw = S.p3.length ? S.p3.slice(-5).reduce((a, b) => a + b, 0) / Math.min(5, S.p3.length) : 0;
+  const tgt = wi.target != null ? wi.target * profile.ftp * (1 + S.wOff / 100) : null;
+  // Trittfrequenz
+  const cd = cad == null || !cr ? 0 : cad < cr[0] - 3 ? -1 : cad > cr[1] + 5 ? 1 : 0;
+  Z.c = cd && cd === Z.cd ? Z.c + 1 : cd ? 1 : 0; Z.cd = cd;
+  // Watt: nur wenn man sie selbst bestimmt (ERG aus/virtuelle Gänge); im ERG regelt der Trainer, dort hilft die Kadenz
+  const free = !!S.ergOff;
+  const wd = !free || !tgt ? 0 : pw < tgt * .9 ? -1 : pw > tgt * 1.1 ? 1 : 0;
+  Z.w = wd && wd === Z.wd ? Z.w + 1 : wd ? 1 : 0; Z.wd = wd;
+  // ERG: Leistung bricht ein, weil zu langsam getreten wird
+  const ergLow = !free && tgt && pw < tgt * .85 && cad != null && cad < (cr ? cr[0] : 80);
+  if (S.t - Z.at < 25) return;
+  let m = null;
+  if (Z.w >= 12) m = wd < 0 ? [`⬆️ Mehr Watt: ${Math.round(tgt)} W Ziel, gerade ${Math.round(pw)} W – hochschalten oder fester treten`, `Mehr Watt, Ziel ${Math.round(tgt)}`] : [`⬇️ Weniger Watt: ${Math.round(tgt)} W Ziel, gerade ${Math.round(pw)} W – runterschalten`, `Etwas weniger Watt, Ziel ${Math.round(tgt)}`];
+  else if (Z.c >= 12) m = cd < 0 ? [`🔄 Schneller treten: ${cr[0]}–${cr[1]} U/min, gerade ${Math.round(cad)}${free ? ' – leichter schalten' : ''}`, `Schneller treten, ${cr[0]} bis ${cr[1]}`] : [`🔄 Langsamer treten: ${cr[0]}–${cr[1]} U/min, gerade ${Math.round(cad)}${free ? ' – schwerer schalten' : ''}`, `Etwas ruhiger treten, ${cr[0]} bis ${cr[1]}`];
+  else if (ergLow && Z.c >= 6) m = [`🔄 Trittfrequenz hoch, dann kommt die Leistung: Ziel ${cr ? cr[0] + '–' + cr[1] : '85–95'} U/min`, 'Trittfrequenz erhöhen'];
+  if (!m) return;
+  Z.at = S.t; Z.w = Z.c = 0; flash(m[0], 3800); say(m[1], 'coach'); sound.warn?.();
+}
+
+// Nächstes Intervall ankündigen: Watt, Trittfrequenz, Dauer und Anweisung
+function segInfo(g) {
+  const k = 1 + S.wOff / 100, ftp = profile.ftp, cr = cadRange(g);
+  const w = g.a == null ? 'frei fahren' : Math.abs(g.b - g.a) > .03 ? `${Math.round(g.a * ftp * k)} → ${Math.round(g.b * ftp * k)} W` : `${Math.round((g.a + g.b) / 2 * ftp * k)} W`;
+  const pct = g.a == null ? '' : ` (${Math.round((g.a + g.b) / 2 * 100 * k)} % FTP)`;
+  return { w, pct, cad: cr ? `${cr[0]}–${cr[1]} U/min` : '', dur: fmtT(g.dur), text: g.text || '' };
+}
+function showPreview(wi) {
+  const b = $('#woPrev', S.el); if (!b) return; const nx = wi.next, f = segInfo(nx), cur = wi.g.a == null ? null : (wi.g.a + wi.g.b) / 2, nf = nx.a == null ? null : (nx.a + nx.b) / 2;
+  const dir = cur == null || nf == null ? '' : nf > cur + .03 ? '⬆️ härter' : nf < cur - .03 ? '⬇️ leichter' : '↔️ gleich';
+  b.innerHTML = `<small>Gleich · ${dir}</small><b>${esc(f.w)}</b><span>${f.cad ? '🔄 ' + esc(f.cad) + ' · ' : ''}⏱ ${esc(f.dur)}${esc(f.pct)}</span>${f.text ? `<em>${esc(f.text)}</em>` : `<em>${esc(tipFor(nx, wi.i + 1, wi.g))}</em>`}`;
+  b.hidden = false; requestAnimationFrame(() => b.classList.add('show'));
+  say(`In ${Math.round(wi.left)} Sekunden: ${f.w.replace('→', 'bis')}${f.cad ? ', Trittfrequenz ' + f.cad.replace('–', ' bis ').replace('U/min', '') : ''}, für ${f.dur.replace(':', ' Minuten ')}${f.text ? '. ' + f.text : ''}`, 'workout');
+}
+function hidePreview() { const b = $('#woPrev', S?.el); if (!b) return; b.classList.remove('show'); setTimeout(() => { if (!b.classList.contains('show')) b.hidden = true; }, 400); }
+function cdShow(n) {
+  const c = $('#woCd', S?.el); if (!c || profile.countdown === false) return;
+  c.textContent = n || 'Los!'; c.hidden = false; c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop');
+  clearTimeout(S.cdT); S.cdT = setTimeout(() => { c.hidden = true; }, n ? 1100 : 900);
+}
 function note(txt) { S.adapt.note = txt; S.adapt.noteT = performance.now(); if (/gesenkt|hoch|nicht/.test(txt)) sound.warn(); }
 
 /* ---------- Simulation (10 Hz, auch im Hintergrund) ---------- */
@@ -947,6 +984,26 @@ function tick() {
   while (rest > 1e-6) { const h = Math.min(.2, rest); rest -= h; step(h, first); first = false; }
 }
 
+// ERG im Workout ausgesetzt (Kadenz-Abriss oder von Hand über „Widerstand“): virtuelle Gänge statt Zielwatt.
+// Nach einem Abriss kommt ERG automatisch zurück, sobald 5 s lang rund (≥ 70/min) und nah am Ziel (≥ 85 %) getreten wird.
+function ergFree(target, dt, cad) {
+  const A = S.adapt;
+  if (!S.ergMan) {
+    if ((cad || 0) >= 70 && live.fresh && live.power >= target * .85) A.okSince = (A.okSince || 0) + dt; else A.okSince = 0;
+    if (A.okSince >= 5) { S.ergOff = false; A.cap = false; A.lowCad = 0; A.okSince = 0; note('ERG wieder an'); flash('✅ ERG wieder an', 2000); updGear(); updMode(); return target; }
+  }
+  return null;
+}
+function setErgOff(on, man) {
+  S.ergOff = on; S.ergMan = on && man; S.adapt.okSince = 0; if (!on) { S.adapt.cap = false; S.adapt.lowCad = 0; }
+  if (on) { // passenden leichten Gang wählen: etwa die Hälfte des Ziels bei 85/min
+    const t = S.lastTarget || profile.ftp * .6; let best = 0, bd = 1e9;
+    for (let g = 0; g < GEARS.length; g++) { const d = Math.abs(gearPower(85, g, 0) - t * (man ? .9 : .5)); if (d < bd) { bd = d; best = g; } }
+    S.gear = best; sel.gear = S.gear; S.curP = gearPower(85, best, 0);
+  }
+  trainer.last = ''; updMode();
+}
+
 // Adaptive Steuerung: Ziel an Kadenz, Puls und Trainer anpassen
 function adaptTarget(target, wi, dt, cad, running) {
   const A = S.adapt, ftp = profile.ftp;
@@ -954,10 +1011,12 @@ function adaptTarget(target, wi, dt, cad, running) {
   // Kadenz bricht ein (Todesspirale im ERG): Widerstand senken, bis wieder rund getreten wird
   if (target > ftp * .7 && cad != null) {
     if (cad < 50) { A.lowCad += dt; A.okCad = 0; } else { A.lowCad = Math.max(0, A.lowCad - dt); if (cad > 70) A.okCad += dt; }
-    if (!A.cap && A.lowCad > 3) { A.cap = true; note('Kadenz zu niedrig, Widerstand gesenkt'); flash('Kadenz hoch! Widerstand kurz gesenkt', 2200); }
-    if (A.cap && A.okCad > 2) { A.cap = false; A.lowCad = 0; note('Kadenz wieder gut, Ziel zurück'); }
-  } else { A.cap = false; A.lowCad = 0; }
-  if (A.cap) target = Math.min(target, ftp * .55);
+    // Kadenz-Abriss: ERG aus, virtuelle Gänge an (schalten mit +/−, Lenkertasten, Fernbedienung), damit man sich wieder hochtreten kann
+    if (!S.ergOff && A.lowCad > 3) {
+      S.lastTarget = target; setErgOff(true, false); A.cap = true; note('Kadenz-Abriss: ERG aus, virtuelle Gänge');
+      flash('Kadenz-Abriss: ERG aus – schalte mit +/− hoch. ERG kommt zurück, sobald du wieder im Zielbereich trittst.', 4500); say('ERG aus, schalte hoch', 'wo');
+    }
+  } else if (!S.ergOff) { A.cap = false; A.lowCad = 0; }
   // Puls dauerhaft am Anschlag: Intensität in kleinen Schritten senken
   const hr = live.heart;
   if (hr && wi.g.dur > 120 && hr > profile.hrMax * .95) A.hrHigh += dt; else A.hrHigh = Math.max(0, A.hrHigh - dt * 2);
@@ -988,6 +1047,9 @@ function step(dt, first) {
     wi = woAt(S.wo, S.wT);
     if (wi && !wi.done && wi.target != null) {
       target = wi.target * profile.ftp * (1 + S.wOff / 100); target = adaptTarget(target, wi, dt, cad, running);
+      if (S.ergOff) target = ergFree(target, dt, cad);
+    } else if (S.ergOff) setErgOff(false); // Pause ohne Ziel oder Workout zu Ende: wieder normal
+    if (target != null) {
       // Sanfter ERG-Einstieg: große Sprünge nach oben über 5 s hochfahren, damit die Beine nicht "stehen bleiben"
       if (S.softSeg !== wi.i) { S.softSeg = wi.i; S.softFrom = S.lastTarget ?? null; }
       const into = S.wT - wi.start;
@@ -995,15 +1057,15 @@ function step(dt, first) {
     }
   }
   let gearMode = false;
-  if (target == null && S.mode === 'erg') target = S.ergW;
+  if (target == null && S.mode === 'erg' && !S.ergOff) target = S.ergW;
   // Puls-Modus: Watt langsam so nachregeln, dass der Zielpuls gehalten wird
-  if (target == null && S.mode === 'hr') {
+  if (target == null && S.mode === 'hr' && !S.ergOff) {
     S.hrW ??= profile.ftp * .6; S.hrAcc = (S.hrAcc || 0) + dt;
     const hr = live.heart;
     if (hr && S.hrAcc >= 5 && running) { S.hrAcc = 0; S.hrW = clamp(S.hrW + clamp(((sel.hrTarget || 140) - hr) * .7, -12, 12), 40, Math.min(profile.maxW, profile.ftp * 1.1)); }
     target = S.hrW;
   }
-  if (target == null && S.mode === 'gear') { gearMode = true; const gp = gearPower(cad, S.gear, gearGrade(grade) * profile.gearDiff / 100) * (1 - S.draft * .8); S.curP += (gp - S.curP) * Math.min(1, dt * 2.5); target = S.curP; 
+  if (target == null && (S.mode === 'gear' || S.ergOff)) { gearMode = true; const gp = gearPower(cad, S.gear, gearGrade(grade) * profile.gearDiff / 100) * (1 - S.draft * .8); S.curP += (gp - S.curP) * Math.min(1, dt * 2.5); target = S.curP; 
     // Hinweise, wenn der Widerstand nicht ankommt: Grenze aus dem Profil oder der Trainer schafft es nicht
     if (gp > profile.maxW && !S.maxWHint) { S.maxWHint = true; flash(`Virtuelle Gänge: begrenzt auf deine Max. Trainerleistung von ${profile.maxW} W (Profil › Gerät)`, 4500); }
     if (first && live.fresh && (cad || 0) > 60 && target > 150 && live.power < target * .8) S.gearWeak = (S.gearWeak || 0) + dt; else S.gearWeak = Math.max(0, (S.gearWeak || 0) - dt);
@@ -1038,6 +1100,8 @@ function step(dt, first) {
   const md = mods(S, grade, S.draft);
   S.v = integrate(S.v, pw * md.power, grade, dt, md.draft);
   if (S.brake) S.v = Math.max(0, S.v - 3.5 * dt); // Demo-Bremse
+  // Unter 5 km/h ohne zu treten hält man an (auch bergab): sanft abbremsen und stehen bleiben, der Fahrer stellt den Fuß ab
+  if (S.v < 1.4 && pw < 5 && (cad || 0) < 5 && S.state !== 'ready') { S.v = Math.max(0, S.v - 2.5 * dt); if (S.v < .25) S.v = 0; }
   const prev = S.dist;
   S.dist += S.v * dt; S.odo += S.v * dt; S.t += dt; S.kj += pw * dt / 1000;
   if (S.fg && running) for (const f of S.fg) {
@@ -1079,19 +1143,25 @@ function step(dt, first) {
   // Workout-Ereignisse und Zieltor
   if (wi && !wi.done && wi.i !== S.lastSeg) {
     if (S.lastSeg >= 0 && S.gateFor === S.lastSeg) { S.gates++; cine(2.6, 5); xpPop('+5 XP Intervall'); S.gateHide = S.t + 3; sound.gate(); }
-    else if (S.lastSeg >= 0) sound.beep(true);
+    else if (S.lastSeg >= 0 && profile.countdown !== false) sound.beep(true);
+    if (S.lastSeg >= 0) cdShow(0); hidePreview();
     S.lastSeg = wi.i; S.lastBeep = -1; const g = wi.g;
     const wmsg = g.text ? g.text : g.a == null ? 'Frei fahren' : `${Math.round((g.a + g.b) / 2 * profile.ftp * (1 + S.wOff / 100))} W für ${fmtT(g.dur)}`;
     flash(wmsg, 2200); say((wi.next ? '' : 'Letztes Intervall: ') + wmsg + (wi.next && S.wT > 5 && !g.text ? `. Danach ${wi.next.a == null ? 'frei fahren' : Math.round((wi.next.a + wi.next.b) / 2 * profile.ftp * (1 + S.wOff / 100)) + ' W'}` : ''), 'workout', { urgent: true });
   }
-  // Countdown 3-2-1 vor dem Intervallwechsel
-  if (wi && !wi.done && wi.g.dur >= 20 && wi.next) { const s = Math.ceil(wi.left); if (s <= 3 && s >= 1 && s !== S.lastBeep) { S.lastBeep = s; if (profile.countdown !== false) sound.beep(false); } }
+  // Vorschau auf das nächste Intervall (rechtzeitig vorher) und Countdown 5-4-3-2-1 mit Piepen, beim Wechsel ein langer Ton
+  if (wi && !wi.done && wi.next && wi.g.dur >= 8) {
+    const s = Math.ceil(wi.left), lead = Math.min(20, Math.max(8, wi.g.dur * .4));
+    if (wi.left <= lead && S.prevFor !== wi.i) { S.prevFor = wi.i; showPreview(wi); }
+    if (s <= 5 && s >= 1 && s !== S.lastBeep) { S.lastBeep = s; if (profile.countdown !== false && s <= 4) sound.beep(false); cdShow(s); }
+  }
   if (wi?.done && !S.woDone) { S.woDone = true; if (S.gateFor != null) { S.gates++; cine(3.5, 5); S.gateHide = S.t + 4; } sound.fanfare(); flash('Workout geschafft! 🎉', 3000); shot('Workout geschafft'); }
   if (first) gateTick(wi, dt);
   // Sekundenwerte
   S.acc = (S.acc || 0) + dt;
   while (S.acc >= 1) {
     S.acc -= 1;
+    zoneCoach();
     const totD = S.odo;
     const vk = +profile.voiceKm || 0;
     if (vk && profile.voiceOn && Math.floor(totD / (vk * 1000)) > (S.vkLast ?? 0)) {

@@ -266,9 +266,12 @@ export class Rider {
     if (this.dog) this.dog.rotation.y = Math.sin(crank * .45) * .35;
     const P = this.P, V = (x, y, z) => new THREE.Vector3(x, y, z);
     this.wheelA -= v / .34 * dt; for (const w of this.wheels) w.rotation.x = this.wheelA;
+    // Anhalten: steht das Rad (fast) still, stellt der Fahrer den linken Fuß auf den Boden und kippt das Rad leicht zur Seite
+    const stT = v < .35 ? 1 : 0; this.st = (this.st ?? stT) + (stT - (this.st ?? stT)) * Math.min(1, dt * (stT ? 2.2 : 4));
+    const st = this.st * this.st * (3 - 2 * this.st), tilt = st * .13; this.g.rotation.z = tilt;
     const bob = Math.sin(crank * 2) * .008 * Math.min(1, v / 3);
     const lean = clamp(gradePct / 100, -.1, .15);
-    const hip = this.hip.clone().add(V(0, bob, 0)), sh = this.sh.clone().add(V(0, bob * .6 - lean * .3, lean * .6));
+    const hip = this.hip.clone().add(V(-st * .03, bob - st * .05, -st * .06)), sh = this.sh.clone().add(V(0, bob * .6 - lean * .3, lean * .6));
     // Oberkörper
     const mid = hip.clone().lerp(sh, .5); this.torso.position.copy(mid);
     this.torso.quaternion.setFromUnitVectors(V(0, 1, 0), sh.clone().sub(hip).normalize());
@@ -283,6 +286,10 @@ export class Rider {
       const ped = P.BB.clone().add(V(l.s * .09, -Math.cos(ang) * r, Math.sin(ang) * r));
       const arm = this.crank[l.s > 0 ? 1 : 0]; this.limb(arm, P.BB.clone().add(V(l.s * .07, 0, 0)), ped.clone().add(V(-l.s * .02, 0, 0)));
       const foot = ped.clone().add(V(0, .055, 0)), h = hip.clone().add(V(l.s * .1, -.02, 0));
+      if (l.s < 0 && st > .001) { // Fuß auf dem Boden: Punkt neben dem Rad, in die gekippte Radebene zurückgerechnet
+        const gx = -.36, gy = .045, c = Math.cos(tilt), sn = Math.sin(tilt);
+        foot.lerp(V(gx * c + gy * sn, -gx * sn + gy * c, .06), st);
+      }
       const dv = foot.clone().sub(h); let D = Math.min(dv.length(), L1 + L2 - .005);
       const dir = dv.normalize(), a1 = Math.acos(clamp((L1 * L1 + D * D - L2 * L2) / (2 * L1 * D), -1, 1));
       let perp = V(0, -dir.z, dir.y); if (perp.z > 0) perp.negate();
@@ -291,7 +298,7 @@ export class Rider {
       const ankle = h.clone().addScaledVector(dir, D);
       this.limb(l.sh, knee, ankle);
       l.sock.position.copy(ankle).lerp(knee, .12); l.sock.quaternion.copy(l.sh.quaternion);
-      l.shoe.position.copy(ankle).add(V(0, -.02, -.05)); l.shoe.rotation.x = -.15 - Math.sin(ang) * .2;
+      l.shoe.position.copy(ankle).add(V(0, -.02, -.05)); l.shoe.rotation.x = (-.15 - Math.sin(ang) * .2) * (l.s < 0 ? 1 - st : 1);
     }
   }
 }
