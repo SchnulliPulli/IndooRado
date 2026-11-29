@@ -1799,3 +1799,4 @@ html.pwa .fsbtn, html.pwa #tFull { display: none !important; }
 /* Auswahlrahmen in der Admin-Nachrichtenliste nicht abschneiden */
 .supadm .cprow.on { outline: none; box-shadow: inset 0 0 0 2px var(--acc, #ff6a3d); }
 .supadm .suplist { padding: 2px; }
+.callwin .cwsas, .callwin .cwtsas { cursor: pointer; }

@@ -207,6 +207,8 @@ export async function render(el, params = []) {
   const html = {
   profile: `
   <section class="pagehead"><h1>Profil</h1></section>
+  <section class="card avteaser"><div class="row between"><div><h2>🎨 Avatar</h2><p class="small muted">Trikotmuster, Helm, Brille, Bart, Socken, Schuhe und Extras im 3D-Designer.</p></div><a class="btn pri" href="#/avatar">Avatar gestalten</a></div>
+  </section>
   <section class="card form" id="famCard"></section>
   <section class="grid2">
     <div class="card form"><h2>Fahrer</h2>
@@ -223,8 +225,7 @@ export async function render(el, params = []) {
       <p class="small muted">Fahrgefühl, automatische Pause, Fotos und Hinweise stellst du unter <a href="#/ridesettings">Fahransicht</a> ein.</p>
     </div>
   </section>
-  <section class="card avteaser"><div class="row between"><div><h2>Avatar</h2><p class="small muted">Trikotmuster, Helm, Brille, Bart, Socken, Schuhe und Extras im 3D-Designer.</p></div><a class="btn pri" href="#/avatar">Avatar gestalten</a></div>
-  </section>`,
+`,
   notify: `
   <section class="pagehead"><h1>Benachrichtigungen & Privatsphäre</h1></section>
   <section class="grid2">

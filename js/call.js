@@ -230,8 +230,8 @@ async function openWindow(room, peer, mode = 'av', take = false) {
       if (s === 'connecting' || s === 'new') P.relayT ??= setTimeout(() => { if (pc.connectionState !== 'connected' && call.peers.get(uid) === P) viaRelay(); }, 12000); // hängt zu lange: Weiterleitung versuchen
       if (s === 'connected') {
         setTimeout(() => route(pc).then(r => { if (!r || call.peers.get(uid) !== P) return; P.relay = r.relay; if (r.relay) capVideo(pc, 300000); status(); }), 600);
-        sas(pc).then(c => { if (!c) return; const e = tile.querySelector('.cwtsas'); e.hidden = false; e.textContent = '🔒 ' + c; e.title = `Sicherheitscode mit ${P.name}: sieht ${P.name} dieselbe Zahl?`;
-          if (call.peers.size === 1) { const top = w.querySelector('.cwsas'); top.hidden = false; top.innerHTML = `🔒 Sicherheitscode <b class="num">${c}</b> <span class="small">– sieht ${esc(P.name)} dieselbe Zahl?</span>`; } else w.querySelector('.cwsas').hidden = true; });
+        sas(pc).then(c => { if (!c) return; const e = tile.querySelector('.cwtsas'); e.hidden = false; e.textContent = '🔒 ' + c; e.onclick = ev => { ev.stopPropagation(); e.hidden = true; }; setTimeout(() => e.hidden = true, 20e3); e.title = `Sicherheitscode mit ${P.name}: sieht ${P.name} dieselbe Zahl?`;
+          if (call.peers.size === 1) { const top = w.querySelector('.cwsas'); if (!top.dataset.seen) { top.dataset.seen = 1; top.hidden = false; top.innerHTML = `🔒 Sicherheitscode <b class="num">${c}</b> <span class="small">– sieht ${esc(P.name)} dieselbe Zahl? · Tippen zum Ausblenden</span>`; const hide = () => { top.hidden = true; }; top.onclick = hide; setTimeout(hide, 20e3); } } else w.querySelector('.cwsas').hidden = true; });
       }
       status();
       if (s === 'failed' && call.peers.size === 1 && P.relayTried !== true) toast(call.turnInfo?.ok === false ? `Keine Verbindung möglich – der Weiterleitungsserver (TURN) war nicht erreichbar (${call.turnInfo.why}). Tipp: ↗ öffnet den Anruf über Jitsi.` : 'Keine Verbindung möglich (strenges Netzwerk). Tipp: ↗ öffnet den Anruf über Jitsi in einem neuen Fenster.', 8000);
