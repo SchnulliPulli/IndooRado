@@ -93,6 +93,7 @@ export async function render(el, params = []) {
       ${SEL('p', 'zoneEdgeFrom', 'Leuchtrand: ab', [['0', 'immer'], ['0.9', 'Zone 4 (Schwelle)'], ['1.05', 'Zone 5 (VO2max)'], ['1.2', 'Zone 6 (anaerob)']], '0')}</div>
       ${SW('p', 'living', 'Lebendige Welt', 'Wolkenschatten, Wind in Bäumen und Gras, Gegenlicht, Laub, Pollen und Staub, jubelnde Zuschauer am Gipfel, glänzende nasse Straße. Auf Grafik „Niedrig“ immer aus.')}
       ${SW('p', 'fx', 'Tempo-Effekte', 'Sichtfeld weitet sich bei hohem Tempo, Tempolinien bei schnellen Abfahrten')}
+      ${SW('p', 'roughShake', 'Ruckeln auf Kopfsteinpflaster und Schotter', 'Die Kamera rüttelt auf rauem Belag mit, je schneller, desto mehr')}
     </div>
     <div class="card form"><h2>Kamera</h2>
       ${SEL('p', 'camView', 'Standardansicht', [[0, 'Verfolger'], [1, 'Weit'], [2, 'Seite'], [3, 'Vogel'], [4, 'Fahrer (Ich-Perspektive)'], [6, 'Rückblick (nach hinten aufs Feld)']], 0)}

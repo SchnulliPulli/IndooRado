@@ -693,6 +693,9 @@ export class World {
       wall: mk(new THREE.BoxGeometry(1, 1, 1).translate(0, .5, 0), new THREE.MeshLambertMaterial({ map: windowTex() }), 2000),
       roof: mk((() => { const g = new THREE.CylinderGeometry(.62, .62, 1, 3, 1).rotateZ(Math.PI / 2).rotateX(-Math.PI / 2).scale(1, .5, 1).translate(0, .155, 0).toNonIndexed(); g.computeVertexNormals(); return g; })(), new THREE.MeshLambertMaterial({ color: 0xffffff }), 2000), // Satteldach: First oben, Traufe auf der Wand (vorher stand das Dreieck auf der Spitze); flache Dachflächen ohne dunkle Verläufe
     };
+    // Details der Häuser zwischen den Orten: Sockel, Türen (vorne und hinten), Schornstein, Fensterläden, Holzbalkon (Chalet-Landschaften)
+    const hm = c => new THREE.MeshLambertMaterial({ color: c }), bx = (w, h, d, y = h / 2) => new THREE.BoxGeometry(w, h, d).translate(0, y, 0);
+    Object.assign(this.inst, { hPlinth: mk(bx(1, 1, 1), hm(0x8f8a80), 2000, false), hDoor: mk(bx(1.1, 2.1, .1, 1.05), hm(0x5a3c22), 4000, false), hChim: mk(bx(.6, 1.8, .6), hm(0x7a5a4a), 2000), hShut: mk(bx(.35, 1.1, .06), hm(0x2e6b4a), 8000, false), hBalc: mk(bx(1, .9, 1.1), hm(0x7a4e2e), 2000) });
     for (const k of ['wall', 'roof', 'leafy', 'conifer', 'palm', 'cactus']) this.inst[k].instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(this.inst[k].instanceMatrix.count * 3).fill(1), 3);
   }
 
@@ -896,7 +899,7 @@ export class World {
   }
   rebuildInstances() {
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
-    const cnt = { conifer: 0, leafy: 0, rock: 0, tuft: 0, wall: 0, roof: 0, palm: 0, cactus: 0 };
+    const cnt = { conifer: 0, leafy: 0, rock: 0, tuft: 0, wall: 0, roof: 0, palm: 0, cactus: 0, hPlinth: 0, hDoor: 0, hChim: 0, hShut: 0, hBalc: 0 }, chalet = !!TOWN_STYLE[this.route.themeKey]?.chalet, T = new THREE.Matrix4(), L = new THREE.Matrix4();
     const th = this.route.theme, tints = th.tints?.map(col), pad4 = a => a && [0, 1, 2, 3].map(i => a[i % a.length]), wallCols = (th.walls || pad4(TOWN_STYLE[this.route.themeKey]?.walls) || ['#f4efe6', '#efe2c4', '#e8d3b0', '#f6f6f2']).map(col), roofCols = (th.roofs || pad4(TOWN_STYLE[this.route.themeKey]?.roofs) || ['#a8442f', '#8b3a2b', '#5e5650', '#b5562c']).map(col);
     for (const ch of this.chunks.values()) {
       for (const k of ['conifer', 'leafy', 'rock', 'tuft', 'palm', 'cactus']) {
@@ -914,6 +917,17 @@ export class World {
         q.setFromAxisAngle(up, o[4]); s.set(o[3], o[5], o[6]); p.set(o[0], o[1], o[2]); m.compose(p, q, s); this.inst.wall.setMatrixAt(cnt.wall, m); this.inst.wall.setColorAt(cnt.wall, wallCols[o[7]]);
         s.set(o[3] * 1.12, o[3] * .55, o[6] * 1.08); p.set(o[0], o[1] + o[5], o[2]); m.compose(p, q, s); this.inst.roof.setMatrixAt(cnt.roof, m); this.inst.roof.setColorAt(cnt.roof, roofCols[o[7]]);
         cnt.wall++; cnt.roof++;
+        // Details: lokale Lage relativ zum Haus (x quer, z längs), ohne die Hausskalierung
+        if (cnt.hShut + 4 <= this.inst.hShut.instanceMatrix.count) {
+          T.compose(p.set(o[0], o[1], o[2]), q, s.set(1, 1, 1));
+          const put = (k, x, y, z, sx = 1, sy = 1, sz = 1, ry = 0) => { L.compose(p.set(x, y, z), new THREE.Quaternion().setFromAxisAngle(up, ry), s.set(sx, sy, sz)); m.multiplyMatrices(T, L); this.inst[k].setMatrixAt(cnt[k]++, m); };
+          const w = o[3], h = o[5], d = o[6], hs = Math.abs(Math.floor(o[0] * 3 + o[2] * 5));
+          put('hPlinth', 0, -.1, 0, w + .25, .7, d + .25);
+          put('hDoor', 0, 0, d / 2 + .02); put('hDoor', w * .25, 0, -d / 2 - .02);
+          if (hs % 3 !== 0) put('hChim', w * .22 * (hs % 2 ? 1 : -1), h + w * .2, d * .2);
+          for (const sx of [-1, 1]) { put('hShut', sx * w * .31, h * .62, d / 2 + .03); put('hShut', sx * w * .19, h * .62, d / 2 + .03); }
+          if (chalet && h > 5) put('hBalc', 0, h * .58, d / 2 + .5, w * .9, 1, 1);
+        }
       }
     }
     for (const k in cnt) { const im = this.inst[k]; im.count = cnt[k]; im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; }
@@ -1209,7 +1223,7 @@ export class World {
     // Rauer Belag: Kamera rüttelt fühlbar mit (Kopfsteinpflaster am stärksten), je schneller, desto mehr – nicht bei „Bewegung reduzieren“
     { const sk = R.mixed ? R.surfaceAt(d) : (R.surface || 'asphalt'), rough = { cobble: 1, trail: .75, gravel: .55, dirt: .4, sand: .25 }[sk] || 0;
       const calm = this.profile?.reduceMotion === true || (this.profile?.reduceMotion !== false && matchMedia?.('(prefers-reduced-motion: reduce)').matches);
-      if (rough && this.fx !== false && !calm && view !== 3) { const a = rough * Math.min(1, (st.v || 0) / 9) * .03, t = performance.now() / 1000; this.camPos.y += a * (Math.sin(t * 41) + .6 * Math.sin(t * 67 + 1.3)); this.camPos.x += a * .45 * Math.sin(t * 31 + 2); } }
+      if (rough && this.fx !== false && this.profile?.roughShake !== false && !calm && view !== 3) { const a = rough * Math.min(1, (st.v || 0) / 9) * .03, t = performance.now() / 1000; this.camPos.y += a * (Math.sin(t * 41) + .6 * Math.sin(t * 67 + 1.3)); this.camPos.x += a * .45 * Math.sin(t * 31 + 2); } }
     if (this.shake > .01) { const k = this.shake; this.camPos.x += (Math.random() - .5) * .12 * k; this.camPos.y += (Math.random() - .5) * .08 * k; this.shake *= Math.pow(.05, dt); }
     this.camera.position.copy(this.camPos); this.camera.lookAt(this.camLook);
     // Umgebung mitführen

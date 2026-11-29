@@ -514,6 +514,7 @@ function bindUi() {
   $('#bmQuick', el).onclick = e => { const b = e.target.closest('[data-d]'); if (b) { S.mapPick = +b.dataset.d; drawBigMap(); } };
   $('#adapt', el).onclick =() => { S.adapt.on = !S.adapt.on; sel.adaptive = S.adapt.on; saveSel(); S.adapt.cap = false; flash('Adaptive Steuerung ' + (S.adapt.on ? 'an' : 'aus')); };
   S.key = e => {
+    if (e.target.closest?.('input,textarea,select,[contenteditable]')) return; // Tippen im Chat o. Ä. löst keine Tastenkürzel aus
     if ((e.key === 'o' || e.key === 'O') && !e.target.closest?.('input,textarea')) { photoMode(S, !S.world.photo); return; }
     if ((e.key === 'v' || e.key === 'V') && S.videoToggle && !e.target.closest?.('input,textarea')) { S.videoToggle(); return; }
     const sk = steerKey(S, e); if (sk === 'pup') { usePup(S, flash); return; } if (sk) { e.preventDefault(); return; }

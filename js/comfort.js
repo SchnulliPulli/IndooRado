@@ -103,6 +103,16 @@ const CMDS_L = {
   nl: [[/\b(pauze|stop)\b/, 'pause'], [/\b(verder|doorgaan|go)\b/, 'pause'], [/zwaarder|opschakelen|meer/, 'up'], [/lichter|terugschakelen|minder/, 'down'], [/volgend interval|overslaan/, 'next'], [/vorig interval/, 'prev'], [/foto/, 'photo'], [/camera|weergave/, 'cam'], [/ride ?on|duim/, 'rideon'], [/muziek|liedje/, 'music'], [/links/, 'left'], [/rechts/, 'right']],
 };
 let rec = null, listening = false;
+// Diktieren in ein Eingabefeld (Chat): einmal antippen = zuhören, erkannter Text wird angehängt, erneut antippen = Stopp
+export function dictate(input, btn) {
+  const R = window.SpeechRecognition || window.webkitSpeechRecognition; if (!R) { toast('Dieser Browser kann keine Spracheingabe (Chrome, Edge oder Safari nehmen)', 4000); return; }
+  if (btn._rec) { try { btn._rec.stop(); } catch (e) { } return; }
+  const LOC = { de: 'de-DE', en: 'en-US', es: 'es-ES', fr: 'fr-FR', it: 'it-IT', nl: 'nl-NL' }, r = new R(), base = input.value ? input.value.replace(/\s*$/, ' ') : '';
+  r.lang = LOC[(document.documentElement.lang || 'de').slice(0, 2)] || 'de-DE'; r.interimResults = true; r.continuous = false;
+  r.onresult = e => { let t = ''; for (const x of e.results) t += x[0].transcript; input.value = base + t; };
+  r.onend = r.onerror = ev => { btn._rec = null; btn.classList.remove('on'); btn.setAttribute('aria-pressed', 'false'); if (ev?.error === 'not-allowed') toast('Mikrofon nicht erlaubt', 2500); input.focus(); };
+  btn._rec = r; btn.classList.add('on'); btn.setAttribute('aria-pressed', 'true'); try { r.start(); } catch (e) { btn._rec = null; btn.classList.remove('on'); }
+}
 export const voiceSupported = () => !!(window.SpeechRecognition || window.webkitSpeechRecognition);
 export async function toggleVoice(onCmd, flash) {
   if (listening) { listening = false; try { rec?.stop(); } catch (e) { } flash('🎙️ Sprachsteuerung aus', 1200); return false; }

@@ -380,6 +380,7 @@ export function buildPlus(w, R, H) {
   if (theme === 'farm') herds.push(['pig', 4, 5, 15, 80]);
   if (has(theme, 'alpine', 'himalaya', 'ridge', 'tuscany', 'rome')) herds.push(['goat', 6, 5, 15, 140]);
   if (theme === 'himalaya') herds.push(['yak', 6, 5, 25, 180]);
+  if (has(theme, 'alpine', 'himalaya')) herds.push(['marmot', 10, 3, 7, 60]);
   if (has(theme, 'fjord', 'winter', 'viking')) herds.push(['reindeer', 6, 6, 25, 200]);
   if (theme === 'savanna') herds.push(['gazelle', 7, 7, 25, 220], ['lion', 3, 3, 45, 200], ['ostrich', 3, 3, 30, 200]);
   if (theme === 'desert') herds.push(['ostrich', 2, 3, 40, 200]);
@@ -448,6 +449,7 @@ export function animalGeo(kind, colored, merge) {
     case 'reindeer': return quad({ h: .75, bw: .45, bh: .5, bl: 1.3, c: '#7a6450', nw: .12, nl: .6, na: .45, hw: .2, hl: .36, lt: .06, extra: [Sp(.17, 0, 1.25, -.72, '#ece6da', 1, 1.1, .9), ...[-1, 1].flatMap(s => [colored(new THREE.CylinderGeometry(.015, .025, .55, 4).rotateZ(-s * .35).translate(s * .12, 1.95, -.92), '#9a8a70'), colored(new THREE.CylinderGeometry(.012, .018, .3, 4).rotateZ(-s * 1.0).rotateX(-.4).translate(s * .2, 2.08, -1.0), '#9a8a70'), colored(new THREE.CylinderGeometry(.012, .018, .25, 4).rotateX(-.9).translate(s * .1, 1.9, -1.05), '#9a8a70')])] });
     case 'flamingo': return merge([Sp(1, 0, 1.0, 0, '#f48aa8', .2, .17, .32), Sp(.1, 0, 1.05, .3, '#e2708f'), colored(new THREE.CylinderGeometry(.03, .035, .45, 6).rotateX(-.25).translate(0, 1.32, -.24), '#f48aa8'), colored(new THREE.CylinderGeometry(.025, .03, .3, 6).rotateX(.5).translate(0, 1.6, -.26), '#f48aa8'), Sp(.06, 0, 1.75, -.32, '#f48aa8'), colored(new THREE.ConeGeometry(.025, .12, 5).rotateX(-2.2).translate(0, 1.71, -.4), '#2a2226'), ...[-1, 1].map(s => colored(new THREE.CylinderGeometry(.012, .012, .9, 4).translate(s * .05, .45, .02), '#e2708f'))]);
     case 'ostrich': return merge([Sp(1, 0, 1.15, 0, '#1d1b1b', .38, .32, .5), Sp(.18, 0, 1.25, .45, '#f4f0e8', 1, .8, 1), colored(new THREE.CylinderGeometry(.04, .07, .85, 6).rotateX(-.15).translate(0, 1.75, -.38), '#d9a8a0'), Sp(.08, 0, 2.2, -.45, '#d9a8a0'), colored(new THREE.ConeGeometry(.035, .12, 5).rotateX(-Math.PI / 2).translate(0, 2.18, -.56), '#c09080'), ...[-1, 1].map(s => colored(new THREE.CylinderGeometry(.035, .05, .9, 5).translate(s * .12, .5, .02), '#d9a8a0'))]);
+    case 'marmot': return merge([Sp(1, 0, .32, 0, '#8a6a42', .2, .3, .18), Sp(.12, 0, .68, -.04, '#8a6a42'), Sp(.04, 0, .66, -.15, '#3a2a1a'), ...[-1, 1].map(s => Sp(.05, s * .1, .45, -.12, '#7a5a36')), colored(new THREE.CylinderGeometry(.04, .025, .2, 5).rotateX(1.3).translate(0, .1, .2), '#6a4a2a')]); // Murmeltier, aufrecht (Männchen machen)
     case 'rabbit': return merge([Sp(1, 0, .16, 0, '#8a7560', .13, .13, .2), Sp(.09, 0, .3, -.16, '#8a7560'), ...[-1, 1].map(s => colored(new THREE.CapsuleGeometry(.025, .14, 3, 6).translate(s * .035, .45, -.15), '#8a7560')), Sp(.05, 0, .2, .2, '#f4f0e8')]);
   }
   return merge([B(.4, .4, .8, 0, .5, 0, '#777777')]);

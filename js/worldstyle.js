@@ -109,7 +109,8 @@ export function buildStyle(w, R, H) {
   const bike = (x, y, z, c = '#2a2d31', rot = 0) => { const g = [...[-.55, .55].map(wx => colored(new THREE.CylinderGeometry(.33, .33, .04, 16).rotateX(Math.PI / 2).translate(wx, .35, 0), '#151618')), B(1.1, .05, .05, 0, .55, 0, c), B(.05, .4, .05, .1, .7, 0, c), B(.05, .5, .05, .55, .65, 0, c), B(.3, .05, .12, .1, .92, 0, '#1b1e22'), B(.05, .05, .5, .55, .92, 0, '#1b1e22')];
     return g.map(q => { q.rotateY(rot); q.translate(x, y, z); return q; }); };
   // Schneemann mit Fahrradhelm neben seinem Rad
-  if (has('winter', 'alpine', 'fjord')) scenes.push(() => [[Sp(.75, 0, .7, 0, '#f6f8fa'), Sp(.55, 0, 1.75, 0, '#f6f8fa'), Sp(.38, 0, 2.55, 0, '#f6f8fa'), colored(new THREE.ConeGeometry(.07, .4, 8).rotateX(Math.PI / 2).translate(0, 2.55, .5), '#ff7a1a'), ...helmet()(0, 3.0, 0), Sp(.05, -.12, 2.65, .34, '#1b1b1d'), Sp(.05, .12, 2.65, .34, '#1b1b1d'), B(.9, .12, .12, 0, 2.2, .3, '#c8102e'), B(.12, .5, .1, .25, 1.95, .5, '#c8102e'), ...bike(1.6, 0, 0, '#3fa7f5', Math.PI / 2)], 'Schneemann']);
+  if (has('alpine', 'fjord')) scenes.push(() => [[...person({ shirt: '#f4f4f0', pants: '#5a3a22', x: 0, z: -.3, hat: (x, y, z) => [Cy(.22, .22, .06, x, y - .05, z, '#2e5a2a', 12), Cy(.13, .15, .22, x, y + .07, z, '#2e5a2a', 10)] }), B(.44, .3, .27, 0, 1.5, -.3, '#c8102e'), colored(new THREE.CylinderGeometry(.03, .12, 3.4, 8).rotateX(Math.PI / 2 - .25).translate(0, 1.1, 1.3), '#8a5a34'), colored(new THREE.CylinderGeometry(.2, .05, .45, 10).rotateX(-.4).translate(0, .35, 2.95), '#8a5a34')], 'Alphornbläser', g => signPost(g, 'TRÖÖÖT!', 1.8, -.6, 1.4, .5, 1.6)]);
+  if (has('winter')) scenes.push(() => [[Sp(.75, 0, .7, 0, '#f6f8fa'), Sp(.55, 0, 1.75, 0, '#f6f8fa'), Sp(.38, 0, 2.55, 0, '#f6f8fa'), colored(new THREE.ConeGeometry(.07, .4, 8).rotateX(Math.PI / 2).translate(0, 2.55, .5), '#ff7a1a'), ...helmet()(0, 3.0, 0), Sp(.05, -.12, 2.65, .34, '#1b1b1d'), Sp(.05, .12, 2.65, .34, '#1b1b1d'), B(.9, .12, .12, 0, 2.2, .3, '#c8102e'), B(.12, .5, .1, .25, 1.95, .5, '#c8102e'), ...bike(1.6, 0, 0, '#3fa7f5', Math.PI / 2)], 'Schneemann']);
   // Yeti winkt hinter einem Felsen hervor
   if (has('alpine', 'himalaya', 'winter')) scenes.push(() => { const parts = [colored(new THREE.DodecahedronGeometry(2.2, 0).scale(1.4, .9, 1).translate(0, 1.2, 1.2), '#8a8f94'), Sp(1, 0, 2.6, 0, '#eef1f4', .8, 1.1, .7), Sp(.5, 0, 3.8, .1, '#eef1f4'), B(.5, .2, .1, 0, 3.75, .55, '#5a6a7a'), Sp(.06, -.15, 3.95, .55, '#1b1b1d'), Sp(.06, .15, 3.95, .55, '#1b1b1d')];
     return [parts, 'Yeti', g => { const arm = new THREE.Mesh(merge([B(.3, 1.3, .3, 0, .65, 0, '#eef1f4'), Sp(.22, 0, 1.35, 0, '#eef1f4')]), vc); arm.position.set(.75, 3.1, .1); g.add(arm); upd.push(t => { arm.rotation.z = -.6 + Math.sin(t * 5) * .5; }); }]; });
@@ -162,5 +163,85 @@ export function buildStyle(w, R, H) {
       const [parts, name, extra] = list[i](); const g = place(d, off, parts, { extra }); g.scale.setScalar(1.3); shown.push({ d, name }); break;
     }
   }
-  return { scenes: shown, update: (st, dt) => { const t = performance.now() / 1000; for (const f of upd) f(t, dt); } };
+  const life = w.Q?.ultra ? buildCrossers(w, R, key, { colored, merge, G }) : null;
+  w.crossers = life;
+  if (life) upd.push((t, dt) => life.step(w.lastSt, dt));
+  return { scenes: shown, update: (st, dt) => { w.lastSt = st; dt = Math.min(dt, .1); const t = performance.now() / 1000; for (const f of upd) f(t, dt); } };
+}
+
+/* ================= Lebewesen, die durchs Bild ziehen (nur Ultra) =================
+   Affen schwingen an Lianen über den Weg, Vögel, Papageien, Schmetterlinge und Libellen fliegen vorbei, Mäuse, Hasen,
+   Murmeltiere, Eidechsen und Krabben flitzen über die Straße, Drachen kreisen über dem Mittelalter, Vogelschwärme in V-Form
+   ziehen in der Ferne. Alles startet kurz vor dem Fahrer, damit man es auch sieht, und verschwindet danach wieder. */
+function buildCrossers(w, R, key, { colored, merge, G }) {
+  const scene = w.scene, vc = w.vcMat, B = (a, b, c, x, y, z, col) => colored(new THREE.BoxGeometry(a, b, c).translate(x, y, z), col), Sp = (r, x, y, z, col, sx = 1, sy = 1, sz = 1) => colored(new THREE.SphereGeometry(r, 8, 6).scale(sx, sy, sz).translate(x, y, z), col);
+  const wingGeo = (len, wid, col) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, -wid / 2, len, 0, 0, 0, 0, wid / 2], 3)); g.computeVertexNormals(); return colored(g, col); };
+  const wingMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  // Flügelwesen: Körper + zwei Flügel (schlagen), Vorderseite −z
+  const flyer = (body, len, wid, col) => { const g = new THREE.Group(); g.add(new THREE.Mesh(body, vc)); const wl = new THREE.Mesh(wingGeo(len, wid, col), wingMat), wr = new THREE.Mesh(wingGeo(-len, wid, col), wingMat); g.add(wl, wr); g.userData.wings = [wl, wr]; return g; };
+  const KIND = {
+    bird: () => flyer(merge([Sp(.12, 0, 0, 0, '#3a3530', .8, .8, 1.6), Sp(.07, 0, .04, -.2, '#3a3530')]), .45, .22, '#2e2a26'),
+    gull: () => flyer(merge([Sp(.14, 0, 0, 0, '#f4f4f0', .8, .8, 1.7), Sp(.08, 0, .05, -.22, '#f4f4f0'), B(.03, .03, .1, 0, .04, -.32, '#f2a33a')]), .7, .25, '#e8eaec'),
+    parrot: () => { const c = ['#e8322f', '#2f8fe0', '#f2c230', '#2e9b4e'][Math.random() * 4 | 0]; return flyer(merge([Sp(.13, 0, 0, 0, c, .8, .8, 1.8), Sp(.08, 0, .05, -.22, c), B(.04, .02, .35, 0, 0, .35, c)]), .45, .25, c); },
+    eagle: () => flyer(merge([Sp(.3, 0, 0, 0, '#5a3a22', .8, .7, 1.8), Sp(.16, 0, .08, -.5, '#f4f0e8')]), 1.6, .6, '#4a2e18'),
+    raven: () => flyer(merge([Sp(.15, 0, 0, 0, '#141414', .8, .8, 1.7), Sp(.09, 0, .05, -.25, '#141414')]), .55, .25, '#1b1b1d'),
+    butterfly: () => { const c = ['#ff8a1a', '#2f8fe0', '#f2c230', '#e8507a', '#ffffff'][Math.random() * 5 | 0]; return flyer(B(.02, .02, .12, 0, 0, 0, '#1b1b1d'), .12, .14, c); },
+    dragonfly: () => flyer(B(.02, .02, .22, 0, 0, 0, '#2f8fe0'), .16, .05, '#cfe8ff'),
+    dragon: () => { const g = flyer(merge([Sp(1.4, 0, 0, 0, '#3f7a3a', .8, .7, 2.2), colored(new THREE.CylinderGeometry(.35, .55, 2.6, 8).rotateX(-1.1).translate(0, 1, -3.3), '#3f7a3a'), Sp(.6, 0, 1.6, -4.6, '#3f7a3a', .8, .7, 1.3), colored(new THREE.ConeGeometry(.5, 4.5, 6).rotateX(Math.PI / 2).translate(0, -.2, 4.6), '#3f7a3a'), ...[-1, 1].map(s => colored(new THREE.ConeGeometry(.12, .7, 5).translate(s * .3, 2.3, -4.4), '#e8e0c8'))]), 6, 3.5, '#2f6a2a'); g.scale.setScalar(1.4); return g; },
+    mouse: () => new THREE.Mesh(merge([Sp(.08, 0, .07, 0, '#8a8580', .8, .7, 1.4), Sp(.045, 0, .09, -.11, '#8a8580'), colored(new THREE.CylinderGeometry(.008, .008, .18, 4).rotateX(Math.PI / 2).translate(0, .05, .19), '#c9a8a0')]), vc),
+    rabbit: () => new THREE.Mesh(G('rabbit'), vc),
+    marmot: () => new THREE.Mesh(merge([Sp(.22, 0, .2, 0, '#8a6a42', .9, .8, 1.3), Sp(.12, 0, .3, -.25, '#8a6a42'), Sp(.05, 0, .26, -.36, '#3a2a1a'), colored(new THREE.CylinderGeometry(.05, .03, .25, 5).rotateX(1.2).translate(0, .2, .32), '#6a4a2a')]), vc),
+    lizard: () => new THREE.Mesh(merge([Sp(.06, 0, .04, 0, '#6a8a3a', .9, .5, 2.2), colored(new THREE.ConeGeometry(.04, .3, 5).rotateX(Math.PI / 2).translate(0, .03, .26), '#6a8a3a'), Sp(.045, 0, .05, -.16, '#6a8a3a')]), vc),
+    crab: () => new THREE.Mesh(merge([Sp(.14, 0, .1, 0, '#e8502f', 1.3, .5, 1), ...[-1, 1].map(s => Sp(.06, s * .2, .12, -.12, '#e8502f')), ...[-1, 1].flatMap(s => [0, 1, 2].map(i => B(.18, .02, .02, s * .2, .05, -.05 + i * .07, '#c8402a')))]), vc),
+    monkey: () => { const g = new THREE.Group(), m = new THREE.Mesh(G('monkey'), vc); m.rotation.x = Math.PI; m.position.y = .9; g.add(m); const li = new THREE.Mesh(new THREE.CylinderGeometry(.04, .04, 1, 5).translate(0, .5, 0), new THREE.MeshLambertMaterial({ color: 0x3f5a2a })); g.userData.liana = li; scene.add(li); return g; },
+  };
+  const T = (...l) => l.includes(key);
+  // Welche Wesen wie oft (Sekunden zwischen zwei) und wie sie sich bewegen
+  const plan = [];
+  const add = (kind, every, mode, opt = {}) => plan.push({ kind, every, mode, opt, next: 3 + Math.random() * every });
+  if (T('jungle')) { add('monkey', 9, 'swing'); add('parrot', 6, 'fly', { h: [4, 12], n: [1, 3] }); add('butterfly', 5, 'flutter'); add('dragonfly', 8, 'flutter'); add('lizard', 12, 'run', { v: 4 }); }
+  if (T('alpine', 'himalaya')) { add('marmot', 10, 'run', { v: 3.5 }); add('eagle', 18, 'fly', { h: [25, 45], v: 9 }); add('butterfly', 9, 'flutter'); }
+  if (T('meadow', 'farm', 'plains', 'lake', 'autumn', 'tuscany', 'lavender', 'sakura', 'forest', 'ridge', 'rome', 'medieval')) { add('mouse', 8, 'run', { v: 4.5 }); add('rabbit', 16, 'run', { v: 6 }); add('bird', 7, 'fly', { h: [3, 9], n: [1, 4], v: 11 }); }
+  if (T('meadow', 'farm', 'plains', 'lake', 'tuscany', 'lavender', 'sakura', 'autumn', 'rome')) add('butterfly', 6, 'flutter');
+  if (T('lake', 'meadow', 'tropical')) add('dragonfly', 10, 'flutter');
+  if (T('medieval')) { add('dragon', 30, 'fly', { h: [35, 60], v: 16, far: true }); add('raven', 14, 'fly', { h: [6, 14], n: [2, 4] }); }
+  if (T('viking', 'fjord', 'winter')) add('raven', 10, 'fly', { h: [6, 16], n: [1, 3] });
+  if (T('coast', 'tropical', 'pirate', 'fjord')) { add('gull', 7, 'fly', { h: [6, 16], n: [1, 3] }); add('crab', 12, 'run', { v: 1.6, side: true }); }
+  if (T('egypt', 'desert', 'savanna')) { add('lizard', 9, 'run', { v: 4 }); add('eagle', 16, 'fly', { h: [20, 40], v: 9 }); }
+  if (T('savanna', 'egypt')) add('bird', 9, 'fly', { h: [4, 10], n: [3, 6], v: 12 });
+  const natural = !['space', 'moon', 'deepsea', 'candy', 'lava', 'mushroom', 'clouds', 'dino'].includes(key);
+  if (natural) add(T('coast', 'pirate', 'fjord', 'tropical') ? 'gull' : 'bird', 22, 'vee', { n: [7, 13] }); // Vogelzug in der Ferne
+  if (!plan.length) return null;
+  const pool = {}, act = [];
+  const get = kind => { const p = pool[kind] ||= []; const f = p.find(o => !o.visible); if (f) return f; if (p.length >= 14) return null; const o = KIND[kind](); o.castShadow = false; scene.add(o); p.push(o); return o; };
+  const wp = (d, lat, y) => { d = R.loop ? ((d % R.total) + R.total) % R.total : Math.max(0, Math.min(R.total, d)); const h = R.headAt(d); return new THREE.Vector3(R.xAt(d) + Math.cos(h) * lat, R.eleAt(d) + y, R.zAt(d) + Math.sin(h) * lat); };
+  const face = (o, a, b) => { const dx = b.x - a.x, dz = b.z - a.z; if (dx * dx + dz * dz > 1e-6) o.rotation.y = Math.atan2(-dx, -dz); };
+  const spawn = (P, d0) => {
+    const o = P.opt, n = o.n ? o.n[0] + (Math.random() * (o.n[1] - o.n[0] + 1) | 0) : 1, dir = Math.random() < .5 ? 1 : -1;
+    const base = d0 + (P.mode === 'vee' ? 170 + Math.random() * 150 : o.far ? 90 + Math.random() * 80 : 22 + Math.random() * 26);
+    for (let i = 0; i < (P.mode === 'vee' ? n : n); i++) {
+      const m = get(P.kind); if (!m) return; m.visible = true;
+      const a = { m, P, t: 0, dir, d: base + (P.mode === 'vee' ? -Math.abs(i - n / 2) * 4 : (Math.random() - .5) * 5), off: P.mode === 'vee' ? Math.abs(i - n / 2) * 5 * dir * -1 : 0, h: o.h ? o.h[0] + Math.random() * (o.h[1] - o.h[0]) : 0, i, ph: Math.random() * 6 };
+      a.dur = P.mode === 'swing' ? 2.6 : P.mode === 'run' ? (o.side ? 8 : 14 / (o.v || 4)) : P.mode === 'flutter' ? 7 : P.mode === 'vee' ? 45 : 60 / (o.v || 10);
+      if (P.mode === 'vee') { a.h = 32 + Math.random() * 22; m.scale.setScalar(3.5); } else if (P.kind !== 'dragon') m.scale.setScalar(1);
+      act.push(a);
+    }
+  };
+  const step = (st, dt) => {
+    if (!st) return; const d0 = st.dist;
+    for (const P of plan) { P.next -= dt; if (P.next <= 0) { P.next = P.every * (.6 + Math.random() * .8); spawn(P, d0); } }
+    for (let k = act.length - 1; k >= 0; k--) {
+      const a = act[k], m = a.m, u = (a.t += dt) / a.dur, P = a.P;
+      if (u >= 1) { m.visible = false; if (m.userData.liana) m.userData.liana.visible = false; act.splice(k, 1); continue; }
+      let pos, prev = m.position.clone();
+      if (P.mode === 'swing') { const ang = (u * 2 - 1) * .95 * a.dir, R_ = 13, piv = wp(a.d, 0, 19); pos = wp(a.d, Math.sin(ang) * R_, 19 - Math.cos(ang) * R_ - .9); const li = m.userData.liana; li.visible = true; li.position.copy(pos).add(new THREE.Vector3(0, .9, 0)); const dv = piv.clone().sub(li.position); li.scale.set(1, dv.length(), 1); li.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dv.normalize()); m.rotation.y = -R.headAt(a.d) + (a.dir > 0 ? -Math.PI / 2 : Math.PI / 2); m.rotation.z = Math.sin(ang) * .5; }
+      else if (P.mode === 'run') { const w_ = P.opt.side ? 3 : 9; pos = wp(a.d, (u * 2 - 1) * w_ * a.dir + (P.opt.side ? a.dir * ((R.roadW || 3.3) + 2) : 0), Math.abs(Math.sin(a.t * (P.kind === 'rabbit' ? 9 : 22))) * (P.kind === 'rabbit' ? .25 : .03)); }
+      else if (P.mode === 'flutter') { pos = wp(a.d + Math.sin(a.t * .7 + a.ph) * 3, (u * 2 - 1) * 7 * a.dir, 1.1 + Math.sin(a.t * 3 + a.ph) * .5 + Math.sin(a.t * 11) * .08); }
+      else if (P.mode === 'vee') { pos = wp(a.d + a.off * .6, (u * 2 - 1) * 260 * a.dir + a.off * 1.6, a.h + Math.sin(a.t * .5) * 2); }
+      else { const span = P.opt.far ? 160 : 45; pos = wp(a.d + Math.sin(a.t * .6 + a.ph) * 2 + (a.i || 0) * 2, (u * 2 - 1) * span * a.dir + (a.i || 0) * 1.5, a.h + Math.sin(a.t * 1.3 + a.ph) * (P.opt.far ? 4 : .6)); }
+      m.position.copy(pos); if (P.mode !== 'swing') face(m, prev, pos);
+      const W_ = m.userData.wings; if (W_) { const f = P.kind === 'butterfly' || P.kind === 'dragonfly' ? Math.sin(a.t * 30 + a.ph) * 1.1 : P.kind === 'dragon' || P.kind === 'eagle' ? Math.sin(a.t * 3 + a.ph) * .5 : Math.sin(a.t * 14 + a.ph) * .7; W_[0].rotation.z = f; W_[1].rotation.z = -f; }
+    }
+  };
+  return { step, act };
 }

@@ -1771,3 +1771,12 @@ html.pwa .fsbtn, html.pwa #tFull { display: none !important; }
   .tbpop .tbexp { padding: 11px; font-size: 13px; }
 }
 @media (max-width: 340px) { .tbpop { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+/* Chat über der Fahrt: kompaktes Fenster unten links, ohne Abdunkeln; die Fahrt bleibt bedienbar */
+.modal.ridechat { background: transparent; pointer-events: none; align-items: flex-end; justify-content: flex-start; padding: 12px; padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+.modal.ridechat .frdlg { pointer-events: auto; width: min(380px, calc(100vw - 24px)); max-height: min(58vh, 520px); background: rgba(18, 22, 28, .9); backdrop-filter: blur(8px); box-shadow: 0 10px 30px rgba(0,0,0,.45); }
+.modal.ridechat .frdlg h2 { font-size: 17px; }
+@media (max-width: 560px) { .modal.ridechat { padding: 8px; padding-bottom: calc(76px + env(safe-area-inset-bottom)); } .modal.ridechat .frdlg { width: 100%; max-height: 48vh; } }
+/* Spracheingabe im Chat */
+.chatin .chmic { flex: none; min-width: 44px; padding: 0 10px; font-size: 18px; }
+.chatin .chmic.on { background: #d8322f; color: #fff; animation: micpulse 1.2s ease-in-out infinite; }
+@keyframes micpulse { 50% { box-shadow: 0 0 0 6px rgba(216, 50, 47, .25); } }

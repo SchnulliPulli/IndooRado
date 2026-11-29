@@ -79,10 +79,13 @@ async function openFriend(sb, me, f, redraw) {
   w.innerHTML = `<div class="card dlg frdlg" data-chat="${esc(f.id)}" role="dialog" aria-modal="true" aria-label="${esc(f.display_name)}"><div class="row between"><div class="row">${avatarSvg(f.avatar || {}, 44)}<div><h2 style="margin:0">${esc(f.display_name)}</h2><div class="small muted" id="fpSub">Level ${f.level}</div></div></div><button class="btn sm ghost" data-x aria-label="Schließen">✕</button></div>
     <div class="row between"><div class="frtabs seg sm"><button aria-pressed="true" data-tab="chat">💬 Chat</button><button aria-pressed="false" data-tab="prof">📊 Profil</button></div><span class="row"><button class="btn sm ghost" data-clear title="Chat löschen">🗑</button><button class="btn sm pri" data-call title="Videoanruf">📹 Anrufen</button></span></div>
     <div data-pane="chat"><div class="chat" id="chLog"><div class="pageload"><div class="spinner"></div></div></div>
-      <form class="chatin" id="chForm"><input class="inp" id="chTxt" maxlength="1000" placeholder="Nachricht schreiben …" autocomplete="off"><button class="btn pri" type="submit">Senden</button></form></div>
+      <form class="chatin" id="chForm"><button type="button" class="btn ghost chmic" id="chMic" title="Sprechen statt tippen" aria-label="Spracheingabe" aria-pressed="false">🎙️</button><input class="inp" id="chTxt" maxlength="1000" placeholder="Nachricht schreiben …" autocomplete="off"><button class="btn pri" type="submit">Senden</button></form></div>
     <div data-pane="prof" hidden><div id="fpBody"><div class="pageload"><div class="spinner"></div></div></div>
       <div class="row end" style="margin-top:12px"><button class="btn sm ghost" data-rm>Freundschaft beenden</button><button class="btn sm ghost danger" data-block>Blockieren</button></div></div></div>`;
+  // Während einer Fahrt: kleines Chatfenster über der Fahrt (ohne Abdunkeln, die Fahrt bleibt sichtbar und läuft weiter)
+  if (document.body.dataset.page === 'ride') w.classList.add('ridechat');
   document.body.appendChild(w);
+  { const mic = w.querySelector('#chMic'); if (mic) { if (!(window.SpeechRecognition || window.webkitSpeechRecognition)) mic.remove(); else mic.onclick = async () => (await import('../comfort.js')).dictate(w.querySelector('#chTxt'), mic); } }
   const close = () => { clearInterval(chatT); w.remove(); document.removeEventListener('keydown', esck, true); redraw(); bus.emit('inbox'); };
   const esck = e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
   document.addEventListener('keydown', esck, true);
