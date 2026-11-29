@@ -78,10 +78,40 @@ function ensureExtras(root) {
 // (z. B. Anordnung vom 16:9-Monitor, jetzt Tablet 4:3) ordnen sich die Widgets automatisch, Größen und Sichtbarkeit bleiben.
 const ar = () => innerWidth / innerHeight;
 export const posValid = L => !L.ar || Math.abs(L.ar - ar()) / L.ar < .18;
+// Eigene Anordnung? Sobald ein Widget verschoben, vergrößert oder verkleinert wurde, bleibt alles, wie der Nutzer es will.
+export const isCustom = (L = lay()) => Object.values(L.w || {}).some(p => p && (p.x != null || p.w != null || (p.z && p.z !== 1)));
+// Automatische Anordnung: Grundgröße aus der Fenstergröße, Karte und Höhenprofil passend zum Fenster
+let AUTO = null;
+const baseFactor = () => { const [bw, bh] = cls() === 'small' ? [430, 860] : cls() === 'land' ? [900, 430] : [1600, 900]; return clampN(Math.min(innerWidth / bw, innerHeight / bh), .5, 1.8); };
+function autoSizes(root) {
+  const W = innerWidth, H = innerHeight, small = cls() !== 'large', m = root.querySelector('[data-drag="mini"]'), e = root.querySelector('[data-drag="elev"]');
+  const ms = Math.round(clampN(Math.min(W, H) * (small ? .24 : .19), 84, 230));
+  if (m) { m.style.width = m.style.height = ms + 'px'; }
+  if (e) { e.style.width = Math.round(clampN(small ? W - ms - 120 : W * .44 - ms - 30, 140, 900)) + 'px'; e.style.height = Math.round(clampN(H * (small ? .06 : .075), 42, 80)) + 'px'; }
+}
+// Passt alles? Sichtbare Widgets ganz im Fenster und ohne gegenseitige Überdeckung
+function fits(root) {
+  const R = [...root.querySelectorAll('[data-drag]'), root.querySelector('.toolbar')].filter(el => el && !el.hidden && !el.classList.contains('w-hidden') && el.dataset.drag !== 'msg' && el.dataset.drag !== 'demopad' && el.getClientRects().length).map(el => el.getBoundingClientRect()).filter(r => r.width && r.height);
+  for (const r of R) if (r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1) return false;
+  for (let i = 0; i < R.length; i++) for (let j = i + 1; j < R.length; j++) { const a = R[i], b = R[j]; if (a.left < b.right - 2 && a.right > b.left + 2 && a.top < b.bottom - 2 && a.bottom > b.top + 2) return false; }
+  return true;
+}
+let AUTOKEY = '';
+export function autoLayout(root, arrangeFn) {
+  if (isCustom()) { AUTO = null; AUTOKEY = ''; return false; }
+  // Nur neu rechnen, wenn sich Fenstergröße oder sichtbare Widgets geändert haben (Meldungen rufen das oft auf)
+  const key = innerWidth + 'x' + innerHeight + ':' + [...root.querySelectorAll('[data-drag]')].filter(el => !el.hidden && !el.classList.contains('w-hidden')).map(el => el.dataset.drag + ':' + Math.round(el.offsetWidth / 24) + 'x' + Math.round(el.offsetHeight / 24)).join(','); // Inhaltsgröße (ohne Skalierung) gehört dazu: Widgets füllen sich nach dem Start
+  let f = baseFactor();
+  if (key === AUTOKEY && AUTO) { applySaved(root); arrangeFn(root); if (fits(root) || AUTO <= .45) return true; f = AUTO * .92; } // Inhalt gewachsen: weiter verkleinern
+  AUTOKEY = key;
+  for (let i = 0; i < 9; i++) { AUTO = f; applySaved(root); arrangeFn(root); if (fits(root)) break; f = Math.max(.45, f * .92); }
+  return true;
+}
 export function applySaved(root) {
   applyTheme(root);
   ensureExtras(root);
-  const L = lay(), F = fitFactor(), usePos = posValid(L);
+  const L = lay(), custom = isCustom(L), F = !custom && AUTO ? AUTO : fitFactor(), usePos = posValid(L);
+  if (!custom) autoSizes(root);
   for (const el of root.querySelectorAll('[data-drag]')) {
     const p = L.w[el.dataset.drag] || {};
     el.classList.toggle('w-hidden', !!p.hid);
@@ -89,7 +119,7 @@ export function applySaved(root) {
     const z = kindOf(el) === 'zoom' ? (p.z || 1) * F : 1;
     el.style.scale = z !== 1 ? String(z) : ''; el.style.setProperty('--inv', String(1 / z));
     if (kindOf(el) === 'size' && p.w) { el.style.width = Math.min(p.w * innerWidth, innerWidth * .96) + 'px'; el.style.height = Math.min(p.h * innerHeight, innerHeight * .9) + 'px'; }
-    else if (kindOf(el) === 'size' && (p.x == null || !usePos)) { el.style.width = ''; el.style.height = ''; }
+    else if (kindOf(el) === 'size' && (p.x == null || !usePos) && custom) { el.style.width = ''; el.style.height = ''; }
     if (p.x != null && usePos) place(el, p.x * innerWidth, p.y * innerHeight); else unplace(el);
   }
   const tb = root.querySelector('.toolbar');

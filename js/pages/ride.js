@@ -27,8 +27,9 @@ import { ghostsFor, track } from '../ghosts.js';
 import { tipFor, cadRange } from '../coach.js';
 import { saveProfile } from '../state.js';
 import { rng, toggleFullscreen, smooth } from '../util.js';
-import { applySaved, arrange, editMode, updateExtras } from '../hudlayout.js';
-const layout = () => { const w = $('#rw', S?.el); if (w) { applySaved(w); arrange(w); } };
+import { applySaved, arrange, editMode, updateExtras, autoLayout, isCustom } from '../hudlayout.js';
+// Beim Start und bei jeder Fenstergröße: ohne eigene Anordnung automatisch optimal anordnen, sonst die gespeicherte
+const layout = () => { const w = $('#rw', S?.el); if (!w) return; if (!autoLayout(w, arrange)) { applySaved(w); arrange(w); } };
 
 // Tageszeit und Wetter: fest gewählt oder automatisch (Uhrzeit, Wetter des Tages)
 export function resolveEnv() {
@@ -1273,7 +1274,7 @@ function hud() {
   plusHud(S, p3, c);
   if (S.pacer) { const gap = S.pacer.buddy ? gapOf(S.route, S.pacer.d, S.dist) : (S.pacer.d - S.dist); $('#hPacer', el).textContent = (gap >= 0 ? '+' : '−') + Math.abs(Math.round(gap)) + ' m' + (S.pacer.buddy ? ' · ' + Math.round(S.pacer.w) + ' W' : ''); }
   if ((S.npcOn || S.fg) && (S.rlN = (S.rlN || 0) + 1) % 3 === 0) riderList(el);
-  if ((S.lyN = (S.lyN || 0) + 1) % 5 === 0) arrange($('#rw', el));
+  if ((S.lyN = (S.lyN || 0) + 1) % 5 === 0) { if (isCustom()) arrange($('#rw', el)); else layout(); } // ohne eigene Anordnung: automatisch nachführen, wenn Widgets wachsen
   // Zusatz-Widgets
   if ($('.xlayer', el).childElementCount) {
     const wi = S.wi, tgt = S.target, ftp = profile.ftp, hrv = live.heart;
