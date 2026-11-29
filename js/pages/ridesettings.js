@@ -1,6 +1,6 @@
 import { GEAR_RANGES } from '../physics.js';
 // Einstellungen der Fahransicht: Anzeige, Kamera, Mitfahrer, Workout und Spiel, Umgebung, Ton, Fahrgefühl
-import { $, esc, toast } from '../util.js';
+import { $, esc, toast, bus } from '../util.js';
 import { profile, sel, saveProfile, saveSel } from '../state.js';
 import { STYLES, ACCENTS, PRESET_NAMES } from '../hudlayout.js';
 import { sound, music, SOUNDS, MUSIC } from '../sound.js';
@@ -9,6 +9,8 @@ import { kv } from '../db.js';
 import { autoQuality } from '../world.js';
 
 // Bausteine: Schalter, Auswahl, Schieberegler. o = 'p' (Profil) oder 's' (Fahrt-Auswahl)
+// Wird nur beim Start einer Fahrt gelesen: im Fenster über der Fahrt ausgegraut
+const NEXT_RIDE = ['mode', 'pacer', 'ghost', 'adaptive', 'time', 'weather', 'living', 'traffic', 'windPhys', 'gameInWorkouts', 'askForm', 'fsOnRide', 'streetImgs'];
 const get = (o, k, d) => (o === 's' ? sel : profile)[k] ?? d;
 const SW = (o, k, label, hint = '', d = true) => `<label class="switch"><input type="checkbox" data-o="${o}" data-k="${k}" ${get(o, k, d) !== false && get(o, k, d) ? 'checked' : ''}><span></span> <div class="swt">${label}${hint ? `<small class="muted">${hint}</small>` : ''}</div></label>`;
 const SEL = (o, k, label, opts, d) => `<label class="f">${label}<select class="inp" data-o="${o}" data-k="${k}">${opts.map(([v, l]) => `<option value="${v}" ${String(get(o, k, d)) === String(v) ? 'selected' : ''}>${l}</option>`).join('')}</select></label>`;
@@ -159,6 +161,12 @@ export async function render(el, params = []) {
     </div>
   </section>`);
   const Q = id => $(id, el) || {}; // Elemente gibt es nur im jeweiligen Abschnitt
+  // Als Fenster über der laufenden Fahrt: was erst beim nächsten Start gilt, ausgrauen
+  if (params[1] === 'live') {
+    for (const k of NEXT_RIDE) for (const i of el.querySelectorAll(`[data-k="${k}"]`)) { i.disabled = true; const l = i.closest('label'); l?.classList.add('rsnext'); if (l) l.title = 'Gilt ab der nächsten Fahrt – während der Fahrt nicht änderbar'; }
+    for (const q of ['#quality', '#benchRun']) { const i = $(q, el); if (i) { i.disabled = true; i.closest('label')?.classList.add('rsnext'); } }
+    if (el.querySelector('.rsnext')) el.insertAdjacentHTML('afterbegin', '<p class="small muted rsnexthint">Ausgegraut = gilt erst ab der nächsten Fahrt.</p>');
+  }
   const on = (q, ev, fn) => { const x = $(q, el); if (x) x[ev] = fn; };
   on('#quality', 'onchange', e => { profile.quality = e.target.value; saveProfile(); toast('Gilt ab der nächsten Fahrt', 1500); });
   { const out = $('#benchRes', el), show = b => { if (out) out.textContent = b ? `Ergebnis: ${({ ultra: 'Ultra', high: 'Hoch', medium: 'Mittel', low: 'Niedrig' })[b.q]} · ${b.ms} ms pro Bild${b.gpu ? ' · ' + b.gpu.replace(/ANGLE \(|\)$/g, '') : ''}` : 'Noch nicht getestet'; };
@@ -171,6 +179,7 @@ export async function render(el, params = []) {
     // Festes Tempo einstellen = Tempo-Modus „fest“ (sonst hätte der Regler keine Wirkung)
     if (k === 'musicBpm' && profile.musicTempo !== 'fixed') { profile.musicTempo = 'fixed'; const t = el.querySelector('[data-k="musicTempo"]'); if (t) t.value = 'fixed'; }
     o === 's' ? saveSel() : saveProfile(); sound.apply();
+    bus.emit('rideset', { o, k, v }); // laufende Fahrt übernimmt, was sofort geht (Kamera, Mitfahrer, Effekte)
     // Laufende Musik sofort umstellen (Stil wechseln = neu starten, alles andere liest die Musik laufend)
     if (k === 'music' && music.playing) music.start();
   };

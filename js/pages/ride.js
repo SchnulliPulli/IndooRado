@@ -305,9 +305,9 @@ async function start(el) {
     const dt = Math.min(.1, (now - S.lastFrame) / 1000); S.lastFrame = now;
     // Die Physik rechnet mit 10 Hz. Für ruckelfreie Bilder pro Frame weiterrechnen und sanft nachführen.
     const R = S.route, moving = S.state === 'riding';
-    const smoothD = (o, key, d, v) => {
+    const smoothD = (o, key, d, v, mv = moving) => {
       if (o[key] == null) { o[key] = d; return d; }
-      let x = o[key] + (moving ? v * dt * SPEED : 0); const gap = gapOf(R, d, x);
+      let x = o[key] + (mv ? v * dt * SPEED : 0); const gap = gapOf(R, d, x);
       if (Math.abs(gap) > 40) x = d; else x += gap * Math.min(1, dt * 3);
       if (R.loop) x = ((x % R.total) + R.total) % R.total; else x = clamp(x, 0, R.total);
       return (o[key] = x);
@@ -315,7 +315,7 @@ async function start(el) {
     const dist = smoothD(S, 'rdist', S.dist, S.v);
     S.rcrank = (S.rcrank || 0) + (S.v > .3 || moving ? (live.cadence || 0) / 60 * Math.PI * 2 * dt : 0);
     let npcs = null;
-    if (S.npcOn) npcs = S.field.map(n => { const d = smoothD(n, 'rd', n.d, n.v); n.rc = (n.rc || 0) + (moving ? n.cadence / 60 * Math.PI * 2 * dt : 0); n.rl = n.rl == null ? n.lat : n.rl + (n.lat - n.rl) * Math.min(1, dt * 5); n.rv = n.rv == null ? n.v : n.rv + (n.v - n.rv) * Math.min(1, dt * 4); return { d, lat: n.rl, v: n.rv, crank: n.rc }; });
+    if (S.npcOn) npcs = S.field.map(n => { const d = smoothD(n, 'rd', n.d, n.v, npcRun()); n.rc = (n.rc || 0) + (npcRun() ? n.cadence / 60 * Math.PI * 2 * dt : 0); n.rl = n.rl == null ? n.lat : n.rl + (n.lat - n.rl) * Math.min(1, dt * 5); n.rv = n.rv == null ? n.v : n.rv + (n.v - n.rv) * Math.min(1, dt * 4); return { d, lat: n.rl, v: n.rv, crank: n.rc }; });
     const pd = S.pacer ? smoothD(S.pacer, 'rd', S.pacer.d, S.pacer.v) : null;
     const ghostDist = S.ghost && S.ghostPos != null ? smoothD(S, 'rghost', S.ghostPos, S.v) : null;
     const fghosts = S.fg?.map(f => ({ d: f.d, lat: f.lat, crank: f.crank, v: f.v, show: !S.world.photo })) || null;
@@ -410,8 +410,8 @@ function bindUi() {
   // Workout-Box einklappen (Kopfzeile antippen)
   $('#woBox', el).classList.toggle('collapsed', !!profile.woCollapsed);
   const woToggle = v => { profile.woCollapsed = v; saveProfile(); $('#woBox', el).classList.toggle('collapsed', v); requestAnimationFrame(layout); };
-  $('.wo-head', el).onclick = e => { e.stopPropagation(); woToggle(!profile.woCollapsed); };
-  S.woExpand = () => woToggle(false); // eingeklappt: Antippen der verbleibenden Leiste klappt wieder aus (siehe Lang-Drücken unten)
+  $('.wo-head', el).onclick = e => { e.stopPropagation(); if (performance.now() - (S.woOpenAt || 0) < 600) return; woToggle(!profile.woCollapsed); }; // der Klick nach dem Antippen-Ausklappen klappt nicht gleich wieder ein
+  S.woExpand = () => { S.woOpenAt = performance.now(); woToggle(false); }; // eingeklappt: Antippen der verbleibenden Leiste klappt wieder aus (siehe Lang-Drücken unten)
   // Trainingsbuddy während der Fahrt dazuschalten oder wegschicken (ersetzt einen festen Schrittmacher)
   const updBuddy = () => { $('#tBuddyL', el).textContent = S.pacer?.buddy ? 'Buddy weg' : 'Buddy'; $('#tBuddy', el).classList.toggle('on', !!S.pacer?.buddy); };
   updBuddy();
@@ -534,6 +534,14 @@ function bindUi() {
   };
   document.addEventListener('keydown', S.key);
   S.offs.push(bus.on('shift', d => shift(d)));
+  // Einstellungen aus dem Fenster über der Fahrt sofort übernehmen, soweit das ohne Neustart geht
+  S.offs.push(bus.on('rideset', ({ k, v }) => {
+    if (k === 'camView') S.world.view = VIEWS[v] ? +v : 0;
+    else if (k === 'npcNames') S.world.showNames = v !== false;
+    else if (k === 'fx') { S.world.fx = v !== false; const sl = $('.speedlines', el); if (sl) sl.hidden = v === false; }
+    else if (k === 'npcs' && !S.group && v !== S.npcOn) toggleNpcs();
+    else if ((k === 'npcCount' || k === 'npcStrength') && S.npcOn && !S.group && !S.race) { clearTimeout(S.respawnT); S.respawnT = setTimeout(() => S?.alive && spawnField(), 600); }
+  }));
   // Handy als Fernbedienung: Workout-Steuerung und Beenden
   S.offs.push(bus.on('remoteCmd', c => {
     if (!S?.alive) return;
@@ -622,7 +630,7 @@ async function rideSettings(sec = 'view') {
   w.innerHTML = `<div class="card dlg rsdlg" role="dialog" aria-modal="true" aria-label="Einstellungen"><div class="row between rshead"><div class="seg sm"><button data-sec="view">👁 Fahransicht</button><button data-sec="sound">🔊 Ton</button></div><button class="btn sm ghost" data-x aria-label="Schließen">✕</button></div><div class="rsbody"></div></div>`;
   document.body.appendChild(w);
   const mod = await import('./ridesettings.js'), body = w.querySelector('.rsbody');
-  const show = async k => { w.querySelectorAll('[data-sec]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.sec === k))); try { mod.leave?.(); } catch (e) { } await mod.render(body, [k]); body.scrollTop = 0; };
+  const show = async k => { w.querySelectorAll('[data-sec]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.sec === k))); try { mod.leave?.(); } catch (e) { } await mod.render(body, [k, 'live']); body.scrollTop = 0; };
   const close = () => { try { mod.leave?.(); } catch (e) { } w.remove(); document.removeEventListener('keydown', escK, true); if (S?.el) updSnd(); };
   const escK = e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
   document.addEventListener('keydown', escK, true);
@@ -903,6 +911,8 @@ export function shortenWorkout(w, target) {
   for (const g of mid) g.dur = Math.max(15, Math.round(g.dur * k));
   return { ...w, segs, name: w.name + ' (kurz)' };
 }
+// Mitfahrer (Bots) fahren auch weiter, wenn du pausierst oder stehst – nur beim Rennen warten sie auf den Start
+const npcRun = () => S.state === 'riding' || (!S.race && !S.finished && !S.parked);
 function begin() { S.state = 'riding'; S.startWall = Date.now(); $('#startCard', S.el).hidden = true; flash(S.race ? '🏁 Rennen läuft!' : S.formMsg ? S.formMsg : S.planAdaptMsg ? `Plan angepasst: Intensität ${100 + S.wOff} %` : 'Los geht’s!', 1800); }
 
 let bannerT = 0;
@@ -1114,7 +1124,7 @@ function step(dt, first) {
     n.trend = (n.trend || 0) * .6 + (p.v - (n.vLast ?? p.v)) * .4; n.vLast = p.v; n.pause = p.pause;
     n.pt = p.t; n.d = p.d; n.v = p.v; n.wkg = p.wkg; n.cadence = p.cad ?? 0; } }
   if (S.npcOn && S.field.length) {
-    const r = stepField(R, S.field, { d: S.dist, lat: S.lat ?? 1.5, v: S.v, kg: profile.kg, race: S.race }, dt, running);
+    const r = stepField(R, S.field, { d: S.dist, lat: S.lat ?? 1.5, v: S.v, kg: profile.kg, race: S.race }, dt, npcRun());
     S.draft = r.draft; S.wheel = r.wheel;
     if (r.overtook) { S.overtakes += r.overtook; if (first) { xpPop('+' + r.overtook + ' XP Überholt'); sound.pass(); } }
     if (running && first && S.t > S.nextRideOn) { S.nextRideOn = S.t + 90 + Math.random() * 240; const near = S.field.filter(n => Math.abs(gapOf(R, n.d, S.dist)) < 80); if (near.length) gotRideOn(near[Math.floor(Math.random() * near.length)].name); }
