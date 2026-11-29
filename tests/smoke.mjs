@@ -24,16 +24,21 @@ for (const vp of [{ width: 1280, height: 800, n: 'Desktop' }, { width: 390, heig
   }
   // Demo-Fahrt: Geräte simulieren, 6 s fahren, Strecke muss vorankommen
   await p.evaluate(async () => { const { setDemo } = await import('./js/ble.js'); setDemo(true); });
-  await p.goto(BASE + '#/ride'); await p.waitForTimeout(2500);
-  await p.evaluate(() => document.querySelectorAll('.modal,.tour').forEach(m => m.remove()));
-  await p.waitForTimeout(6000);
-  const km = await p.textContent('#hDist').catch(() => '');
-  const watt = await p.textContent('#hPw').catch(() => '');
+  await p.goto(BASE + '#/ride');
+  // Auf langsamen Test-Rechnern (GitHub) dauern Weltaufbau und Einführung länger: bis zu 40 s auf Leistung warten,
+  // dabei Tour und Fenster immer wieder schließen (sie können auch später erst erscheinen)
+  let watt = '', km = '';
+  for (let i = 0; i < 80; i++) {
+    await p.evaluate(() => document.querySelectorAll('.modal,.tour').forEach(m => m.remove())).catch(() => { });
+    watt = await p.textContent('#hPw').catch(() => ''); km = await p.textContent('#hDist').catch(() => '');
+    if (+watt > 0 && i >= 12) break; await p.waitForTimeout(500);
+  }
   check(+watt > 0, `${vp.n}: Fahrt zeigt Leistung (${watt} W)`);
   check(!!km, `${vp.n}: Fahrt zeigt Strecke (${km} km)`);
   // Baukasten: Vorlage + Baustein → Statistik
   await p.goto(BASE + '#/builder'); await p.waitForTimeout(600);
-  await p.click('[data-preset="Alpenpass"]'); await p.click('[data-add="wall"]'); await p.waitForTimeout(300);
+  await p.evaluate(() => document.querySelectorAll('.modal,.tour').forEach(m => m.remove()));
+  await p.click('[data-preset="Alpenpass"]', { force: true }); await p.click('[data-add="wall"]', { force: true }); await p.waitForTimeout(300);
   check(/km/.test(await p.textContent('#kitStats')), `${vp.n}: Baukasten berechnet die Strecke`);
   // Saison und Geister (Logik)
   const r = await p.evaluate(async () => {

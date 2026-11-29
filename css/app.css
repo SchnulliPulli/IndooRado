@@ -1866,3 +1866,6 @@ html.kbpage body { padding-bottom: var(--kb, 0px); }
 .frgrid .card.form { gap: 8px; }
 .frgrid + .card, .frgrid + section { margin-top: 0; }
 .frrow { padding: 6px 8px; }
+/* Freunde-Karte immer so hoch wie „Freunde finden“ (überschreibt das allgemeine Oben-Ausrichten zweispaltiger Karten) */
+.grid2.frgrid { align-items: stretch; }
+.grid2.frgrid > .frcard { align-self: stretch; }
