@@ -32,7 +32,7 @@ export function buildPlus(w, R, H) {
     const len = t.to - t.from, city = len >= 700, core = [t.from + len * .25, t.to - len * .25], T = { t, peds: null, near: false };
     const tr = rng(77 + ti * 131);
     // Kreuzungen mit Ampeln alle ~220 m
-    const cross = []; for (let d = t.from + 110; d < t.to - 60; d += 200 + tr() * 60) if (!R.tunnelAt(d, 20)) cross.push(d);
+    const cross = []; for (let d = t.from + (city ? 80 : 110); d < t.to - 60; d += (city ? 120 : 190) + tr() * 70) if (!R.tunnelAt(d, 20)) cross.push(d);
     T.cross = cross;
     // Gehwege beidseitig (Platte mit Bordstein)
     const sw = [], swc = [], gray = new THREE.Color('#b9b6ae'), curb = new THREE.Color('#d6d3cc');
@@ -87,12 +87,12 @@ export function buildPlus(w, R, H) {
     // Gebäude nach Zonen: Zentrum (Läden mit Markisen, Platz), Wohnviertel (Balkone), Stadtrand (freistehend, Gärten)
     const WS = { std: { wp: [], wc: [], wu: [] }, glass: { wp: [], wc: [], wu: [] } }, rp = [], rc = [];
     const WALLS = ['#efe7d8', '#f4efe6', '#e2d4bd', '#d9c9ae', '#e8dccb', '#cfd6dc', '#f0e2cf', '#dcd2c4', '#e6d3c3', '#d7e0d0', '#f2dcc8'], BRICK = ['#a65a3f', '#8f4a35', '#b56a4a', '#9c5a46'], TOWERS = ['#9fb6cc', '#8aa3b8', '#b8c8d6', '#7f97ad', '#a9b9c4'], ROOFS = ['#9c4a3a', '#7d3b31', '#a5553f', '#5f5a55', '#8a4f3c', '#4f5560'];
-    const box = (cx, cz, wid, dep, hgt, rot, wall, roof, pitched, style = 'std') => {
+    const box = (cx, cz, wid, dep, hgt, rot, wall, roof, pitched, style = 'std', lift = 0, gable = false) => {
       // lokale x-Achse entlang der Straße (Fahrtrichtung), z quer dazu – passend zu pr() und den Läden
       const hh = -rot, FX = Math.sin(hh), FZ = -Math.cos(hh), LX = Math.cos(hh), LZ = Math.sin(hh), hx = wid / 2, hz = dep / 2, A = WS[style], u0 = tr() * 8 | 0, v0 = tr() * 8 | 0;
       const TW = (x, z) => [cx + FX * x + LX * z, cz + FZ * x + LZ * z];
       const P4 = [[-hx, -hz], [hx, -hz], [hx, hz], [-hx, hz]].map(([x, z]) => TW(x, z));
-      let base = Infinity; for (const [x, z] of P4) base = Math.min(base, gy(x, z)); base -= .5; const top = base + .5 + hgt;
+      let base = Infinity; for (const [x, z] of P4) base = Math.min(base, gy(x, z)); base -= .5; base += lift; const top = base + .5 + hgt;
       const wcol = new THREE.Color(wall), rcol = new THREE.Color(roof), cw = style === 'glass' ? 2 : 3, fh = style === 'glass' ? 3.4 : 3.1;
       for (let k = 0; k < 4; k++) {
         const [x1, z1] = P4[k], [x2, z2] = P4[(k + 1) % 4], L = Math.hypot(x2 - x1, z2 - z1), u1 = u0 + Math.max(1, Math.round(L / cw)), v1 = v0 + hgt / fh, sh = .82 + .18 * Math.abs(Math.cos(Math.atan2(z2 - z1, x2 - x1)));
@@ -101,7 +101,7 @@ export function buildPlus(w, R, H) {
       }
       let rise = 0;
       if (pitched) {
-        rise = Math.min(4.5, Math.min(wid, dep) * .45); const ax = wid >= dep, e = ax ? [[-hx, 0], [hx, 0]] : [[0, -hz], [0, hz]];
+        rise = Math.min(4.5, Math.min(wid, dep) * .45); const ax = (wid >= dep) !== gable, e = ax ? [[-hx, 0], [hx, 0]] : [[0, -hz], [0, hz]];
         const [r1, r2] = e.map(([x, z]) => { const [X, Z] = TW(x, z); return [X, top + rise, Z]; });
         const C4 = P4.map(([x, z]) => [x, top, z]);
         const tri = (a, b, cc, k) => { rp.push(...a, ...b, ...cc); for (let q = 0; q < 3; q++) rc.push(rcol.r * k, rcol.g * k, rcol.b * k); };
@@ -113,6 +113,8 @@ export function buildPlus(w, R, H) {
       return { base, top, rise };
     };
     const nearCross = d => cross.some(c => Math.abs(d - c) < 11);
+    // Kirche mit Turm in Orten ab 400 m (rechts, etwas hinter der Ortsmitte)
+    const church = len >= 400 && !R.tunnelAt(dm + 48, 20) && !cross.some(c => Math.abs(dm + 48 - c) < 22) ? dm + 48 : null;
     const plaza = len >= 500, AWN = ['#c8102e', '#2e7d4f', '#2f5fa8', '#e0b23a', '#ff8a3d', '#5b3fa0', '#1b1e22'];
     const zoneOf = d => { const f = Math.abs(d - dm) / (len / 2); return f < .38 ? 'center' : f < .75 ? 'mid' : 'edge'; };
     const leafy = merge([colored(new THREE.CylinderGeometry(.12, .16, 2.4, 6).translate(0, 1.2, 0), '#5d4433'), colored(new THREE.IcosahedronGeometry(1.4, 1).translate(0, 3.3, 0), '#4f8a3a')]); const trees = [];
@@ -121,14 +123,18 @@ export function buildPlus(w, R, H) {
       while (d < t.to - 4) {
         const zone = zoneOf(d), edge = zone === 'edge' && row === 0;
         const wid = edge ? 8 + tr() * 4 : zone === 'center' ? 9 + tr() * 8 : 8 + tr() * 7, dd = d + wid / 2; d += wid + (edge ? 6 + tr() * 8 : zone === 'center' ? .3 + tr() * 1.2 : 1 + tr() * 3);
-        if (nearCross(dd) || R.tunnelAt(dd, 10) || (s > 0 && Math.abs(dd - dm) < 24) || (plaza && s < 0 && row === 0 && Math.abs(dd - dm) < 22)) continue;
+        if (nearCross(dd) || R.tunnelAt(dd, 10) || (s > 0 && Math.abs(dd - dm) < 24) || (church && s > 0 && row === 0 && Math.abs(dd - church) < 16) || (plaza && s < 0 && row === 0 && Math.abs(dd - dm) < 22)) continue;
         const inCore = city && dd > core[0] && dd < core[1], tower = inCore && tr() < (row ? .8 : .45);
         const dep = tower ? 12 + tr() * 8 : edge ? 8 + tr() * 3 : 9 + tr() * 5, set = edge ? 5 + tr() * 3 : 0, off = EDGE + 2.6 + 1 + tr() * 1.2 + set + dep / 2 + row * 22, p = at(dd, s * off), h = R.headAt(dd);
         let ok = true; for (const [ex, ez] of [[-wid / 2, -dep / 2], [wid / 2, -dep / 2], [wid / 2, dep / 2], [-wid / 2, dep / 2], [0, -dep / 2]]) { const fx = -Math.sin(h), fz = Math.cos(h), rx = Math.cos(h) * s, rz = Math.sin(h) * s; if (!free(p.x + fx * ex + rx * ez, p.z + fz * ex + rz * ez, EDGE + 2.8)) ok = false; }
         if (!ok) continue;
         const floors = tower ? 0 : edge ? 1 + (tr() < .5 ? 1 : 0) : zone === 'center' ? 3 + (tr() * 2 | 0) : 2 + (tr() * 2 | 0);
         const hgt = tower ? 24 + tr() * (row ? 60 : 40) : 1.2 + floors * 3.1, brick = !tower && !edge && tr() < .25;
-        const b = box(p.x, p.z, wid, dep, hgt, -h, tower ? TOWERS[tr() * TOWERS.length | 0] : brick ? BRICK[tr() * BRICK.length | 0] : WALLS[tr() * WALLS.length | 0], tower ? '#6d737a' : ROOFS[tr() * ROOFS.length | 0], !tower && !(zone === 'center' && tr() < .3), tower ? 'glass' : 'std');
+        const gable = !tower && zone !== 'center' && wid < 11 && tr() < .45; // giebelständig: Giebel zur Straße
+        const b = box(p.x, p.z, wid, dep, hgt, -h, tower ? TOWERS[tr() * TOWERS.length | 0] : brick ? BRICK[tr() * BRICK.length | 0] : WALLS[tr() * WALLS.length | 0], tower ? '#6d737a' : ROOFS[tr() * ROOFS.length | 0], !tower && !(zone === 'center' && tr() < .3), tower ? 'glass' : 'std', 0, gable);
+        // Hochhaus mit abgesetzter Spitze bzw. Staffelgeschoss auf flachen Stadthäusern
+        if (tower && tr() < .5) box(p.x, p.z, wid * .62, dep * .62, 6 + tr() * 14, -h, TOWERS[tr() * TOWERS.length | 0], '#5a6066', false, 'glass', b.top - b.base - .5);
+        else if (!b.rise && !tower && floors >= 3 && tr() < .5) box(p.x, p.z, wid * .7, dep * .66, 3, -h, WALLS[tr() * WALLS.length | 0], '#6d737a', false, 'std', b.top - b.base - .5);
         if (row) continue;
         const front = -s * (dep / 2), lat = s * off;
         // Läden im Erdgeschoss mit Schaufenster, Markise und Schild
@@ -140,6 +146,13 @@ export function buildPlus(w, R, H) {
           pr(new THREE.BoxGeometry(wid * .74, .1, 1.5).translate(0, 0, -s * .75).rotateX(s * .28).translate(0, 3.15, front - s * .02), dd, lat, b.base + .5, ac);
           pr(new THREE.BoxGeometry(wid * .5, .55, .1).translate(0, 3.85, front - s * .08), dd, lat, b.base + .5, ['#f4f4f0', '#ffd23f', ac][tr() * 3 | 0]);
         }
+        // Fachwerk in Wohnvierteln und am Stadtrand (dunkle Balken auf hellem Putz)
+        if (!tower && !brick && zone !== 'center' && floors >= 1 && tr() < .28) { const bc = '#4a3426', fz = front - s * .06, top = 1.2 + floors * 3.1;
+          for (let x = -wid / 2 + .15; x <= wid / 2; x += wid / Math.max(3, Math.round(wid / 1.6))) pr(new THREE.BoxGeometry(.18, top - 1, .08).translate(x, (top + 1) / 2, fz), dd, lat, b.base + .5, bc);
+          for (let f = 1; f <= floors; f++) pr(new THREE.BoxGeometry(wid, .2, .08).translate(0, f * 3.1 + .2, fz), dd, lat, b.base + .5, bc);
+          for (let f = 1; f < floors + 1; f++) for (const x of [-wid * .3, wid * .3]) pr(new THREE.BoxGeometry(.16, 3.2, .07).rotateZ(x > 0 ? .55 : -.55).translate(x, f * 3.1 - 1.3 + 1.6, fz), dd, lat, b.base + .5, bc); }
+        // Erker über dem Erdgeschoss
+        else if (!tower && zone === 'mid' && floors >= 3 && tr() < .3) pr(new THREE.BoxGeometry(2.6, (floors - 1) * 3.1 - .4, 1).translate(wid * (tr() < .5 ? -.22 : .22), 3.4 + ((floors - 1) * 3.1 - .4) / 2, front - s * .5), dd, lat, b.base + .5, WALLS[tr() * WALLS.length | 0]);
         // Balkone in den Wohnvierteln
         if (!tower && zone === 'mid' && floors >= 2 && tr() < .6) for (let f = 1; f < floors; f++) for (const x of [-wid * .25, wid * .25]) { pr(new THREE.BoxGeometry(2.2, .15, 1).translate(x, f * 3.1 + 1, front - .5 * s), dd, lat, b.base + .5, '#c9c3b8'); pr(new THREE.BoxGeometry(2.2, .8, .06).translate(x, f * 3.1 + 1.45, front - s), dd, lat, b.base + .5, '#3a3f45'); }
         // Schornstein auf Satteldächern, Dachaufbauten auf Flachdächern
@@ -149,6 +162,13 @@ export function buildPlus(w, R, H) {
         if (edge) { pr(new THREE.BoxGeometry(wid + 2, .9, .5).translate(.8, .45, front - s * (set - .3)), dd, lat, b.base + .5, '#3f6a32'); if (tr() < .7) trees.push([dd + (tr() - .5) * wid * .6, s * (EDGE + 2.6 + 1 + set * .5)]); }
       }
     }
+    if (church) { const lat = EDGE + 2.6 + 3 + 9, p = at(church, lat); const cb = box(p.x, p.z, 11, 18, 10, -R.headAt(church), '#ece6da', '#5f5a55', true, 'std', 0, false);
+      const tz = -(18 / 2) - 2.2; // Turm an der Straßenseite
+      pr(new THREE.BoxGeometry(4.4, 26, 4.4).translate(0, 13, tz), church, lat, cb.base + .5, '#e4ddd0');
+      pr(new THREE.ConeGeometry(3.4, 9, 4).rotateY(Math.PI / 4).translate(0, 30.5, tz), church, lat, cb.base + .5, '#3f5f58');
+      for (const k of [0, 1, 2, 3]) pr(new THREE.CircleGeometry(1, 16).translate(0, 0, 0).rotateY(k * Math.PI / 2).translate(Math.sin(k * Math.PI / 2) * 2.22, 21, tz + Math.cos(k * Math.PI / 2) * 2.22), church, lat, cb.base + .5, '#f2efe6');
+      pr(new THREE.BoxGeometry(1.6, 3.2, .2).translate(0, 1.6, tz - 2.25), church, lat, cb.base + .5, '#5a3c22');
+      for (const x of [-3.2, 0, 3.2]) pr(new THREE.BoxGeometry(.9, 3.4, .1).translate(5.56, 5.5, x), church, lat, cb.base + .5, '#5b7fa6'); }
     // Straßenbäume im Zentrum, Platz mit Brunnen, Bäumen und Bänken
     for (let d = t.from + 20; d < t.to - 20; d += 16) if (zoneOf(d) !== 'edge' && !nearCross(d) && tr() < .7) trees.push([d, (tr() < .5 ? -1 : 1) * (EDGE + 2.2)]);
     if (plaza) { const lat = -(EDGE + 14), py = Math.max(...[-10, 0, 10].map(o => gy(at(dm + o, lat).x, at(dm + o, lat).z))) + .05;
@@ -230,6 +250,11 @@ export function buildPlus(w, R, H) {
       g.visible = false; w.scene.add(g); cars.push({ g, d: null, v: 0, vmax: 12 + r() * 5, wait: r() * 40 });
     }
     P.cars = cars;
+  }
+  /* ---------------- Radfahrer im Gegenverkehr (auf jedem Belag) ---------------- */
+  if (H.Rider) {
+    const KITS = [['#e63946', '#1d3557', '#ffffff'], ['#2a9d8f', '#264653', '#e9c46a'], ['#f4a261', '#222831', '#f4a261'], ['#457b9d', '#e5e5e5', '#1d3557'], ['#ffd166', '#073b4c', '#ef476f']], SK = ['#f1c27d', '#e0ac69', '#c68642', '#8d5524', '#ffdbac'];
+    P.bikes = KITS.map((k, i) => { const rd = new H.Rider({ jersey: k[0], bikeColor: k[1], helmet: k[2], skin: SK[i % SK.length] }); rd.root.visible = false; w.scene.add(rd.root); return { rd, d: null, v: 0, crank: r() * 6, wait: 5 + r() * 40 }; });
   }
 
   /* ---------------- Natur ---------------- */
@@ -445,6 +470,18 @@ function updatePlus(P, st, dt) {
       c.d = wrapD(R, c.d - c.v * dt);
       const h = R.headAt(c.d), lat = -1.7; c.g.position.set(R.xAt(c.d) + Math.cos(h) * lat, R.eleAt(c.d) + .1, R.zAt(c.d) + Math.sin(h) * lat); c.g.rotation.y = -h + Math.PI; c.g.rotation.x = -Math.atan(R.gradeAt(c.d) / 100);
     }
+  }
+  // Radfahrer im Gegenverkehr: kommen von vorne, fahren vorbei, später kommt der Nächste
+  if (P.bikes) for (const b of P.bikes) {
+    const total = R.total, rel = b.d == null ? -1e9 : (R.loop ? ((b.d - d0 + total * 1.5) % total) - total / 2 : b.d - d0);
+    if (b.d == null && b.wait > 0) { b.wait -= dt; continue; }
+    if (b.d != null && (rel < -40 || rel > 900)) { b.d = null; b.rd.root.visible = false; b.wait = 20 + Math.random() * 70; continue; }
+    if (b.d == null) { const nd = d0 + 220 + Math.random() * 500; if (!R.loop && nd > total - 10) { b.wait = 30; continue; } b.d = wrapD(R, nd); b.v = 6 + Math.random() * 4; b.vmax = b.v; b.rd.root.visible = true; }
+    const g = -R.gradeAt(b.d); // in ihrer Richtung: unsere Steigung ist ihr Gefälle
+    b.v += (Math.max(3, Math.min(14, b.vmax - g * .45)) - b.v) * Math.min(1, dt * .6);
+    b.d = wrapD(R, b.d - b.v * dt); b.crank += (g < -4 && b.v > 9 ? 0 : 84 / 60 * Math.PI * 2 * dt);
+    w.place(b.rd.root, b.d, -(R.roadW || 3.3) * .42); b.rd.root.rotation.y += Math.PI; b.rd.root.rotation.x *= -1;
+    if (Math.abs(rel) < 160) b.rd.update(b.crank, b.v, dt, g);
   }
   // Windräder, Enten
   if (P.rotors) for (const r of P.rotors) r.m.rotation.z += r.v * dt;

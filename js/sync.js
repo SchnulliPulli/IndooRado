@@ -77,7 +77,7 @@ async function recodeAll(encryptNow, onStep) {
     const b = await SBK.getRaw(f); n++; onStep?.(n, files.length); if (!b) continue;
     const u8 = new Uint8Array(await b.arrayBuffer()), enc = isEncrypted(u8);
     if (encryptNow && !enc) await SBK.putRaw(f, new Blob([await encrypt(u8)]), 'application/octet-stream');
-    if (!encryptNow && enc) await SBK.putRaw(f, new Blob([await decrypt(u8)], { type: typeOf(f) }), typeOf(f));
+    if (!encryptNow && enc) { const r = await decryptAny(u8); if (r) await SBK.putRaw(f, new Blob([r.data], { type: typeOf(f) }), typeOf(f)); else await SBK.delRaw(f); } // unlesbare Altlast entfernen, sonst bleibt der Abgleich hängen
   }
   return files.length;
 }

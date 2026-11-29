@@ -410,7 +410,7 @@ export class World {
     }
     Rider.hi = !!Q.ultra; // detailreichere Fahrer und Räder
     this.rider = new Rider(profile); this.scene.add(this.rider.root);
-    if (Q.ultra) import('./worldplus.js').then(m => { if (this.scene.children.length) this.plus = m.buildPlus(this, route, { colored, merge }); }).catch(e => console.warn('Ultra-Grafik', e));
+    if (Q.ultra) import('./worldplus.js').then(m => { if (this.scene.children.length) this.plus = m.buildPlus(this, route, { colored, merge, Rider }); }).catch(e => console.warn('Ultra-Grafik', e));
     // Fahrradlicht für die Nacht
     this.lamp = new THREE.SpotLight(0xfff2d0, 0, 60, .5, .6, 1.2); this.lamp.position.set(0, 1.1, -.6); this.lamp.target.position.set(0, 0, -14);
     this.rider.root.add(this.lamp, this.lamp.target);
@@ -1122,7 +1122,11 @@ export class World {
     if (this.gate?.visible) this.gateRing.material.opacity = .55 + .4 * Math.sin(performance.now() / 160);
     // Im Tunnel: dunkler, Kamera bleibt hinter dem Fahrer
     const inTun = !!R.tunnelAt(d, 25);
-    if (this.rain.visible) { this.rain.position.set(this.camPos.x, this.camPos.y - 8 - ((performance.now() / 40) % 1) * 2.8, this.camPos.z); this.rain.visible = !inTun; }
+    if (this.rain.visible) { // Tropfen fallen einzeln nach unten und fangen oben wieder an (vorher sprang die ganze Wolke hoch: sah aus wie Regen nach oben)
+      this.rain.position.set(this.camPos.x, this.camPos.y - 8, this.camPos.z); this.rain.visible = !inTun;
+      const P = this.rain.geometry.attributes.position, a = P.array, fall = Math.min(.1, dt) * 16;
+      for (let i = 0; i < a.length; i += 6) { let y = a[i + 1] - fall; if (y < 0) y += 30; a[i + 1] = y; a[i + 4] = y - .7; }
+      P.needsUpdate = true; }
     else if (this.env?.weather === 'rain' && !inTun) this.rain.visible = true;
     const ek = this.eclipseK || 0, expo = (inTun ? .62 : this.expoBase) * (1 - .75 * ek); if (this.sunI0 != null) this.sun.intensity = this.sunI0 * (1 - .9 * ek); this.renderer.toneMappingExposure += (expo - this.renderer.toneMappingExposure) * Math.min(1, dt * 2.5);
     if (this.cine && performance.now() > this.cine.until) { this.cine = null; this.camInit = false; }
@@ -1154,6 +1158,10 @@ export class World {
     if (!inTun) { const ground = R.heightAt(this.camPos.x, this.camPos.z) + .8; if (this.camPos.y < ground) this.camPos.y = ground; }
     // Tempo-Effekt: Sichtfeld weitet sich mit der Geschwindigkeit (kostet nichts)
     if (this.fx !== false && view !== 3) { const fov = 62 + clamp((st.v - 8) / 12, 0, 1) * 9; if (Math.abs(this.camera.fov - fov) > .05) { this.camera.fov += (fov - this.camera.fov) * Math.min(1, dt * 2); this.camera.updateProjectionMatrix(); } }
+    // Rauer Belag: Kamera rüttelt fühlbar mit (Kopfsteinpflaster am stärksten), je schneller, desto mehr – nicht bei „Bewegung reduzieren“
+    { const sk = R.mixed ? R.surfaceAt(d) : (R.surface || 'asphalt'), rough = { cobble: 1, trail: .75, gravel: .55, dirt: .4, sand: .25 }[sk] || 0;
+      const calm = this.profile?.reduceMotion === true || (this.profile?.reduceMotion !== false && matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+      if (rough && this.fx !== false && !calm && view !== 3) { const a = rough * Math.min(1, (st.v || 0) / 9) * .03, t = performance.now() / 1000; this.camPos.y += a * (Math.sin(t * 41) + .6 * Math.sin(t * 67 + 1.3)); this.camPos.x += a * .45 * Math.sin(t * 31 + 2); } }
     if (this.shake > .01) { const k = this.shake; this.camPos.x += (Math.random() - .5) * .12 * k; this.camPos.y += (Math.random() - .5) * .08 * k; this.shake *= Math.pow(.05, dt); }
     this.camera.position.copy(this.camPos); this.camera.lookAt(this.camLook);
     // Umgebung mitführen

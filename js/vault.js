@@ -32,7 +32,10 @@ async function keyFor(id) {
   if (k) MEM.set(id, k); return k;
 }
 export async function decryptAny(u8) {
-  try { return { data: await decrypt(u8), stale: false }; } catch (e) { if (e.locked) throw e; }
+  // Ohne aktuellen Schlüssel nur dann „gesperrt“ melden, wenn wirklich ein Tresor eingerichtet ist. Ist der Tresor aus
+  // (z. B. ausgeschaltet, aber ein anderes Gerät hat noch verschlüsselt hochgeladen), mit alten Schlüsseln probieren, sonst überspringen.
+  if (vault.key) { try { return { data: await decrypt(u8), stale: false }; } catch (e) { } }
+  else if (vault.status === 'locked') await decrypt(u8);
   for (const id of await kv.get('vaultKeyIds', [])) { if (id === vault.meta?.id) continue; const k = await keyFor(id); if (!k) continue; try { return { data: await decrypt(u8, k), stale: true }; } catch (e) { } }
   return null; // mit keinem bekannten Schlüssel lesbar
 }
