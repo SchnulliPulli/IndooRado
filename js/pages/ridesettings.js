@@ -4,7 +4,7 @@ import { $, esc, toast } from '../util.js';
 import { profile, sel, saveProfile, saveSel } from '../state.js';
 import { STYLES, ACCENTS, PRESET_NAMES } from '../hudlayout.js';
 import { sound, music, SOUNDS, MUSIC } from '../sound.js';
-import { say, voices, voiceAvailable, VOICE_TOPICS } from '../voice.js';
+import { say, voices, voiceId, voiceAvailable, VOICE_TOPICS } from '../voice.js';
 import { kv } from '../db.js';
 
 // Bausteine: Schalter, Auswahl, Schieberegler. o = 'p' (Profil) oder 's' (Fahrt-Auswahl)
@@ -181,11 +181,11 @@ export async function render(el, params = []) {
   Q('#rsFit').onchange = e => { e.stopPropagation(); profile.hudLayout ||= {}; for (const k of ['small', 'large']) { const L = profile.hudLayout[k] ||= { w: {}, extras: [] }; L.fit = e.target.checked; } saveProfile(); toast('Gespeichert', 900); };
   Q('#rsReset').onclick = () => { profile.hudLayout = {}; saveProfile(); toast('Anordnung zurückgesetzt'); };
   // Sprachansagen: Stimme wählen, Themen an/aus, Probe
-  const vs = Q('#rsVoice'), fillV = () => { if (!vs.options) return; const cur = profile.voiceName || ''; vs.innerHTML = '<option value="">Standard</option>' + voices().map(v => `<option value="${esc(v.name)}" ${v.name === cur ? 'selected' : ''}>${esc(v.name)} (${esc(v.lang)})</option>`).join(''); };
+  const vs = Q('#rsVoice'), fillV = () => { if (!vs.options) return; const cur = profile.voiceName || ''; vs.innerHTML = '<option value="">Standard</option>' + voices().map(v => `<option value="${esc(voiceId(v))}" ${voiceId(v) === cur || v.name === cur ? 'selected' : ''} data-noi18n>${esc(v.name)} (${esc(v.lang)})</option>`).join(''); };
   fillV(); if (voiceAvailable) speechSynthesis.addEventListener?.('voiceschanged', fillV);
-  if (vs.options) vs.onchange = e => { e.stopPropagation(); profile.voiceName = vs.value; saveProfile(); toast('Gespeichert', 900); };
+  if (vs.options) vs.onchange = e => { e.stopPropagation(); profile.voiceName = vs.value; saveProfile(); toast('Gespeichert', 900); say('Nächstes Intervall: 250 W für 3:00', 'test', { force: true }); }; // gleich mit der neuen Stimme probehören
   for (const c of el.querySelectorAll('[data-vt]')) c.onchange = e => { e.stopPropagation(); profile.voiceWhat = { ...(profile.voiceWhat || {}), [c.dataset.vt]: c.checked }; saveProfile(); toast('Gespeichert', 900); };
-  Q('#rsVoiceTest').onclick = () => { const was = profile.voiceOn; profile.voiceOn = true; say('Nächstes Intervall: 250 W für 3:00. Kilometer 5, Schnitt 210 W und 31,5 km/h', 'test'); profile.voiceOn = was; };
+  Q('#rsVoiceTest').onclick = () => { say('Nächstes Intervall: 250 W für 3:00. Kilometer 5, Schnitt 210 W und 31,5 km/h', 'test', { force: true }); };
   Q('#rsSnd').onclick = () => { sound.unlock(); sound.fanfare(); };
   // Einzelregler
   const prevInput = el.oninput; el.oninput = e => { prevInput?.(e); const k = e.target.dataset.snd; if (!k) return; (profile.snd ||= {})[k] = +e.target.value; $(`[data-sv="${k}"]`, el).textContent = Math.round(e.target.value * 100) + ' %'; saveProfile(); };

@@ -57,13 +57,16 @@ export function speakable(t) {
     .replace(/[\p{Extended_Pictographic}️‍]/gu, '').replace(/[·|]/g, ',').replace(/\s+/g, ' ').replace(/\s+([,.!?:])/g, '$1').trim();
 }
 export const topicOn = topic => profile.voiceOn && voiceAvailable && (profile.voiceWhat?.[topic] ?? true);
-export function say(text, topic = 'workout', { urgent = false } = {}) {
-  if (!topicOn(topic)) return false;
-  const t = speakable(text); if (!t || (t === last && performance.now() - lastT < 8000)) return false;
+// Gewählte Stimme: eindeutig über voiceURI (Namen können doppelt vorkommen), sonst über den Namen; sonst die erste Stimme der App-Sprache
+export const voiceId = v => v.voiceURI || v.name;
+export function pickVoice() { const all = voices(), id = profile.voiceName; return (id && (all.find(v => voiceId(v) === id) || all.find(v => v.name === id))) || all.find(mine) || null; }
+export function say(text, topic = 'workout', { urgent = false, force = false } = {}) {
+  if (!voiceAvailable || (!topicOn(topic) && !force)) return false;
+  const t = speakable(text); if (!t || (!force && t === last && performance.now() - lastT < 8000)) return false;
   last = t; lastT = performance.now();
-  if (urgent) SS.cancel();
+  if (urgent || force) SS.cancel();
   const u = new SpeechSynthesisUtterance(t); u.lang = document.documentElement.lang; u.rate = +profile.voiceRate || 1.05; u.volume = Math.min(1, (profile.volMaster ?? 1) * 1.2);
-  const v = voices().find(v => v.name === profile.voiceName && mine(v)) || voices().find(mine); if (v) { u.voice = v; u.lang = v.lang; }
+  const v = pickVoice(); if (v) { u.voice = v; u.lang = v.lang; }
   SS.speak(u); return true;
 }
 export const hush = () => SS?.cancel();
