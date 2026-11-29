@@ -14,6 +14,7 @@ export async function render(el) {
   el.innerHTML = `
   <section class="pagehead"><h1>Admin</h1><span class="row"><button class="btn sm ghost" id="adRefresh">↻ Aktualisieren</button></span></section>
   <section class="kpis" id="adKpi"><div class="pageload"><div class="spinner"></div></div></section>
+  <section class="card" id="supAdm"></section>
   <section class="card"><div class="row between"><h2>Nutzer</h2><span class="row"><label class="switch sm"><input type="checkbox" id="adPend"><span></span> nur wartende</label><input class="inp sm" id="adQ" placeholder="Suchen …" style="max-width:240px"></span></div><div class="scroll"><table class="tbl" id="adUsers"></table></div></section>
   <section class="grid2">
     <div class="card form"><h2>Neue Ankündigung</h2>
@@ -59,6 +60,7 @@ export async function render(el) {
     <button class="btn sm" data-bulk="approve_pending">✅ Alle Wartenden freischalten</button><button class="btn sm" data-bulk="extend_trials">⏳ Testphasen aller Wartenden +7 Tage</button><button class="btn sm" data-bulk="purge_old_events">🧹 Events älter als 30 Tage löschen</button><button class="btn sm ghost" id="adCsv">⬇ Nutzerliste als CSV</button></div>
     <p class="small muted">Die Liste enthält Name, Rolle, Status, Level und Daten – keine E-Mail-Adressen (die liegen nur bei Supabase Auth).</p></section>`;
   let users = [];
+  import('../support.js').then(M => M.adminSection($('#supAdm', el))).catch(e => console.warn('Support', e));
   const kpis = async () => {
     const { data, error } = await sb.rpc('admin_stats'); if (error) return toast(error.message, 5000);
     $('#adKpi', el).innerHTML = [['Nutzer', data.users], ['warten auf Freischaltung', data.pending ?? '–'], ['aktiv (7 Tage)', data.active7], ['Fahrten', data.rides], ['Fahrten (7 Tage)', data.rides7], ['Kilometer', Math.round(data.km).toLocaleString(document.documentElement.lang)], ['gesperrt', data.banned]].map(([l, v]) => `<div class="card kpi"><b class="num">${v}</b><span class="small muted">${l}</span></div>`).join('');

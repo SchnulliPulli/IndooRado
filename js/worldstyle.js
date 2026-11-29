@@ -429,6 +429,22 @@ export function buildStyle(w, R, H) {
       const [parts, name, extra] = list[i](); const g = place(d, off, parts, { extra }); g.scale.setScalar(1.3); shown.push({ d, name }); break;
     }
   }
+  // Dschungel: Affenhorde als Belohnung (nach einem geschafften harten Intervall oder Anstieg) – rennt ein Stück neben dem Fahrer her
+  if (key === 'jungle') {
+    const horde = []; let left = 0, total = 0;
+    for (let i = 0; i < 11; i++) { const m = new THREE.Mesh(G('monkey'), vc); m.visible = false; m.castShadow = true; scene.add(m); horde.push({ m, lat: (i % 2 ? 1 : -1) * ((R.roadW || 3.3) + .8 + (i % 4) * .9), off: -6 + (i * 3.7) % 20, ph: Math.random() * 6, sp: .9 + Math.random() * .25 }); }
+    w.monkeyParade = (dur = 14) => { left = total = dur; horde.forEach(h => { h.cur = -18 - Math.random() * 8; }); };
+    upd.push((t, dt) => {
+      if (left <= 0) { if (horde[0].m.visible) horde.forEach(h => { h.m.visible = false; }); return; }
+      left -= dt; const st = w.lastSt; if (!st) return; const out = left < 2.5; // am Ende biegen sie in den Wald ab
+      for (const h of horde) {
+        h.cur += ((h.off) - h.cur) * Math.min(1, dt * .8 * h.sp); // erst von hinten aufholen, dann neben dem Fahrer bleiben
+        const d = st.dist + h.cur, lat = h.lat + (out ? Math.sign(h.lat) * (2.5 - left) * 6 : 0), hop = Math.abs(Math.sin(t * 9 * h.sp + h.ph)) * .45;
+        const hd = R.headAt(d), x = R.xAt(d) + Math.cos(hd) * lat, z = R.zAt(d) + Math.sin(hd) * lat;
+        h.m.position.set(x, Math.max(R.heightAt(x, z), R.eleAt(d)) + hop, z); h.m.rotation.set(-.35 + Math.sin(t * 9 + h.ph) * .15, -hd + (out ? Math.sign(h.lat) * -.9 : 0), 0); h.m.visible = true;
+      }
+    });
+  }
   const life = w.Q?.ultra ? buildCrossers(w, R, key, { colored, merge, G }) : null;
   w.crossers = life;
   if (life) upd.push((t, dt) => life.step(w.lastSt, dt));

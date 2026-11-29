@@ -1789,3 +1789,10 @@ html.pwa .fsbtn, html.pwa #tFull { display: none !important; }
 .cprow .cpprev { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cprow .cpbadge { background: var(--acc, #ff6a3d); color: #fff; border-radius: 999px; min-width: 22px; height: 22px; display: grid; place-items: center; font-size: 12px; padding: 0 6px; }
 .cprow .cpon { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #30d158; margin-right: 6px; vertical-align: middle; }
+/* Nachrichten an die Admins */
+.suplog { max-height: 320px; min-height: 90px; overflow-y: auto; }
+.supadm { display: grid; grid-template-columns: minmax(220px, 1fr) 2fr; gap: 12px; margin-top: 8px; }
+.supadm .suplist { display: flex; flex-direction: column; gap: 4px; max-height: 420px; overflow-y: auto; }
+.supadm .cprow.on { outline: 2px solid var(--acc, #ff6a3d); }
+.supadm .supthread { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+@media (max-width: 760px) { .supadm { grid-template-columns: 1fr; } }

@@ -315,6 +315,7 @@ async function renderAccount(el) {
     </div>
     <section class="card form vaultcard" id="vaultCard"><h2>🔐 Tresor-Verschlüsselung <span class="prtag">empfohlen</span></h2><div id="vaultBody"><div class="small muted">Wird geprüft …</div></div></section>
   </section>
+  ${O.isAdmin() ? '' : '<section class="card form supcard" id="supCard"></section>'}
   <section class="card form storecard"><h2>Was online gespeichert wird</h2>
     <p class="small muted">Dein Speicher im Konto ist privat: nur du kommst an diese Daten, auch Admins nicht.</p>
     <div class="sthead">Fahrten</div>
@@ -359,6 +360,7 @@ async function renderAccount(el) {
   $('#aOut', el).onclick = async () => { await O.signOut(); window.__loginUpd?.(); render(el); };
   $('#pSave', el).onclick = async () => { try { await O.updateProfile({ display_name: $('#pName', el).value.trim().slice(0, 30) || 'Fahrer', public_profile: $('#pPub', el).checked, avatar: { jersey: profile.jersey, helmet: profile.helmet, bikeColor: profile.bikeColor, skin: profile.skin, av: profile.av }, level: lv }); toast('Gespeichert'); window.__loginUpd?.(); } catch (e) { toast(e.message, 4000); } };
   vaultUi(el, S);
+  { const sc = el.querySelector('#supCard'); if (sc && O.access().ok) import('../support.js').then(M => M.userCard(sc)).catch(() => { }); else sc?.remove(); }
   $('#sNow', el).onclick = async e => { e.target.disabled = true; await S.pushNow(); await OS.pushRides().catch(() => { }); toast(S.sync.error ? 'Fehler: ' + S.sync.error : 'Abgeglichen ✅', 3000); render(el); };
   $('#sPull', el).onclick = async () => { if (!(await dialog({ title: 'Stand aus dem Konto übernehmen?', html: '<p class="muted">Bei Abweichungen gewinnt der Stand im Konto. Fahrten dieses Geräts bleiben erhalten.</p>', buttons: [{ label: 'Abbrechen', value: false }, { label: 'Übernehmen', value: true, cls: 'pri' }] }))) return; await S.pullNow(); if (S.sync.error) return toast(S.sync.error, 5000); toast('Übernommen, App lädt neu'); setTimeout(() => location.reload(), 1000); };
   el.querySelectorAll('[data-pref]').forEach(c => c.onchange = async () => { await OS.setPrefs({ [c.dataset.pref]: c.checked, ...(c.dataset.pref === 'hr' ? { hrConsentAt: c.checked ? new Date().toISOString() : null } : {}) }); if (c.dataset.pref === 'leaderboard') OS.pushRides().catch(() => { }); toast('Gespeichert', 900); });

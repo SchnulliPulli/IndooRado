@@ -1217,6 +1217,9 @@ function step(dt, first) {
     if (S.lastSeg >= 0 && S.gateFor === S.lastSeg) { S.gates++; cine(2.6, 5); xpPop('+5 XP Intervall'); S.gateHide = S.t + 3; sound.gate(); }
     else if (S.lastSeg >= 0 && profile.countdown !== false) sound.beep(true);
     if (S.lastSeg >= 0) cdShow(0); hidePreview();
+    // Dschungel: hartes Intervall geschafft → eine Horde Affen rennt kurz neben dir her
+    if (S.lastSeg >= 0 && S.world.monkeyParade) { const pg = S.wo.segs[S.lastSeg], f = pg.a == null ? 0 : (pg.a + pg.b) / 2; let st0 = 0; for (let k = 0; k < S.lastSeg; k++) st0 += S.wo.segs[k].dur;
+      if (f >= 1 && pg.dur >= 20 && segCheck(pg, S.lastSeg, st0)) { S.world.monkeyParade(14); flash('🐒 Geschafft! Die Affen feiern mit dir', 2600); import('../sound.js').then(M => { for (let i = 0; i < 3; i++) setTimeout(() => M.animal('monkey', 1, Math.random() * 1.4 - .7), i * 500); }).catch(() => { }); } }
     S.lastSeg = wi.i; S.lastBeep = -1; const g = wi.g;
     const wmsg = g.text ? g.text : g.a == null ? 'Frei fahren' : `${Math.round((g.a + g.b) / 2 * profile.ftp * (1 + S.wOff / 100))} W für ${fmtT(g.dur)}`;
     flash(wmsg, 2200); say((wi.next ? '' : 'Letztes Intervall: ') + wmsg + (wi.next && S.wT > 5 && !g.text ? `. Danach ${wi.next.a == null ? 'frei fahren' : Math.round((wi.next.a + wi.next.b) / 2 * profile.ftp * (1 + S.wOff / 100)) + ' W'}` : ''), 'workout', { urgent: true });
@@ -1276,6 +1279,7 @@ function segTick(list, log, prev, kind) {
       const place = S.npcOn ? ` · Platz ${ahead + 1}` : '';
       if (!S.wo) flash(`${kind === 'climb' ? 'Gipfel' : 'Sprint'} ${c.name.replace(/^Sprint /, '')}: ${fmtT(time)}${place}${pr ? ' · Bestzeit!' : best ? ' · Bestzeit ' + fmtT(best.time) : ''}`, 3500);
       if (!S.wo) { xpPop(kind === 'climb' ? '+25 XP Gipfel' : '+20 XP Sprint'); sound.fanfare(); }
+      if (kind === 'climb' && S.world.monkeyParade) S.world.monkeyParade(12); // Dschungel: Affen begleiten dich nach dem Gipfel
       if (!S.wo) say(`${kind === 'climb' ? 'Gipfel erreicht' : 'Sprint geschafft'} in ${fmtT(time)}${place ? ', Platz ' + (ahead + 1) : ''}${pr ? '. Neue Bestzeit!' : ''}`, 'climb');
       if (!S.wo) setTimeout(() => shot((kind === 'climb' ? 'Gipfel ' : '') + c.name), 400);
       if (kind === 'climb' && S.route.builtin && !S.beamed && !S.pupUsed && !S.demoUsed && loggedIn()) import('../stagetour.js').then(async T => { const won = await T.submitKom(S.route.id, [{ id: c.id, time }]); if (won.includes(String(c.id)) && S?.alive) { flash(`👑 Neuer Bergkönig am ${c.name}!`, 4000); S.kom = { ...S.kom, [c.id]: { name: 'Du', time, me: true } }; } });

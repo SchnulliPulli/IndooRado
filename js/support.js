@@ -1,0 +1,76 @@
+// Nachrichten an die Admins: Nutzer schreiben unter Konto „an alle Admins“ (nie an ein bestimmtes Konto, Chatfilter aktiv).
+// Admins sehen in der Admin-Konsole alle Unterhaltungen, antworten und können Nutzer stummschalten (7 Tage oder dauerhaft).
+// Datenbank: support_send, support_reply, support_thread, support_threads, support_mute, support_status (schema.sql).
+import { esc, toast, bus } from './util.js';
+import { avatarSvg } from './components.js';
+import * as O from './online/client.js';
+
+const when = t => new Date(t).toLocaleString(document.documentElement.lang, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+const missing = e => /function|schema cache|does not exist/i.test(e?.message || '') ? 'Die Datenbank kennt diese Funktion noch nicht: schema.sql in Supabase erneut ausführen.' : (e?.message || 'Fehler');
+const msgHtml = (m, mineIsUser) => `<div class="msg ${m.from_admin === !mineIsUser ? 'me' : ''}"><span data-noi18n>${esc(m.body)}</span><small>${m.from_admin ? '🛠️ Admin · ' : ''}${when(m.created_at)}</small></div>`;
+const micBtn = () => (window.SpeechRecognition || window.webkitSpeechRecognition) ? '<button type="button" class="btn ghost chmic" data-mic title="Sprechen statt tippen" aria-label="Spracheingabe">🎙️</button>' : '';
+const wireMic = box => { const b = box.querySelector('[data-mic]'); if (b) b.onclick = async () => (await import('./comfort.js')).dictate(box.querySelector('input'), b); };
+
+// Karte unter Konto (für Nutzer)
+export async function userCard(box) {
+  box.innerHTML = `<h2>💬 Nachricht an die Admins</h2><p class="small muted">Frage, Problem oder Idee? Deine Nachricht geht an alle Admins, nicht an ein bestimmtes Konto. Links, E-Mail-Adressen und Telefonnummern sind nicht erlaubt, unpassende Wörter werden ausgeblendet.</p>
+    <div class="chat suplog" id="supLog"><div class="pageload"><div class="spinner"></div></div></div>
+    <form class="chatin" id="supForm">${micBtn()}<input class="inp" id="supTxt" maxlength="1000" placeholder="Nachricht an die Admins …" autocomplete="off"><button class="btn pri" type="submit">Senden</button></form><p class="small muted" id="supNote"></p>`;
+  const sb = await O.client(), log = box.querySelector('#supLog'), note = box.querySelector('#supNote');
+  const load = async () => {
+    const [{ data, error }, st] = await Promise.all([sb.rpc('support_thread'), sb.rpc('support_status')]);
+    if (!box.isConnected) return;
+    if (error) { log.innerHTML = `<p class="small muted">${esc(missing(error))}</p>`; return; }
+    log.innerHTML = data.length ? data.reverse().map(m => msgHtml(m, true)).join('') : '<div class="empty"><div class="emi">🛠️</div><b>Noch keine Nachrichten</b><span>Die Antwort der Admins erscheint hier.</span></div>';
+    log.scrollTop = log.scrollHeight;
+    const s = st.data || {}; const form = box.querySelector('#supForm');
+    form.querySelectorAll('input,button').forEach(x => x.disabled = !!s.muted);
+    note.textContent = s.muted ? '🔇 Du kannst den Admins gerade keine Nachrichten schicken' + (s.muted_until ? ' (bis ' + when(s.muted_until) + ')' : '') + '.' : '';
+    bus.emit('inbox');
+  };
+  box.querySelector('#supForm').onsubmit = async e => {
+    e.preventDefault(); const inp = box.querySelector('#supTxt'), body = inp.value.trim(); if (!body) return;
+    const { error } = await sb.rpc('support_send', { p_body: body });
+    if (error) return toast(missing(error).replace(/^Chat-Filter: /, '🛡️ '), 4000);
+    inp.value = ''; toast('Gesendet – die Admins melden sich', 1800); load();
+  };
+  wireMic(box); await load();
+  const iv = setInterval(() => box.isConnected ? (document.hidden || load()) : clearInterval(iv), 30e3);
+}
+
+// Bereich in der Admin-Konsole
+export async function adminSection(box) {
+  box.innerHTML = `<div class="row between"><h2>💬 Nachrichten an die Admins <span class="badge" id="supCnt" hidden></span></h2><button class="btn sm ghost" data-reload>↻</button></div>
+    <div class="supadm"><div class="suplist" id="supList"><div class="pageload"><div class="spinner"></div></div></div><div class="supthread" id="supThread"><p class="small muted">Links eine Unterhaltung wählen.</p></div></div>`;
+  const sb = await O.client(); let cur = null, rows = [];
+  const list = box.querySelector('#supList'), th = box.querySelector('#supThread');
+  const drawList = async () => {
+    const { data, error } = await sb.rpc('support_threads');
+    if (!box.isConnected) return;
+    if (error) { list.innerHTML = `<p class="small muted">${esc(missing(error))}</p>`; return; }
+    rows = data; const un = data.reduce((a, r) => a + (+r.unread || 0), 0), c = box.querySelector('#supCnt'); c.hidden = !un; c.textContent = un;
+    list.innerHTML = data.length ? data.map(r => `<button class="cprow ${+r.unread ? 'new' : ''} ${r.user_id === cur ? 'on' : ''}" data-u="${esc(r.user_id)}">${avatarSvg(r.avatar || {}, 32)}<span class="cpt"><span class="row between"><b>${r.muted ? '🔇 ' : ''}${esc(r.display_name)}</b><small class="muted">${when(r.last_at)}</small></span><small class="muted cpprev" data-noi18n>${r.last_from_admin ? '↩︎ ' : ''}${esc(r.last_body.length > 60 ? r.last_body.slice(0, 60) + ' …' : r.last_body)}</small></span>${+r.unread ? `<b class="cpbadge">${+r.unread}</b>` : ''}</button>`).join('')
+      : '<p class="small muted">Noch keine Nachrichten.</p>';
+  };
+  const open = async u => {
+    cur = u; const r = rows.find(x => x.user_id === u) || {};
+    th.innerHTML = `<div class="row between"><b>${esc(r.display_name || '')}</b><span class="row">${r.muted ? `<span class="small muted">🔇 stumm${r.muted_until ? ' bis ' + when(r.muted_until) : ' (dauerhaft)'}</span><button class="btn xs" data-unmute>Stumm aufheben</button>` : '<button class="btn xs ghost" data-mute="7">🔇 7 Tage stumm</button><button class="btn xs ghost danger" data-mute="0">🔇 Dauerhaft stumm</button>'}</span></div>
+      <div class="chat suplog" id="supTLog"><div class="pageload"><div class="spinner"></div></div></div>
+      <form class="chatin" id="supRe">${micBtn()}<input class="inp" maxlength="1000" placeholder="Antwort …" autocomplete="off"><button class="btn pri" type="submit">Antworten</button></form>`;
+    const { data, error } = await sb.rpc('support_thread', { p_user: u }), log = th.querySelector('#supTLog');
+    log.innerHTML = error ? `<p class="small muted">${esc(missing(error))}</p>` : data.reverse().map(m => msgHtml(m, false)).join('');
+    log.scrollTop = log.scrollHeight; wireMic(th);
+    th.querySelector('#supRe').onsubmit = async e => { e.preventDefault(); const inp = th.querySelector('#supRe input'), body = inp.value.trim(); if (!body) return; const { error: er } = await sb.rpc('support_reply', { p_user: u, p_body: body }); if (er) return toast(missing(er)); inp.value = ''; await drawList(); open(u); };
+    await drawList(); bus.emit('inbox');
+  };
+  box.addEventListener('click', async e => {
+    if (e.target.closest('[data-reload]')) { await drawList(); if (cur) open(cur); return; }
+    const row = e.target.closest('[data-u]'); if (row) return open(row.dataset.u);
+    const m = e.target.closest('[data-mute]'); if (m && cur) { const d = +m.dataset.mute; const { error } = await sb.rpc('support_mute', { p_user: cur, p_on: true, p_days: d || null }); if (error) return toast(missing(error)); toast(d ? 'Für 7 Tage stummgeschaltet' : 'Dauerhaft stummgeschaltet'); await drawList(); return open(cur); }
+    if (e.target.closest('[data-unmute]') && cur) { const { error } = await sb.rpc('support_mute', { p_user: cur, p_on: false }); if (error) return toast(missing(error)); toast('Stummschaltung aufgehoben'); await drawList(); return open(cur); }
+  });
+  await drawList();
+  const iv = setInterval(() => box.isConnected ? (document.hidden || drawList()) : clearInterval(iv), 30e3);
+}
+// Zähler für die Glocke/den Posteingang: ungelesene Admin-Antworten bzw. (als Admin) ungelesene Nutzernachrichten
+export async function supportUnread() { try { const { data } = await (await O.client()).rpc('support_status'); return +(data?.unread || 0); } catch (e) { return 0; } }
