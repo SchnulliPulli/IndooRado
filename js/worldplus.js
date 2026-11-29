@@ -437,7 +437,28 @@ export function animalGeo(kind, colored, merge) {
     case 'dog': return merge([Sp(1, 0, .42, 0, '#9a6a3a', .17, .17, .36), Sp(.15, 0, .62, -.38, '#9a6a3a'), B(.12, .1, .2, 0, .58, -.55, '#7a5230'), Sp(.03, 0, .6, -.66, '#1b1b1d'), ...[-1, 1].map(s => B(.05, .14, .09, s * .1, .72, -.36, '#6a4528')), ...legs(.3, .1, .22, '#8a5a32', .04), colored(new THREE.CylinderGeometry(.025, .02, .3, 5).rotateX(-.8).translate(0, .55, .45), '#9a6a3a')]);
     case 'cat': return merge([Sp(1, 0, .2, 0, '#5a5a60', .13, .16, .2), Sp(.11, 0, .42, -.08, '#5a5a60'), ...[-1, 1].map(s => colored(new THREE.ConeGeometry(.04, .09, 4).translate(s * .06, .54, -.08), '#4a4a50')), ...[-1, 1].map(s => Sp(.018, s * .04, .44, -.18, '#c8e04a')), colored(new THREE.CylinderGeometry(.02, .015, .34, 5).rotateX(.4).translate(0, .25, .25), '#5a5a60')]);
     case 'chicken': return merge([Sp(1, 0, .22, 0, '#f4f2ee', .1, .12, .15), Sp(.06, 0, .36, -.1, '#f4f2ee'), B(.02, .05, .06, 0, .43, -.1, '#d8322f'), colored(new THREE.ConeGeometry(.02, .05, 4).rotateX(-Math.PI / 2).translate(0, .35, -.17), '#f2a33a'), ...[-1, 1].map(s => colored(new THREE.CylinderGeometry(.008, .008, .14, 4).translate(s * .04, .07, 0), '#f2a33a'))]);
-    case 'monkey': return merge([Sp(1, 0, .45, 0, '#6b4a30', .2, .26, .17), Sp(.15, 0, .82, -.02, '#6b4a30'), Sp(1, 0, .8, -.12, '#d9b48a', .1, .09, .05), ...[-1, 1].map(s => Sp(.05, s * .15, .85, 0, '#d9b48a')), ...[-1, 1].map(s => colored(new THREE.CylinderGeometry(.04, .035, .5, 6).rotateZ(s * .5).translate(s * .26, .5, 0), '#5d3f28')), ...[-1, 1].map(s => colored(new THREE.CylinderGeometry(.045, .04, .4, 6).rotateX(.9).translate(s * .1, .15, -.12), '#5d3f28')), colored(new THREE.TorusGeometry(.22, .025, 5, 10, Math.PI * 1.3).rotateY(Math.PI / 2).translate(0, .35, .25), '#5d3f28')]).scale(1.7, 1.7, 1.7); // größer, damit man sie in den Bäumen gut sieht
+    case 'monkey': case 'monkeyRun': {
+      // Affe mit Gesicht (helle Maske, Schnauze, Nasenlöcher, Augen, Brauenwulst), Ohren, hellem Bauch, Armen mit Händen,
+      // angewinkelten Beinen mit Füßen und geringeltem Schwanz. „monkey“ sitzt, „monkeyRun“ läuft auf allen vieren.
+      const fur = '#6b4a30', fur2 = '#5a3d27', skin = '#c9a27a', dk = '#1b1410', V = (x, y, z) => new THREE.Vector3(x, y, z);
+      const seg = (a, b, r, c) => { const d = new THREE.Vector3().subVectors(b, a), L = d.length(), g = new THREE.CylinderGeometry(r * .85, r, L, 8); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d.normalize())); g.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); return colored(g, c); };
+      const face = (x, y, z) => [Sp(.15, x, y, z, fur), Sp(1, x, y - .02, z - .1, skin, .11, .1, .06), Sp(1, x, y - .07, z - .15, skin, .085, .065, .06), Sp(.012, x - .02, y - .07, z - .21, dk), Sp(.012, x + .02, y - .07, z - .21, dk), B(.11, .012, .01, x, y - .11, z - .2, '#8a5a40'),
+        Sp(.024, x - .046, y + .02, z - .155, '#f4efe4'), Sp(.024, x + .046, y + .02, z - .155, '#f4efe4'), Sp(.014, x - .046, y + .02, z - .175, dk), Sp(.014, x + .046, y + .02, z - .175, dk), B(.14, .025, .04, x, y + .055, z - .14, fur2),
+        ...[-1, 1].flatMap(s => [Sp(1, x + s * .15, y, z + .01, fur, .03, .055, .05), Sp(1, x + s * .155, y, z - .005, skin, .018, .035, .03)]), Sp(1, x, y + .1, z + .02, fur2, .12, .05, .12)];
+      const P = [];
+      if (kind === 'monkey') {
+        P.push(Sp(1, 0, .5, 0, fur, .2, .27, .17), Sp(1, 0, .48, -.1, skin, .13, .19, .07), ...face(0, .9, -.02));
+        for (const s of [-1, 1]) { const sh = V(s * .17, .66, -.02), el = V(s * .22, .46, -.1), ha = V(s * .13, .33, -.24); P.push(seg(sh, el, .05, fur), seg(el, ha, .042, fur), Sp(1, ha.x, ha.y - .01, ha.z - .02, skin, .045, .03, .06));
+          const hp = V(s * .1, .32, .03), kn = V(s * .14, .4, -.2), ft = V(s * .13, .06, -.2); P.push(seg(hp, kn, .065, fur), seg(kn, ft, .05, fur), Sp(1, ft.x, .035, ft.z - .05, skin, .05, .03, .1)); }
+        const tail = [V(0, .32, .16), V(0, .2, .32), V(0, .25, .48), V(0, .42, .55), V(0, .56, .48), V(0, .58, .38)]; for (let i = 0; i < tail.length - 1; i++) P.push(seg(tail[i], tail[i + 1], .028 - i * .002, fur2));
+      } else {
+        P.push(Sp(1, 0, .48, 0, fur, .17, .17, .3), Sp(1, 0, .42, -.04, skin, .1, .08, .2), ...face(0, .62, -.34));
+        for (const s of [-1, 1]) { const sh = V(s * .12, .48, -.2), ha = V(s * .14, .02, -.34); P.push(seg(sh, V(s * .14, .26, -.28), .045, fur), seg(V(s * .14, .26, -.28), ha, .04, fur), Sp(1, ha.x, .025, ha.z - .02, skin, .045, .025, .06));
+          const hp = V(s * .1, .44, .2), kn = V(s * .13, .3, .32), ft = V(s * .12, .03, .2); P.push(seg(hp, kn, .06, fur), seg(kn, ft, .048, fur), Sp(1, ft.x, .025, ft.z - .04, skin, .05, .025, .1)); }
+        const tail = [V(0, .5, .28), V(0, .62, .42), V(0, .8, .46), V(0, .92, .38), V(0, .9, .28)]; for (let i = 0; i < tail.length - 1; i++) P.push(seg(tail[i], tail[i + 1], .028 - i * .003, fur2));
+      }
+      return merge(P).scale(1.7, 1.7, 1.7); // größer, damit man sie gut sieht
+    }
     case 'croc': return merge([colored(new THREE.BoxGeometry(.7, .28, 2.2).translate(0, .2, 0), '#4f6a3a'), colored(new THREE.BoxGeometry(.4, .2, 1.1).translate(0, .18, -1.6), '#56703f'), colored(new THREE.BoxGeometry(.22, .14, .5).translate(0, .16, -2.35), '#56703f'), colored(new THREE.ConeGeometry(.3, 2.2, 5).rotateX(Math.PI / 2).scale(1, .5, 1).translate(0, .16, 2.2), '#4f6a3a'), ...[-1, 1].map(s => Sp(.06, s * .14, .32, -1.4, '#c8b04a')), ...[[-1, -.6], [1, -.6], [-1, .6], [1, .6]].map(([s, z]) => colored(new THREE.BoxGeometry(.3, .12, .14).translate(s * .45, .08, z), '#435a32')), ...[0, 1, 2, 3, 4].map(i => colored(new THREE.ConeGeometry(.05, .1, 4).translate(0, .38, -.8 + i * .4), '#3f5530'))]);
     case 'hippo': return merge([Sp(1, 0, .5, 0, '#7a6a72', 1, .75, 1.6), Sp(1, 0, .75, -1.65, '#7a6a72', .65, .55, .7), Sp(1, 0, .62, -2.2, '#8a7a82', .6, .4, .4), ...[-1, 1].map(s => Sp(.12, s * .35, 1.25, -1.6, '#6a5a62')), ...[-1, 1].map(s => Sp(.07, s * .18, .85, -2.5, '#4a3a42')), ...[-1, 1].map(s => Sp(.09, s * .3, 1.2, -1.95, '#f0e8d8'))]);
     case 'cow': { const brown = Math.random() < .45, c = brown ? '#8a5a36' : '#f2efe8', sp = brown ? '#f2efe8' : '#1d1b1b';
@@ -510,11 +531,13 @@ function updatePlus(P, st, dt) {
     const total = R.total, rel = b.d == null ? -1e9 : (R.loop ? ((b.d - d0 + total * 1.5) % total) - total / 2 : b.d - d0);
     if (b.d == null && b.wait > 0) { b.wait -= dt; continue; }
     if (b.d != null && (rel < -40 || rel > 900)) { b.d = null; b.rd.root.visible = false; b.wait = 20 + Math.random() * 70; continue; }
-    if (b.d == null) { const nd = d0 + 220 + Math.random() * 500; if (!R.loop && nd > total - 10) { b.wait = 30; continue; } b.d = wrapD(R, nd); b.v = 6 + Math.random() * 4; b.vmax = b.v; b.rd.root.visible = true; }
+    if (b.d == null) { b.greet = null; const nd = d0 + 220 + Math.random() * 500; if (!R.loop && nd > total - 10) { b.wait = 30; continue; } b.d = wrapD(R, nd); b.v = 6 + Math.random() * 4; b.vmax = b.v; b.rd.root.visible = true; }
     const g = -R.gradeAt(b.d); // in ihrer Richtung: unsere Steigung ist ihr Gefälle
     b.v += (Math.max(3, Math.min(14, b.vmax - g * .45)) - b.v) * Math.min(1, dt * .6);
     b.d = wrapD(R, b.d - b.v * dt); b.crank += (g < -4 && b.v > 9 ? 0 : 84 / 60 * Math.PI * 2 * dt);
     w.place(b.rd.root, b.d, -(R.roadW || 3.3) * .42); b.rd.root.rotation.y += Math.PI; b.rd.root.rotation.x *= -1;
+    // Ab und zu grüßen Entgegenkommende mit erhobener Hand (Radfahrergruß), kurz bevor sie vorbeifahren
+    if (b.greet == null) b.greet = Math.random() < .45; const wt = b.greet && rel > 4 && rel < 32 ? 1 : 0; b.rd.wave = (b.rd.wave || 0) + (wt - (b.rd.wave || 0)) * Math.min(1, dt * 4);
     if (Math.abs(rel) < 160) b.rd.update(b.crank, b.v, dt, g);
   }
   // Windräder, Enten

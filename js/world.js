@@ -262,6 +262,21 @@ export class Rider {
     if (T === 'road' || T === 'gravel') for (const s of [-1, 1]) { const hood = add(new THREE.BoxGeometry(.035, .06, .09), blk); hood.position.set(s * this.hand.x, this.hand.y + .03, this.hand.z - .03); }
     // Sattel rund, Flaschenhalter
     const sad = add(new THREE.SphereGeometry(.1, 16, 8).scale(.65, .22, 1.4), dark); sad.position.set(0, .9, .23);
+    // Mehr Details: Reißverschluss, Kragen, Rückentaschen, Ärmel- und Hosenbündchen, Helmlüftungen und Kinnriemen,
+    // Pedale, Radcomputer, Lichter vorn und hinten, Satteltasche, Lenkerband
+    { const zip = new THREE.Mesh(new THREE.BoxGeometry(.012, .5, .012), alu); zip.position.set(0, .02, -.152); this.torso.add(zip);
+      const col = new THREE.Mesh(new THREE.TorusGeometry(.09, .018, 6, 16), this.mat.jersey); col.rotation.x = Math.PI / 2; col.position.set(0, .31, -.02); this.torso.add(col);
+      for (const x of [-.09, 0, .09]) { const pk = new THREE.Mesh(new THREE.BoxGeometry(.08, .1, .02), this.mat.jersey); pk.position.set(x, -.17, .15); this.torso.add(pk); const pe = new THREE.Mesh(new THREE.BoxGeometry(.08, .012, .025), blk); pe.position.set(x, -.12, .155); this.torso.add(pe); }
+      for (const a of this.arms) { const b = new THREE.Mesh(new THREE.CylinderGeometry(.047, .047, .06, 10), M('#f4f4f0', .6)); b.position.y = .44; a.up.add(b); }
+      for (const l of this.legs) { const b = new THREE.Mesh(new THREE.CylinderGeometry(.058, .058, .05, 10), blk); b.position.y = .46; l.th.add(b); }
+      for (const [x, z] of [[-.05, -.03], [.05, -.03], [-.03, .07], [.03, .07]]) { const v = new THREE.Mesh(new THREE.BoxGeometry(.02, .03, .08), blk); v.position.set(x, .115, z); this.helmet.add(v); }
+      const strap = new THREE.Mesh(new THREE.TorusGeometry(.105, .006, 4, 16, Math.PI), blk); strap.rotation.set(0, Math.PI / 2, Math.PI); strap.position.set(0, -.02, -.02); this.helmet.add(strap);
+      for (const [i, cr] of this.crank.entries()) { const pd = new THREE.Mesh(new THREE.BoxGeometry(.09, .12, .06), blk); pd.position.set(i ? .05 : -.05, .5, 0); cr.add(pd); }
+      const gps = add(new THREE.BoxGeometry(.05, .016, .075), blk); gps.position.set(0, P.H.y + .07, P.H.z - .1); const scr = add(new THREE.BoxGeometry(.04, .002, .055), M('#3a6a5a', .2)); scr.position.set(0, P.H.y + .079, P.H.z - .1);
+      const fl = add(new THREE.CylinderGeometry(.018, .018, .05, 10).rotateX(Math.PI / 2), M('#f4f4f0', .3)); fl.position.set(.06, P.H.y + .04, P.H.z - .12); const fle = add(new THREE.CircleGeometry(.016, 10), new THREE.MeshBasicMaterial({ color: 0xfffbe0 })); fle.position.set(.06, P.H.y + .04, P.H.z - .146); fle.rotation.y = Math.PI;
+      const rl = add(new THREE.BoxGeometry(.03, .05, .02), new THREE.MeshBasicMaterial({ color: 0xd8222a })); rl.position.set(0, .8, .36);
+      const bag = add(new THREE.BoxGeometry(.08, .06, .12), blk); bag.position.set(0, .84, .3);
+      for (const s of [-1, 1]) { const tp = add(new THREE.CylinderGeometry(.016, .016, .12, 8).rotateZ(Math.PI / 2), M('#2a2b2d', .9)); tp.position.set(s * (this.hand.x - .06), this.hand.y, this.hand.z); } }
     // Handschuhe, Hals, Ohren
     this.gloves = [-1, 1].map(() => add(new THREE.SphereGeometry(.04, 12, 10).scale(1, .8, 1.2), blk));
     this.neck = add(new THREE.CylinderGeometry(.045, .05, 1, 12), this.mat.skin);
@@ -334,7 +349,10 @@ export class Rider {
     const headP = sh.clone().add(V(0, .15, -.1));
     if (this.neck) { this.limb(this.neck, sh.clone().add(V(0, .02, 0)), headP.clone().add(V(0, -.06, .02))); } this.head.position.copy(headP); this.helmet.position.copy(headP).add(V(0, .03, .01)); this.helmet.rotation.x = -.35; if (this.headG) { this.headG.position.copy(this.head.position); this.headG.rotation.x = -.25; }
     for (const a of this.arms) {
-      const Hd = this.hand || { x: .2, y: .9, z: -.46 }, s0 = sh.clone().add(V(a.s * .17, .02, .02)), hand = V(a.s * Hd.x, Hd.y, Hd.z), el = s0.clone().lerp(hand, .5).add(V(a.s * .03, .06, .05));
+      const Hd = this.hand || { x: .2, y: .9, z: -.46 }, s0 = sh.clone().add(V(a.s * .17, .02, .02)), hand = V(a.s * Hd.x, Hd.y, Hd.z);
+      // Radfahrergruß: linke Hand hebt kurz vom Lenker ab und winkt (this.wave 0…1)
+      if (a.s < 0 && this.wave > .01) { const k = this.wave * this.wave * (3 - 2 * this.wave); hand.lerp(V(-.5, sh.y + .12 + Math.sin(performance.now() / 90) * .03 * k, sh.z - .05), k); }
+      const el = s0.clone().lerp(hand, .5).add(V(a.s * .03, .06, .05));
       this.limb(a.up, s0, el); this.limb(a.lo, el, hand); a.elb.position.copy(el);
       if (this.gloves) this.gloves[a.s < 0 ? 0 : 1].position.copy(hand);
     }
