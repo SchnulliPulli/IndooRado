@@ -7,7 +7,7 @@ import { animalGeo } from './worldplus.js';
 
 function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
-const FARM = new Set(['farm', 'meadow', 'plains', 'tuscany', 'autumn', 'lavender', 'lake', 'sakura']);
+const FARM = new Set(['farm', 'meadow', 'plains', 'autumn', 'lake']); // Toskana, Provence und Japan haben eigene Höfe (worldstyle.js), keine rote Scheune mit Silo
 const PETS = new Set(['farm', 'meadow', 'plains', 'tuscany', 'autumn', 'lavender', 'lake', 'sakura', 'alpine', 'coast', 'fjord', 'forest', 'winter', 'tropical', 'egypt', 'desert', 'himalaya']);
 
 export function buildLife(w, R, H) {
