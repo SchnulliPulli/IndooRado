@@ -104,7 +104,7 @@ const T = [
     <li><b>🔔 Erinnerungen</b> (App &amp; Daten): Training des Tages, Serie in Gefahr, Freund fährt los. <b>📅 Kalender:</b> beim aktiven Plan unter Pläne. <b>📲 Als App installieren:</b> Hinweis auf der Startseite oder unter App &amp; Daten.</li>
 </ul>`],
   ['probleme', '🛠️', 'Wenn etwas nicht klappt', `<ul class="tips">
-    <li><b>Ruckelt die Fahrt?</b> Die App senkt die Auflösung selbst. Zusätzlich hilft Einstellungen › App & Daten › Grafik „Mittel“ oder „Niedrig“.</li>
+    <li><b>Ruckelt die Fahrt?</b> Die App senkt die Auflösung selbst. Zusätzlich hilft Einstellungen › Fahrt &amp; Ton › Grafik „Mittel“ oder „Niedrig“.</li>
     <li><b>Gerät wird nicht gefunden?</b> Chrome oder Edge verwenden, Bluetooth am Gerät einschalten, andere Apps (z. B. auf dem Handy) vom Trainer trennen.</li>
     <li><b>Online-Probleme?</b> Einstellungen › Konto › Verbindung prüft Schritt für Schritt Anmeldung, Datenbank und Live-Verbindung. Das <b>Verbindungsprotokoll</b> darunter hält jeden Abriss fest (auch während der Fahrt); der Langzeittest prüft bis zu 2 Stunden lang alle 10 Sekunden.</li>
     <li><b>Neue Version?</b> Die App aktualisiert sich beim nächsten Öffnen. Die Versionsnummer steht unten links im Menü.</li></ul>`],

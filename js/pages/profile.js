@@ -5,7 +5,6 @@ import { $, esc, toast, dialog, download, fmtDate, bus } from '../util.js';
 import { profile, saveProfile, progress, levelOf } from '../state.js';
 import { UNLOCKS } from '../game.js';
 import { backup, restore, wipeAll, usage, persist } from '../db.js';
-import { autoQuality } from '../world.js';
 import { sync, saveSyncCfg, testConnection, pushNow, pullNow, dsmLogin, dsmLogout, normalizeHost, renameDevice, providerName } from '../sync.js';
 import { PROVIDERS, isOAuth, startOAuth, redirectUri } from '../cloud.js';
 import { kv } from '../db.js';
@@ -258,10 +257,7 @@ export async function render(el, params = []) {
       <label class="switch"><input type="checkbox" id="highContrast" ${profile.highContrast ? 'checked' : ''}><span></span> <div class="swt">Hoher Kontrast<small class="muted">Kräftigere Schrift, deutlichere Ränder und Fokusrahmen</small></div></label>
       <label class="f">Bewegung und Animationen<select class="inp" id="reduceMotion">${[['auto', 'Wie im Gerät eingestellt'], ['on', 'Reduzieren (keine Wackler, weniger Kamerafahrten)'], ['off', 'Alle Animationen']].map(([v, l]) => `<option value="${v}" ${(profile.reduceMotion === true ? 'on' : profile.reduceMotion === false ? 'off' : 'auto') === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
       <p class="small muted">Alle Knöpfe sind per Tastatur erreichbar (Tab, Enter). Mit <kbd>?</kbd> siehst du alle Tastenkürzel. Sprachansagen für die Fahrt findest du unter <a href="#/sound">Ton</a>.</p>
-      <h2 style="margin-top:18px">Grafik</h2>
-      <label class="f">Qualität der 3D-Welt<select class="inp" id="quality">${[['auto', 'Automatisch (' + ({ ultra: 'ultra', high: 'hoch', medium: 'mittel', low: 'niedrig' }[autoQuality()]) + ')'], ['ultra', 'Ultra: Städte mit Verkehr und Ampeln, Fußgänger, Tiere, Seen, detailreiche Fahrer (starke Geräte)'], ['high', 'Hoch: Schatten, weite Sicht (bisherige Grafik)'], ['medium', 'Mittel: für Tablets'], ['low', 'Niedrig: für ältere Geräte']].map(([v, l]) => `<option value="${v}" ${profile.quality === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
-      <p class="small muted">Ruckelt die Fahrt, senkt die App die Auflösung automatisch. Auf schwachen Geräten hilft zusätzlich „Mittel“ oder „Niedrig“.</p>
-      <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><button class="btn sm" id="benchRun">🎮 Grafik-Test starten</button><span class="small muted" id="benchRes"></span></div>
+      <p class="small muted">Grafikqualität und Grafik-Test findest du unter <a href="#/ridesettings">Fahrt &amp; Ton</a>.</p>
     </div>
     <div class="card form"><h2>Daten</h2>
       <p class="small muted">Gespeichert werden Profil, Einstellungen, gekoppelte Geräte und Tastenbelegung, Fahrten mit Fotos, Level, Abzeichen, Missionen, Bestzeiten, Trainingsplan-Fortschritt sowie eigene Strecken, Pläne und Workouts. Die Sicherung enthält alles davon in einer Datei, aber keine Passwörter oder Schlüssel.</p>
@@ -312,11 +308,6 @@ export async function render(el, params = []) {
   // Version mit Commit und Build (aus build.json)
   if ($('#buildInfo', el)) import('../version.js').then(async V => { const i = await V.buildInfo(), u = V.commitUrl(i), b = $('#buildInfo', el); if (!b) return; b.innerHTML = 'Version ' + esc(V.buildText(i)) + (u ? ` · <a href="${esc(u)}" target="_blank" rel="noopener">Commit ansehen</a>` : ''); b.title = i.message || ''; });
   on('#saveDemo', 'onchange', e => { profile.saveDemo = e.target.checked; saveProfile(); toast(e.target.checked ? 'Demo-Fahrten werden gespeichert' : 'Demo-Fahrten werden nicht mehr gespeichert', 2000); });
-  on('#quality', 'onchange', e => { profile.quality = e.target.value; saveProfile(); toast('Gilt ab der nächsten Fahrt', 1500); });
-  { const out = $('#benchRes', el), show = b => { if (out) out.textContent = b ? `Ergebnis: ${({ ultra: 'Ultra', high: 'Hoch', medium: 'Mittel', low: 'Niedrig' })[b.q]} · ${b.ms} ms pro Bild${b.gpu ? ' · ' + b.gpu.replace(/ANGLE \(|\)$/g, '') : ''}` : 'Noch nicht getestet'; };
-    import('../bench.js').then(B => show(B.benchResult()));
-    on('#benchRun', 'onclick', async e => { e.target.disabled = true; e.target.textContent = '🎮 Teste …'; const B = await import('../bench.js'), b = await B.runBench(); show(b); e.target.disabled = false; e.target.textContent = '🎮 Grafik-Test starten';
-      const sel_ = $('#quality', el); if (sel_?.options[0]) sel_.options[0].textContent = 'Automatisch (' + ({ ultra: 'ultra', high: 'hoch', medium: 'mittel', low: 'niedrig' })[b.q] + ')'; toast('Für „Automatisch“ gilt jetzt: ' + B.QNAMES[b.q], 3000); }); }
   on('#phoneView', 'onchange', e => { profile.phoneView = e.target.value; saveProfile(); toast('Gespeichert', 900); });
   el.querySelectorAll('[data-grant]').forEach(b => b.onclick = async () => { if (b.dataset.grant === 'mly' && (await (await import('../streetimg.js')).askConsent(true))) { toast('Zugestimmt – Straßenbilder erscheinen ab der nächsten passenden Fahrt'); render(el, ['app']); } });
   el.querySelectorAll('[data-revoke]').forEach(b => b.onclick = async () => { (await import('../consent.js')).revoke(b.dataset.revoke); toast('Einwilligung widerrufen'); b.closest('.row').remove(); });

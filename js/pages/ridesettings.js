@@ -6,6 +6,7 @@ import { STYLES, ACCENTS, PRESET_NAMES } from '../hudlayout.js';
 import { sound, music, SOUNDS, MUSIC } from '../sound.js';
 import { say, voices, voiceId, voiceAvailable, VOICE_TOPICS } from '../voice.js';
 import { kv } from '../db.js';
+import { autoQuality } from '../world.js';
 
 // Bausteine: Schalter, Auswahl, Schieberegler. o = 'p' (Profil) oder 's' (Fahrt-Auswahl)
 const get = (o, k, d) => (o === 's' ? sel : profile)[k] ?? d;
@@ -151,10 +152,19 @@ export async function render(el, params = []) {
       ${RNG('p', 'shotEvery', 'Foto alle', 3, 60, 1, profile.shotEvery, FMT.shotEvery)}
     </div>
     <div class="card form"><h2>Grafik</h2>
-      <p class="small muted">Grafikqualität, App-Thema und Datensicherung findest du unter <a href="#/appsettings">App</a>, Lautstärken und Musik unter <a href="#/sound">Ton</a>.</p>
+      <label class="f">Qualität der 3D-Welt<select class="inp" id="quality">${[['auto', 'Automatisch (' + ({ ultra: 'ultra', high: 'hoch', medium: 'mittel', low: 'niedrig' }[autoQuality()]) + ')'], ['ultra', 'Ultra: Städte mit Verkehr und Ampeln, Fußgänger, Tiere, Seen, detailreiche Fahrer (starke Geräte)'], ['high', 'Hoch: Schatten, weite Sicht (bisherige Grafik)'], ['medium', 'Mittel: für Tablets'], ['low', 'Niedrig: für ältere Geräte']].map(([v, l]) => `<option value="${v}" ${profile.quality === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+      <p class="small muted">Ruckelt die Fahrt, senkt die App die Auflösung automatisch. Auf schwachen Geräten hilft zusätzlich „Mittel“ oder „Niedrig“.</p>
+      <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><button class="btn sm" id="benchRun">🎮 Grafik-Test starten</button><span class="small muted" id="benchRes"></span></div>
+      <p class="small muted">App-Thema und Datensicherung findest du unter <a href="#/appsettings">App &amp; Daten</a>, Lautstärken und Musik unter <a href="#/sound">Ton</a>.</p>
     </div>
   </section>`);
   const Q = id => $(id, el) || {}; // Elemente gibt es nur im jeweiligen Abschnitt
+  const on = (q, ev, fn) => { const x = $(q, el); if (x) x[ev] = fn; };
+  on('#quality', 'onchange', e => { profile.quality = e.target.value; saveProfile(); toast('Gilt ab der nächsten Fahrt', 1500); });
+  { const out = $('#benchRes', el), show = b => { if (out) out.textContent = b ? `Ergebnis: ${({ ultra: 'Ultra', high: 'Hoch', medium: 'Mittel', low: 'Niedrig' })[b.q]} · ${b.ms} ms pro Bild${b.gpu ? ' · ' + b.gpu.replace(/ANGLE \(|\)$/g, '') : ''}` : 'Noch nicht getestet'; };
+    import('../bench.js').then(B => show(B.benchResult()));
+    on('#benchRun', 'onclick', async e => { e.target.disabled = true; e.target.textContent = '🎮 Teste …'; const B = await import('../bench.js'), b = await B.runBench(); show(b); e.target.disabled = false; e.target.textContent = '🎮 Grafik-Test starten';
+      const sel_ = $('#quality', el); if (sel_?.options[0]) sel_.options[0].textContent = 'Automatisch (' + ({ ultra: 'ultra', high: 'hoch', medium: 'mittel', low: 'niedrig' })[b.q] + ')'; toast('Für „Automatisch“ gilt jetzt: ' + B.QNAMES[b.q], 3000); }); }
   // Speichern bei jeder Änderung
   const store = (o, k, v) => {
     (o === 's' ? sel : profile)[k] = v;
