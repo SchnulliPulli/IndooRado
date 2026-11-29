@@ -96,7 +96,7 @@ export function steerKey(S, e) {
 /* ---------- Verkehr (Einstellung "Autos und Lkw") ---------- */
 const CLOSE_MSG = ['😬 Puh, nur {m} Abstand!', '🚛 Hey, 1,5 Meter!', '💨 Das war knapp: {m}', '😤 Überholt mit {m}. Danke für nichts.', '🙄 {m} Abstand. Klassiker.'];
 export function trafficSetup(S, flash) {
-  const R = S.route; S.trafficOn = (S.group ? S.group.settings?.traffic === true : profile.traffic === true) && (R.surface || 'asphalt') === 'asphalt' && !R.theme.moon;
+  const R = S.route; S.trafficOn = (S.group ? S.group.settings?.traffic === true : profile.traffic === true) && (R.surface || 'asphalt') === 'asphalt' && !R.theme.moon && !(R.theme.rome || R.theme.egypt || R.theme.jungle || R.theme.pirate || R.theme.medieval || R.theme.viking);
   S.nextCar = 25 + Math.random() * 30;
   S.world.onPass = (t, lat) => {
     const m = Math.max(.6, (lat * (S.world.latK ?? 1)) - (t.kind === 'truck' ? 1.25 : .9) - .3), close = m < 1.3;

@@ -5,6 +5,8 @@ import { rng, hash2, fbm, clamp, lerp, smooth } from './util.js';
 import * as FX from './worldfx.js';
 import { buildThemeExtras, updateThemeExtras, ringPlanetTex } from './worldthemes.js';
 import { buildLife } from './worldlife.js';
+import { TOWN_STYLE } from './worldplus.js';
+import { buildStyle } from './worldstyle.js';
 
 const CHUNK = 256;
 const QUALITY = {
@@ -522,7 +524,8 @@ export class World {
   buildProps() {
     const R = this.route, at = (d, off, y = 0) => { const x = R.xAt(d), z = R.zAt(d), h = R.headAt(d); return new THREE.Vector3(x + Math.cos(h) * off, R.eleAt(d) + y, z + Math.sin(h) * off); };
     // Leitpfosten
-    const n = (R.surface || 'asphalt') === 'asphalt' ? Math.floor(R.total / 50) * 2 : 0;
+    const th_ = R.theme, hist = th_.viking || th_.medieval || th_.rome || th_.pirate || th_.egypt || th_.jungle;
+    const n = (R.surface || 'asphalt') === 'asphalt' && !hist ? Math.floor(R.total / 50) * 2 : 0; // keine modernen Leitpfosten in historischen Welten
     const post = new THREE.InstancedMesh(merge([colored(new THREE.BoxGeometry(.12, 1, .12).translate(0, .5, 0), '#f2f2f2'), colored(new THREE.BoxGeometry(.125, .2, .125).translate(0, .82, 0), '#222')]), this.vcMat, n);
     const m = new THREE.Matrix4(); let k = 0;
     for (let d = 25; d < R.total && k < n; d += 50) for (const s of [-1, 1]) { const p = at(d, s * 5.4, -.1); m.makeRotationY(-R.headAt(d)); m.setPosition(p); post.setMatrixAt(k++, m); }
@@ -660,6 +663,7 @@ export class World {
     // Fantasiewelten (Dinos, Vulkan, Tiefsee, Zuckerland, Kristalle)
     this.themeX = buildThemeExtras(this, R, { colored, merge, canvasTex });
     try { this.life = buildLife(this, R, { colored, merge, labelTex }); } catch (e) { console.warn('Tiere/Höfe', e); }
+    try { this.style = buildStyle(this, R, { colored, merge, labelTex }); } catch (e) { console.warn('Ortsbild/Szenen', e); }
     // Intervall-Zieltor (wird bei Bedarf positioniert)
     const gate = this.gate = new THREE.Group(); gate.visible = false;
     const gm = new THREE.MeshLambertMaterial({ color: 0x1b1e22 });
@@ -846,7 +850,8 @@ export class World {
       const y = R.heightAt(x, z); if (R.water != null && y < R.water + 1) continue; if (y > th.snow) continue;
       if (!th.moon && !th.noTufts && (!th.dry || r() < .25)) objs.tuft.push([x, y - .05, z, .6 + r() * .9, r() * 6.28, 1]);
     }
-    const hc = this.route.osm ? 0 : Math.round(th.houses * 40); // mit echten Gebäuden keine erfundenen Häuser
+    const hist = th.viking || th.medieval || th.rome || th.pirate || th.egypt || th.jungle; // historische Welten bauen ihre eigenen, passenden Häuser (worldlife.js, worldstyle.js)
+    const hc = this.route.osm || hist ? 0 : Math.round(th.houses * 40); // mit echten Gebäuden keine erfundenen Häuser
     for (let t = 0; t < hc; t++) {
       const x = x0 + r() * CHUNK, z = z0 + r() * CHUNK, nn = R.nearest(x, z);
       if (!nn || nn.dist < 16 || nn.dist > 70) continue;
@@ -856,8 +861,8 @@ export class World {
       objs.house.push([x, y - .3, z, 7 + r() * 5, -h + (r() < .5 ? 0 : Math.PI / 2), 5 + r() * 3, 8 + r() * 6, (r() * 4) | 0]);
     }
     // Ortschaften: dichte Bebauung direkt an der Straße, mehrstöckig
-    const ultraTowns = this.Q.ultra && (R.surface || 'asphalt') === 'asphalt' && (R.roadW || 3.3) >= 3 && !['moon', 'clouds', 'lava', 'mushroom', 'space', 'deepsea', 'dino', 'candy'].includes(R.themeKey); // Ultra baut eigene Städte (worldplus.js)
-    if (R.towns.length && !th.viking && !th.medieval && !ultraTowns) { // Wikingerdörfer bestehen aus Langhäusern (worldlife.js)
+    const ultraTowns = this.Q.ultra && !hist && (R.surface || 'asphalt') === 'asphalt' && (R.roadW || 3.3) >= 3 && !['moon', 'clouds', 'lava', 'mushroom', 'space', 'deepsea', 'dino', 'candy'].includes(R.themeKey); // Ultra baut eigene Städte (worldplus.js)
+    if (R.towns.length && !hist && !ultraTowns) { // Wikingerdörfer bestehen aus Langhäusern (worldlife.js)
       const placed = [];
       for (let t = 0; t < 260; t++) {
         const x = x0 + r() * CHUNK, z = z0 + r() * CHUNK, nn = R.nearest(x, z);
@@ -892,13 +897,13 @@ export class World {
   rebuildInstances() {
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
     const cnt = { conifer: 0, leafy: 0, rock: 0, tuft: 0, wall: 0, roof: 0, palm: 0, cactus: 0 };
-    const th = this.route.theme, tints = th.tints?.map(col), wallCols = (th.walls || ['#f4efe6', '#efe2c4', '#e8d3b0', '#f6f6f2']).map(col), roofCols = (th.roofs || ['#a8442f', '#8b3a2b', '#5e5650', '#b5562c']).map(col);
+    const th = this.route.theme, tints = th.tints?.map(col), pad4 = a => a && [0, 1, 2, 3].map(i => a[i % a.length]), wallCols = (th.walls || pad4(TOWN_STYLE[this.route.themeKey]?.walls) || ['#f4efe6', '#efe2c4', '#e8d3b0', '#f6f6f2']).map(col), roofCols = (th.roofs || pad4(TOWN_STYLE[this.route.themeKey]?.roofs) || ['#a8442f', '#8b3a2b', '#5e5650', '#b5562c']).map(col);
     for (const ch of this.chunks.values()) {
       for (const k of ['conifer', 'leafy', 'rock', 'tuft', 'palm', 'cactus']) {
         const im = this.inst[k];
         for (const o of ch.objs[k]) {
           if (cnt[k] >= im.instanceMatrix.count) break;
-          q.setFromAxisAngle(up, o[4]); s.set(o[3] * (k === 'leafy' && th.flatTrees ? 1.5 : 1), o[3] * (k === 'rock' ? .8 : k === 'leafy' && th.flatTrees ? .55 : 1), o[3] * (k === 'leafy' && th.flatTrees ? 1.5 : 1)); p.set(o[0], o[1], o[2]);
+          q.setFromAxisAngle(up, o[4]); const cyp = k === 'conifer' && th.cypress ? .4 : 1; s.set(o[3] * cyp * (k === 'leafy' && th.flatTrees ? 1.5 : 1), o[3] * (cyp < 1 ? 1.25 : 1) * (k === 'rock' ? .8 : k === 'leafy' && th.flatTrees ? .55 : 1), o[3] * cyp * (k === 'leafy' && th.flatTrees ? 1.5 : 1)); // Zypressen: schlank und hoch p.set(o[0], o[1], o[2]);
           m.compose(p, q, s); im.setMatrixAt(cnt[k], m);
           if (k === 'conifer' || k === 'leafy' || k === 'palm' || k === 'cactus') { if (tints && this.tintOn(k)) c.copy(tints[Math.abs(Math.floor(o[0] * 7 + o[2] * 13)) % tints.length]).multiplyScalar(o[5]); else c.setRGB(o[5] * .95, o[5], o[5] * .9); im.setColorAt(cnt[k], c); }
           cnt[k]++;
@@ -1096,7 +1101,7 @@ export class World {
     const R = this.route, d = st.dist;
     const L = st.lat ?? 1.5; this.place(this.rider.root, d, L); this.rider.root.visible = this.view !== 4;
     this.rider.update(st.crank, st.v, dt, R.gradeAt(d));
-    this.plus?.update(st, dt); this.life?.update(st, dt);
+    this.plus?.update(st, dt); this.life?.update(st, dt); this.style?.update(st, dt);
     if (this.pacer && st.pacerDist != null) { this.place(this.pacer.root, st.pacerDist, .6); this.pacer.update(st.pacerCrank, st.pacerV, dt, R.gradeAt(st.pacerDist)); }
     if (this.fghosts && st.fghosts) this.fghosts.forEach((g, i) => { const f = st.fghosts[i]; if (!f) return; g.root.visible = f.show; if (f.show) { this.place(g.root, f.d, f.lat); g.update(f.crank, f.v, dt, R.gradeAt(f.d)); } });
     if (this.ghost && st.ghostDist != null) { this.place(this.ghost.root, st.ghostDist, 2.4); this.ghost.update(st.crank * 1.02, st.v, dt, R.gradeAt(st.ghostDist)); }

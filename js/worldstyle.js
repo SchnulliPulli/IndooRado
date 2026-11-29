@@ -1,0 +1,166 @@
+// Ortsbild passend zur Strecke und witzige Szenen am Wegesrand.
+// Historische Welten bekommen eigene Häuser statt moderner Kästen: Rom (Domus, Insulae, Tabernae, Säulenhalle),
+// Ägypten (Lehmziegelhäuser mit Dachterrasse, Taubentürme, Dattelpalmen), Dschungel (Pfahlhütten mit Palmdach,
+// Einbäume, Feuerstelle), Piraten (bunte Holzhäuser mit Veranda, Hütten). Dazu je Landschaft ein paar versteckte,
+// witzige Szenen (Schneemann mit Helm, winkender Yeti, Kuh auf der Bank, Ufo, joggende Mumie, Wikinger im Badezuber …).
+// Gebaut wird auf allen Grafikstufen, nur aus einfachen, zusammengefassten Formen. Vorne ist lokal +z (zur Straße).
+import * as THREE from 'three';
+import { animalGeo } from './worldplus.js';
+
+function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+
+export function buildStyle(w, R, H) {
+  const th = R.theme, key = R.themeKey || '', r = rng(4711 + Math.round(R.total)), upd = [], { colored, merge, labelTex } = H, vc = w.vcMat, scene = w.scene;
+  const W = R.roadW || 3.3, EDGE = W + (W < 3 ? .6 : 1.7);
+  const at = (d, off) => { const h = R.headAt(d), x = R.xAt(d) + Math.cos(h) * off, z = R.zAt(d) + Math.sin(h) * off; return V3(x, R.heightAt(x, z), z); };
+  const free = (x, z, m) => { const n = R.nearest(x, z); return !n || n.dist > m; };
+  const wet = p => R.water != null && p.y < R.water + .6;
+  const B = (w_, h, d, x, y, z, c) => colored(new THREE.BoxGeometry(w_, h, d).translate(x, y, z), c);
+  const Cy = (rt, rb, h, x, y, z, c, seg = 10) => colored(new THREE.CylinderGeometry(rt, rb, h, seg).translate(x, y, z), c);
+  const Sp = (rad, x, y, z, c, sx = 1, sy = 1, sz = 1) => colored(new THREE.SphereGeometry(rad, 10, 8).scale(sx, sy, sz).translate(x, y, z), c);
+  const Cone = (rad, h, x, y, z, c, seg = 10) => colored(new THREE.ConeGeometry(rad, h, seg).translate(x, y, z), c);
+  // Gruppe an der Strecke, Vorderseite (+z) zur Straße
+  const place = (d, off, parts, { face = true, extra } = {}) => {
+    const p = at(d, off), g = new THREE.Group(); g.position.copy(p); g.rotation.y = -R.headAt(d) + (face ? (off > 0 ? Math.PI / 2 : -Math.PI / 2) : 0);
+    if (parts?.length) { const m = new THREE.Mesh(merge(parts), vc); m.castShadow = m.receiveShadow = true; g.add(m); }
+    extra?.(g); scene.add(g); return g;
+  };
+  // Figur (Mensch): Beine, Körper, Kopf, Arme; Haltung „stand“ oder „sit“
+  const person = ({ shirt = '#c8102e', pants = '#2b3a55', skin = '#e0ac85', hat, x = 0, y = 0, z = 0, sit = false, arms = 'down' } = {}) => {
+    const P = [], hy = sit ? .45 : .85;
+    if (sit) { for (const s of [-1, 1]) P.push(B(.16, .16, .5, s * .1 + x, y + .45, z + .2, pants), B(.14, .45, .14, s * .1 + x, y + .22, z + .45, pants)); }
+    else for (const s of [-1, 1]) P.push(B(.16, .85, .16, s * .1 + x, y + .42, z, pants));
+    P.push(B(.42, .6, .26, x, y + hy + .3, z, shirt), Sp(.14, x, y + hy + .78, z, skin));
+    for (const s of [-1, 1]) {
+      if (arms === 'up') P.push(B(.1, .55, .1, s * .27 + x, y + hy + .85, z, shirt));
+      else if (arms === 'wave' && s > 0) P.push(B(.1, .55, .1, s * .3 + x, y + hy + .8, z, shirt));
+      else if (arms === 'front') P.push(B(.1, .1, .45, s * .27 + x, y + hy + .45, z + .2, shirt));
+      else P.push(B(.1, .55, .1, s * .27 + x, y + hy + .25, z, shirt));
+    }
+    if (hat) P.push(...hat(x, y + hy + .9, z));
+    return P;
+  };
+  const sign = (text, wd = 3, ht = 1, bg = '#f4efe2', fg = '#2a2420') => { const clear = /rgba\(0, ?0, ?0, ?0\)/.test(bg), m = new THREE.Mesh(new THREE.PlaneGeometry(wd, ht), new THREE.MeshLambertMaterial({ map: labelTex(text, { w: 512, h: Math.round(512 * ht / wd), size: Math.min(64, Math.round(512 * ht / wd * .5)), bg, fg }), side: THREE.DoubleSide, transparent: clear, depthWrite: !clear })); return m; };
+  const signPost = (g, text, x, z, wd = 3, ht = 1, y = 1.8, bg, fg) => { const s = sign(text, wd, ht, bg, fg); s.position.set(x, y, z + .06); g.add(s); g.add(new THREE.Mesh(merge([B(.12, y, .12, x - wd * .4, y / 2, z, '#6b4a2e'), B(.12, y, .12, x + wd * .4, y / 2, z, '#6b4a2e')]), vc)); };
+  const spots = (n, minOff, maxOff, pad = 12) => { const out = []; for (let i = 0; i < n * 3 && out.length < n; i++) { const d = r() * R.total, s = r() < .5 ? -1 : 1, off = s * (EDGE + minOff + r() * (maxOff - minOff)), p = at(d, off); if (!free(p.x, p.z, EDGE + pad) || wet(p) || R.tunnelAt(d, 30)) continue; out.push([d, off]); } return out; };
+  const geo = {}; const G = k => geo[k] ||= animalGeo(k, colored, merge);
+
+  /* ================= Historische Häuser ================= */
+  const townLoop = (fn, step = 16, minOff = 9) => { for (const t of R.towns) for (let d = t.from + 8; d < t.to - 8; d += step + r() * 6) for (const sd of [-1, 1]) { if (r() < .18) continue; const off = sd * (EDGE + minOff + r() * 5), p = at(d, off); if (!free(p.x, p.z, EDGE + minOff - 3) || wet(p)) continue; fn(d, off, t); } };
+  const scatter = (fn, every = 1400) => { for (const [d, off] of spots(Math.max(2, Math.round(R.total / every)), 14, 45, 10)) if (!R.towns.some(t => d > t.from - 80 && d < t.to + 80)) fn(d, off); };
+
+  if (th.rome) {
+    const plaster = ['#f2ead8', '#e8d6b0', '#d9b88a', '#efe2c4', '#c98f5a'], tile = '#b5562c', col = '#efe9dc';
+    const domus = () => { const c = plaster[r() * plaster.length | 0], wd = 9 + r() * 4, dp = 9 + r() * 4, P = [B(wd, 4.2, dp, 0, 2.1, 0, c), B(wd + .4, .3, dp + .4, 0, .15, 0, '#cfc6b4')];
+      P.push(colored(new THREE.CylinderGeometry(.01, wd * .75, 1.6, 4).rotateY(Math.PI / 4).scale(1, 1, dp / wd).translate(0, 5, 0), tile)); // flaches Ziegeldach
+      P.push(B(1.6, 2.8, .1, 0, 1.4, dp / 2 + .02, '#6b4a2e')); for (const x of [-wd * .3, wd * .3]) P.push(B(.7, .5, .1, x, 3.2, dp / 2 + .02, '#3a2c22'));
+      if (r() < .6) { P.push(B(wd, .25, 2.2, 0, 3.6, dp / 2 + 1.1, tile)); for (const x of [-wd * .4, -wd * .13, wd * .13, wd * .4]) P.push(Cy(.18, .2, 3.4, x, 1.7, dp / 2 + 2, col)); } // Säulenvorhalle
+      return P; };
+    const insula = () => { const c = plaster[r() * plaster.length | 0], wd = 12, dp = 10, fl = 3 + (r() * 2 | 0), P = [B(wd, fl * 3, dp, 0, fl * 1.5, 0, c), colored(new THREE.CylinderGeometry(.01, 9, 1.4, 4).rotateY(Math.PI / 4).scale(1, 1, .83).translate(0, fl * 3 + .7, 0), tile)];
+      for (let f = 1; f < fl; f++) for (let k = 0; k < 4; k++) P.push(B(.8, 1, .1, -4.5 + k * 3, f * 3 + 1.3, dp / 2 + .02, '#3a2c22'));
+      P.push(B(wd, .15, 1, 0, 3.1, dp / 2 + .5, '#8a6a48')); // Holzbalkon
+      for (let k = 0; k < 3; k++) { P.push(B(2.6, 2.2, .1, -4 + k * 4, 1.1, dp / 2 + .02, '#2a2420'), B(2.8, .3, .8, -4 + k * 4, 2.4, dp / 2 + .4, ['#b3261e', '#f2ead8', '#2f5fa8'][k])); } // Tabernae (Läden) mit Markise
+      for (let k = 0; k < 3; k++) P.push(colored(new THREE.SphereGeometry(.25, 8, 6).scale(1, 1.6, 1).translate(-4 + k * 4 + 1.6, .4, dp / 2 + .6), '#b86a3a')); // Amphoren
+      return P; };
+    townLoop((d, off) => place(d, off, r() < .45 ? insula() : domus()), 17, 10);
+    scatter((d, off) => place(d, off, [...domus(), ...[-6, -3, 3, 6].map(x => Cone(.8, 7, x, 3.5, -8, '#2f5a2a', 8)), B(14, .9, .4, 0, .45, 7, '#d9cfba')])); // Villa rustica mit Zypressen und Mauer
+  }
+
+  if (th.egypt) {
+    const mud = ['#c9a676', '#d4b386', '#bf9a6a', '#dcc09a'];
+    const house = () => { const c = mud[r() * mud.length | 0], wd = 6 + r() * 4, dp = 6 + r() * 3, fl = r() < .4 ? 2 : 1, P = [B(wd, fl * 3, dp, 0, fl * 1.5, 0, c)];
+      P.push(B(wd + .2, .5, .2, 0, fl * 3 + .25, dp / 2, c), B(wd + .2, .5, .2, 0, fl * 3 + .25, -dp / 2, c), B(.2, .5, dp, -wd / 2, fl * 3 + .25, 0, c), B(.2, .5, dp, wd / 2, fl * 3 + .25, 0, c)); // Brüstung der Dachterrasse
+      P.push(B(1.2, 2.2, .1, -wd * .2, 1.1, dp / 2 + .02, '#3a2c22'), B(.6, .6, .1, wd * .25, fl * 3 - 1, dp / 2 + .02, '#2a2420'));
+      if (r() < .5) { P.push(B(3, .1, 2, wd * .1, 2.4, dp / 2 + 1, '#a88a4a')); for (const x of [-1.4, 1.4]) P.push(B(.1, 2.4, .1, wd * .1 + x, 1.2, dp / 2 + 1.9, '#6b4a2e')); } // Sonnendach aus Palmwedeln
+      if (r() < .3) P.push(Cy(1.1, 1.5, 4, wd * .3, fl * 3 + 2, -dp * .2, '#cfb07a', 10), Cone(1.2, 1.2, wd * .3, fl * 3 + 4.6, -dp * .2, '#cfb07a')); // Taubenturm
+      if (r() < .5) P.push(Sp(.35, -wd * .4, .35, dp / 2 + .6, '#b86a3a', 1, 1.3, 1)); // Krug
+      return P; };
+    const palm = () => [Cy(.16, .24, 8, 0, 4, 0, '#7a6448', 6), ...[0, 1, 2, 3, 4, 5].map(i => colored(new THREE.ConeGeometry(.5, 3.6, 4).scale(1, 1, .15).translate(0, 1.8, 0).rotateX(1.3).rotateY(i * 1.05).translate(0, 8, 0), '#4f7a3a')), Sp(.3, 0, 7.6, .25, '#8a4a20')];
+    townLoop((d, off) => place(d, off, house()), 12, 9);
+    scatter((d, off) => place(d, off, [...house(), ...palm().map(g => g.clone().translate(6, 0, -2)), ...palm().map(g => g.clone().translate(-6, 0, 1))]), 1100);
+  }
+
+  if (th.jungle) {
+    const hut = () => { const P = [], wd = 4 + r() * 1.5; for (const x of [-wd / 2 + .2, wd / 2 - .2]) for (const z of [-1.6, 1.6]) P.push(Cy(.12, .14, 2.2, x, 1.1, z, '#6b4a2e', 6)); // Pfähle
+      P.push(B(wd, .2, 3.6, 0, 2.2, 0, '#8a6a48'), B(wd - .2, 2, 3.4, 0, 3.3, 0, '#b08a5a'), colored(new THREE.ConeGeometry(wd * .85, 2.6, 4).rotateY(Math.PI / 4).scale(1, 1, .8).translate(0, 5.5, 0), '#a88a4a'));
+      P.push(B(.9, 1.5, .1, 0, 3, 1.72, '#3a2a1a')); for (let k = 0; k < 5; k++) P.push(B(1, .08, .25, 0, .3 + k * .42, 2.2 + k * .12, '#6b4a2e')); // Tür, Leiter
+      return P; };
+    townLoop((d, off) => place(d, off, hut()), 14, 8);
+    for (const t of R.towns) { const d = (t.from + t.to) / 2; place(d, -(EDGE + 6), [Cy(1.2, 1.2, .25, 0, .12, 0, '#6a6460', 12), ...[0, 1, 2].map(i => colored(new THREE.BoxGeometry(.14, .14, 1.4).rotateY(i).translate(0, .3, 0), '#5a3a22')), Cone(.5, .9, 0, .7, 0, '#ff8a1a', 6), ...[0, 1, 2, 3].map(i => { const a = i * 1.57; return B(.8, .35, .35, Math.cos(a) * 2.2, .18, Math.sin(a) * 2.2, '#6b4a2e'); }), colored(new THREE.CylinderGeometry(.35, .35, 4.5, 8, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).translate(4.5, .3, 1), '#6b4a2e')]); }
+    scatter((d, off) => place(d, off, hut()), 1800);
+  }
+
+  if (th.pirate) {
+    const cols = ['#e8743b', '#5fb3c8', '#f2c94c', '#7bd389', '#ff8fb8', '#f6f2e8'];
+    const house = () => { const c = cols[r() * cols.length | 0], wd = 7 + r() * 3, dp = 6 + r() * 2, P = [B(wd, 4, dp, 0, 2.6, 0, c), colored(new THREE.CylinderGeometry(.01, wd * .78, 2.4, 4).rotateY(Math.PI / 4).scale(1, 1, dp / wd).translate(0, 5.8, 0), '#6b4a38')];
+      for (const x of [-wd / 2 + .3, wd / 2 - .3]) for (const z of [-dp / 2 + .3, dp / 2 - .3]) P.push(B(.25, .8, .25, x, .4, z, '#5a4030')); // auf Stelzen
+      P.push(B(wd, .15, 1.8, 0, .85, dp / 2 + .9, '#8a6a48'), B(wd, .12, 1.8, 0, 4.4, dp / 2 + .9, '#6b4a38')); for (const x of [-wd / 2 + .2, 0, wd / 2 - .2]) P.push(B(.15, 3.5, .15, x, 2.6, dp / 2 + 1.7, '#f6f2e8')); // Veranda
+      P.push(B(1.2, 2.2, .1, 0, 2, dp / 2 + .02, '#3a2c22')); for (const x of [-wd * .3, wd * .3]) P.push(B(1, 1.1, .1, x, 2.8, dp / 2 + .02, '#2f4f63'), B(.35, 1.2, .08, x - .7, 2.8, dp / 2 + .05, '#2e6b4a'), B(.35, 1.2, .08, x + .7, 2.8, dp / 2 + .05, '#2e6b4a')); // Fenster mit Läden
+      return P; };
+    townLoop((d, off) => place(d, off, house()), 15, 9);
+    scatter((d, off) => place(d, off, [B(4, 2.6, 3, 0, 1.3, 0, '#8a6a48'), colored(new THREE.CylinderGeometry(.01, 3.2, 1.4, 4).rotateY(Math.PI / 4).translate(0, 3.3, 0), '#a88a4a'), B(1, 1.8, .1, 0, .9, 1.52, '#3a2c22')]), 1600);
+  }
+
+  /* ================= Witzige Szenen ================= */
+  const has = (...l) => l.includes(key);
+  const scenes = [];
+  const helmet = (c = '#ff6a3d') => (x, y, z) => [Sp(.17, x, y - .05, z, c, 1, .7, 1.25)];
+  const bike = (x, y, z, c = '#2a2d31', rot = 0) => { const g = [...[-.55, .55].map(wx => colored(new THREE.CylinderGeometry(.33, .33, .04, 16).rotateX(Math.PI / 2).translate(wx, .35, 0), '#151618')), B(1.1, .05, .05, 0, .55, 0, c), B(.05, .4, .05, .1, .7, 0, c), B(.05, .5, .05, .55, .65, 0, c), B(.3, .05, .12, .1, .92, 0, '#1b1e22'), B(.05, .05, .5, .55, .92, 0, '#1b1e22')];
+    return g.map(q => { q.rotateY(rot); q.translate(x, y, z); return q; }); };
+  // Schneemann mit Fahrradhelm neben seinem Rad
+  if (has('winter', 'alpine', 'fjord')) scenes.push(() => [[Sp(.75, 0, .7, 0, '#f6f8fa'), Sp(.55, 0, 1.75, 0, '#f6f8fa'), Sp(.38, 0, 2.55, 0, '#f6f8fa'), colored(new THREE.ConeGeometry(.07, .4, 8).rotateX(Math.PI / 2).translate(0, 2.55, .5), '#ff7a1a'), ...helmet()(0, 3.0, 0), Sp(.05, -.12, 2.65, .34, '#1b1b1d'), Sp(.05, .12, 2.65, .34, '#1b1b1d'), B(.9, .12, .12, 0, 2.2, .3, '#c8102e'), B(.12, .5, .1, .25, 1.95, .5, '#c8102e'), ...bike(1.6, 0, 0, '#3fa7f5', Math.PI / 2)], 'Schneemann']);
+  // Yeti winkt hinter einem Felsen hervor
+  if (has('alpine', 'himalaya', 'winter')) scenes.push(() => { const parts = [colored(new THREE.DodecahedronGeometry(2.2, 0).scale(1.4, .9, 1).translate(0, 1.2, 1.2), '#8a8f94'), Sp(1, 0, 2.6, 0, '#eef1f4', .8, 1.1, .7), Sp(.5, 0, 3.8, .1, '#eef1f4'), B(.5, .2, .1, 0, 3.75, .55, '#5a6a7a'), Sp(.06, -.15, 3.95, .55, '#1b1b1d'), Sp(.06, .15, 3.95, .55, '#1b1b1d')];
+    return [parts, 'Yeti', g => { const arm = new THREE.Mesh(merge([B(.3, 1.3, .3, 0, .65, 0, '#eef1f4'), Sp(.22, 0, 1.35, 0, '#eef1f4')]), vc); arm.position.set(.75, 3.1, .1); g.add(arm); upd.push(t => { arm.rotation.z = -.6 + Math.sin(t * 5) * .5; }); }]; });
+  // Kuh macht Pause auf der Parkbank
+  if (has('alpine', 'meadow', 'farm', 'plains', 'lake', 'tuscany')) scenes.push(() => [[B(2.6, .12, .7, 0, .55, 0, '#8a5a32'), B(2.6, .7, .1, 0, .95, -.35, '#8a5a32'), ...[-1.1, 1.1].map(x => B(.1, .55, .6, x, .28, 0, '#3a3a3a'))], 'Kuh auf der Bank', g => { const c = new THREE.Mesh(G('cow'), vc); c.rotation.x = -.55; c.position.set(0, .2, .55); c.scale.setScalar(.75); g.add(c); signPost(g, 'KUH-PAUSE', 2.8, -.3, 1.8, .55, 1.4); }]);
+  // Vogelscheuche im Radtrikot mit Helm, Krähen auf den Armen
+  if (has('farm', 'meadow', 'plains', 'autumn', 'lavender', 'tuscany')) scenes.push(() => [[B(.12, 2.4, .12, 0, 1.2, 0, '#6b4a2e'), B(2.4, .1, .1, 0, 1.9, 0, '#6b4a2e'), B(.6, .8, .3, 0, 1.75, 0, '#f5c542'), B(.62, .15, .32, 0, 1.75, 0, '#2f5fa8'), B(2.2, .25, .28, 0, 1.92, 0, '#f5c542'), Sp(.25, 0, 2.45, 0, '#d9b48a'), ...helmet('#3fa7f5')(0, 2.75, 0), B(.6, .12, .12, 0, 1.3, 0, '#a88a4a'), ...[-1, 1].map(s => Sp(.12, s * 1, 2.15, 0, '#1b1b1d', 1, .8, 1.4))], 'Vogelscheuche']);
+  // Sofa mitten in der Wiese: jemand schaut den Radlern zu und jubelt
+  if (has('meadow', 'plains', 'farm', 'lake', 'autumn', 'forest', 'coast')) scenes.push(() => [[B(2.6, .5, 1, 0, .45, 0, '#7a2a3a'), B(2.6, .9, .3, 0, .9, -.4, '#7a2a3a'), B(.3, .6, 1, -1.3, .7, 0, '#6a2232'), B(.3, .6, 1, 1.3, .7, 0, '#6a2232'), ...person({ shirt: '#2e9b4e', sit: true, x: -.5, y: .3, z: -.1 }), B(.4, .3, .3, -.2, .8, .3, '#e8322f'), Sp(.06, -.2, .98, .3, '#f8f4e0'), B(.5, .5, .5, 1.8, .25, .5, '#8a6a48'), B(.5, .35, .05, 1.8, .7, .5, '#1b1e22')], 'Sofa-Fan', g => { const arm = new THREE.Mesh(B(.1, .55, .1, 0, .27, 0, '#2e9b4e'), vc); arm.position.set(-.2, 1.25, -.1); g.add(arm); upd.push(t => { arm.rotation.z = Math.sin(t * 7) * .6; }); }]);
+  // Gartenzwerge beim Radrennen
+  if (has('forest', 'meadow', 'autumn', 'sakura')) scenes.push(() => { const P = []; for (let i = 0; i < 4; i++) { const x = -2.4 + i * 1.6, c = ['#c8102e', '#2f5fa8', '#2e9b4e', '#f5c542'][i]; P.push(...bike(0, 0, 0, '#2a2d31', 0).map(q => q.scale(.45, .45, .45).translate(x, 0, 0)), B(.22, .3, .18, x, .55, 0, c), Sp(.12, x, .8, 0, '#f1c9a5'), Cone(.13, .3, x, 1.0, 0, '#c8102e'), Cone(.1, .18, x, .72, .08, '#f4f4f0')); } return [P, 'Zwergen-Rennen', g => signPost(g, 'TOUR DE ZWERG', 0, -1.4, 2.6, .6, 1.3)]; });
+  // Ufo zieht eine Kuh hoch
+  if (has('plains', 'desert', 'meadow', 'savanna', 'farm')) scenes.push(() => [[], 'Ufo', g => { const ufo = new THREE.Group(); ufo.add(new THREE.Mesh(merge([Sp(3, 0, 0, 0, '#aab2ba', 1, .25, 1), Sp(1.3, 0, .55, 0, '#8fe0ff', 1, .8, 1)]), vc)); const beam = new THREE.Mesh(new THREE.CylinderGeometry(1, 2.4, 9, 16, 1, true), new THREE.MeshBasicMaterial({ color: 0xcfffb0, transparent: true, opacity: .25, side: THREE.DoubleSide, depthWrite: false })); beam.position.y = -4.6; ufo.add(beam); ufo.position.y = 11; g.add(ufo); const cow = new THREE.Mesh(G('cow'), vc); g.add(cow); upd.push(t => { ufo.rotation.y = t * .8; ufo.position.y = 11 + Math.sin(t) * .3; cow.position.y = 1.5 + Math.sin(t * .7) * 1.2; cow.rotation.z = Math.sin(t * .9) * .4; }); }]);
+  // Rom: zwei Legionäre mit Transparent „AVE CYCLISTA!“
+  if (key === 'rome') scenes.push(() => { const leg = x => [...person({ shirt: '#b3261e', pants: '#d9b48a', x, arms: 'up', hat: (x2, y2, z2) => [Sp(.2, x2, y2 - .05, z2, '#c9a13a', 1, .8, 1.1), B(.06, .3, .4, x2, y2 + .15, z2, '#b3261e')] }), B(.5, .5, .3, x, 1.3, .02, '#c9a13a')]; return [[...leg(-1.4), ...leg(1.4)], 'Legionäre', g => { const s = sign('AVE CYCLISTA!', 3.2, .8, '#f2ead8', '#b3261e'); s.position.set(0, 2.45, .2); g.add(s); }]; });
+  // Rom: Pizza-Stand (ein paar Jahrhunderte zu früh)
+  if (key === 'rome') scenes.push(() => [[B(3, 1.1, 1.4, 0, .55, 0, '#8a5a32'), B(3.3, .1, 1.7, 0, 2.4, 0, '#b3261e'), ...[-1.4, 1.4].map(x => B(.1, 2.4, .1, x, 1.2, .6, '#6b4a2e')), Cy(.4, .4, .04, -.6, 1.13, .1, '#e8b24a', 14), Cy(.4, .4, .04, .5, 1.13, .1, '#e8b24a', 14), ...person({ shirt: '#f4f4f0', pants: '#f4f4f0', x: 0, z: -.9, hat: (x2, y2, z2) => [Cy(.18, .16, .3, x2, y2 + .1, z2, '#f4f4f0')] })], 'Pizza', g => { const s = sign('PIZZA · ANNO 79', 2.6, .6, '#f2ead8', '#2e7d4f'); s.position.set(0, 2.8, .2); g.add(s); }]);
+  // Ägypten: joggende Mumie (läuft neben der Straße hin und her)
+  if (key === 'egypt') scenes.push(() => [[], 'Mumie', g => { const m = new THREE.Group(), P = person({ shirt: '#e8e0c8', pants: '#e8e0c8', skin: '#e8e0c8', arms: 'front' }); for (let k = 0; k < 6; k++) P.push(B(.46, .04, .3, 0, .3 + k * .28, .01, '#cfc6a8')); m.add(new THREE.Mesh(merge(P), vc)); g.add(m); upd.push(t => { m.position.x = Math.sin(t * .25) * 14; m.rotation.y = Math.cos(t * .25) > 0 ? Math.PI / 2 : -Math.PI / 2; m.position.y = Math.abs(Math.sin(t * 6)) * .12; }); signPost(g, 'MUMIEN-MARATHON', 0, -3, 3, .7, 1.6); }]);
+  // Ägypten: Kamel-Parkplatz
+  if (key === 'egypt') scenes.push(() => [[B(6, .03, 3, 0, .02, 0, '#e8dcc0'), ...[-1, 1, 3].map(x => B(.08, .02, 3, x - 1, .05, 0, '#f6f6f2'))], 'Kamel-Parkplatz', g => { for (const x of [-2, 0]) { const c = new THREE.Mesh(G('camel'), vc); c.position.set(x, 0, 0); g.add(c); } signPost(g, 'P · NUR KAMELE', 3.6, -1, 2.2, .6, 1.8, '#2f5fa8', '#ffffff'); }]);
+  // Mittelalter: schlafender Drache mit Schild „Bitte nicht wecken“
+  if (key === 'medieval') scenes.push(() => { const gr = '#3f7a3a'; return [[Sp(2.2, 0, 1.6, 0, gr, 1.4, .8, 1), Sp(.9, 3.2, 1, .6, gr, 1.2, .8, .9), Cone(.18, .5, 3.4, 1.8, .4, '#e8e0c8'), Cone(.18, .5, 3.0, 1.8, .4, '#e8e0c8'), colored(new THREE.ConeGeometry(.7, 4.5, 6).rotateZ(Math.PI / 2).translate(-4.3, .9, -.4), gr), ...[-1, 1].map(s => colored(new THREE.ConeGeometry(1.6, .1, 3).scale(1.6, 1, 1).translate(0, 3, s * 1.2), '#2f6a2a')), ...[0, 1, 2, 3, 4].map(i => Cone(.25, .6, -2 + i, 3.1, 0, '#c8a23a', 4))], 'Drache', g => { signPost(g, 'BITTE NICHT WECKEN', 0, 3.2, 3, .6, 1.5); const zz = new THREE.Group(); for (let i = 0; i < 3; i++) { const s = sign('Z', .4 + i * .15, .4 + i * .15, 'rgba(0,0,0,0)', '#ffffff'); s.position.set(3.4 + i * .5, 2.4 + i * .6, .6); zz.add(s); } g.add(zz); upd.push(t => { zz.position.y = (t * .4) % 1; }); }]; });
+  // Wikinger im Badezuber mit dampfendem Wasser
+  if (key === 'viking') scenes.push(() => [[Cy(1.4, 1.3, 1.2, 0, .6, 0, '#7a5a3a', 14), Cy(1.32, 1.32, .05, 0, 1.12, 0, '#5f9ab0', 14), ...[0, 1, 2].map(i => colored(new THREE.TorusGeometry(1.37, .05, 6, 24).rotateX(Math.PI / 2).translate(0, .2 + i * .4, 0), '#3a3a3a')), Sp(.22, 0, 1.45, 0, '#e0ac85'), Sp(.24, 0, 1.6, 0, '#7a5a3a', 1, .5, 1), ...[-1, 1].map(s => colored(new THREE.ConeGeometry(.07, .35, 8).rotateZ(-s * .6).translate(s * .25, 1.75, 0), '#efe8d8')), Sp(.2, 0, 1.3, .15, '#c97a3a', 1, 1.2, .6), B(.08, .5, .08, .5, 1.4, .2, '#e0ac85'), Cy(.08, .08, .2, .55, 1.72, .2, '#c9a13a', 8)], 'Wikinger-Wellness']);
+  // Dschungel: Faultier hängt am Schild „LANGSAM“, Affe auf Mini-Fahrrad fährt Kreise
+  if (key === 'jungle') scenes.push(() => [[B(.12, 3, .12, 0, 1.5, 0, '#7a7f84')], 'Faultier', g => { const s = sign('LANGSAM!', 1.6, .8, '#f5c542', '#1b1b1d'); s.position.set(0, 2.8, .08); g.add(s); g.add(new THREE.Mesh(merge([Sp(.35, 0, 2.05, .25, '#8a7a62', .9, 1.2, .8), Sp(.18, 0, 2.5, .38, '#a8987e'), B(.08, .5, .08, -.15, 2.35, .2, '#8a7a62'), B(.08, .5, .08, .15, 2.35, .2, '#8a7a62')]), vc)); }]);
+  if (key === 'jungle') scenes.push(() => [[], 'Affe auf dem Rad', g => { const m = new THREE.Group(); m.add(new THREE.Mesh(merge([...bike(0, 0, 0, '#e8322f', 0).map(q => q.scale(.5, .5, .5)), ...[0].map(() => colored(new THREE.SphereGeometry(.15, 8, 6).translate(0, .62, 0), '#6b4a30')), Sp(.12, .08, .85, 0, '#6b4a30'), Sp(.07, .15, .86, 0, '#d9b48a')]), vc)); g.add(m); upd.push(t => { const a = t * .9; m.position.set(Math.cos(a) * 2.5, 0, Math.sin(a) * 2.5); m.rotation.y = -a; }); }]);
+  // Piraten: Sonnenbad auf der Schatztruhe mit Sonnenschirm und Papagei
+  if (key === 'pirate') scenes.push(() => [[B(2, .12, .7, 0, .45, 0, '#f2f2ee').rotateX(-.25), ...[-.9, .9].map(x => B(.06, .45, .6, x, .22, 0, '#8a6a48')), ...person({ shirt: '#1b1b1d', pants: '#f2f2ee', sit: true, x: -.2, y: .2, hat: (x2, y2, z2) => [Cone(.32, .35, x2, y2 + .05, z2, '#1b1b1d', 3)] }), B(1.2, .7, .8, 1.8, .35, .4, '#6b4a2e'), B(1.25, .1, .85, 1.8, .7, .4, '#c9a13a'), Cy(.04, .04, 2.6, -1.4, 1.3, -.2, '#f2f2ee', 6), colored(new THREE.ConeGeometry(1.4, .6, 10).translate(-1.4, 2.6, -.2), '#e8322f'), Sp(.15, 1.6, 1.1, .4, '#2e9b4e', 1, 1.3, 1), Sp(.08, 1.6, 1.32, .5, '#e8322f')], 'Piraten-Urlaub']);
+  // Savanne: Giraffe liest das Warnschild ganz oben
+  if (key === 'savanna') scenes.push(() => [[], 'Giraffe am Schild', g => { const gi = new THREE.Mesh(G('giraffe'), vc); gi.position.set(0, 0, -1.6); g.add(gi); const s = sign('ACHTUNG: RADFAHRER', 2.6, .9, '#f5c542', '#1b1b1d'); s.position.set(0, 4.6, .1); g.add(s); g.add(new THREE.Mesh(B(.12, 4.6, .12, 0, 2.3, 0, '#7a7f84'), vc)); }]);
+  // Küste, Tropen, See: riesige Quietscheente
+  if (has('coast', 'tropical', 'lake', 'fjord')) scenes.push(() => [[Sp(1.6, 0, 1.2, 0, '#ffd23f', 1.3, .9, 1), Sp(.9, .2, 2.6, .9, '#ffd23f'), colored(new THREE.ConeGeometry(.35, .8, 8).rotateX(Math.PI / 2).translate(.2, 2.5, 2), '#ff8a1a'), Sp(.12, -.15, 2.85, 1.65, '#1b1b1d'), Sp(.12, .55, 2.85, 1.65, '#1b1b1d')], 'Riesenente']);
+  // Wüste: Kaktus mit Sonnenbrille, Strohhut und Schild
+  if (has('desert', 'egypt')) scenes.push(() => [[Cy(.4, .45, 3, 0, 1.5, 0, '#3f7a3a', 8), Cy(.25, .25, 1.2, -.7, 1.8, 0, '#3f7a3a', 8), Cy(.25, .25, 1, .7, 2.2, 0, '#3f7a3a', 8), B(.25, .25, .25, -.45, 1.4, 0, '#3f7a3a'), B(.25, .25, .25, .45, 1.8, 0, '#3f7a3a'), B(.6, .14, .06, 0, 2.6, .42, '#1b1b1d'), Cy(.7, .7, .05, 0, 3.05, 0, '#e8c86a', 14), Cy(.35, .4, .35, 0, 3.25, 0, '#e8c86a', 14)], 'Cooler Kaktus', g => signPost(g, 'FREE HUGS', 1.8, .2, 1.4, .5, 1.1)]);
+  // Kirschblüten: Teezeremonie mit Katze
+  if (key === 'sakura') scenes.push(() => [[B(2.4, .08, 2.4, 0, .04, 0, '#d9c890'), B(1, .3, .6, 0, .15, 0, '#3a2a20'), Cy(.08, .1, .15, -.2, .37, 0, '#efe8dc', 8), Cy(.08, .1, .15, .2, .37, 0, '#efe8dc', 8), ...person({ shirt: '#c8102e', pants: '#c8102e', sit: true, z: -.9 }), B(.3, .25, .4, .9, .12, .4, '#5a5a60'), Sp(.12, .9, .38, .6, '#5a5a60')], 'Teezeremonie']);
+  // Herbst/Wald: Bär sammelt Pilze mit Körbchen
+  if (has('autumn', 'forest', 'ridge')) scenes.push(() => [[Sp(1, 0, 1.2, 0, '#5a3a22', .7, 1, .55), Sp(.45, 0, 2.3, .1, '#5a3a22'), Sp(.2, 0, 2.2, .5, '#7a5a3a'), ...[-1, 1].map(s => Sp(.14, s * .32, 2.65, .05, '#5a3a22')), B(.3, .5, .3, -.5, .25, .1, '#5a3a22'), B(.3, .5, .3, .5, .25, .1, '#5a3a22'), Cy(.35, .3, .35, .7, .9, .5, '#a88a4a', 10), ...[0, 1, 2].map(i => Sp(.12, .6 + i * .1, 1.15, .5, '#c8102e', 1, .6, 1))], 'Bär mit Pilzkorb']);
+  // Himalaya: Mönch auf dem Einrad mit Gebetsfahnen
+  if (key === 'himalaya') scenes.push(() => [[...person({ shirt: '#c25a1a', pants: '#c25a1a', y: .9, arms: 'up' }), colored(new THREE.CylinderGeometry(.45, .45, .06, 16).rotateX(Math.PI / 2).translate(0, .45, 0), '#1b1b1d'), B(.05, .5, .05, 0, .7, 0, '#9aa0a6'), ...[0, 1, 2, 3, 4, 5].map(i => B(.5, .35, .02, -3 + i * .6, 3.2 - Math.abs(i - 2.5) * .15, -1, ['#2f5fa8', '#f4f4f0', '#c8102e', '#2e9b4e', '#f5c542', '#2f5fa8'][i]))], 'Einrad-Mönch']);
+
+  // Szenen über die Strecke verteilen (nicht in Orten, nicht im Tunnel), höchstens 6 je Fahrt
+  const list = scenes.slice(0, 6), n = list.length, shown = [];
+  for (let i = 0; i < n; i++) {
+    for (let tries = 0; tries < 12; tries++) {
+      const d = R.total * ((i + .4 + r() * .35) / n) % R.total, side = (i + tries) % 2 ? 1 : -1, off = side * (EDGE + 4.5 + r() * 2.5), p = at(d, off);
+      if (R.towns.some(t => d > t.from - 60 && d < t.to + 60) || R.tunnelAt(d, 40) || !free(p.x, p.z, EDGE + 4) || wet(p)) continue;
+      const [parts, name, extra] = list[i](); const g = place(d, off, parts, { extra }); g.scale.setScalar(1.3); shown.push({ d, name }); break;
+    }
+  }
+  return { scenes: shown, update: (st, dt) => { const t = performance.now() / 1000; for (const f of upd) f(t, dt); } };
+}

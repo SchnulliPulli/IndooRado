@@ -1633,7 +1633,7 @@ html.pwa .fsbtn, html.pwa #tFull { display: none !important; }
 .woprev b{font:700 32px "Barlow Condensed",sans-serif;line-height:1.05}
 .woprev span{font-size:16px;font-weight:600}
 .woprev em{font-style:normal;font-size:13px;color:var(--hudmuted);line-height:1.3;margin-top:3px}
-.wocd{position:absolute;left:50%;top:30%;transform:translate(-50%,-50%);font:800 96px "Barlow Condensed",sans-serif;color:#fff;text-shadow:0 4px 24px rgba(0,0,0,.6);pointer-events:none;z-index:9}
+.wocd{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:800 96px "Barlow Condensed",sans-serif;color:#fff;text-shadow:0 4px 24px rgba(0,0,0,.6);pointer-events:none;z-index:9}
 .wocd.pop{animation:wocdpop 1s ease-out forwards}
 @keyframes wocdpop{0%{opacity:0;transform:translate(-50%,-50%) scale(1.6)}15%{opacity:1;transform:translate(-50%,-50%) scale(1)}75%{opacity:.9}100%{opacity:0;transform:translate(-50%,-50%) scale(.85)}}
 @media (max-width:700px){.wocd{font-size:72px}}

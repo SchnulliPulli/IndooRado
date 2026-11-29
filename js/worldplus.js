@@ -8,6 +8,22 @@ import { vehicleGeos } from './vehicles.js';
 
 const NATURAL = new Set(['meadow', 'lake', 'alpine', 'coast', 'forest', 'tropical', 'himalaya', 'desert', 'fjord', 'ridge', 'farm', 'tuscany', 'autumn', 'winter', 'lavender', 'sakura', 'savanna', 'plains', 'jungle', 'egypt', 'rome', 'viking', 'pirate', 'medieval']);
 const has = (k, ...l) => l.includes(k);
+// Ortsbild je Landschaft: Fassaden- und Dachfarben, Flachdächer, ob es Hochhäuser gibt, Holzbalkone (Chalets)
+export const TOWN_STYLE = {
+  alpine: { walls: ['#f4efe6', '#efe6d6', '#e8dcc8'], roofs: ['#5b4636', '#6b4a38', '#4f4a44'], towers: false, chalet: true },
+  winter: { walls: ['#f4efe6', '#e8dcc8', '#d9c2a0'], roofs: ['#f4f7fa', '#e9eef3'], towers: false, chalet: true },
+  fjord: { walls: ['#a8322a', '#c9a13a', '#f2efe8', '#2f5f7a', '#8a2f2a', '#e8dcc8'], roofs: ['#2f3338', '#3a3f45', '#4a3a30'], towers: false },
+  tuscany: { walls: ['#e3c48f', '#d9a86a', '#efd9b0', '#c98f5a', '#e8cfa0'], roofs: ['#b5562c', '#a8442f', '#c2643a'], towers: false },
+  lavender: { walls: ['#efe2c4', '#e3cfa0', '#f4ead2', '#d9c3a0'], roofs: ['#b5562c', '#a8442f', '#c2643a'], towers: false },
+  coast: { walls: ['#f6f6f2', '#ffffff', '#eef3f6', '#f2ead8'], roofs: ['#2f5fa8', '#3a6fb8', '#b5562c'], towers: false },
+  sakura: { walls: ['#f4efe6', '#efe8dc', '#e6dccb'], roofs: ['#3a3f45', '#4f5560', '#2f3338'], towers: false },
+  desert: { walls: ['#d9b58a', '#cfa676', '#e3c49a', '#c99a6a'], roofs: ['#b88f62', '#c9a070'], towers: false, flat: true },
+  savanna: { walls: ['#c98f5a', '#b57a48', '#d9a86a'], roofs: ['#b89a5a', '#a88a4a'], towers: false },
+  himalaya: { walls: ['#f4f2ec', '#e8e2d6', '#a8322a'], roofs: ['#7a2a22', '#3a2c22'], towers: false, flat: true },
+  tropical: { walls: ['#f2c94c', '#e8743b', '#5fb3c8', '#ff8fb8', '#7bd389', '#ffffff'], roofs: ['#b5562c', '#6b7077'], towers: true, flat: true },
+  ridge: { walls: ['#efe6d6', '#e3d6bf'], roofs: ['#5f5a55', '#6b4a38'], towers: false },
+  forest: { walls: ['#e8dcc8', '#d9c2a0', '#a87a52'], roofs: ['#5b4636', '#6b4a38'], towers: false, chalet: true },
+};
 function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V3(0, 1, 0);
 
@@ -28,7 +44,8 @@ export function buildPlus(w, R, H) {
   const vc = w.vcMat, r = rng(4242 + Math.round(R.total));
 
   /* ---------------- Städte ---------------- */
-  if (asphalt) for (const [ti, t] of R.towns.entries()) if (!R.mixed || R.surfaceAt((t.from + t.to) / 2) === 'asphalt') buildTown(ti, t);
+  const histW = has(theme, 'rome', 'viking', 'pirate', 'medieval', 'egypt', 'jungle'); // keine modernen Städte und Autos in historischen Welten
+  if (asphalt && !histW) for (const [ti, t] of R.towns.entries()) if (!R.mixed || R.surfaceAt((t.from + t.to) / 2) === 'asphalt') buildTown(ti, t);
   function buildTown(ti, t) {
     const len = t.to - t.from, city = len >= 700, core = [t.from + len * .25, t.to - len * .25], T = { t, peds: null, near: false };
     const tr = rng(77 + ti * 131);
@@ -87,7 +104,9 @@ export function buildPlus(w, R, H) {
     zebra.count = zk;
     // Gebäude nach Zonen: Zentrum (Läden mit Markisen, Platz), Wohnviertel (Balkone), Stadtrand (freistehend, Gärten)
     const WS = { std: { wp: [], wc: [], wu: [] }, glass: { wp: [], wc: [], wu: [] } }, rp = [], rc = [];
-    const WALLS = ['#efe7d8', '#f4efe6', '#e2d4bd', '#d9c9ae', '#e8dccb', '#cfd6dc', '#f0e2cf', '#dcd2c4', '#e6d3c3', '#d7e0d0', '#f2dcc8'], BRICK = ['#a65a3f', '#8f4a35', '#b56a4a', '#9c5a46'], TOWERS = ['#9fb6cc', '#8aa3b8', '#b8c8d6', '#7f97ad', '#a9b9c4'], ROOFS = ['#9c4a3a', '#7d3b31', '#a5553f', '#5f5a55', '#8a4f3c', '#4f5560'];
+    const STY = TOWN_STYLE[theme] || {};
+    const WALLS0 = ['#efe7d8', '#f4efe6', '#e2d4bd', '#d9c9ae', '#e8dccb', '#cfd6dc', '#f0e2cf', '#dcd2c4', '#e6d3c3', '#d7e0d0', '#f2dcc8'], BRICK = ['#a65a3f', '#8f4a35', '#b56a4a', '#9c5a46'], TOWERS = ['#9fb6cc', '#8aa3b8', '#b8c8d6', '#7f97ad', '#a9b9c4'], ROOFS0 = ['#9c4a3a', '#7d3b31', '#a5553f', '#5f5a55', '#8a4f3c', '#4f5560'];
+    const WALLS = STY.walls || WALLS0, ROOFS = STY.roofs || ROOFS0;
     const box = (cx, cz, wid, dep, hgt, rot, wall, roof, pitched, style = 'std', lift = 0, gable = false) => {
       // lokale x-Achse entlang der Straße (Fahrtrichtung), z quer dazu – passend zu pr() und den Läden
       const hh = -rot, FX = Math.sin(hh), FZ = -Math.cos(hh), LX = Math.cos(hh), LZ = Math.sin(hh), hx = wid / 2, hz = dep / 2, A = WS[style], u0 = tr() * 8 | 0, v0 = tr() * 8 | 0;
@@ -125,14 +144,14 @@ export function buildPlus(w, R, H) {
         const zone = zoneOf(d), edge = zone === 'edge' && row === 0;
         const wid = edge ? 8 + tr() * 4 : zone === 'center' ? 9 + tr() * 8 : 8 + tr() * 7, dd = d + wid / 2; d += wid + (edge ? 6 + tr() * 8 : zone === 'center' ? .3 + tr() * 1.2 : 1 + tr() * 3);
         if (nearCross(dd) || R.tunnelAt(dd, 10) || (s > 0 && Math.abs(dd - dm) < 24) || (church && s > 0 && row === 0 && Math.abs(dd - church) < 16) || (plaza && s < 0 && row === 0 && Math.abs(dd - dm) < 22)) continue;
-        const inCore = city && dd > core[0] && dd < core[1], tower = inCore && tr() < (row ? .8 : .45);
+        const inCore = city && dd > core[0] && dd < core[1], tower = inCore && STY.towers !== false && tr() < (row ? .8 : .45);
         const dep = tower ? 12 + tr() * 8 : edge ? 8 + tr() * 3 : 9 + tr() * 5, set = edge ? 5 + tr() * 3 : 0, off = EDGE + 2.6 + 1 + tr() * 1.2 + set + dep / 2 + row * 22, p = at(dd, s * off), h = R.headAt(dd);
         let ok = true; for (const [ex, ez] of [[-wid / 2, -dep / 2], [wid / 2, -dep / 2], [wid / 2, dep / 2], [-wid / 2, dep / 2], [0, -dep / 2]]) { const fx = -Math.sin(h), fz = Math.cos(h), rx = Math.cos(h) * s, rz = Math.sin(h) * s; if (!free(p.x + fx * ex + rx * ez, p.z + fz * ex + rz * ez, EDGE + 2.8)) ok = false; }
         if (!ok) continue;
         const floors = tower ? 0 : edge ? 1 + (tr() < .5 ? 1 : 0) : zone === 'center' ? 3 + (tr() * 2 | 0) : 2 + (tr() * 2 | 0);
         const hgt = tower ? 24 + tr() * (row ? 60 : 40) : 1.2 + floors * 3.1, brick = !tower && !edge && tr() < .25;
         const gable = !tower && zone !== 'center' && wid < 11 && tr() < .45; // giebelständig: Giebel zur Straße
-        const b = box(p.x, p.z, wid, dep, hgt, -h, tower ? TOWERS[tr() * TOWERS.length | 0] : brick ? BRICK[tr() * BRICK.length | 0] : WALLS[tr() * WALLS.length | 0], tower ? '#6d737a' : ROOFS[tr() * ROOFS.length | 0], !tower && !(zone === 'center' && tr() < .3), tower ? 'glass' : 'std', 0, gable);
+        const b = box(p.x, p.z, wid, dep, hgt, -h, tower ? TOWERS[tr() * TOWERS.length | 0] : brick ? BRICK[tr() * BRICK.length | 0] : WALLS[tr() * WALLS.length | 0], tower ? '#6d737a' : ROOFS[tr() * ROOFS.length | 0], !tower && !STY.flat && !(zone === 'center' && tr() < .3), tower ? 'glass' : 'std', 0, gable);
         // Hochhaus mit abgesetzter Spitze bzw. Staffelgeschoss auf flachen Stadthäusern
         if (tower && tr() < .5) box(p.x, p.z, wid * .62, dep * .62, 6 + tr() * 14, -h, TOWERS[tr() * TOWERS.length | 0], '#5a6066', false, 'glass', b.top - b.base - .5);
         else if (!b.rise && !tower && floors >= 3 && tr() < .5) box(p.x, p.z, wid * .7, dep * .66, 3, -h, WALLS[tr() * WALLS.length | 0], '#6d737a', false, 'std', b.top - b.base - .5);
@@ -154,6 +173,8 @@ export function buildPlus(w, R, H) {
           for (let f = 1; f < floors + 1; f++) for (const x of [-wid * .3, wid * .3]) pr(new THREE.BoxGeometry(.16, 3.2, .07).rotateZ(x > 0 ? .55 : -.55).translate(x, f * 3.1 - 1.3 + 1.6, fz), dd, lat, b.base + .5, bc); }
         // Erker über dem Erdgeschoss
         else if (!tower && zone === 'mid' && floors >= 3 && tr() < .3) pr(new THREE.BoxGeometry(2.6, (floors - 1) * 3.1 - .4, 1).translate(wid * (tr() < .5 ? -.22 : .22), 3.4 + ((floors - 1) * 3.1 - .4) / 2, front - s * .5), dd, lat, b.base + .5, WALLS[tr() * WALLS.length | 0]);
+        // Chalets (Alpen, Winter, Wald): umlaufender Holzbalkon im Obergeschoss, Holzverkleidung oben, Blumenkästen
+        if (STY.chalet && !tower && floors >= 1) { const fy = 1.2 + Math.max(1, floors) * 3.1 - 2.6; pr(new THREE.BoxGeometry(wid * .98, Math.min(2.4, 1.2 + floors * 3.1 - fy), .08).translate(0, fy + 1.2, front - s * .05), dd, lat, b.base + .5, '#8a5a34'); pr(new THREE.BoxGeometry(wid * .9, .12, 1.1).translate(0, fy, front - s * .55), dd, lat, b.base + .5, '#6b4428'); pr(new THREE.BoxGeometry(wid * .9, .7, .06).translate(0, fy + .4, front - s * 1.08), dd, lat, b.base + .5, '#7a4e2e'); pr(new THREE.BoxGeometry(wid * .8, .22, .25).translate(0, fy + .82, front - s * 1.15), dd, lat, b.base + .5, ['#d8322f', '#e8507a', '#f2c230'][tr() * 3 | 0]); }
         // Balkone in den Wohnvierteln
         if (!tower && zone === 'mid' && floors >= 2 && tr() < .6) for (let f = 1; f < floors; f++) for (const x of [-wid * .25, wid * .25]) { pr(new THREE.BoxGeometry(2.2, .15, 1).translate(x, f * 3.1 + 1, front - .5 * s), dd, lat, b.base + .5, '#c9c3b8'); pr(new THREE.BoxGeometry(2.2, .8, .06).translate(x, f * 3.1 + 1.45, front - s), dd, lat, b.base + .5, '#3a3f45'); }
         // Schornstein auf Satteldächern, Dachaufbauten auf Flachdächern
@@ -242,7 +263,7 @@ export function buildPlus(w, R, H) {
   }
 
   /* ---------------- Gegenverkehr (hält an roten Ampeln) ---------------- */
-  if (asphalt) {
+  if (asphalt && !histW) {
     const cars = [];
     for (let i = 0; i < 6; i++) {
       const g = new THREE.Group(); g.rotation.order = 'YXZ';
@@ -379,7 +400,7 @@ export function buildPlus(w, R, H) {
     body.count = nf * per; wing.count = nf * per * 2; body.instanceColor.needsUpdate = wing.instanceColor.needsUpdate = true; }
 
   /* ---------------- Fortschreiben je Bild ---------------- */
-  buildExtras(P, w, R, { colored, merge, at, gy, free, inTown, EDGE, W, asphalt, r, im, put, tint, modern: !has(theme, 'rome', 'viking', 'pirate', 'medieval') });
+  buildExtras(P, w, R, { colored, merge, at, gy, free, inTown, EDGE, W, asphalt, r, im, put, tint, modern: !has(theme, 'rome', 'viking', 'pirate', 'medieval', 'egypt', 'jungle') });
   P.update = (st, dt) => updatePlus(P, st, Math.min(dt, .1));
   return P;
 }
