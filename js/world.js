@@ -540,7 +540,7 @@ export class World {
         if (back) { const bar = new THREE.Mesh(new THREE.PlaneGeometry(1.7, .08), new THREE.MeshBasicMaterial({ color: 0xc8102e })); bar.position.set(0, 1.9, .04); bar.rotation.z = -.42; grp.add(bar); }
         this.scene.add(grp);
       }
-      const hist = R.theme.viking || R.theme.rome || R.theme.pirate || R.theme.egypt || R.theme.jungle; // keine modernen Laternen und Kirchtürme
+      const hist = R.theme.viking || R.theme.medieval || R.theme.rome || R.theme.pirate || R.theme.egypt || R.theme.jungle; // keine modernen Laternen und Kirchtürme
       if (hist) continue;
       const n = Math.floor((t.to - t.from) / 40), poles = new THREE.InstancedMesh(new THREE.CylinderGeometry(.07, .09, 5, 6).translate(0, 2.5, 0), lampPole, n), heads = new THREE.InstancedMesh(new THREE.BoxGeometry(.9, .14, .3), lampHead, n), m = new THREE.Matrix4();
       for (let k = 0; k < n; k++) { const d = t.from + 20 + k * 40, s = k % 2 ? 1 : -1, p = at(d, s * 5.2, -.1); m.makeRotationY(-R.headAt(d)); m.setPosition(p); poles.setMatrixAt(k, m); m.setPosition(at(d, s * 4.7, 4.95)); heads.setMatrixAt(k, m); }
@@ -825,7 +825,7 @@ export class World {
       objs.house.push([x, y - .3, z, 7 + r() * 5, -h + (r() < .5 ? 0 : Math.PI / 2), 5 + r() * 3, 8 + r() * 6, (r() * 4) | 0]);
     }
     // Ortschaften: dichte Bebauung direkt an der Straße, mehrstöckig
-    if (R.towns.length && !th.viking) { // Wikingerdörfer bestehen aus Langhäusern (worldlife.js)
+    if (R.towns.length && !th.viking && !th.medieval) { // Wikingerdörfer bestehen aus Langhäusern (worldlife.js)
       const placed = [];
       for (let t = 0; t < 260; t++) {
         const x = x0 + r() * CHUNK, z = z0 + r() * CHUNK, nn = R.nearest(x, z);

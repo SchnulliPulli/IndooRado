@@ -5,7 +5,7 @@
 // Stromleitungen. Alles hängt an der vorhandenen Welt (world.js); ohne „ultra“ bleibt die bisherige Grafik unverändert.
 import * as THREE from 'three';
 
-const NATURAL = new Set(['meadow', 'lake', 'alpine', 'coast', 'forest', 'tropical', 'himalaya', 'desert', 'fjord', 'ridge', 'farm', 'tuscany', 'autumn', 'winter', 'lavender', 'sakura', 'savanna', 'plains', 'jungle', 'egypt', 'rome', 'viking', 'pirate']);
+const NATURAL = new Set(['meadow', 'lake', 'alpine', 'coast', 'forest', 'tropical', 'himalaya', 'desert', 'fjord', 'ridge', 'farm', 'tuscany', 'autumn', 'winter', 'lavender', 'sakura', 'savanna', 'plains', 'jungle', 'egypt', 'rome', 'viking', 'pirate', 'medieval']);
 const has = (k, ...l) => l.includes(k);
 function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V3(0, 1, 0);
@@ -274,7 +274,7 @@ export function buildPlus(w, R, H) {
   const herds = [];
   if (has(theme, 'meadow', 'lake', 'forest', 'autumn', 'alpine', 'fjord', 'winter', 'sakura', 'farm', 'plains')) herds.push(['deer', 9, 3, 30, 140], ['rabbit', 14, 1, 8, 60]);
   if (has(theme, 'meadow', 'farm', 'plains', 'tuscany', 'lavender', 'lake', 'autumn')) herds.push(['horse', 5, 4, 25, 120]);
-  if (has(theme, 'meadow', 'farm', 'alpine', 'fjord', 'himalaya', 'ridge', 'tuscany', 'viking', 'rome')) herds.push(['sheep', 7, 8, 20, 130]);
+  if (has(theme, 'meadow', 'farm', 'alpine', 'fjord', 'himalaya', 'ridge', 'tuscany', 'viking', 'rome', 'medieval')) herds.push(['sheep', 7, 8, 20, 130]);
   if (theme === 'savanna') herds.push(['zebra', 6, 7, 30, 220], ['giraffe', 4, 4, 40, 260], ['elephant', 3, 4, 60, 300]);
   if (theme === 'desert' || theme === 'egypt') herds.push(['camel', 4, 4, 30, 220]);
   if (theme === 'tropical') herds.push(['rabbit', 6, 1, 10, 50]);
@@ -292,7 +292,7 @@ export function buildPlus(w, R, H) {
     body.count = nf * per; wing.count = nf * per * 2; body.instanceColor.needsUpdate = wing.instanceColor.needsUpdate = true; }
 
   /* ---------------- Fortschreiben je Bild ---------------- */
-  buildExtras(P, w, R, { colored, merge, at, gy, free, inTown, EDGE, W, asphalt, r, im, put, tint, modern: !has(theme, 'rome', 'viking', 'pirate') });
+  buildExtras(P, w, R, { colored, merge, at, gy, free, inTown, EDGE, W, asphalt, r, im, put, tint, modern: !has(theme, 'rome', 'viking', 'pirate', 'medieval') });
   P.update = (st, dt) => updatePlus(P, st, Math.min(dt, .1));
   return P;
 }

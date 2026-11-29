@@ -247,6 +247,61 @@ export function buildLife(w, R, H) {
     L.upd.push(t => { for (const s of ships) { s.g.position.y = s.y + Math.sin(t * .8 + s.ph) * .12; s.g.rotation.z = Math.sin(t * .6 + s.ph) * .04; } });
     addFlocks(['#141416', '#1f1f22'], 3, 5, 1.2, false); L.ambient = { raven: 60 };
   }
+  /* ---------- Mittelalter ---------- */
+  if (th.medieval) {
+    const wall = '#a9a49a', wall2 = '#948f86', roofB = '#3f4a6a', wood = '#5a3c22', plaster = '#efe6d2';
+    const banner = c => { const cv = document.createElement('canvas'); cv.width = 32; cv.height = 64; const x = cv.getContext('2d'); x.fillStyle = c; x.fillRect(0, 0, 32, 64); x.fillStyle = '#f2c230'; x.beginPath(); x.moveTo(16, 14); x.lineTo(24, 30); x.lineTo(16, 46); x.lineTo(8, 30); x.fill(); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t; };
+    const flagMats = ['#b3261e', '#2f5fa8', '#2e7d4f'].map(c => new THREE.MeshLambertMaterial({ map: banner(c), side: THREE.DoubleSide }));
+    const flags = [];
+    const tower = (x, z, rad, h, parts) => { parts.push(colored(new THREE.CylinderGeometry(rad, rad * 1.08, h, 16).translate(x, h / 2, z), wall)); for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2; parts.push(B(rad * .45, 1.4, rad * .45, x + Math.cos(a) * rad * .9, h + .7, z + Math.sin(a) * rad * .9, wall2)); } parts.push(colored(new THREE.ConeGeometry(rad * 1.15, rad * 1.8, 16).translate(x, h + rad * .9 + 1.4, z), roofB)); };
+    // Burg auf dem höchsten Punkt neben der Strecke
+    { let best = 0, bh = -1e9; for (let d = 0; d < R.total; d += 100) { const p = at(d, -(EDGE + 110)); if (p.y > bh) { bh = p.y; best = d; } }
+      const c = at(best, -(EDGE + 110)), g = new THREE.Group(); g.position.set(c.x, c.y - 1, c.z); g.rotation.y = -R.headAt(best); const parts = [], S2 = 34;
+      // Ringmauer mit Zinnen und vier Ecktürmen
+      for (const [x1, z1, x2, z2] of [[-S2, -S2, S2, -S2], [S2, -S2, S2, S2], [S2, S2, -S2, S2], [-S2, S2, -S2, -S2]]) { const L = Math.hypot(x2 - x1, z2 - z1), yaw = Math.atan2(z2 - z1, x2 - x1); parts.push(B(L, 10, 2.4, 0, 5, 0, wall).rotateY(-yaw).translate((x1 + x2) / 2, 0, (z1 + z2) / 2)); for (let k = -L / 2 + 1; k < L / 2; k += 2.4) parts.push(B(1.2, 1.3, 2.4, k, 10.6, 0, wall2).rotateY(-yaw).translate((x1 + x2) / 2, 0, (z1 + z2) / 2)); }
+      for (const [x, z] of [[-S2, -S2], [S2, -S2], [S2, S2], [-S2, S2]]) tower(x, z, 4.2, 16, parts);
+      // Torhaus zur Straße mit Fallgitter und Zugbrücke
+      parts.push(B(12, 14, 7, 0, 7, S2, wall), B(5, 7, 7.2, 0, 3.5, S2, '#2a2420')); for (let k = -2; k <= 2; k++) parts.push(B(.2, 6.5, .2, k, 3.6, S2 + 3.5, '#3a3a3a')); parts.push(B(5.2, .4, 9, 0, .3, S2 + 8, wood));
+      for (let k = -5; k <= 5; k += 2.4) parts.push(B(1.2, 1.3, 7, k, 14.6, S2, wall2));
+      // Bergfried, Palas mit Dach, Kapelle
+      tower(-8, -8, 6, 30, parts); parts.push(B(22, 12, 11, 12, 6, -12, '#cfc6b4'), colored(new THREE.CylinderGeometry(.01, 9, 6, 4).rotateY(Math.PI / 4).scale(1.4, 1, .75).translate(12, 15, -12), '#8b3a2b'));
+      for (let k = 0; k < 6; k++) parts.push(B(1.2, 2.4, .1, 4 + k * 3.2, 7, -6.45, '#3a4a6a'));
+      parts.push(B(8, 9, 12, -14, 4.5, 16, '#d9d0bd'), colored(new THREE.CylinderGeometry(.01, 6, 5, 4).rotateY(Math.PI / 4).scale(1, 1, 1.5).translate(-14, 11.5, 16), '#5f5a55'), B(2.5, 8, 2.5, -14, 12, 9.5, '#d9d0bd'), colored(new THREE.ConeGeometry(2, 5, 4).rotateY(Math.PI / 4).translate(-14, 18.5, 9.5), '#5f5a55'));
+      const m = new THREE.Mesh(merge(parts), vc); m.castShadow = m.receiveShadow = true; g.add(m);
+      for (const [x, y, z, i] of [[-8, 43, -8, 0], [-S2, 26, -S2, 1], [S2, 26, -S2, 2], [S2, 26, S2, 0], [-S2, 26, S2, 1]]) { const pole = new THREE.Mesh(new THREE.CylinderGeometry(.12, .12, 6, 6), new THREE.MeshLambertMaterial({ color: 0x3a3a3a })); pole.position.set(x, y, z); g.add(pole); const f = new THREE.Mesh(new THREE.PlaneGeometry(3, 1.6).translate(1.5, 0, 0), flagMats[i]); f.position.set(x, y + 2.2, z); g.add(f); flags.push(f); }
+      // Fahnen und Wimpel an der Straße zur Burg
+      scene.add(g); src('horn', best, EDGE + 110); src('crowd', best, EDGE + 120); L.castle = best; }
+    // Fachwerkhäuser in den Dörfern
+    const house = (h2, rot) => { const parts = [B(7, 6, 9, 0, 3, 0, plaster)]; for (const x of [-3.45, 3.45]) for (const z of [-4.4, -1.5, 1.5, 4.4]) parts.push(B(.15, 6, .3, x, 3, z, wood)); for (const x of [-3.45, 3.45]) for (const y of [.15, 3, 5.9]) parts.push(B(.16, .3, 9, x, y, 0, wood)); for (const x of [-3.45, 3.45]) parts.push(B(.16, 4.3, .25, x, 3, -2.9, wood).rotateX(.6), B(.16, 4.3, .25, x, 3, 2.9, wood).rotateX(-.6));
+      parts.push(colored(new THREE.CylinderGeometry(.01, 6.4, h2, 4).rotateY(Math.PI / 4).scale(.9, 1, 1.15).translate(0, 6 + h2 / 2, 0), rot ? '#8b3a2b' : '#6b4a38'), B(1.2, 2, .2, 3.6, 1, 0, '#4a2e1a').rotateY(Math.PI / 2)); return merge(parts); };
+    const houses = [house(4.5, true), house(5.5, false)];
+    for (const t of R.towns) { for (let d = t.from + 10; d < t.to - 8; d += 13 + r() * 5) for (const sd of [-1, 1]) { if (r() < .2) continue; const p = at(d, sd * (EDGE + 9 + r() * 4)); if (!free(p.x, p.z, EDGE + 5)) continue; mesh(houses[r() < .5 ? 0 : 1], p.setY(p.y - .3), -R.headAt(d) + (sd > 0 ? -Math.PI / 2 : Math.PI / 2)); }
+      // Marktplatz: Brunnen, Marktstände
+      const dm = (t.from + t.to) / 2, mp = at(dm, EDGE + 6); mesh(merge([colored(new THREE.CylinderGeometry(2, 2.2, 1, 16).translate(0, .5, 0), wall), colored(new THREE.CylinderGeometry(1.7, 1.7, .1, 16).translate(0, 1, 0), '#3f7fc0'), B(.3, 2.6, .3, 0, 2, 0, wall2)]), mp, 0);
+      for (let k = 0; k < 4; k++) { const p = at(dm - 14 + k * 9, -(EDGE + 5)); mesh(merge([B(3, .2, 2, 0, 1, 0, wood), ...[[-1.4, -.9], [1.4, -.9], [-1.4, .9], [1.4, .9]].map(([x, z]) => B(.12, 2.6, .12, x, 1.3, z, wood)), B(3.4, .1, 2.4, 0, 2.6, 0, ['#b3261e', '#f2ead8', '#2f5fa8', '#e0b23a'][k]).rotateZ(.15), B(.6, .4, .6, -.6, 1.3, 0, '#c9a23a'), B(.5, .5, .5, .7, 1.3, 0, '#8a3a2b')]), p, -R.headAt(dm) + Math.PI / 2); }
+      src('crowd', dm, EDGE + 6); src('dog', dm, 15); src('chicken', dm, 20); src('bell', dm, 30); }
+    // Windmühle mit drehenden Flügeln
+    { const d = R.total * .62, p = at(d, EDGE + 40), g = new THREE.Group(); g.position.copy(p); g.rotation.y = -R.headAt(d) + Math.PI / 2;
+      g.add(new THREE.Mesh(merge([colored(new THREE.CylinderGeometry(3, 4.2, 12, 12).translate(0, 6, 0), plaster), colored(new THREE.ConeGeometry(3.6, 4, 12).translate(0, 14, 0), '#6b4a38'), B(1.4, 2.4, .2, 0, 1.2, 4.1, wood)]), vc));
+      const sails = new THREE.Group(); sails.position.set(0, 12, 3.8); for (let k = 0; k < 4; k++) { const arm = new THREE.Mesh(merge([B(.3, 9, .2, 0, 4.5, 0, wood), B(1.8, 7, .05, .9, 5.5, 0, '#efe6d2')]), vc); arm.rotation.z = k * Math.PI / 2; sails.add(arm); } g.add(sails); scene.add(g); L.upd.push((t, dt) => { sails.rotation.z += dt * .8; }); }
+    // Turnierplatz: Schranke, Zelte, zwei Ritter, die aufeinander zureiten
+    const knight = (shield, plume) => { const hg = G('horse').clone(); const parts = [hg, B(1.3, .12, 1.8, 0, 1.55, 0, shield), colored(new THREE.CapsuleGeometry(.3, .6, 4, 10).translate(0, 2.15, .05), '#b8bcc0'), colored(new THREE.CylinderGeometry(.22, .25, .45, 10).translate(0, 2.85, .05), '#b8bcc0'), B(.05, .4, .25, 0, 3.2, .05, plume), B(.14, .6, .14, -.28, 1.4, .1, '#b8bcc0'), B(.14, .6, .14, .28, 1.4, .1, '#b8bcc0'), colored(new THREE.CylinderGeometry(.04, .09, 4, 8).rotateX(Math.PI / 2 - .1).translate(.4, 2.2, -1.6), '#e0b23a'), colored(new THREE.CylinderGeometry(.45, .45, .06, 14).rotateZ(Math.PI / 2).translate(-.45, 2.1, 0), shield)]; return merge(parts); };
+    { const d = R.total * .3, base = at(d, -(EDGE + 25)), h = R.headAt(d), fx = -Math.sin(h), fz = Math.cos(h);
+      const tilt = new THREE.Group(); tilt.position.copy(base); tilt.rotation.y = -h; tilt.add(new THREE.Mesh(merge([B(.3, 1.3, 40, 0, .65, 0, '#e0b23a'), B(.32, .25, 40, 0, 1.1, 0, '#b3261e')]), vc)); scene.add(tilt);
+      for (const [o, c] of [[-14, '#b3261e'], [14, '#2f5fa8'], [-8, '#f2ead8']]) { const p = at(d + o, -(EDGE + 42)); mesh(merge([colored(new THREE.ConeGeometry(4, 5, 12).translate(0, 4.5, 0), c), colored(new THREE.CylinderGeometry(3.6, 3.6, 2.2, 12, 1, true).translate(0, 1.1, 0), c)]), p, 0); }
+      const k1 = mesh(knight('#b3261e', '#f2c230'), base.clone(), 0), k2 = mesh(knight('#2f5fa8', '#f4f4f0'), base.clone(), 0);
+      L.upd.push(t => { const ph = (t * .12) % 1, s = ph < .5 ? ph * 2 : 2 - ph * 2, run = Math.min(1, Math.max(0, s)) * 34 - 17;
+        k1.position.set(base.x + fx * run - Math.cos(h) * 1.2, base.y + Math.abs(Math.sin(t * 9)) * .08, base.z + fz * run - Math.sin(h) * 1.2); k1.rotation.y = -h + (ph < .5 ? 0 : Math.PI);
+        k2.position.set(base.x - fx * run + Math.cos(h) * 1.2, base.y + Math.abs(Math.sin(t * 9 + 1)) * .08, base.z - fz * run + Math.sin(h) * 1.2); k2.rotation.y = -h + (ph < .5 ? Math.PI : 0); });
+      src('horse', d, EDGE + 25); src('crowd', d, EDGE + 30); }
+    // Ritter, die neben der Strecke reiten
+    const pal = [['#b3261e', '#f2c230'], ['#2f5fa8', '#f4f4f0'], ['#2e7d4f', '#e0b23a']];
+    for (let i = 0; i < 3; i++) { const m = mesh(knight(pal[i][0], pal[i][1]), V3(), 0); walkers.push({ m, d: R.total * (.1 + i * .3), off: -(EDGE + 4 + i * .3), v: 4.5 + i * .4, bob: 8, snd: 'horse' }); }
+    // Wegkreuze und Wimpelmasten
+    for (let d = 600; d < R.total; d += 1100) { if (inTown(d, 30)) continue; const sd = Math.round(d / 1100) % 2 ? 1 : -1; mesh(merge([B(.25, 2.6, .25, 0, 1.3, 0, wood), B(1.2, .22, .22, 0, 2, 0, wood)]), at(d, sd * (EDGE + 2.5)), -R.headAt(d)); }
+    L.upd.push(t => { flags.forEach((f, i) => { f.rotation.y = Math.sin(t * 2.2 + i) * .3; }); });
+    addFlocks(['#141416', '#3a3530'], 2, 5, 1.1, false); L.ambient = { raven: 90 };
+  }
   /* ---------- Piraten ---------- */
   if (th.pirate) {
     const flagTex = (() => { const c = document.createElement('canvas'); c.width = 128; c.height = 80; const x = c.getContext('2d'); x.fillStyle = '#111'; x.fillRect(0, 0, 128, 80); x.fillStyle = '#f4f4f0'; x.beginPath(); x.arc(64, 34, 14, 0, 7); x.fill(); x.fillRect(56, 42, 16, 10); x.fillStyle = '#111'; x.beginPath(); x.arc(58, 33, 4, 0, 7); x.arc(70, 33, 4, 0, 7); x.fill(); x.strokeStyle = '#f4f4f0'; x.lineWidth = 6; x.beginPath(); x.moveTo(36, 58); x.lineTo(92, 74); x.moveTo(92, 58); x.lineTo(36, 74); x.stroke(); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();

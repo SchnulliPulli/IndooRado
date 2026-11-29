@@ -199,7 +199,7 @@ function bird(t) {
 
 /* ---------- Tierstimmen (synthetisch) ---------- */
 // Abstand zwischen zwei Rufen derselben Art (s)
-const COOL = { dog: [7, 16], cat: [10, 24], pig: [6, 14], donkey: [16, 34], horse: [14, 30], sheep: [6, 15], cow: [9, 20], rooster: [22, 45], chicken: [5, 12], monkey: [4, 10], parrot: [3, 8], croc: [12, 26], hippo: [9, 20], camel: [12, 26], elephant: [16, 32], zebra: [12, 26], frog: [3, 7], plane: [25, 50], heli: [9, 10], siren: [7, 8], crowd: [8, 16], march: [5, 6], horn: [25, 50], raven: [5, 12], cannon: [.5, 1], gull: [4, 10] };
+const COOL = { dog: [7, 16], cat: [10, 24], pig: [6, 14], donkey: [16, 34], horse: [14, 30], sheep: [6, 15], cow: [9, 20], rooster: [22, 45], chicken: [5, 12], monkey: [4, 10], parrot: [3, 8], croc: [12, 26], hippo: [9, 20], camel: [12, 26], elephant: [16, 32], zebra: [12, 26], frog: [3, 7], plane: [25, 50], heli: [9, 10], siren: [7, 8], crowd: [8, 16], march: [5, 6], horn: [25, 50], raven: [5, 12], cannon: [.5, 1], gull: [4, 10], bell: [30, 60] };
 // Stimme: Grundton-Verlauf (pts: [Zeit, Hz]), Klangfarbe über Formant-Filter, Vibrato, Rauschanteil, Hüllkurve
 function voice(t, { pts, type = 'sawtooth', dur, vol, pan = 0, form = [], lp = 0, vib = 0, vibD = 0, noise = 0, nf = 1500, nq = 1 }) {
   const g = ctx.createGain(), o = ctx.createOscillator(); o.type = type;
@@ -242,6 +242,7 @@ export function animal(kind, near = 1, pan = 0, t = now()) {
     case 'raven': for (let i = 0; i < 2 + (Math.random() * 2 | 0); i++) voice(t + i * .42, { ...P, pts: [[0, 560], [.25, 420]], dur: .3, vol: .12 * near * V('animals'), form: [[1200, 3, 1]], noise: .45, nf: 1400 }); break;
     case 'cannon': { const s = ctx.createBufferSource(); s.buffer = NB.whoosh; const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(900, t); f.frequency.exponentialRampToValueAtTime(120, t + 1.5); const g = ctx.createGain(), vv = .9 * near * V('animals'); g.gain.setValueAtTime(vv, t); g.gain.exponentialRampToValueAtTime(.001, t + 1.6); s.connect(f).connect(g).connect(amb); s.start(t); voice(t, { ...P, type: 'sine', pts: [[0, 70], [.6, 32]], dur: .8, vol: .5 * near * V('animals') }); break; }
     case 'gull': for (let i = 0; i < 3; i++) voice(t + i * .3, { ...P, pts: [[0, 1500], [.18, 950]], dur: .24, vol: .07 * near * V('animals'), vib: 14, vibD: 40, form: [[1800, 3, 1]] }); break;
+    case 'bell': for (let i = 0; i < 5; i++) [[1, 1], [2.4, .4], [3.1, .2]].forEach(([m, a]) => voice(t + i * 1.4, { ...P, type: 'sine', pts: [[0, 330 * m], [2, 330 * m]], dur: 2.2, vol: .14 * a * near * V('animals') })); break;
     case 'frog': for (let i = 0; i < 2; i++) voice(t + i * .18, { ...P, pts: [[0, 180], [.1, 150]], dur: .12, vol: .12 * v, vib: 60, vibD: 40, lp: 900 }); break;
   }
 }
