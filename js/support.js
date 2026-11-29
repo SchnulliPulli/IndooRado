@@ -19,7 +19,7 @@ async function listen(topic, fn, box) {
   const iv = setInterval(() => { if (!box.isConnected) { clearInterval(iv); off(); sb.removeChannel(ch); chans.delete(topic); } }, 5000);
 }
 async function ping(topic, payload = {}) {
-  try { const sb = await O.client(); await O.realtimeAuth?.().catch(() => { }); const have = chans.get(topic)?.ch;
+  try { const sb = await O.client(); await O.realtimeAuth?.().catch(() => { }); const have = topic === 'support:admins' && admCh && admState === 'SUBSCRIBED' ? admCh : chans.get(topic)?.ch;
     if (have) return have.send({ type: 'broadcast', event: 'sig', payload });
     const ch = sb.channel(topic, { config: { private: true } });
     await new Promise(res => { const t = setTimeout(res, 4000); ch.subscribe(st => { if (st === 'SUBSCRIBED') ch.send({ type: 'broadcast', event: 'sig', payload }).finally(() => { clearTimeout(t); res(); }); else if (st === 'CHANNEL_ERROR' || st === 'TIMED_OUT') { clearTimeout(t); res(); } }); });
@@ -90,20 +90,24 @@ export async function adminSection(box) {
     if (e.target.closest('[data-unmute]') && cur) { const { error } = await sb.rpc('support_mute', { p_user: cur, p_on: false }); if (error) return toast(missing(error)); toast('Stummschaltung aufgehoben'); await drawList(); return open(cur); }
   });
   await drawList();
-  listen('support:admins', async () => { await drawList(); if (cur && !th.querySelector('#supRe input')?.value) open(cur); }, box);
+  // Eine gemeinsame Verbindung für „support:admins“ (adminWatch); ein zweites Abo desselben Kanals würde das erste verdrängen
+  const refresh = async () => { if (!box.isConnected) return; await drawList(); if (cur && !th.querySelector('#supRe input')?.value) open(cur); };
+  const offA = bus.on('supportadm', () => box.isConnected ? refresh() : offA()), offB = bus.on('supportsignal', () => box.isConnected ? refresh() : offB());
+  adminWatch().catch(() => { });
   const iv = setInterval(() => box.isConnected ? (document.hidden || drawList()) : clearInterval(iv), 20e3);
 }
 // Zähler für die Glocke/den Posteingang: ungelesene Admin-Antworten bzw. (als Admin) ungelesene Nutzernachrichten
 // Admins: auf jeder Seite sofort ein Hinweis bei neuen Nachrichten an die Admins (die Konsole hört selbst mit)
-let admCh = null, admUid = null;
+let admCh = null, admUid = null, admState = '';
 async function adminWatch() {
-  const me = O.loggedIn() && O.isAdmin() ? O.online.user?.id : null; if (me === admUid) return;
+  // neu verbinden bei Kontowechsel, nach der 2FA-Bestätigung (Live-Dienst prüft aal2) oder nach einem Verbindungsfehler
+  const me = O.loggedIn() && O.isAdmin() ? O.online.user?.id + '|' + (O.online.aal?.currentLevel || '') : null; if (me === admUid && !/ERROR|TIMED_OUT|CLOSED/.test(admState)) return;
   const sb = await O.client(); if (admCh) { sb.removeChannel(admCh); admCh = null; } admUid = me; if (!me) return;
   await O.realtimeAuth?.().catch(() => { });
   admCh = sb.channel('support:admins', { config: { private: true } });
-  admCh.on('broadcast', { event: 'sig' }, ({ payload }) => { bus.emit('inbox'); if (!payload?.new || document.querySelector('#supAdm')) return;
+  admCh.on('broadcast', { event: 'sig' }, ({ payload }) => { bus.emit('inbox'); bus.emit('supportadm', payload || {}); if (!payload?.new || document.querySelector('#supAdm')) return;
     import('./notilog.js').then(N => N.addNote({ icon: '🛠️', title: 'Neue Nachricht an die Admins' + (payload.name ? ' von ' + payload.name : ''), act: { t: 'href', href: '#/admin' } })).catch(() => { });
-    window.__admToast = Date.now(); toast(`🛠️ Neue Nachricht an die Admins${payload.name ? ' von ' + payload.name : ''} – in der Admin-Konsole lesen`, 6000); }).subscribe();
+    window.__admToast = Date.now(); toast(`🛠️ Neue Nachricht an die Admins${payload.name ? ' von ' + payload.name : ''} – in der Admin-Konsole lesen`, 6000); }).subscribe(st => { admState = st; if (st === 'CHANNEL_ERROR' || st === 'TIMED_OUT') console.warn('support:admins', st); });
 }
 export function watchAdmins() { bus.on('online', () => adminWatch().catch(() => { })); bus.on('profile', () => adminWatch().catch(() => { })); adminWatch().catch(() => { }); }
 export async function supportUnread() { try { const { data } = await (await O.client()).rpc('support_status'); return +(data?.unread || 0); } catch (e) { return 0; } }
