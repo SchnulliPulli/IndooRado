@@ -1368,10 +1368,13 @@ function woHud(el, f) {
 // Intervall-Liste im Workout-Widget: zwei gefahrene (Ø-Watt und ✓/✗), das aktuelle mit Fortschrittsbalken und die nächsten
 // (Dauer, Watt, bei vorgegebener Trittfrequenz „@ 85–95 rpm“)
 function segCheck(g, i, st) {
-  // Gilt als geschafft, wenn nicht zu lange außerhalb des Ziels getreten wurde (Watt ±10 %, vorgegebene Trittfrequenz ±5)
+  // Geschafft = zum Großteil gefahren (mind. 80 % der Zeit, nicht übersprungen oder weggeklickt) und dabei nicht zu lange
+  // außerhalb des Ziels (Watt ±10 %, vorgegebene Trittfrequenz ±5): höchstens 20 s am Stück und höchstens ein Viertel der Zeit
+  const secs = new Set(S.samples.filter(x => x.wt != null && x.wt >= st && x.wt < st + g.dur && (x.p > 0 || x.cad > 0)).map(x => x.wt));
+  if (secs.size < g.dur * .8) return false;
   if (g.a == null) return true;
   const ps = S.samples.filter(x => x.wt != null && x.wt >= st + 8 && x.wt < st + g.dur && x.tg);
-  if (ps.length < 5) return null;
+  if (ps.length < 5) return true;
   const cr = g.cad ? [g.cad - 5, g.cad + 5] : null; let off = 0, run = 0, worst = 0, last = null;
   for (const x of ps) { const bad = Math.abs(x.p - x.tg) / x.tg > .1 || (cr && x.cad != null && (x.cad < cr[0] - 5 || x.cad > cr[1] + 5));
     if (bad) { off++; run = last != null && x.wt - last <= 2 ? run + 1 : 1; worst = Math.max(worst, run); } else run = 0; last = x.wt; }
@@ -1383,10 +1386,12 @@ function woList(el, wo, wi, ftp, k) {
   const key = cur + '|' + S.wOff + '|' + small;
   if (box.dataset.k !== key) {
     box.dataset.k = key;
-    // Ø-Leistung und Bewertung abgeschlossener Intervalle (einmal je Intervall)
+    // Ø-Leistung und Bewertung abgeschlossener Intervalle (einmal je Intervall; zurückgesprungen = neu bewerten)
     const avg = S.segAvg ??= {}, ok = S.segOk ??= {}; let st = 0;
+    for (const k of Object.keys(avg)) if (+k >= cur) { delete avg[k]; delete ok[k]; }
     wo.segs.forEach((g, i) => { if (i < cur && avg[i] == null) { const ps = S.samples.filter(x => x.wt != null && x.wt >= st && x.wt < st + g.dur && x.p != null); avg[i] = ps.length ? Math.round(ps.reduce((a, x) => a + x.p, 0) / ps.length) : null; ok[i] = segCheck(g, i, st); } st += g.dur; });
-    const from = Math.max(0, cur - 2), to = Math.min(wo.segs.length, cur + (small ? 3 : 5));
+    // immer 7 Einträge: die zwei zuletzt abgeschlossenen, das aktuelle, danach die folgenden (am Anfang/Ende entsprechend verschoben)
+    const N = Math.min(7, wo.segs.length), from = Math.max(0, Math.min(cur - 2, wo.segs.length - N)), to = Math.min(wo.segs.length, from + N);
     const W = g => g.a == null ? 'frei' : Math.abs(g.b - g.a) > .03 ? Math.round(g.a * ftp * k) + '→' + Math.round(g.b * ftp * k) : String(Math.round((g.a + g.b) / 2 * ftp * k));
     const zn = f => f == null ? '–' : 'Z' + (Math.max(0, ZONES.findIndex(z => f < z.max)) + 1);
     let h = '';

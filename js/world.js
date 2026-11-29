@@ -991,7 +991,7 @@ export class World {
     for (const c of this.clouds) { c.material.opacity = cloudy ? .95 : time === 'night' ? .25 : .85; c.material.color.copy(cloudy ? col('#b9c0c8') : time === 'evening' ? col('#ffd2b0') : col('#ffffff')).multiplyScalar(time === 'night' ? .25 : 1); }
     if (this.demFar) this.demFar.material.color.setScalar(time === 'night' ? .35 : 1);
     this.far.material.color.setScalar(time === 'night' ? .25 : time === 'evening' || time === 'morning' ? .8 : 1);
-    this.rain.visible = wet; this.snow.visible = snow; for (const m of [this.terrainMat, this.vegMat]) m?.emissive?.setHex(snow ? (time === 'night' ? 0x15181c : 0x4a5058) : 0); // Schnee: Landschaft wie überzuckert if (this.puddles) { this.puddles.visible = wet; this.puddles.material.color.copy(hor).multiplyScalar(time === 'night' ? .25 : .32); } this.storm = storm ? (this.storm || { next: 4 + Math.random() * 6, flash: 0 }) : null;
+    this.rain.visible = wet; this.snow.visible = snow; for (const m of [this.terrainMat, this.vegMat]) m?.emissive?.setHex(snow ? (time === 'night' ? 0x15181c : 0x4a5058) : 0); /* Schnee: Landschaft wie überzuckert */ if (this.puddles) { this.puddles.visible = wet; this.puddles.material.color.copy(hor).multiplyScalar(time === 'night' ? .25 : .32); } this.storm = storm ? (this.storm || { next: 4 + Math.random() * 6, flash: 0 }) : null;
     const rm = this.roadMeshes?.[0]?.material; if (rm?.specular) { rm.specular.setHex(wet && (this.route.surface || 'asphalt') === 'asphalt' ? 0x6a6a6a : 0x0b0b0b); rm.shininess = wet ? 80 : 20; }
     FX.U.clouds.value = time === 'night' || fog ? 0 : cloudy ? .6 : 1; FX.U.wind.value = wet ? 1.8 : cloudy ? 1.3 : 1;
     this.roadMeshes[2].material.color.setScalar(time === 'night' ? .4 : time === 'day' ? 1 : .75);
@@ -1011,7 +1011,7 @@ export class World {
       this.scene.background = col('#020205'); this.scene.fog.color.set('#05060a'); this.scene.fog.far = this.moonFar ??= this.scene.fog.far * 1.6;
       this.sun.intensity = 3.2; this.sun.color.set(0xffffff); this.hemi.intensity = .35; this.hemi.color.set('#9aa0b0');
     }
-    this.fogBase = this.scene.background.clone(); this.hemiBase = this.hemi.intensity; this.flashOn = false; // Ausgangswerte für Blitze
+    this.fogBase = this.scene.background.clone(); this.hemiBase = this.hemi.intensity; this.skyBase = [this.skyMat.uniforms.top.value.clone(), this.skyMat.uniforms.hor.value.clone()]; this.flashOn = false; // Ausgangswerte für Blitze
   }
   // Geist der eigenen Bestfahrt: halbdurchsichtiger Fahrer
   setGhost(on) {
@@ -1159,9 +1159,17 @@ export class World {
     // Gewitter: Blitz (Himmel und Landschaft hell aufzucken lassen, zweimal kurz), Donner je nach Entfernung später
     let flashK = 0;
     if (this.storm && !inTun) { const S = this.storm; S.next -= dt;
-      if (S.next <= 0) { S.next = 6 + Math.random() * 16; S.flash = .55; S.near = Math.random(); this.onThunder?.(S.near, .3 + (1 - S.near) * 4); }
+      if (S.next <= 0) { S.next = 6 + Math.random() * 16; S.flash = .55; S.near = Math.random(); this.onThunder?.(S.near, .3 + (1 - S.near) * 4);
+        // sichtbarer Blitz: gezackte Linie vom Himmel bis zum Boden, irgendwo vor der Kamera (je näher, desto größer)
+        if (this.bolt) { this.scene.remove(this.bolt); this.bolt.geometry.dispose(); }
+        const fwd = new THREE.Vector3().subVectors(this.camLook, this.camPos).setY(0).normalize(), side = new THREE.Vector3(-fwd.z, 0, fwd.x), dist = 120 + (1 - S.near) * 420;
+        const base = this.camPos.clone().addScaledVector(fwd, dist).addScaledVector(side, (Math.random() - .5) * dist * .7); base.y = R.heightAt(base.x, base.z);
+        const pts = [], top = base.y + 90 + dist * .25; let p = base.clone().setY(top);
+        while (p.y > base.y) { const q = p.clone().add(new THREE.Vector3((Math.random() - .5) * 14, -(6 + Math.random() * 12), (Math.random() - .5) * 14)); if (q.y < base.y) q.y = base.y; pts.push(p, q); if (Math.random() < .18) { const br = q.clone().add(new THREE.Vector3((Math.random() - .5) * 30, -(10 + Math.random() * 20), (Math.random() - .5) * 30)); pts.push(q.clone(), br); } p = q; }
+        this.bolt = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0xf4f6ff, fog: false, transparent: true })); this.bolt.frustumCulled = false; this.scene.add(this.bolt); }
+      if (this.bolt) { this.bolt.visible = S.flash > 0 && (S.flash > .47 || (S.flash > .25 && S.flash < .33)); if (S.flash <= 0) { this.scene.remove(this.bolt); this.bolt.geometry.dispose(); this.bolt = null; } }
       if (S.flash > 0) { S.flash -= dt; const u = .55 - S.flash; flashK = (u < .08 ? 1 : u < .16 ? .2 : u < .26 ? .85 : Math.max(0, 1 - (u - .26) * 3.4)) * (.5 + S.near * .5); } }
-    if (flashK > 0 || this.flashOn) { this.flashOn = flashK > 0; this.hemi.intensity = this.hemiBase * (1 + flashK * 4); this.scene.background.copy(this.fogBase).lerp(col('#e8ecff'), flashK * .7); this.scene.fog.color.copy(this.scene.background); }
+    if (flashK > 0 || this.flashOn) { this.flashOn = flashK > 0; this.canvas.style.filter = flashK > .02 ? `brightness(${(1 + flashK * 1.6).toFixed(2)}) saturate(${(1 - flashK * .4).toFixed(2)})` : ''; this.hemi.intensity = this.hemiBase * (1 + flashK * 4); this.scene.background.copy(this.fogBase).lerp(col('#e8ecff'), flashK * .7); this.scene.fog.color.copy(this.scene.background); const W_ = col('#eef1ff'); this.skyMat.uniforms.top.value.copy(this.skyBase[0]).lerp(W_, flashK * .75); this.skyMat.uniforms.hor.value.copy(this.skyBase[1]).lerp(W_, flashK * .85); }
     const ek = this.eclipseK || 0, expo = (inTun ? .62 : this.expoBase) * (1 - .75 * ek); if (this.sunI0 != null) this.sun.intensity = this.sunI0 * (1 - .9 * ek); this.renderer.toneMappingExposure += (expo - this.renderer.toneMappingExposure) * Math.min(1, dt * 2.5);
     if (this.cine && performance.now() > this.cine.until) { this.cine = null; this.camInit = false; }
     let view = this.cine ? this.cine.view : this.view;

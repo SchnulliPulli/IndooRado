@@ -1678,7 +1678,6 @@ html.pwa .fsbtn, html.pwa #tFull { display: none !important; }
 .ridewrap[data-hard] .wo-left{font-size:56px}.ridewrap[data-hard] .wo-target .num{font-size:60px}
 .ridewrap[data-hard] .ontarget{height:28px;border-radius:14px}.ridewrap[data-hard] .ontarget i{height:34px}.ridewrap[data-hard] .ontarget span{font-size:18px;top:2px}
 .ridewrap[data-hard] .cadbar{height:14px}
-.ridewrap[data-hard] .wl.done,.ridewrap[data-hard] .wo-chart{display:none}
 /* Handy */
 @media (max-width:700px){
   .woprev b{font-size:30px}.woprev span{font-size:15px}.woprev em{font-size:13px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
@@ -1689,7 +1688,7 @@ html.pwa .fsbtn, html.pwa #tFull { display: none !important; }
 @media (min-width:701px){.demopad{left:auto;right:118px}}
 @media (max-width:700px){
   .demopad{top:auto;bottom:calc(84px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);flex-direction:row;flex-wrap:wrap;justify-content:center;max-width:calc(100% - 20px)}
-  .wo-chart{display:none}
+  .wo-chart{height:34px}
   .wo-foot{flex-wrap:nowrap;font-size:12px}.wo-foot .btn.xs{min-width:26px;padding:2px 6px}
   .hud-wo{gap:4px}
 }
