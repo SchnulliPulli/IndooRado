@@ -6,23 +6,26 @@ import { isPWA, appFullscreen, toggleFullscreen } from './util.js';
 const root = document.documentElement, touch = matchMedia('(pointer: coarse)').matches;
 const fsNow = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
 
-// (1) Tastatur: sichtbare Höhe als --vvh. Meldet der Browser keine kleinere Höhe (Android im Vollbild), wird die Tastatur geschätzt.
-const vv = window.visualViewport;
-let est = false;
-function setVvh() {
-  const open = root.classList.contains('kbopen'), h = vv ? vv.height : innerHeight;
-  const shrunk = h < innerHeight * .85 || (screen.height && h < screen.height * .7);
-  if (open && !shrunk && est) root.style.setProperty('--vvh', Math.round(innerHeight * .55) + 'px');
-  else root.style.setProperty('--vvh', Math.round(h) + 'px');
-}
-vv?.addEventListener('resize', setVvh); vv?.addEventListener('scroll', setVvh); addEventListener('resize', setVvh); setVvh();
+// (1) Tastatur: nur wenn wirklich eine Bildschirmtastatur aufgeht (nicht bei externer Tastatur) und erst, wenn ein Feld
+// in einem Fenster (Chat) angetippt ist. Erkennung: VirtualKeyboard-API (Chrome, auch im Vollbild) oder kleinere sichtbare Höhe.
+const vv = window.visualViewport, VK = navigator.virtualKeyboard;
+if (VK) try { VK.overlaysContent = true; } catch (e) { } // Tastatur legt sich über die Seite, ihre Höhe kommt über geometrychange
 const field = t => t?.matches?.('input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),textarea,[contenteditable]');
-document.addEventListener('focusin', e => {
-  if (!touch || !field(e.target) || !e.target.closest('.modal')) return;
-  root.classList.add('kbopen'); est = false; setVvh();
-  setTimeout(() => { if (!root.classList.contains('kbopen')) return; const h = vv ? vv.height : innerHeight; est = !(h < innerHeight * .85); setVvh(); e.target.scrollIntoView({ block: 'nearest' }); const log = e.target.closest('.frdlg')?.querySelector('.chat'); if (log) log.scrollTop = log.scrollHeight; }, 450);
-});
-document.addEventListener('focusout', () => setTimeout(() => { if (!field(document.activeElement)) { root.classList.remove('kbopen'); est = false; setVvh(); } }, 80));
+const kbH = () => { if (VK) { const r = VK.boundingRect; return r && r.height > 60 ? r.height : 0; } if (!vv) return 0; const d = innerHeight - vv.height - vv.offsetTop; return d > 120 ? d : 0; };
+function kbUpdate() {
+  const a = document.activeElement, h = kbH(), on = touch && h > 0 && field(a) && !!a.closest('.modal');
+  root.style.setProperty('--kb', h + 'px');
+  root.style.setProperty('--vvh', Math.round((VK ? innerHeight - h : vv ? vv.height : innerHeight)) + 'px');
+  // Felder außerhalb von Fenstern (Anmelden, Einstellungen): Seite unten um die Tastaturhöhe verlängern und das Feld sichtbar scrollen
+  const pg = touch && h > 0 && field(a) && !on; if (pg !== root.classList.contains('kbpage')) { root.classList.toggle('kbpage', pg); if (pg) setTimeout(() => a.scrollIntoView({ block: 'center' }), 60); }
+  if (on === root.classList.contains('kbopen')) return;
+  root.classList.toggle('kbopen', on);
+  if (on) setTimeout(() => { a.scrollIntoView({ block: 'nearest' }); const log = a.closest('.frdlg')?.querySelector('.chat'); if (log) log.scrollTop = log.scrollHeight; }, 60);
+}
+VK?.addEventListener('geometrychange', kbUpdate); vv?.addEventListener('resize', kbUpdate); addEventListener('resize', kbUpdate);
+document.addEventListener('focusin', () => setTimeout(kbUpdate, 350));
+document.addEventListener('focusout', () => setTimeout(kbUpdate, 80));
+kbUpdate();
 
 // (2) Ziehen zum Neuladen: nur außerhalb der Fahrt, ganz oben auf der Seite, ohne offenes Fenster
 const needPtr = () => touch && (isPWA() || fsNow());

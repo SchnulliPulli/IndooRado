@@ -14,8 +14,8 @@ export async function render(el, params = [], query = '') {
   if (!(await gate(el))) return;
   const sb = await O.client(), me = O.online.user.id;
   el.innerHTML = `<section class="pagehead"><h1>👥 Freunde</h1><span class="small muted">Gegenseitig bestätigt · Profil und Chat nur unter Freunden</span></section>
-  <section class="grid2">
-    <div class="card"><h2>Freunde</h2><div id="frList"><div class="pageload"><div class="spinner"></div></div></div></div>
+  <section class="grid2 frgrid">
+    <div class="card frcard"><h2>Freunde</h2><div id="frList"><div class="pageload"><div class="spinner"></div></div></div></div>
     <div class="card form"><h2>Freunde finden</h2>
       <div class="frcode"><div><div class="small muted">Dein Freundescode</div><b class="num" id="frMy">…</b></div><span class="row"><button class="btn sm" id="frCopy">📋 Kopieren</button><button class="btn sm ghost" id="frNew" title="Neuen Code erzeugen, der alte wird ungültig">↻</button></span></div>
       <div class="row frcodein"><input class="inp" id="frCode" placeholder="Code eines Freundes, z. B. K7QM-2XPA" maxlength="12" autocomplete="off"><button class="btn pri" id="frCodeGo">Anfragen</button></div>

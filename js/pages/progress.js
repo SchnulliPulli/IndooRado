@@ -21,18 +21,14 @@ export async function render(el) {
   el.innerHTML = `
   <section class="pagehead"><h1>Fortschritt</h1><div class="row"><a class="btn sm" href="#/report/week/0">📄 Wochenbericht</a><a class="btn sm" href="#/report/month/0">📄 Monatsbericht</a></div></section>
   <section class="card">${levelBar()}<div style="margin-top:12px">${statTiles([[t.rides, 'Fahrten'], [fmtKm(t.dist), 'km gesamt'], [fmtDur(t.dur), 'Fahrzeit'], [Math.round(t.asc).toLocaleString(document.documentElement.lang), 'Höhenmeter'], [Math.round(t.kj).toLocaleString(document.documentElement.lang), 'kJ'], [t.streak, 'Tage am Stück']])}</div></section>
-  <section class="grid2">
+  <section class="mason">
     <div class="card" id="lgCard"><h2>🏆 Wochenliga</h2><div class="spinner"></div></div>
     <div class="card">${riderType(b90, profile.ftp)}</div>
     <div class="card"><h2>🔥 Serie</h2><div class="tiles">${[[t.streak, 'Tage am Stück'], ['🧊 ' + frz, 'Serien-Schutz']].map(([v, l]) => `<div class="tile"><b class="num">${v}</b><span>${l}</span></div>`).join('')}</div><p class="small muted">Serien-Schutz überbrückt automatisch einen Tag ohne Fahrt, damit deine Serie (und der XP-Bonus bis +50 %) nicht reißt. Du bekommst einen für jede Woche mit mindestens 3 Fahrtagen, höchstens 2 auf Vorrat.</p></div>
-  </section>
-  <section class="grid2">
     <div class="card"><div class="row between"><h2>Wochen</h2><div class="seg sm" id="wkSeg"><button data-k="h" aria-pressed="true">Stunden</button><button data-k="km" aria-pressed="false">km</button><button data-k="tss" aria-pressed="false">TSS</button></div></div><canvas id="wk" class="barc"></canvas></div>
     <div class="card"><h2>Form</h2>
       <div class="tiles">${[[Math.round(last.ctl), 'Fitness (CTL)'], [Math.round(last.atl), 'Ermüdung (ATL)'], [(last.tsb > 0 ? '+' : '') + Math.round(last.tsb), 'Frische (TSB)']].map(([v, l]) => `<div class="tile"><b class="num">${v}</b><span>${l}</span></div>`).join('')}</div>
       <canvas id="fit" class="fitc"></canvas><p class="small muted">Fitness ist der 42-Tage-Schnitt deiner Trainingsbelastung (TSS), Ermüdung der 7-Tage-Schnitt. Frische ist die Differenz vom Vortag.</p></div>
-  </section>
-  <section class="grid2">
     <div class="card"><h2>Leistungskurve</h2><canvas id="curve" class="curvec"></canvas><div class="legend small"><span><i style="background:#ff6a3d"></i>Letzte 6 Wochen</span><span><i style="background:#94a1ad"></i>Bestwerte gesamt</span></div>
       <div class="scroll"><table class="tbl small"><tr><th>Dauer</th>${CURVE.filter(k => all[k]).map(k => `<th class="n">${curveLabel(k)}</th>`).join('')}</tr><tr><td>Watt</td>${CURVE.filter(k => all[k]).map(k => `<td class="n">${all[k].w}</td>`).join('')}</tr><tr><td>W/kg</td>${CURVE.filter(k => all[k]).map(k => `<td class="n">${(all[k].w / profile.kg).toFixed(1).replace('.', ',')}</td>`).join('')}</tr></table></div></div>
     <div class="card"><h2>FTP</h2><div class="tiles"><div class="tile"><b class="num">${profile.ftp}</b><span>aktuell W</span></div><div class="tile"><b class="num">${(profile.ftp / profile.kg).toFixed(2).replace('.', ',')}</b><span>W/kg</span></div><div class="tile"><b class="num">${est ?? '–'}</b><span>Schätzung aus 20 min</span></div></div>

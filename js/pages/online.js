@@ -45,7 +45,8 @@ export async function render(el, params = []) {
   if (!(await gate(el))) return;
   if (sec === 'players') return players(el);
   // Lobby und „Wer ist online“ auf einer Seite
-  el.innerHTML = '<div class="combo"></div><div class="combo"></div>'; const [a, b] = el.children;
+  // links offene Gruppenfahrten und darunter „anlegen“, rechts in einer schmalen Spalte „Wer ist online“
+  el.innerHTML = '<div class="lbgrid"><div class="lbleft"></div><div class="lbright"></div></div>'; const [a, b] = el.firstElementChild.children;
   await lobby(a); return players(b);
 }
 
@@ -56,7 +57,8 @@ async function lobby(el) {
   const woOpt = w => `<option value="${esc(w.id)}">${esc(w.name)} · ${Math.round(woTotal(w) / 60)} min</option>`;
   el.innerHTML = `
   <section class="pagehead"><h1>Lobby</h1><span class="small muted" id="lbOnline"></span></section>
-  <section class="grid2">
+  <section class="lbstack">
+    <div class="card"><h2>Offene Gruppenfahrten</h2><div id="lbList" class="lblist"></div></div>
     <div class="card form"><h2>Gruppenfahrt anlegen</h2>
       <label class="f">Name<input class="inp" id="gTitle" maxlength="40" placeholder="z. B. Feierabendrunde"></label>
       <label class="f">Strecke<select class="inp" id="gRoute">${routes.map(r => `<option value="${esc(r.id)}" ${r.id === sel.routeId ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}</select></label>
@@ -69,7 +71,6 @@ async function lobby(el) {
       <div class="row"><button class="btn pri" id="gGo">Anlegen</button></div>
       <p class="small muted">Alle, die beitreten, starten zur gleichen Zeit auf derselben Strecke mit denselben Einstellungen und sehen sich live. Mit Workout fahren alle dasselbe Training, jeweils nach der eigenen FTP; mit „Plan-Einheit“ fährt jeder seine eigene nächste Einheit, aber gemeinsam. Tageszeit- und Wetterwechsel bestimmt der Gastgeber für alle. Die Lobby lebt nur, solange du online bist.</p>
     </div>
-    <div class="card"><h2>Offene Gruppenfahrten</h2><div id="lbList" class="lblist"></div></div>
   </section>`;
   // Workout für die Lobby: eingebaute per ID, eigene mit ihren Abschnitten (die anderen haben sie nicht)
   const woSet = v => { if (!v) return { workout: '' }; if (v === 'plan') return { workout: 'plan' }; const w = wos.find(x => x.id === v); return w ? { workout: w.id, woName: w.name, ...(w.builtin ? {} : { woSegs: w.segs.slice(0, 120) }) } : { workout: '' }; };
@@ -118,7 +119,7 @@ async function pickInvite(lobbyId) {
 async function players(el) {
   el.innerHTML = `<section class="pagehead"><h1>Wer ist online</h1></section>
   <section class="kpis" id="plKpi"></section>
-  <section class="grid2"><div class="card"><h2>Spieler</h2><div id="plList" class="pllist"></div></div><div class="card"><h2>Auf den Strecken</h2><div id="plRoutes" class="small"></div></div></section>`;
+  <section class="plstack"><div class="card plcard"><h2>Spieler</h2><div id="plList" class="pllist"></div></div><div class="card"><h2>Auf den Strecken</h2><div id="plRoutes" class="small"></div></div></section>`;
   const draw = () => {
     const ps = [...PR.P.peers.values()], riding = ps.filter(p => p.where === 'ride'), byRoute = {};
     for (const p of riding) (byRoute[p.route] ||= { name: p.routeName, list: [] }).list.push(p);

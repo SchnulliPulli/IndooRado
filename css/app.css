@@ -1814,3 +1814,40 @@ html.noptr, html.noptr body { overscroll-behavior-y: contain; }
 @keyframes ptrspin { to { transform: rotate(360deg); } }
 /* Kadenz in der Abschnittsbeschreibung (nur wenn sie wichtig ist) */
 .wo-step .wo-stcad { display: inline-block; margin-left: 4px; padding: 0 6px; border-radius: 6px; font-size: .9em; background: rgba(120, 180, 255, .16); color: #bfe0ff; white-space: nowrap; }
+html.kbpage body { padding-bottom: var(--kb, 0px); }
+/* Online › Lobby: links offene Gruppenfahrten, darunter „anlegen“; rechts schmale Spalte „Wer ist online“ */
+.lbgrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 360px); gap: 16px; align-items: start; }
+.lbleft, .lbright, .lbstack, .plstack { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.lbright .pagehead h1 { font-size: 1.35rem; }
+.lbright .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.lbright .kpi { padding: 8px 10px; } .lbright .kpi b { font-size: 22px; } .lbright .kpi .small { font-size: 11px; line-height: 1.2; }
+.lbright .plcard .pllist { max-height: max(260px, calc(100dvh - 330px)); overflow-y: auto; overscroll-behavior: contain; padding-right: 2px; }
+.lbleft .lblist { max-height: max(220px, calc(100dvh - 420px)); overflow-y: auto; overscroll-behavior: contain; }
+@media (min-width: 901px) { .lbright { position: sticky; top: 12px; } }
+@media (max-width: 900px) { .lbgrid { grid-template-columns: 1fr; } .lbright .plcard .pllist { max-height: 60vh; } }
+/* Freunde: Liste so hoch wie „Freunde finden“, längere Listen scrollen darin */
+.frgrid { align-items: stretch; }
+.frcard { display: flex; flex-direction: column; }
+.frcard #frList { flex: 1 1 auto; min-height: 160px; overflow-y: auto; overscroll-behavior: contain; }
+.frgrid { container-type: inline-size; }
+.frcard #frList { max-height: 60vh; }
+@container (min-width: 856px) { .frcard #frList { contain: size; max-height: none; } }
+/* Weniger Leerraum: Karten in Spalten stapeln statt auf gleiche Zeilenhöhe zu strecken, engere Abstände */
+.view { gap: 12px; } .grid2 { gap: 12px; } .kpis { gap: 10px; }
+.mason { columns: 2 380px; column-gap: 12px; }
+.mason > * { break-inside: avoid; margin: 0 0 12px; width: 100%; display: inline-block; vertical-align: top; }
+.mason > .card { display: block; }
+@media (min-width: 740px) and (max-width: 899px) {
+  body:is([data-page=ridesettings],[data-page=profile],[data-page=appsettings],[data-page=account]) .view { display: block; columns: 2 330px; column-gap: 12px; }
+  body:is([data-page=ridesettings],[data-page=profile],[data-page=appsettings],[data-page=account]) :is(.view, .view > .combo) > * { column-span: all; margin-bottom: 12px; }
+  body:is([data-page=ridesettings],[data-page=profile],[data-page=appsettings],[data-page=account]) :is(.view, .view > .combo) > section.grid2:not(.tight) { display: contents; }
+  body:is([data-page=ridesettings],[data-page=profile],[data-page=appsettings],[data-page=account]) :is(.view, .view > .combo) > section.grid2:not(.tight) > *,
+  body:is([data-page=ridesettings],[data-page=profile],[data-page=appsettings],[data-page=account]) :is(.view, .view > .combo) > section.card { column-span: none; break-inside: avoid; width: 100%; margin: 0 0 12px; }
+  body:is([data-page=ridesettings],[data-page=profile],[data-page=appsettings],[data-page=account]) .view > .combo { display: contents; }
+}
+@media (min-width: 900px) { body:is([data-page=ridesettings],[data-page=profile],[data-page=appsettings],[data-page=account]) :is(.view, .view > .combo) > * , body:is([data-page=ridesettings],[data-page=profile],[data-page=appsettings],[data-page=account]) :is(.view, .view > .combo) > section.grid2:not(.tight) > * { margin-bottom: 12px; } }
+/* Workout-Karten: Knöpfe in einer Zeile */
+.wcard .row.end { gap: 6px; }
+.wcard .btn.sm { padding: 6px 9px; font-size: 12.5px; white-space: nowrap; }
+/* Lange Listen: so hoch wie sinnvoll, danach scrollt der Inhalt */
+.lblist, .frlist { scrollbar-width: thin; }
