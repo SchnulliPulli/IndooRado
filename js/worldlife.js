@@ -299,7 +299,10 @@ export function buildLife(w, R, H) {
     const tower = (x, z, rad, h, parts) => { parts.push(colored(new THREE.CylinderGeometry(rad, rad * 1.08, h, 16).translate(x, h / 2, z), wall)); for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2; parts.push(B(rad * .45, 1.4, rad * .45, x + Math.cos(a) * rad * .9, h + .7, z + Math.sin(a) * rad * .9, wall2)); } parts.push(colored(new THREE.ConeGeometry(rad * 1.15, rad * 1.8, 16).translate(x, h + rad * .9 + 1.4, z), roofB)); };
     // Burg auf dem höchsten Punkt neben der Strecke
     { let best = 0, bh = -1e9; for (let d = 0; d < R.total; d += 100) { const p = at(d, -(EDGE + 110)); if (p.y > bh) { bh = p.y; best = d; } }
-      const c = at(best, -(EDGE + 110)), g = new THREE.Group(); g.position.set(c.x, c.y - 1, c.z); g.rotation.y = -R.headAt(best); const parts = [], S2 = 34;
+      const c = at(best, -(EDGE + 110)), g = new THREE.Group(), S2 = 34;
+      // Auf den tiefsten Punkt des Burgplatzes setzen und einen Felssockel bis tief in den Boden darunter bauen (sonst schwebt die Burg am Hang)
+      let low = c.y; { const h = R.headAt(best), fx = -Math.sin(h), fz = Math.cos(h), rx = Math.cos(h), rz = Math.sin(h); for (const a of [-1, -.5, 0, .5, 1]) for (const b of [-1, -.5, 0, .5, 1]) low = Math.min(low, R.heightAt(c.x + rx * a * S2 + fx * b * S2, c.z + rz * a * S2 + fz * b * S2)); }
+      g.position.set(c.x, low - .5, c.z); g.rotation.y = -R.headAt(best); const parts = [B(S2 * 2 + 10, 40, S2 * 2 + 10, 0, -19.5, 0, '#8a857a'), colored(new THREE.DodecahedronGeometry(S2 * 1.2, 1).scale(1, .35, 1).translate(0, -6, 0), '#7f7a70')];
       // Ringmauer mit Zinnen und vier Ecktürmen
       for (const [x1, z1, x2, z2] of [[-S2, -S2, S2, -S2], [S2, -S2, S2, S2], [S2, S2, -S2, S2], [-S2, S2, -S2, -S2]]) { const L = Math.hypot(x2 - x1, z2 - z1), yaw = Math.atan2(z2 - z1, x2 - x1); parts.push(B(L, 10, 2.4, 0, 5, 0, wall).rotateY(-yaw).translate((x1 + x2) / 2, 0, (z1 + z2) / 2)); for (let k = -L / 2 + 1; k < L / 2; k += 2.4) parts.push(B(1.2, 1.3, 2.4, k, 10.6, 0, wall2).rotateY(-yaw).translate((x1 + x2) / 2, 0, (z1 + z2) / 2)); }
       for (const [x, z] of [[-S2, -S2], [S2, -S2], [S2, S2], [-S2, S2]]) tower(x, z, 4.2, 16, parts);
