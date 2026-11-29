@@ -646,6 +646,7 @@ export class World {
       }
       im.count = k; if (im.instanceColor) im.instanceColor.needsUpdate = true; this.scene.add(im);
     }
+    R.mapMarks = []; // Wahrzeichen für die Karte (werden beim Bau gesammelt)
     // Wahrzeichen in der Ferne: steiler Felsdom im Meer (Tropen) oder Tafelberge (Wüste)
     if (R.theme.landmark && !['volcano', 'fuji'].includes(R.theme.landmark)) {
       const r = rng(31), isDome = R.theme.landmark === 'dome';
@@ -657,6 +658,7 @@ export class World {
         const mesh = new THREE.Mesh(geo, mat);
         if (isDome) { mesh.scale.set(70 - i * 15, 230 - i * 70, 80 - i * 15); mesh.position.set(x, base, z); }
         else { const hh = 50 + r() * 90, w = 90 + r() * 160; mesh.scale.set(w, hh, w * (.6 + r() * .6)); mesh.position.set(x, base + hh / 2, z); mesh.rotation.y = r() * 3; }
+        (R.mapMarks ||= []).push({ x, z, k: 'big', far: true });
         mesh.castShadow = false; this.scene.add(mesh);
       }
     }

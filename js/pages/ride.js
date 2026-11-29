@@ -25,6 +25,7 @@ import { sound, music } from '../sound.js';
 import { say, hush } from '../voice.js';
 import { ghostsFor, track } from '../ghosts.js';
 import { tipFor, cadRange, cadNote } from '../coach.js';
+import * as TERR from '../mapterrain.js';
 import { saveProfile } from '../state.js';
 import { rng, toggleFullscreen, smooth, appFullscreen } from '../util.js';
 import { applySaved, arrange, editMode, updateExtras, autoLayout, isCustom } from '../hudlayout.js';
@@ -739,6 +740,12 @@ function drawRouteMap(cv, big, layer = 'all') {
   return G;
 }
 function drawStatic(R, G, c, d, big) {
+  // Gelände als Draufsicht (einmal je Strecke gerechnet), darüber Wahrzeichen
+  // im Leerlauf rechnen (ca. 0,2 s), damit der Fahrtstart nicht ruckelt; danach Minikarte neu zeichnen
+  if (S.terrain === undefined && S.bounds) { S.terrain = null; const me = S, idle = window.requestIdleCallback || (f => setTimeout(f, 400));
+    idle(() => { if (S !== me) return; try { S.terrain = TERR.terrainImage(R, S.bounds, 420); } catch (e) { console.warn('Karte', e); } S.miniCache = null; if (!$('#bigMap', S.el)?.hidden) drawBigMap(); }, { timeout: 2500 }); }
+  if (S.terrain) { c.save(); if (!big) { c.beginPath(); c.roundRect ? c.roundRect(0, 0, G.w, G.h, 14) : c.rect(0, 0, G.w, G.h); c.clip(); } TERR.drawTerrain(S.terrain, G, c); c.restore(); }
+  if (S.terrain) TERR.drawMarks(R, S.terrain, G, c, d, big); // unter der Strecke, damit sie gut lesbar bleibt
   const path = (from, to, color, wd) => { c.strokeStyle = color; c.lineWidth = wd * d; c.beginPath(); for (let i = Math.max(0, Math.floor(from / R.step)); i <= Math.min(R.N, to / R.step); i += 2) { const x = G.X(R.x[i]), y = G.Y(R.z[i]); i ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke(); };
   path(0, R.total, 'rgba(0,0,0,.5)', big ? 7 : 5); path(0, R.total, '#e6ebf0', big ? 4 : 2.6);
   for (const t of R.tunnels) path(t.from, t.to, '#56606a', big ? 4 : 2.6);
@@ -1488,11 +1495,12 @@ function drawMini(cv) {
   const { w, h } = fitCanvas(cv), c = cv.getContext('2d');
   // Statische Strecke einmal vorzeichnen, danach nur Punkte darüber
   let M = S.miniCache;
-  if (!M || M.w !== w || M.h !== h) {
+  const nm = S.route.mapMarks?.length || 0;
+  if (!M || M.w !== w || M.h !== h || M.nm !== nm) {
     const off = document.createElement('canvas'); off.width = w; off.height = h;
     const oc = off.getContext('2d'); oc.fillStyle = 'rgba(16,20,24,.62)'; oc.beginPath(); oc.roundRect ? oc.roundRect(0, 0, w, h, 14) : oc.rect(0, 0, w, h); oc.fill();
     drawStatic(S.route, mapGeo(cv), oc, w / (cv.getBoundingClientRect().width || w), false);
-    M = S.miniCache = { w, h, off };
+    M = S.miniCache = { w, h, off, nm };
   }
   c.clearRect(0, 0, w, h); c.drawImage(M.off, 0, 0);
   dynamicLayer(S.route, mapGeo(cv), c, w / (cv.getBoundingClientRect().width || w), false);

@@ -362,7 +362,7 @@ export function buildStyle(w, R, H) {
         for (let tries = 0; tries < 10; tries++) {
           const d = R.total * ((i + .2 + r() * .6) / n), sd = r() < .5 ? -1 : 1, off = sd * (EDGE + L.minO + r() * (L.maxO - L.minO)), p = at(d, off);
           if (R.towns.some(t => d > t.from - 60 && d < t.to + 60) || R.tunnelAt(d, 30) || !free(p.x, p.z, EDGE + Math.min(L.minO, 6)) || wet(p)) continue;
-          const [parts, extra] = L.fn(); place(d, off, parts, { extra }).userData.lm = true; break;
+          const [parts, extra] = L.fn(); place(d, off, parts, { extra }).userData.lm = true; (R.mapMarks ||= []).push({ x: p.x, z: p.z, k: L.minO >= 25 ? 'big' : 'lm' }); break; // für die Karte
         }
       }
     }
