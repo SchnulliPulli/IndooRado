@@ -18,33 +18,58 @@ export function terrainImage(R, bounds, maxPx = 300) {
   for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) hgt[j * (nx + 1) + i] = R.heightAt(x0 + i * sx, z0 + j * sz);
   // Glätten (zweimal 3×3): die Höhe neben der Straße ist in Stufen gerechnet, ungeglättet gäbe das Treppenkanten
   const raw = hgt.slice(), W1 = nx + 1;
-  for (let pass = 0; pass < 2; pass++) { const src = hgt.slice(); for (let j = 1; j < nz; j++) for (let i = 1; i < nx; i++) { let t = 0; for (let q = -1; q <= 1; q++) for (let p = -1; p <= 1; p++) t += src[(j + q) * W1 + i + p]; hgt[j * W1 + i] = t / 9; } }
-  const g = (th.grass || ['#5f9a46', '#78ad4f', '#8fb85a']).map(hex), rock = hex(th.rock || '#7d7a74'), snow = [243, 246, 248], sand = [216, 201, 154];
-  const forest = hex(th.palm > .3 ? '#2f6b34' : th.conifer > .6 ? '#24482a' : '#2f5a2c'), water = [46, 108, 150], deep = [28, 70, 110], town = [150, 146, 140];
+  for (let pass = 0; pass < 4; pass++) { const src = hgt.slice(); for (let j = 1; j < nz; j++) for (let i = 1; i < nx; i++) { let t = 0; for (let q = -1; q <= 1; q++) for (let p = -1; p <= 1; p++) t += src[(j + q) * W1 + i + p]; hgt[j * W1 + i] = t / 9; } }
+  // Kartenstil wie eine topografische Navi-Karte: helle Offenland-Töne, sattes Waldgrün, Höhentönung, kräftige Relief-
+  // schattierung, Höhenlinien, Fels grau, Schnee weiß, Wasser hellblau. Die Landschaftsfarben fließen zur Hälfte mit ein.
+  const g = (th.grass || ['#5f9a46', '#78ad4f', '#8fb85a']).map(hex), avg = mix(mix(g[0], g[1], .5), g[2], .33);
+  const dry = !!(th.dry || th.cactus || th.moon || th.egypt), open = mix(avg, dry ? [226, 210, 170] : [200, 216, 162], .55);
+  const forest = mix(hex(th.palm > .3 ? '#2f6b34' : th.conifer > .6 ? '#2c5233' : '#3a6a35'), [98, 146, 84], .45);
+  const alp = [226, 214, 182], rock = [182, 178, 172], snow = [246, 248, 250], sand = [228, 214, 170], water = [156, 200, 232], deep = [120, 170, 215];
   const trees = th.trees || 0, treeline = (th.snow ?? 9999) - 220, wl = R.water;
+  let mn = 1e9, mxh = -1e9; for (let q = 0; q < hgt.length; q++) { const v = hgt[q]; if (v < mn) mn = v; if (v > mxh) mxh = v; }
+  const relief = Math.max(1, mxh - mn), ex = Math.min(5, Math.max(1.6, 700 / relief)); // flaches Land stärker überhöhen
+  const step = [5, 10, 20, 25, 50, 100, 200, 250, 500].find(s2 => relief / s2 <= 16) || 500; // Höhenlinien-Abstand
+  const L = [-.52, .68, -.52]; // Licht von Nordwesten, 45° hoch
   const cv = document.createElement('canvas'); cv.width = nx; cv.height = nz;
   const cx = cv.getContext('2d'), img = cx.createImageData(nx, nz), px = img.data;
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
     const x = x0 + (i + .5) * sx, z = z0 + (j + .5) * sz, I = j * (nx + 1) + i;
     const h00 = hgt[I], h10 = hgt[I + 1], h01 = hgt[I + nx + 1], h11 = hgt[I + nx + 2], y = (h00 + h10 + h01 + h11) / 4;
     const dx = ((h10 + h11) - (h00 + h01)) / (2 * sx), dz = ((h01 + h11) - (h00 + h10)) / (2 * sz), slope = Math.hypot(dx, dz);
-    let col;
-    if (wl != null && y < wl && !th.underwater) col = mix(water, deep, sm(0, 25, wl - y));
+    let col, isW = false;
+    if (wl != null && y < wl && !th.underwater) { col = mix(water, deep, sm(0, 30, wl - y)); isW = true; }
     else {
-      const n = fbm(x / 140, z / 140, 3, 4) * .5 + .5, n2 = fbm(x / 35, z / 35, 2, 8) * .5 + .5;
-      col = mix(mix(g[0], g[1], n), g[2], sm(.55, .9, n2) * .6);
-      if (trees > 0 && !th.cactus && y < treeline && fbm(x / 260, z / 260, 2, 13) >= (trees > .8 ? -.35 : -.05)) col = mix(col, forest, Math.min(.75, .35 + trees * .4));
-      if (slope > .35) col = mix(col, rock, sm(.35, .9, slope));
+      const n = fbm(x / 140, z / 140, 3, 4) * .5 + .5, t = (y - mn) / relief;
+      col = mix(open, mix(open, [236, 230, 200], .5), sm(.4, .8, n) * .35);
+      if (trees > 0 && !th.cactus) { const thr = trees > .8 ? -.35 : -.05, f = fbm(x / 260, z / 260, 3, 13); col = mix(col, forest, Math.min(.9, .45 + trees * .45) * sm(thr - .06, thr + .06, f) * sm(treeline + 60, treeline - 60, y)); }
+      if (relief > 250) col = mix(col, alp, sm(.55, 1, t) * .55); // Höhentönung: oben heller, ins Beige
+      if (slope > .45) col = mix(col, rock, sm(.45, 1.1, slope));
       if (wl != null && y < wl + 2.2) col = mix(col, sand, sm(wl + 2.2, wl + .3, y));
-      if (y > (th.snow ?? 9999) + (n - .5) * 120) col = mix(col, snow, sm(th.snow, th.snow + 90, y + (n - .5) * 120));
+      if (th.snow != null && th.snow < 9000) col = mix(col, snow, sm(th.snow - 60, th.snow + 140, y + (n - .5) * 140) * (slope > 1.1 ? .55 : 1));
     }
-    // Schattierung: Licht von Nordwesten
-    const shade = Math.min(1.25, Math.max(.55, 1 + (-dx * .7 - dz * .7) * 1.6));
-    const o = (j * nx + i) * 4; px[o] = col[0] * shade; px[o + 1] = col[1] * shade; px[o + 2] = col[2] * shade; px[o + 3] = 255;
+    // Reliefschattierung (Lambert, überhöht) und Höhenlinien
+    let sh = 1;
+    if (!isW) { const cl = v => Math.max(-1.4, Math.min(1.4, v)), nX = -cl(dx * ex), nZ = -cl(dz * ex), nl = Math.hypot(nX, 1, nZ), lam = (nX * L[0] + L[1] + nZ * L[2]) / nl; sh = Math.min(1.22, Math.max(.42, .3 + lam * 1.05)); }
+    if (!isW) { const a0 = Math.floor(h00 / step), a1 = Math.floor(h11 / step), a2 = Math.floor(h10 / step), a3 = Math.floor(h01 / step);
+      if (a0 !== a1 || a2 !== a3) { const idx = Math.max(a0, a1, a2, a3) % 5 === 0; sh *= idx ? .72 : .86; } }
+    const o = (j * nx + i) * 4; px[o] = col[0] * sh; px[o + 1] = col[1] * sh; px[o + 2] = col[2] * sh; px[o + 3] = 255;
   }
   cx.putImageData(img, 0, 0);
+  // Bäche und Flüsse: Abfluss aus dem Gelände (jede Zelle fließt zum tiefsten Nachbarn, Einzugsgebiete werden aufsummiert)
+  const rivers = [];
+  if (!dry && !th.space && !th.underwater && !th.clouds && !th.lava && !th.candy && !th.moon) {
+    const NN = hgt.length, ord = new Int32Array(NN), acc = new Float32Array(NN).fill(1), down = new Int32Array(NN).fill(-1);
+    for (let q = 0; q < NN; q++) ord[q] = q; ord.sort((p1, p2) => hgt[p2] - hgt[p1]);
+    for (let q = 0; q < NN; q++) { const k0 = q, i0 = k0 % W1, j0 = (k0 / W1) | 0; let best = -1, bh = hgt[k0];
+      for (let b2 = -1; b2 <= 1; b2++) for (let a2 = -1; a2 <= 1; a2++) { if (!a2 && !b2) continue; const ii = i0 + a2, jj = j0 + b2; if (ii < 0 || jj < 0 || ii > nx || jj > nz) continue; const kk = jj * W1 + ii, hh = hgt[kk] + (a2 && b2 ? .001 : 0); if (hh < bh) { bh = hh; best = kk; } }
+      down[k0] = best; }
+    for (let q = 0; q < NN; q++) { const k0 = ord[q]; if (down[k0] >= 0) acc[down[k0]] += acc[k0]; }
+    const T = Math.max(25, NN / 700);
+    for (let k0 = 0; k0 < NN; k0++) { if (acc[k0] < T || down[k0] < 0) continue; if (wl != null && hgt[k0] < wl) continue; const k1 = down[k0];
+      rivers.push({ x1: x0 + (k0 % W1) * sx, z1: z0 + ((k0 / W1) | 0) * sz, x2: x0 + (k1 % W1) * sx, z2: z0 + ((k1 / W1) | 0) * sz, w: Math.min(3.4, .9 + Math.sqrt(acc[k0] / T) * .45) }); }
+  }
   // Ortschaften: graue Flächen entlang der Straße
-  cx.fillStyle = `rgba(${town.join(',')},.75)`;
+  cx.fillStyle = 'rgba(214,200,190,.9)'; // Siedlungsfläche hell, wie auf Karten
   for (const t of R.towns || []) for (let d = t.from; d <= t.to; d += 15) { const qx = (R.xAt(d) - x0) / sx, qz = (R.zAt(d) - z0) / sz, r = Math.max(1.2, 45 / sx); cx.beginPath(); cx.arc(qx, qz, r, 0, 7); cx.fill(); }
   // Leere Flächen abseits der Strecke (z. B. in der Mitte einer Runde): ausgedachte Orte, Seen und Wahrzeichen passend
   // zur Landschaft. Nur auf der Karte, so weit weg, dass man sie von der Straße aus nicht sehen würde.
@@ -52,13 +77,18 @@ export function terrainImage(R, bounds, maxPx = 300) {
   // höchster Punkt (für die große Karte)
   let pk = 0; for (let q = 1; q < raw.length; q++) if (raw[q] > raw[pk]) pk = q;
   const peak = { x: x0 + (pk % (nx + 1)) * sx, z: z0 + Math.floor(pk / (nx + 1)) * sz, y: raw[pk] };
-  return { cv, x0, z0, x1, z1, peak, extra };
+  // Nebenstraßen zu den ausgedachten Orten (weiß), als Linien in Weltkoordinaten
+  const roads = (extra || []).filter(m => m.icon !== '').map(m => { let bq = 0, bd = 1e18; for (let q = 0; q <= R.N; q += 4) { const d2 = (R.x[q] - m.x) ** 2 + (R.z[q] - m.z) ** 2; if (d2 < bd) { bd = d2; bq = q; } } return { x1: m.x, z1: m.z, x2: R.x[bq], z2: R.z[bq] }; });
+  return { cv, x0, z0, x1, z1, peak, extra, rivers, roads };
 }
 
 // Gelände unter die Strecke zeichnen (G: Abbildung Welt → Canvas aus ride.js)
 export function drawTerrain(T, G, c) {
   c.save(); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
-  c.globalAlpha = .9; c.drawImage(T.cv, G.X(T.x0), G.Y(T.z0), G.X(T.x1) - G.X(T.x0), G.Y(T.z1) - G.Y(T.z0));
+  c.drawImage(T.cv, G.X(T.x0), G.Y(T.z0), G.X(T.x1) - G.X(T.x0), G.Y(T.z1) - G.Y(T.z0));
+  const k = Math.max(.6, Math.min(2.2, G.s * 20)) * G.d; c.lineCap = c.lineJoin = 'round';
+  if (T.rivers?.length) { c.strokeStyle = '#4b93d8'; for (const r of T.rivers) { c.lineWidth = r.w * k * .8; c.beginPath(); c.moveTo(G.X(r.x1), G.Y(r.z1)); c.lineTo(G.X(r.x2), G.Y(r.z2)); c.stroke(); } }
+  for (const [col, w] of [['#9a948a', 3.2], ['#ffffff', 1.8]]) { c.strokeStyle = col; c.lineWidth = w * G.d; for (const r of T.roads || []) { const mx2 = (r.x1 + r.x2) / 2 + (r.z2 - r.z1) * .12, mz2 = (r.z1 + r.z2) / 2 - (r.x2 - r.x1) * .12; c.beginPath(); c.moveTo(G.X(r.x1), G.Y(r.z1)); c.quadraticCurveTo(G.X(mx2), G.Y(mz2), G.X(r.x2), G.Y(r.z2)); c.stroke(); } }
   c.restore();
 }
 // Wahrzeichen und Gipfel
@@ -68,7 +98,7 @@ export function drawMarks(R, T, G, c, d, big) {
   for (const m of marks) {
     const x = G.X(m.x), y = G.Y(m.z);
     if (x < -20 || y < -20 || x > G.w + 20 || y > G.h + 20) continue;
-    if (m.icon) { c.font = `${(big ? 18 : 12) * d}px sans-serif`; c.fillText(m.icon, x, y); if (big && m.name) { c.font = `700 ${12 * d}px Barlow, sans-serif`; c.lineWidth = 3 * d; c.strokeStyle = 'rgba(0,0,0,.6)'; c.fillStyle = '#fff6d8'; c.strokeText(m.name, x, y + 15 * d); c.fillText(m.name, x, y + 15 * d); } continue; }
+    if (m.icon) { c.font = `${(big ? 18 : 12) * d}px sans-serif`; c.fillText(m.icon, x, y); if (big && m.name) { c.font = `700 ${12 * d}px Barlow, sans-serif`; c.lineWidth = 3.4 * d; c.strokeStyle = 'rgba(255,255,255,.92)'; c.fillStyle = '#2a2620'; c.strokeText(m.name, x, y + 15 * d); c.fillText(m.name, x, y + 15 * d); } continue; }
     if (m.k === 'lm' && !big) continue; // kleine Dinge am Weg nur auf der großen Karte
     const s = (m.k === 'big' ? 3.6 : 2) * d * (big ? 1.3 : 1); c.globalAlpha = m.k === 'big' ? 1 : .8;
     c.fillStyle = m.k === 'big' ? '#fff3c4' : '#ffffff'; c.strokeStyle = 'rgba(0,0,0,.55)'; c.lineWidth = 1.2 * d;
@@ -78,9 +108,9 @@ export function drawMarks(R, T, G, c, d, big) {
   for (const m of T?.extra || []) {
     const x = G.X(m.x), y = G.Y(m.z); if (x < -30 || y < -30 || x > G.w + 30 || y > G.h + 30) continue;
     if (m.icon) { c.font = `${(big ? 17 : 11) * d}px sans-serif`; c.fillText(m.icon, x, y); }
-    if (big && m.name) { c.font = `600 ${11.5 * d}px Barlow, sans-serif`; c.lineWidth = 3 * d; c.strokeStyle = 'rgba(0,0,0,.55)'; c.fillStyle = '#f4f1e6'; const ty = y + (m.icon ? 14 : 0) * d; c.strokeText(m.name, x, ty); c.fillText(m.name, x, ty); }
+    if (big && m.name) { c.font = `600 ${11.5 * d}px Barlow, sans-serif`; c.lineWidth = 3.4 * d; c.strokeStyle = 'rgba(255,255,255,.92)'; c.fillStyle = '#2a2620'; const ty = y + (m.icon ? 14 : 0) * d; c.strokeText(m.name, x, ty); c.fillText(m.name, x, ty); }
   }
-  if (big && T?.peak && T.peak.y > 150) { const x = G.X(T.peak.x), y = G.Y(T.peak.z); c.font = `700 ${12 * d}px Barlow, sans-serif`; c.fillStyle = '#fff'; c.strokeStyle = 'rgba(0,0,0,.6)'; c.lineWidth = 3 * d; const t = `▲ ${Math.round(T.peak.y)} m`; c.strokeText(t, x, y); c.fillText(t, x, y); }
+  if (big && T?.peak && T.peak.y > 150) { const x = G.X(T.peak.x), y = G.Y(T.peak.z); c.font = `700 ${12 * d}px Barlow, sans-serif`; c.fillStyle = '#2a2620'; c.strokeStyle = 'rgba(255,255,255,.92)'; c.lineWidth = 3.4 * d; const t = `▲ ${Math.round(T.peak.y)} m`; c.strokeText(t, x, y); c.fillText(t, x, y); }
   c.restore();
 }
 
@@ -144,4 +174,13 @@ function invent(R, th, I) {
     out.push({ x: c.x, z: c.z, icon, name: (n => kind && n && rnd() < .5 ? kind + ' ' + n : n || kind)(nm()) });
   }
   return out;
+}
+
+// Maßstabsleiste (große Karte), wie in Karten-Apps: 0 – x km
+export function drawScale(G, c, d) {
+  const want = 110 * d / G.s, nice = [50, 100, 200, 250, 500, 1000, 2000, 2500, 5000, 10000, 20000].find(v => v >= want * .6) || 20000, w = nice * G.s, x = 14 * d, y = G.h - 16 * d;
+  c.save(); c.fillStyle = 'rgba(255,255,255,.85)'; c.fillRect(x - 6 * d, y - 22 * d, w + 12 * d, 30 * d);
+  c.fillStyle = '#222'; c.fillRect(x, y - 4 * d, w, 6 * d); c.fillStyle = '#fff'; c.fillRect(x + w / 2, y - 2.5 * d, w / 2 - 1.5 * d, 3 * d);
+  c.fillStyle = '#222'; c.font = `600 ${11 * d}px Barlow, sans-serif`; c.textBaseline = 'alphabetic'; c.textAlign = 'left'; c.fillText('0', x, y - 8 * d);
+  c.textAlign = 'right'; c.fillText(nice >= 1000 ? (nice / 1000).toLocaleString('de-DE') + ' km' : nice + ' m', x + w, y - 8 * d); c.restore();
 }
