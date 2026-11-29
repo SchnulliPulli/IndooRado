@@ -1790,7 +1790,7 @@ html.pwa .fsbtn, html.pwa #tFull { display: none !important; }
 .cprow .cpbadge { background: var(--acc, #ff6a3d); color: #fff; border-radius: 999px; min-width: 22px; height: 22px; display: grid; place-items: center; font-size: 12px; padding: 0 6px; }
 .cprow .cpon { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #30d158; margin-right: 6px; vertical-align: middle; }
 /* Nachrichten an die Admins */
-.suplog { max-height: 320px; min-height: 90px; overflow-y: auto; }
+.suplog { height: auto; max-height: 320px; min-height: 90px; overflow-y: auto; }
 .supadm { display: grid; grid-template-columns: minmax(220px, 1fr) 2fr; gap: 12px; margin-top: 8px; }
 .supadm .suplist { display: flex; flex-direction: column; gap: 4px; max-height: 420px; overflow-y: auto; }
 .supadm .cprow.on { outline: 2px solid var(--acc, #ff6a3d); }
@@ -1851,3 +1851,18 @@ html.kbpage body { padding-bottom: var(--kb, 0px); }
 .wcard .btn.sm { padding: 6px 9px; font-size: 12.5px; white-space: nowrap; }
 /* Lange Listen: so hoch wie sinnvoll, danach scrollt der Inhalt */
 .lblist, .frlist { scrollbar-width: thin; }
+/* Konto: Bereichsüberschriften laufen mit in den Spalten, so entsteht kein Leerraum neben kurzen Bereichen */
+@media (min-width: 740px) {
+  body[data-page=account] .view .accsec { column-span: none; break-after: avoid; margin: 4px 2px 6px; }
+  body[data-page=account] .view > .accsec:first-of-type { margin-top: 0; }
+}
+.suplog:has(> .empty) { min-height: 0; height: auto; } .suplog > .empty { padding: 10px 6px; }
+.suplog > .empty .emi { font-size: 24px; }
+.plrow.isfriend[data-fgo] { cursor: pointer; border-radius: 10px; }
+.plrow.isfriend[data-fgo]:hover { background: var(--panel2); }
+/* Freunde: kompakter */
+.frgrid .card h3.sub { margin: 10px 0 4px; }
+.frgrid .card p { margin: 6px 0; }
+.frgrid .card.form { gap: 8px; }
+.frgrid + .card, .frgrid + section { margin-top: 0; }
+.frrow { padding: 6px 8px; }
