@@ -826,6 +826,7 @@ export class World {
     for (let t = 0; t < tries; t++) {
       const x = x0 + r() * CHUNK, z = z0 + r() * CHUNK, nn = R.nearest(x, z), dist = nn ? nn.dist : 999;
       if (dist < 9) continue;
+      if (this.clearings?.some(c => (x - c.x) ** 2 + (z - c.z) ** 2 < c.r2)) continue; // Lichtungen (Dschungel)
       if (nn && dist < 60 && R.townAt(nn.i * R.step)) continue;
       const y = R.heightAt(x, z);
       if (R.water != null && y < R.water + 1.5) continue;

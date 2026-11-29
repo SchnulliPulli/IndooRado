@@ -77,6 +77,11 @@ export function buildLife(w, R, H) {
 
   /* ---------- Dschungel ---------- */
   if (th.jungle) {
+    // Lichtungen (frei von Bäumen und Unterholz) – in einigen steht ein Maya-Tempel
+    const clears = [], nC = Math.max(2, Math.round(R.total / 2600));
+    for (let k = 0; k < nC; k++) { const d = (k + .35 + r() * .3) / nC * R.total; if (inTown(d, 120) || R.tunnelAt(d, 60)) continue; const s = k % 2 ? 1 : -1, rad = 34 + r() * 22, c = at(d, s * (EDGE + rad * .85)); clears.push({ d, s, rad, c, temple: k % 3 !== 2 }); }
+    w.clearings = clears.map(c => ({ x: c.c.x, z: c.c.z, r2: c.rad * c.rad })); // auch die normalen Bäume der Welt (world.js) sparen die Lichtungen aus
+    const inClear = p => clears.some(c => (p.x - c.c.x) ** 2 + (p.z - c.c.z) ** 2 < c.rad * c.rad);
     // Urwaldriesen mit Brettwurzeln, Ästen und Lianen
     const tree = merge([
       colored(new THREE.CylinderGeometry(.7, 1.2, 26, 10).translate(0, 13, 0), '#5d4a36'),
@@ -85,28 +90,28 @@ export function buildLife(w, R, H) {
       ...[[0, 27, 0, 7], [5, 23, 1, 5], [-4, 24, -2, 5.5], [2, 25, -4, 4.5]].map(([x, y, z, s]) => colored(new THREE.IcosahedronGeometry(1, 1).scale(s, s * .45, s).translate(x, y, z), '#2f6a2a')),
       ...[[4, 0], [-3, 1], [1.5, 3], [-1, -3], [6, 1]].map(([x, z], i) => colored(new THREE.CylinderGeometry(.06, .06, 14 - i * 2, 4).translate(x, 23 - (14 - i * 2) / 2, z), '#3f5a2a')),
     ]);
-    const nT = Math.min(1100, Math.floor(R.total / 8)), trees = new THREE.InstancedMesh(tree, w.vegMat || vc, nT), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), UP = V3(0, 1, 0);
+    const nT = Math.min(2600, Math.floor(R.total / 4)), trees = new THREE.InstancedMesh(tree, w.vegMat || vc, nT), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), UP = V3(0, 1, 0);
     const monkeyG = G('monkey'), monk = new THREE.InstancedMesh(monkeyG, vc, nT); let tk = 0, mk = 0;
     for (let i = 0; i < nT; i++) {
-      const d = r() * R.total, s = r() < .5 ? -1 : 1, off = s * (EDGE + 3.5 + Math.pow(r(), 1.5) * 50), p = at(d, off); if (!free(p.x, p.z, EDGE + 3) || R.tunnelAt(d, 10)) continue;
+      const d = r() * R.total, s = r() < .5 ? -1 : 1, off = s * (EDGE + 3.5 + Math.pow(r(), 1.5) * 70), p = at(d, off); if (!free(p.x, p.z, EDGE + 3) || R.tunnelAt(d, 10) || inClear(p)) continue;
       const yaw = r() * 6.28, sc = .8 + r() * .5; q.setFromAxisAngle(UP, yaw); m4.compose(p.clone().setY(p.y - .3), q, V3(sc, sc, sc)); trees.setMatrixAt(tk++, m4);
-      if (r() < .3) { const lm = new THREE.Matrix4().compose(V3(r() < .5 ? 4 : -3.5, r() < .5 ? 17.25 : 19.25, r() < .5 ? 0 : 1), new THREE.Quaternion().setFromAxisAngle(UP, r() * 6), V3(1, 1, 1)); monk.setMatrixAt(mk++, m4.clone().multiply(lm)); src('monkey', d, Math.abs(off)); }
+      if (r() < .4) { const lm = new THREE.Matrix4().compose(V3(r() < .5 ? 4 : -3.5, r() < .5 ? 17.25 : 19.25, r() < .5 ? 0 : 1), new THREE.Quaternion().setFromAxisAngle(UP, r() * 6), V3(1, 1, 1)); monk.setMatrixAt(mk++, m4.clone().multiply(lm)); src('monkey', d, Math.abs(off)); }
     }
     trees.count = tk; monk.count = mk; trees.castShadow = monk.castShadow = true; trees.frustumCulled = monk.frustumCulled = false; scene.add(trees, monk);
     // Farne und große Blätter am Wegesrand
     const fernG = merge([0, 1, 2, 3, 4, 5, 6].map(i => colored(new THREE.ConeGeometry(.35, 2.2, 4).scale(1, 1, .15).translate(0, 1.1, 0).rotateX(.9).rotateY(i * .9), i % 2 ? '#3f8a35' : '#4f9a3f')));
-    const nF = Math.min(6000, Math.floor(R.total / 2.5)), ferns = new THREE.InstancedMesh(fernG, w.vegMat || vc, nF); let fk = 0;
-    for (let i = 0; i < nF; i++) { const d = r() * R.total, s = r() < .5 ? -1 : 1, p = at(d, s * (EDGE + .6 + Math.pow(r(), 1.6) * 25)); if (!free(p.x, p.z, EDGE + .3)) continue; const sc = .6 + r() * 1.1; q.setFromAxisAngle(UP, r() * 6); m4.compose(p, q, V3(sc, sc, sc)); ferns.setMatrixAt(fk++, m4); }
+    const nF = Math.min(12000, Math.floor(R.total / 1.3)), ferns = new THREE.InstancedMesh(fernG, w.vegMat || vc, nF); let fk = 0;
+    for (let i = 0; i < nF; i++) { const d = r() * R.total, s = r() < .5 ? -1 : 1, p = at(d, s * (EDGE + .6 + Math.pow(r(), 1.6) * 30)); if (!free(p.x, p.z, EDGE + .3) || inClear(p)) continue; const sc = .6 + r() * 1.1; q.setFromAxisAngle(UP, r() * 6); m4.compose(p, q, V3(sc, sc, sc)); ferns.setMatrixAt(fk++, m4); }
     ferns.count = fk; ferns.frustumCulled = false; scene.add(ferns);
     // dichtes Unterholz
     const bushG = (() => { const g = new THREE.IcosahedronGeometry(1, 1), p0 = g.attributes.position, q2 = rng(5); for (let i = 0; i < p0.count; i++) { const f = .75 + q2() * .4; p0.setXYZ(i, p0.getX(i) * f, p0.getY(i) * f * .8 + .6, p0.getZ(i) * f); } g.computeVertexNormals(); return colored(g, '#2f7a2a'); })();
-    const nB = Math.min(5000, Math.floor(R.total / 3)), bush = new THREE.InstancedMesh(bushG, w.vegMat || vc, nB); let bk = 0;
-    for (let i = 0; i < nB; i++) { const d = r() * R.total, s = r() < .5 ? -1 : 1, p = at(d, s * (EDGE + 2 + Math.pow(r(), 1.4) * 40)); if (!free(p.x, p.z, EDGE + 1.5)) continue; const sc = .8 + r() * 1.8; q.setFromAxisAngle(UP, r() * 6); m4.compose(p.setY(p.y - .2), q, V3(sc, sc * (.7 + r() * .6), sc)); bush.setMatrixAt(bk++, m4); }
+    const nB = Math.min(10000, Math.floor(R.total / 1.5)), bush = new THREE.InstancedMesh(bushG, w.vegMat || vc, nB); let bk = 0;
+    for (let i = 0; i < nB; i++) { const d = r() * R.total, s = r() < .5 ? -1 : 1, p = at(d, s * (EDGE + 2 + Math.pow(r(), 1.4) * 55)); if (!free(p.x, p.z, EDGE + 1.5) || inClear(p)) continue; const sc = .8 + r() * 1.8; q.setFromAxisAngle(UP, r() * 6); m4.compose(p.setY(p.y - .2), q, V3(sc, sc * (.7 + r() * .6), sc)); bush.setMatrixAt(bk++, m4); }
     bush.count = bk; bush.frustumCulled = false; bush.castShadow = true; scene.add(bush);
     // Affen, die an Lianen schaukeln (nahe der Strecke)
     const lianaM = new THREE.MeshLambertMaterial({ color: 0x3f5a2a });
-    for (let i = 0; i < Math.min(14, R.total / 900); i++) {
-      const d = (i + .5) / Math.min(14, R.total / 900) * R.total, s = i % 2 ? 1 : -1, off = s * (EDGE + 6), p = at(d, off);
+    for (let i = 0; i < Math.min(34, R.total / 400); i++) {
+      const d = (i + .5) / Math.min(34, R.total / 400) * R.total, s = i % 2 ? 1 : -1, off = s * (EDGE + 6), p = at(d, off);
       const piv = new THREE.Group(); piv.position.set(p.x, p.y + 15, p.z); scene.add(piv);
       const li = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, 11, 5).translate(0, -5.5, 0), lianaM); piv.add(li);
       const mo = new THREE.Mesh(monkeyG, vc); mo.position.y = -11.6; mo.rotation.x = Math.PI; mo.scale.setScalar(1.1); mo.castShadow = true; piv.add(mo);
@@ -114,9 +119,47 @@ export function buildLife(w, R, H) {
       L.upd.push(t => { piv.rotation.x = Math.sin(t * sp + ph) * .55; });
       src('monkey', d, Math.abs(off));
     }
+    // Mittlere Baumschicht: Palmen und Bananenstauden zwischen den Riesen, macht den Wald dicht
+    { const palm = merge([colored(new THREE.CylinderGeometry(.18, .28, 9, 7).translate(0, 4.5, 0), '#6b5a40'), ...[0, 1, 2, 3, 4, 5, 6].map(i => colored(new THREE.ConeGeometry(.6, 4.2, 4).scale(1, 1, .18).translate(0, 2.1, 0).rotateX(1.25).rotateY(i * .9).translate(0, 9, 0), i % 2 ? '#3f8a35' : '#2f7a2a'))]);
+      const banana = merge([colored(new THREE.CylinderGeometry(.15, .2, 2.6, 6).translate(0, 1.3, 0), '#5f7a3a'), ...[0, 1, 2, 3, 4].map(i => colored(new THREE.PlaneGeometry(.9, 2.6).translate(0, 1.3, 0).rotateX(-.7).rotateY(i * 1.26).translate(0, 2.4, 0), '#4f9a3f'))]);
+      for (const [g, n, maxOff, scl] of [[palm, Math.min(3000, Math.floor(R.total / 3.5)), 60, [.7, .6]], [banana, Math.min(3000, Math.floor(R.total / 3.5)), 35, [.8, .7]]]) {
+        const im = new THREE.InstancedMesh(g, w.vegMat || vc, n); let k = 0;
+        for (let i = 0; i < n; i++) { const d = r() * R.total, s = r() < .5 ? -1 : 1, p = at(d, s * (EDGE + 1.8 + Math.pow(r(), 1.3) * maxOff)); if (!free(p.x, p.z, EDGE + 1.2) || inClear(p) || R.tunnelAt(d, 8)) continue; const sc = scl[0] + r() * scl[1]; q.setFromAxisAngle(UP, r() * 6); m4.compose(p.setY(p.y - .1), q, V3(sc, sc, sc)); im.setMatrixAt(k++, m4); }
+        im.count = k; im.castShadow = true; im.frustumCulled = false; scene.add(im);
+      }
+    }
+    // Affen am Boden und auf Felsen am Wegesrand (sitzen, schauen dem Fahrer nach)
+    { const mg = new THREE.InstancedMesh(monkeyG, vc, 400); let k = 0;
+      for (let i = 0; i < Math.min(400, R.total / 30); i++) { const d = r() * R.total, s = r() < .5 ? -1 : 1, off = s * (EDGE + 1.5 + r() * 8), p = at(d, off); if (!free(p.x, p.z, EDGE + 1)) continue; q.setFromAxisAngle(UP, -R.headAt(d) + (s > 0 ? -Math.PI / 2 : Math.PI / 2) + (r() - .5)); m4.compose(p, q, V3(1, 1, 1)); mg.setMatrixAt(k++, m4); if (k % 4 === 0) src('monkey', d, Math.abs(off)); }
+      mg.count = k; mg.castShadow = true; mg.frustumCulled = false; scene.add(mg); }
+    // Maya-Tempel in den Lichtungen: Stufenpyramide mit Mitteltreppe, Tempelhaus mit Tür und Dachkamm, Moos, Stelen und Ruinen
+    { const st = '#a9a28c', st2 = '#8f8a76', moss = '#4f7a3a', dark = '#2a2620';
+      for (const c of clears) {
+        const g = new THREE.Group(), base = R.heightAt(c.c.x, c.c.z); g.position.set(c.c.x, base - .4, c.c.z); g.rotation.y = -R.headAt(c.d) + (c.s > 0 ? Math.PI / 2 : -Math.PI / 2); // Treppe zur Straße
+        const parts = [colored(new THREE.CircleGeometry(c.rad * .95, 24).rotateX(-Math.PI / 2).translate(0, .45, 0), '#6f9a4a')]; // Gras der Lichtung
+        if (c.temple) {
+          const tiers = 6 + (r() * 3 | 0), b0 = 24 + r() * 8, th_ = 2.6;
+          for (let i = 0; i < tiers; i++) { const w_ = b0 - i * (b0 - 7) / tiers; parts.push(B(w_, th_, w_, 0, i * th_ + th_ / 2, 0, i % 2 ? st : st2)); parts.push(B(w_ + .3, .3, w_ + .3, 0, (i + 1) * th_ - .1, 0, '#c2bba2')); if (r() < .6) parts.push(B(w_ * (.3 + r() * .4), .25, 1.2, (r() - .5) * w_ * .5, i * th_ + th_ * .7, w_ / 2 + .05, moss)); }
+          const H = tiers * th_, stairW = 4.6;
+          for (let i = 0; i < tiers * 4; i++) { const y = i * th_ / 4, zz = b0 / 2 - i * (b0 - 7) / tiers / 4 * .5 + .3; parts.push(B(stairW, th_ / 4, 1.1, 0, y + th_ / 8, zz, i % 2 ? '#bdb59c' : '#b3ab92')); }
+          for (const x of [-1, 1]) parts.push(colored(new THREE.BoxGeometry(.7, H, (b0 - 7) / 2 + 1).rotateX(-Math.atan2(H, (b0 - 7) / 2)).translate(x * (stairW / 2 + .35), H / 2, b0 / 4 + 1.8), st2));
+          parts.push(B(7, 4.2, 6, 0, H + 2.1, 0, st), B(2, 2.8, .4, 0, H + 1.4, 3.05, dark), B(7.6, .5, 6.6, 0, H + 4.45, 0, '#c2bba2'));
+          parts.push(B(5, 3.6, .8, 0, H + 6.5, 0, st2)); for (const x of [-1.6, 0, 1.6]) parts.push(B(.8, 1.2, .9, x, H + 6.9, 0, dark));
+          for (const x of [-2.6, 2.6]) parts.push(B(1.4, 1.1, .3, x, H + 2.8, 3.05, '#8f6a4a')); // Reliefs
+          // Stelen, umgestürzte Säulen, Ruinenmauern und Feuerschalen vor dem Tempel
+          for (const x of [-8, 8]) { parts.push(B(1.4, 4.5, .8, x, 2.25, b0 / 2 + 7, st), B(1.5, .3, .9, x, 4.6, b0 / 2 + 7, moss)); parts.push(colored(new THREE.CylinderGeometry(.9, .6, 1, 10).translate(x * .6, .5, b0 / 2 + 11), '#5a5246')); }
+          parts.push(colored(new THREE.CylinderGeometry(.7, .7, 5, 10).rotateZ(Math.PI / 2).translate(-12, .7, b0 / 2 + 3), st2), B(9, 2.2, 1.2, 14, 1.1, -4, st2), B(1.2, 3, 7, 18, 1.5, 2, st2));
+        } else {
+          for (let i = 0; i < 6; i++) { const a = r() * 6.28, rr = r() * c.rad * .6; parts.push(B(1 + r() * 2, .6 + r() * 2.5, 1 + r() * 2, Math.cos(a) * rr, .8, Math.sin(a) * rr, r() < .5 ? st2 : moss)); }
+        }
+        const m = new THREE.Mesh(merge(parts), vc); m.castShadow = m.receiveShadow = true; g.add(m); scene.add(g);
+        // Lianen und Affen auf dem Tempel
+        if (c.temple) for (let k = 0; k < 3; k++) { const mo = new THREE.Mesh(monkeyG, vc); mo.position.set((r() - .5) * 6, 2.6 * (2 + k * 2), (r() - .5) * 6); mo.rotation.y = r() * 6; mo.castShadow = true; g.add(mo); src('monkey', c.d, Math.abs(c.rad)); }
+      }
+    }
     // Papageien-Schwärme
     const cols = ['#e8322f', '#2f8fe0', '#f2c230', '#2e9b4e', '#ff7a1a'];
-    addFlocks(['#e8322f', '#2f8fe0', '#f2c230', '#2e9b4e', '#ff7a1a'], 5, 6, 1);
+    addFlocks(['#e8322f', '#2f8fe0', '#f2c230', '#2e9b4e', '#ff7a1a'], 8, 7, 1);
   }
 
   /* ---------- Ägypten ---------- */
