@@ -35,10 +35,10 @@ const layout = () => { const w = $('#rw', S?.el); if (!w) return; if (!autoLayou
 export function resolveEnv() {
   const h = new Date().getHours() + new Date().getMinutes() / 60;
   const time = sel.time && sel.time !== 'auto' ? sel.time : h >= 5 && h < 9 ? 'morning' : h < 17.5 && h >= 9 ? 'day' : h >= 17.5 && h < 21 ? 'evening' : 'night';
-  const r = rng(Math.floor(Date.now() / 864e5) * 7919)(), weather = sel.weather && sel.weather !== 'auto' ? sel.weather : r < .5 ? 'clear' : r < .78 ? 'cloudy' : r < .9 ? 'rain' : 'fog';
+  const r = rng(Math.floor(Date.now() / 864e5) * 7919)(), weather = sel.weather && sel.weather !== 'auto' ? sel.weather : r < .5 ? 'clear' : r < .76 ? 'cloudy' : r < .86 ? 'rain' : r < .92 ? 'fog' : r < .96 ? 'storm' : 'snow';
   return { time, weather };
 }
-const ENV_L = { morning: 'Morgen', day: 'Tag', evening: 'Abend', night: 'Nacht', clear: 'klar', cloudy: 'bewölkt', rain: 'Regen', fog: 'Nebel' };
+const ENV_L = { morning: 'Morgen', day: 'Tag', evening: 'Abend', night: 'Nacht', clear: 'klar', cloudy: 'bewölkt', rain: 'Regen', storm: 'Gewitter', snow: 'Schnee', fog: 'Nebel' };
 
 const VIEWS = { 0: 'Verfolger', 1: 'Weit', 2: 'Seite', 3: 'Vogel', 4: 'Fahrer', 6: 'Rückblick' };
 const SPEED = +new URLSearchParams(location.search).get('speed') || 1; // nur zum Testen
@@ -137,7 +137,7 @@ export async function render(el) {
       <div class="small muted">Tageszeit</div>
       <div class="seg sm" id="envTime">${[['auto', 'Auto'], ['morning', 'Morgen'], ['day', 'Tag'], ['evening', 'Abend'], ['night', 'Nacht']].map(([k, l]) => `<button data-v="${k}">${l}</button>`).join('')}</div>
       <div class="small muted">Wetter</div>
-      <div class="seg sm" id="envWeather">${[['auto', 'Auto'], ['clear', 'Klar'], ['cloudy', 'Wolken'], ['rain', 'Regen'], ['fog', 'Nebel']].map(([k, l]) => `<button data-v="${k}">${l}</button>`).join('')}</div>
+      <div class="seg sm" id="envWeather">${[['auto', 'Auto'], ['clear', 'Klar'], ['cloudy', 'Wolken'], ['rain', 'Regen'], ['storm', 'Gewitter'], ['snow', 'Schnee'], ['fog', 'Nebel']].map(([k, l]) => `<button data-v="${k}">${l}</button>`).join('')}</div>
       <div class="small muted" id="envNow"></div>
     </div>
     <div class="bigmap" id="bigMap" hidden>
@@ -206,6 +206,7 @@ async function start(el) {
   S.group = (() => { try { return JSON.parse(sessionStorage.getItem('groupRide') || 'null'); } catch (e) { return null; } })(); sessionStorage.removeItem('groupRide');
   if (S.group) { const G = S.group.settings || {}; S.npcOn = G.npcs !== false; }
   S.env = S.group ? groupEnv(S.group) : resolveEnv(); world.setEnv(S.env);
+  world.onThunder = (near, delay) => setTimeout(() => { if (S?.alive) sound.thunder(near); }, delay * 1000); // Donner nach dem Blitz, je ferner desto später
   // Geist: beste bisherige Fahrt auf dieser Strecke (nicht gebeamt)
   if (sel.ghost !== false) {
     const cand = (await db.all('rides')).filter(r => r.routeId === route.id && !r.beamed && r.samples?.length > 120);
@@ -657,7 +658,7 @@ function applyEnv() { S.env = resolveEnv(); S.world.setEnv(S.env); S.envNextAt =
 // Gruppenfahrt: Start-Wetter für alle gleich (Auto-Wetter aus der Lobby-ID abgeleitet)
 function groupEnv(g) {
   const G = g.settings || {}, h = [...String(g.id)].reduce((a, c) => a * 31 + c.charCodeAt(0) >>> 0, 7) / 4294967296;
-  return { time: G.time && G.time !== 'auto' ? G.time : resolveEnv().time, weather: G.weather && G.weather !== 'auto' ? G.weather : h < .55 ? 'clear' : h < .8 ? 'cloudy' : h < .92 ? 'rain' : 'fog' };
+  return { time: G.time && G.time !== 'auto' ? G.time : resolveEnv().time, weather: G.weather && G.weather !== 'auto' ? G.weather : h < .55 ? 'clear' : h < .78 ? 'cloudy' : h < .88 ? 'rain' : h < .93 ? 'fog' : h < .97 ? 'storm' : 'snow' };
 }
 const groupLocked = () => { if (S.envLead && !S.group) { flash('🌦️ Eigenes Wetter: folgt ' + S.envLeadName + ' nicht mehr', 2200); S.envLead = null; return false; } if (S.group && !S.group.isHost) { flash('👥 In der Gruppenfahrt bestimmt der Gastgeber Tageszeit und Wetter', 2200); return true; } if (S.group?.isHost) setTimeout(() => S?.live?.sendEnv(S.group.id, S.env), 50); return false; };
 // Auto: Tageszeit und Wetter wechseln während der Fahrt alle 10 bis 15 Minuten
@@ -696,7 +697,7 @@ function envCycle() {
   S.envNextAt = performance.now() + envGap();
   const env = { ...S.env };
   if (autoT) env.time = TIMES[(TIMES.indexOf(env.time) + 1) % 4];
-  if (autoW) { const opts = ['clear', 'clear', 'clear', 'cloudy', 'cloudy', 'rain', 'fog'].filter(w => w !== env.weather); env.weather = opts[Math.floor(Math.random() * opts.length)]; }
+  if (autoW) { const opts = ['clear', 'clear', 'clear', 'clear', 'cloudy', 'cloudy', 'cloudy', 'rain', 'rain', 'fog', 'storm', 'snow'].filter(w => w !== env.weather); env.weather = opts[Math.floor(Math.random() * opts.length)]; }
   S.env = env; S.world.setEnv(env); updEnvPanel(); if (S.group?.isHost) S.live?.sendEnv(S.group.id, env);
   flash({ morning: '🌅 Der Morgen bricht an', day: '☀️ Es wird Tag', evening: '🌇 Abendstimmung', night: '🌙 Die Nacht bricht herein' }[env.time] + (autoW ? ' · ' + { clear: 'klarer Himmel', cloudy: 'Wolken ziehen auf', rain: 'es fängt an zu regnen', fog: 'Nebel zieht auf' }[env.weather] : ''), 3000);
 }
@@ -1364,24 +1365,42 @@ function woHud(el, f) {
   const act = []; for (const s of S.samples) if (s.wt != null) act.push([s.wt, s.p]);
   drawWorkout($('#woChart', el), wo, { pos: S.wT, actual: act.length > 600 ? act.filter((_, i) => i % 3 === 0) : act, ftp });
 }
-// Intervall-Liste im Workout-Widget: zwei gefahrene (mit Ø-Watt), das aktuelle und die nächsten (Dauer, Watt, rpm)
+// Intervall-Liste im Workout-Widget: zwei gefahrene (Ø-Watt und ✓/✗), das aktuelle mit Fortschrittsbalken und die nächsten
+// (Dauer, Watt, bei vorgegebener Trittfrequenz „@ 85–95 rpm“)
+function segCheck(g, i, st) {
+  // Gilt als geschafft, wenn nicht zu lange außerhalb des Ziels getreten wurde (Watt ±10 %, vorgegebene Trittfrequenz ±5)
+  if (g.a == null) return true;
+  const ps = S.samples.filter(x => x.wt != null && x.wt >= st + 8 && x.wt < st + g.dur && x.tg);
+  if (ps.length < 5) return null;
+  const cr = g.cad ? [g.cad - 5, g.cad + 5] : null; let off = 0, run = 0, worst = 0, last = null;
+  for (const x of ps) { const bad = Math.abs(x.p - x.tg) / x.tg > .1 || (cr && x.cad != null && (x.cad < cr[0] - 5 || x.cad > cr[1] + 5));
+    if (bad) { off++; run = last != null && x.wt - last <= 2 ? run + 1 : 1; worst = Math.max(worst, run); } else run = 0; last = x.wt; }
+  return worst <= 20 && off <= ps.length * .25;
+}
 function woList(el, wo, wi, ftp, k) {
   const box = $('#woList', el); if (!box) return;
   const cur = wi && !wi.done ? wi.i : wo.segs.length, small = S.el.clientWidth < 700;
-  const key = cur + '|' + S.wOff + '|' + small; if (box.dataset.k === key) return; box.dataset.k = key;
-  // Ø-Leistung abgeschlossener Intervalle
-  const avg = S.segAvg ??= {}; let st = 0;
-  wo.segs.forEach((g, i) => { if (i < cur && avg[i] == null) { const ps = S.samples.filter(x => x.wt != null && x.wt >= st && x.wt < st + g.dur && x.p != null); avg[i] = ps.length ? Math.round(ps.reduce((a, x) => a + x.p, 0) / ps.length) : null; } st += g.dur; });
-  const from = Math.max(0, cur - (small ? 1 : 2)), to = Math.min(wo.segs.length, cur + (small ? 4 : 5));
-  const W = g => g.a == null ? 'frei' : Math.abs(g.b - g.a) > .03 ? Math.round(g.a * ftp * k) + '→' + Math.round(g.b * ftp * k) : String(Math.round((g.a + g.b) / 2 * ftp * k));
-  const zn = f => f == null ? '–' : 'Z' + (Math.max(0, ZONES.findIndex(z => f < z.max)) + 1);
-  let h = '';
-  for (let i = from; i < to; i++) {
-    const g = wo.segs[i], f = g.a == null ? null : (g.a + g.b) / 2, cr = cadRange(g), cls = i < cur ? 'done' : i === cur ? 'now' : '';
-    h += `<div class="wl ${cls}"><i style="background:${f == null ? '#8a96a3' : zoneColor(f)}">${zn(f)}</i><span>${fmtT(g.dur)}</span><b>${W(g)}${g.a == null ? '' : '<small>W</small>'}</b><span class="wlc">${i < cur ? (avg[i] != null ? 'Ø ' + avg[i] : '') : cr ? cr[0] + '–' + cr[1] : ''}</span></div>`;
+  const key = cur + '|' + S.wOff + '|' + small;
+  if (box.dataset.k !== key) {
+    box.dataset.k = key;
+    // Ø-Leistung und Bewertung abgeschlossener Intervalle (einmal je Intervall)
+    const avg = S.segAvg ??= {}, ok = S.segOk ??= {}; let st = 0;
+    wo.segs.forEach((g, i) => { if (i < cur && avg[i] == null) { const ps = S.samples.filter(x => x.wt != null && x.wt >= st && x.wt < st + g.dur && x.p != null); avg[i] = ps.length ? Math.round(ps.reduce((a, x) => a + x.p, 0) / ps.length) : null; ok[i] = segCheck(g, i, st); } st += g.dur; });
+    const from = Math.max(0, cur - 2), to = Math.min(wo.segs.length, cur + (small ? 3 : 5));
+    const W = g => g.a == null ? 'frei' : Math.abs(g.b - g.a) > .03 ? Math.round(g.a * ftp * k) + '→' + Math.round(g.b * ftp * k) : String(Math.round((g.a + g.b) / 2 * ftp * k));
+    const zn = f => f == null ? '–' : 'Z' + (Math.max(0, ZONES.findIndex(z => f < z.max)) + 1);
+    let h = '';
+    for (let i = from; i < to; i++) {
+      const g = wo.segs[i], f = g.a == null ? null : (g.a + g.b) / 2, cls = i < cur ? 'done' : i === cur ? 'now' : '';
+      const cad = g.cad ? `<em>@ ${g.cad - 5}–${g.cad + 5} rpm</em>` : '';
+      const res = i < cur ? `${avg[i] != null ? 'Ø ' + avg[i] : ''}${ok[i] === true ? ' <b class="wlok" title="geschafft">✓</b>' : ok[i] === false ? ' <b class="wlno" title="zu lange außerhalb des Ziels">✗</b>' : ''}` : '';
+      h += `<div class="wl ${cls}"><i style="background:${f == null ? '#8a96a3' : zoneColor(f)}">${zn(f)}</i><span>${fmtT(g.dur)}</span><b>${W(g)}${g.a == null ? '' : '<small>W</small>'}${cad}</b><span class="wlc">${res}</span>${i === cur ? '<u class="wlp"></u>' : ''}</div>`;
+    }
+    if (to < wo.segs.length) h += `<div class="wl more">+${wo.segs.length - to} weitere</div>`;
+    box.innerHTML = h;
   }
-  if (to < wo.segs.length) h += `<div class="wl more">+${wo.segs.length - to} weitere</div>`;
-  box.innerHTML = h;
+  // Fortschritt im aktuellen Eintrag
+  const pb = box.querySelector('.wl.now .wlp'); if (pb && wi && !wi.done) pb.style.width = ((1 - wi.left / wi.g.dur) * 100).toFixed(1) + '%';
 }
 function riderList(el) {
   const R = S.route;

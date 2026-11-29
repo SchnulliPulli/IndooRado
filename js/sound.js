@@ -92,7 +92,7 @@ export function update(st) {
   set(N.wind.g.gain, Math.min(.3, wk * wk * .14) * N.gustV * (st.tunnel ? 1.6 : 1) * V('wind'), .6);
   set(N.wind.f.frequency, (st.tunnel ? 240 : 300) + Math.min(1, wk) * 700 * N.gustV, .6);
   // Reifen auf Asphalt (bei Regen nasser und heller)
-  const wet = st.weather === 'rain';
+  const wet = st.weather === 'rain' || st.weather === 'storm';
   set(N.roll.g.gain, Math.min(1, k * 1.1) * (wet ? .34 : .26) * V('roll'), .2);
   set(N.roll.f.frequency, 160 + k * 380);
   const off = st.surface && st.surface !== 'asphalt' && st.surface !== 'moon';
@@ -388,6 +388,12 @@ export const sound = {
     o.connect(lp).connect(og).connect(fx); o.start(t); o.stop(t + 1.5);
   },
   horn(kind = 'car') { if (!ok() || !V('traffic')) return; const t = now(), b = kind === 'truck' ? 220 : 420; for (const [f, d] of [[b, 0], [b * 1.26, 0]]) tone(f, t + d, .45, { type: 'square', vol: .05 * V('traffic'), lp: 1600, attack: .01 }); },
+  // Donner: erst ein scharfer Knall (nah) bzw. nur dumpfes Grollen (fern), dann langes Rollen
+  thunder(near = .5) { if (!ok() || !V('rain')) return; const t = now(), s = ctx.createBufferSource(); s.buffer = NB.whoosh; s.loop = true;
+    const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(300 + near * 900, t); f.frequency.exponentialRampToValueAtTime(90, t + 4);
+    const g = ctx.createGain(), v = (.35 + near * .5) * V('rain'); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + (near > .6 ? .03 : .4));
+    for (let i = 1; i < 6; i++) g.gain.linearRampToValueAtTime(v * (.4 + Math.random() * .6) * (1 - i / 7), t + .4 + i * .55);
+    g.gain.linearRampToValueAtTime(0, t + 4.6); s.connect(f).connect(g).connect(amb); s.start(t); s.stop(t + 4.8); },
   whoosh() { if (!ok() || !V('whoosh')) return; const s = ctx.createBufferSource(); s.buffer = NB.whoosh; const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 1.5; f.frequency.setValueAtTime(300, now()); f.frequency.exponentialRampToValueAtTime(3000, now() + .6); const g = ctx.createGain(); g.gain.setValueAtTime(.0001, now()); g.gain.exponentialRampToValueAtTime(.4 * V('whoosh'), now() + .25); g.gain.exponentialRampToValueAtTime(.0001, now() + .75); s.connect(f).connect(g).connect(fx); s.start(); },
   // Einzelnes Geräusch zum Probehören
   preview(k) {

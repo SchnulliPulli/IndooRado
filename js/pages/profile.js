@@ -257,7 +257,7 @@ export async function render(el, params = []) {
       <label class="switch"><input type="checkbox" id="highContrast" ${profile.highContrast ? 'checked' : ''}><span></span> <div class="swt">Hoher Kontrast<small class="muted">Kräftigere Schrift, deutlichere Ränder und Fokusrahmen</small></div></label>
       <label class="f">Bewegung und Animationen<select class="inp" id="reduceMotion">${[['auto', 'Wie im Gerät eingestellt'], ['on', 'Reduzieren (keine Wackler, weniger Kamerafahrten)'], ['off', 'Alle Animationen']].map(([v, l]) => `<option value="${v}" ${(profile.reduceMotion === true ? 'on' : profile.reduceMotion === false ? 'off' : 'auto') === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
       <p class="small muted">Alle Knöpfe sind per Tastatur erreichbar (Tab, Enter). Mit <kbd>?</kbd> siehst du alle Tastenkürzel. Sprachansagen für die Fahrt findest du unter <a href="#/sound">Ton</a>.</p>
-      <p class="small muted">Grafikqualität und Grafik-Test findest du unter <a href="#/ridesettings">Fahrt &amp; Ton</a>.</p>
+      <p class="small muted">Grafikqualität findest du unter <a href="#/ridesettings">Fahrt &amp; Ton</a>.</p>
     </div>
     <div class="card form"><h2>Daten</h2>
       <p class="small muted">Gespeichert werden Profil, Einstellungen, gekoppelte Geräte und Tastenbelegung, Fahrten mit Fotos, Level, Abzeichen, Missionen, Bestzeiten, Trainingsplan-Fortschritt sowie eigene Strecken, Pläne und Workouts. Die Sicherung enthält alles davon in einer Datei, aber keine Passwörter oder Schlüssel.</p>

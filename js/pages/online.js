@@ -35,7 +35,7 @@ export async function gate(el) {
   return true;
 }
 const who = (m, extra = '') => `<span class="who">${avatarSvg(m.look || {}, 34)}<span><b>${esc(m.name)}</b>${extra}</span></span>`;
-const TL = { auto: 'Auto', morning: 'Morgen', day: 'Tag', evening: 'Abend', night: 'Nacht', clear: 'klar', cloudy: 'Wolken', rain: 'Regen', fog: 'Nebel' };
+const TL = { auto: 'Auto', morning: 'Morgen', day: 'Tag', evening: 'Abend', night: 'Nacht', clear: 'klar', cloudy: 'Wolken', rain: 'Regen', storm: 'Gewitter', snow: 'Schnee', fog: 'Nebel' };
 const setTxt = (g = {}) => `${g.workout === 'plan' ? '📅 jeder seine nächste Plan-Einheit · ' : g.workout ? '🏋️ ' + esc(g.woName || 'Workout') + ' · ' : ''}🕒 ${TL[g.time] || 'Auto'} · 🌦️ ${g.weather === 'auto' || !g.weather ? 'Auto' : TL[g.weather]} · ${g.npcs !== false ? '🚴 Mitfahrer' : '🚫 ohne Mitfahrer'}${g.powerups !== false ? ' · ⚡ Power-ups' : ''}${g.traffic ? ' · 🚗 Verkehr' : ''}`;
 const cd = ms => ms <= 0 ? 'startet jetzt' : ms < 60e3 ? `in ${Math.ceil(ms / 1000)} s` : `in ${Math.floor(ms / 60e3)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')} min`;
 
@@ -64,7 +64,7 @@ async function lobby(el) {
       <label class="f">Art<select class="inp" id="gRace"><option value="0">Gemeinsam fahren</option><option value="1">Rennen (Start an der Linie, Ergebnisliste)</option></select></label></div>
       <label class="f">Training<select class="inp" id="gWo"><option value="">Freie Fahrt (ohne Workout)</option><option value="plan">📅 Jeder fährt seine nächste Plan-Einheit${nx ? ' (bei dir: ' + esc(nx.name) + ')' : pl ? '' : ' (du hast keinen aktiven Plan)'}</option>${cats.map(c => `<optgroup label="${esc(c)}">${wos.filter(w => w.builtin && w.cat === c).map(woOpt).join('')}</optgroup>`).join('')}${own.length ? `<optgroup label="Eigene Workouts">${own.map(woOpt).join('')}</optgroup>` : ''}</select></label>
       <div class="grid2 tight"><label class="f">Tageszeit<select class="inp" id="gTime">${[['auto', 'Auto (wechselt)'], ['morning', 'Morgen'], ['day', 'Tag'], ['evening', 'Abend'], ['night', 'Nacht']].map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select></label>
-      <label class="f">Wetter<select class="inp" id="gWeather">${[['auto', 'Auto (wechselt)'], ['clear', 'Klar'], ['cloudy', 'Wolken'], ['rain', 'Regen'], ['fog', 'Nebel']].map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select></label></div>
+      <label class="f">Wetter<select class="inp" id="gWeather">${[['auto', 'Auto (wechselt)'], ['clear', 'Klar'], ['cloudy', 'Wolken'], ['rain', 'Regen'], ['storm', 'Gewitter'], ['snow', 'Schnee'], ['fog', 'Nebel']].map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select></label></div>
       <div class="row"><label class="switch sm"><input type="checkbox" id="gNpcs" checked><span></span> Computer-Mitfahrer</label><label class="switch sm"><input type="checkbox" id="gPups" checked><span></span> Power-ups</label><label class="switch sm"><input type="checkbox" id="gTraffic"><span></span> Autos und Lkw</label></div>
       <div class="row"><button class="btn pri" id="gGo">Anlegen</button></div>
       <p class="small muted">Alle, die beitreten, starten zur gleichen Zeit auf derselben Strecke mit denselben Einstellungen und sehen sich live. Mit Workout fahren alle dasselbe Training, jeweils nach der eigenen FTP; mit „Plan-Einheit“ fährt jeder seine eigene nächste Einheit, aber gemeinsam. Tageszeit- und Wetterwechsel bestimmt der Gastgeber für alle. Die Lobby lebt nur, solange du online bist.</p>

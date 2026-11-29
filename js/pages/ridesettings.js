@@ -102,7 +102,7 @@ export async function render(el, params = []) {
       ${SW('p', 'fsOnRide', 'Beim Fahrtstart ins Vollbild', '', false)}
       <h2 style="margin-top:14px">Umgebung</h2>
       ${SEL('s', 'time', 'Tageszeit', [['auto', 'Automatisch (beginnt nach Uhrzeit, wechselt alle 10 bis 15 min)'], ['morning', 'Morgen'], ['day', 'Tag'], ['evening', 'Abend'], ['night', 'Nacht']], 'auto')}
-      ${SEL('s', 'weather', 'Wetter', [['auto', 'Automatisch (wechselt alle 10 bis 15 min)'], ['clear', 'Klar'], ['cloudy', 'Wolken'], ['rain', 'Regen'], ['fog', 'Nebel']], 'auto')}
+      ${SEL('s', 'weather', 'Wetter', [['auto', 'Automatisch (wechselt alle 10 bis 15 min)'], ['clear', 'Klar'], ['cloudy', 'Wolken'], ['rain', 'Regen'], ['storm', 'Gewitter'], ['snow', 'Schnee'], ['fog', 'Nebel']], 'auto')}
     </div>
   </section>
   <section class="grid2">
@@ -156,7 +156,6 @@ export async function render(el, params = []) {
     <div class="card form"><h2>Grafik</h2>
       <label class="f">Qualität der 3D-Welt<select class="inp" id="quality">${[['auto', 'Automatisch (' + ({ ultra: 'ultra', high: 'hoch', medium: 'mittel', low: 'niedrig' }[autoQuality()]) + ')'], ['ultra', 'Ultra: Städte mit Verkehr und Ampeln, Fußgänger, Tiere, Seen, detailreiche Fahrer (starke Geräte)'], ['high', 'Hoch: Schatten, weite Sicht (bisherige Grafik)'], ['medium', 'Mittel: für Tablets'], ['low', 'Niedrig: für ältere Geräte']].map(([v, l]) => `<option value="${v}" ${profile.quality === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
       <p class="small muted">Ruckelt die Fahrt, senkt die App die Auflösung automatisch. Auf schwachen Geräten hilft zusätzlich „Mittel“ oder „Niedrig“.</p>
-      <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><button class="btn sm" id="benchRun">🎮 Grafik-Test starten</button><span class="small muted" id="benchRes"></span></div>
       <p class="small muted">App-Thema und Datensicherung findest du unter <a href="#/appsettings">App &amp; Daten</a>, Lautstärken und Musik unter <a href="#/sound">Ton</a>.</p>
     </div>
   </section>`);
@@ -164,15 +163,11 @@ export async function render(el, params = []) {
   // Als Fenster über der laufenden Fahrt: was erst beim nächsten Start gilt, ausgrauen
   if (params[1] === 'live') {
     for (const k of NEXT_RIDE) for (const i of el.querySelectorAll(`[data-k="${k}"]`)) { i.disabled = true; const l = i.closest('label'); l?.classList.add('rsnext'); if (l) l.title = 'Gilt ab der nächsten Fahrt – während der Fahrt nicht änderbar'; }
-    for (const q of ['#quality', '#benchRun']) { const i = $(q, el); if (i) { i.disabled = true; i.closest('label')?.classList.add('rsnext'); } }
+    for (const q of ['#quality']) { const i = $(q, el); if (i) { i.disabled = true; i.closest('label')?.classList.add('rsnext'); } }
     if (el.querySelector('.rsnext')) el.insertAdjacentHTML('afterbegin', '<p class="small muted rsnexthint">Ausgegraut = gilt erst ab der nächsten Fahrt.</p>');
   }
   const on = (q, ev, fn) => { const x = $(q, el); if (x) x[ev] = fn; };
   on('#quality', 'onchange', e => { profile.quality = e.target.value; saveProfile(); toast('Gilt ab der nächsten Fahrt', 1500); });
-  { const out = $('#benchRes', el), show = b => { if (out) out.textContent = b ? `Ergebnis: ${({ ultra: 'Ultra', high: 'Hoch', medium: 'Mittel', low: 'Niedrig' })[b.q]} · ${b.ms} ms pro Bild${b.gpu ? ' · ' + b.gpu.replace(/ANGLE \(|\)$/g, '') : ''}` : 'Noch nicht getestet'; };
-    import('../bench.js').then(B => show(B.benchResult()));
-    on('#benchRun', 'onclick', async e => { e.target.disabled = true; e.target.textContent = '🎮 Teste …'; const B = await import('../bench.js'), b = await B.runBench(); show(b); e.target.disabled = false; e.target.textContent = '🎮 Grafik-Test starten';
-      const sel_ = $('#quality', el); if (sel_?.options[0]) sel_.options[0].textContent = 'Automatisch (' + ({ ultra: 'ultra', high: 'hoch', medium: 'mittel', low: 'niedrig' })[b.q] + ')'; toast('Für „Automatisch“ gilt jetzt: ' + B.QNAMES[b.q], 3000); }); }
   // Speichern bei jeder Änderung
   const store = (o, k, v) => {
     (o === 's' ? sel : profile)[k] = v;

@@ -27,7 +27,7 @@ export function randomLook(seed = sid) {
 export const onlineLook = () => profile.onlineAvatar === 'own' ? { jersey: profile.jersey, helmet: profile.helmet, bikeColor: profile.bikeColor, skin: profile.skin, av: profile.av } : randomLook();
 
 // Gemeinsame Einstellungen einer Gruppenfahrt (vom Gastgeber), streng geprüft
-const TIMES = ['auto', 'morning', 'day', 'evening', 'night'], WEATHERS = ['auto', 'clear', 'cloudy', 'rain', 'fog'];
+const TIMES = ['auto', 'morning', 'day', 'evening', 'night'], WEATHERS = ['auto', 'clear', 'cloudy', 'rain', 'fog', 'storm', 'snow'];
 // Workout: '' frei, 'plan' = jeder seine nächste Plan-Einheit, sonst Workout-ID; eigene Workouts reisen mit (woSegs)
 const cleanSegs = a => Array.isArray(a) && a.length <= 120 ? a.filter(x => +x?.dur >= 1).map(x => ({ dur: Math.min(7200, +x.dur) | 0, a: x?.a == null ? null : Math.min(3, Math.max(0, +x.a || 0)), b: x?.b == null ? null : Math.min(3, Math.max(0, +x.b || 0)), text: x?.text ? txt(x.text, 40) : undefined })).filter(x => x.dur > 0) : null;
 export function cleanSettings(s = {}) {

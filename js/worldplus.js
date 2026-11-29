@@ -646,7 +646,7 @@ function buildMountains(w, R) {
 }
 
 function updateExtras(P, st, dt, t, me) {
-  const { R, w } = P, env = w.env || {}, night = env.time === 'night', dusk = env.time === 'evening', clear = env.weather !== 'cloudy' && env.weather !== 'rain' && env.weather !== 'fog';
+  const { R, w } = P, env = w.env || {}, night = env.time === 'night', dusk = env.time === 'evening', clear = !['cloudy', 'rain', 'storm', 'snow'].includes(env.weather) && env.weather !== 'fog';
   // Flugzeuge: fliegen über die Gegend, Kondensstreifen hinter den großen
   for (const p of P.planes) {
     p.t -= dt;

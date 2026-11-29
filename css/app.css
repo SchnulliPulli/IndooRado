@@ -1759,3 +1759,11 @@ html.pwa .fsbtn, html.pwa #tFull { display: none !important; }
 .hud-wo.collapsed .bar.thin { height: 8px; }
 /* Fahrt-Einstellungen über der Fahrt: Dinge, die erst ab der nächsten Fahrt gelten */
 .rsnext { opacity: .45; pointer-events: none; filter: grayscale(1); }
+/* Workout-Liste: Fortschritt im aktuellen Eintrag, Trittfrequenz-Vorgabe, Haken für geschaffte Intervalle */
+.hud-wo:not(.collapsed) > .bar.thin { display: none; }
+.wl { position: relative; overflow: hidden; }
+.wl .wlp { position: absolute; left: 0; bottom: 0; height: 3px; width: 0; background: var(--hudacc); border-radius: 0 2px 2px 0; transition: width .4s linear; text-decoration: none; }
+.wl.now .wlp { height: 100%; opacity: .22; z-index: 0; } .wl.now > :not(.wlp) { position: relative; z-index: 1; }
+.wl b em { font-style: normal; font-weight: 600; font-size: 11px; color: var(--hudmuted); margin-left: 5px; white-space: nowrap; }
+.wl .wlok { color: #30d158; } .wl .wlno { color: #ff5a5a; }
+.wl.done { opacity: .62; }

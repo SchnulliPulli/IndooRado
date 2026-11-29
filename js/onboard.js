@@ -35,7 +35,7 @@ const steps = [
     </div>` },
   { t: 'Anzeige, Ton und Hinweise', h: () => `
     <div class="grid2 tight">
-      <label class="f">Grafik<select class="inp" data-p="quality">${[['auto', 'Automatisch (Grafik-Test)'], ['ultra', 'Ultra (detailreich)'], ['high', 'Hoch'], ['medium', 'Mittel'], ['low', 'Niedrig']].map(([v, l]) => `<option value="${v}" ${profile.quality === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+      <label class="f">Grafik<select class="inp" data-p="quality">${[['auto', 'Automatisch'], ['ultra', 'Ultra (detailreich)'], ['high', 'Hoch'], ['medium', 'Mittel'], ['low', 'Niedrig']].map(([v, l]) => `<option value="${v}" ${profile.quality === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
       <label class="f">Stil der Anzeige<select class="inp" data-p="hudStyle">${Object.entries(STYLES).map(([v, l]) => `<option value="${v}" ${profile.hudStyle === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
     </div>
     <label class="f">Tageszeit und Wetter<select class="inp" data-s="time"><option value="auto">Automatisch nach Uhrzeit und Tag</option>${[['morning', 'Immer Morgen'], ['day', 'Immer Tag'], ['evening', 'Immer Abend'], ['night', 'Immer Nacht']].map(([v, l]) => `<option value="${v}" ${sel.time === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
