@@ -1,7 +1,7 @@
 // Videoanrufe zwischen Freunden: direkt per WebRTC (Signal über Supabase Realtime), Weiterleitung über TURN, Jitsi als Ausweichlösung. Nur angemeldet, nach Zustimmung.
 // Ablauf: Raumname (zufällig, nicht erratbar) geht als private Chat-Nachricht an den Freund (nur Freunde können sie lesen),
 // über die Lobby-Verbindung nur ein „es klingelt“ ohne Raum. Das Anruffenster bleibt über Seitenwechsel und während der Fahrt offen.
-import { $, esc, toast, dialog, bus } from './util.js';
+import { $, esc, toast, dialog, bus, pushOpenedRecently } from './util.js';
 import { profile, sel } from './state.js';
 import * as O from './online/client.js';
 
@@ -331,7 +331,7 @@ async function inviteToLobby() {
 // Klingeln und Auflegen vom Gegenüber
 bus.on('callsignal', async s => {
   if (s.kind === 'callend') { document.querySelectorAll(`.callring[data-uid="${CSS.escape(s.uid || '')}"]`).forEach(x => x.remove()); import('./push.js').then(P => P.closeNotes('call-')).catch(() => { }); if (call.peers.has(s.uid)) call.dropPeer?.(s.uid, `📴 ${s.name} hat aufgelegt`); else if (call.peer?.id === s.uid && !call.peers.size) { hangToast(`📴 ${s.name} hat aufgelegt`); hangUp(false); } return; }
-  if (call.room || call.joining) return; // schon im Gespräch oder gerade beim Annehmen
+  if (call.room || call.joining || pushOpenedRecently(s.uid)) return; // schon im Gespräch, gerade beim Annehmen oder aus der Benachrichtigung angenommen
   // Einladung aus dem privaten Chat holen (nur Freunde können sie schreiben); älter als 3 Minuten = verpasst
   const sb = await O.client(), me = O.online.user?.id; if (!me) return;
   const { data } = await sb.from('chat_messages').select('body,created_at').eq('sender', s.uid).eq('recipient', me).like('body', '[[call:%').order('created_at', { ascending: false }).limit(1);
@@ -341,7 +341,7 @@ bus.on('callsignal', async s => {
   { const P = await import('./push.js');
     if (!(await P.appActive())) { if (!(await P.pushActive())) import('./comfort.js').then(C => C.notify(`📹 ${s.name} ruft an`, 'Videoanruf in IndooRado – zum Annehmen die App öffnen.', 'call-' + room, 'call')).catch(() => { }); return; } // mit Push kommt die Meldung schon vom Server
     setTimeout(() => P.closeNotes('call-' + room), 1500); } // gesperrt/Hintergrund: nur Gerätemeldung, kein Klingeln in der App. App ist offen: Klingel-Fenster reicht, Meldung in der Leiste schließen
-  if (call.room || call.joining || document.querySelector(`.callring[data-uid="${CSS.escape(s.uid)}"]`)) return; // klingelt schon (Live-Signal und Push gleichzeitig) oder inzwischen angenommen
+  if (call.room || call.joining || pushOpenedRecently(s.uid) || document.querySelector(`.callring[data-uid="${CSS.escape(s.uid)}"]`)) return; // klingelt schon (Live-Signal und Push gleichzeitig) oder inzwischen angenommen
   const c = document.createElement('div'); c.className = 'invcard callring'; c.dataset.uid = s.uid; c.setAttribute('role', 'alertdialog');
   c.innerHTML = `<div class="row">${avatarSvg(s.look || {}, 40)}<div><b>📹 ${esc(s.name)} ruft an</b><div class="small muted">Videoanruf</div></div></div><div class="row end"><button class="btn sm ghost" data-no>📵 Ablehnen</button><button class="btn sm pri" data-ok>📞 Annehmen</button></div>`;
   document.body.appendChild(c); const t = setTimeout(() => c.remove(), 60e3);

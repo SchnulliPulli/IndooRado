@@ -68,6 +68,10 @@ export const isPWA = () => { try { return matchMedia('(display-mode: fullscreen)
 // Als Fenster geöffnet (PC, Samsung DeX, Chromebook) gilt das nicht: dort bleibt Vollbild freiwillig über den Knopf.
 export const appFullscreen = () => { try { return matchMedia('(display-mode: fullscreen)').matches || navigator.standalone === true; } catch (e) { return false; } };
 // Vollbild für die ganze App: bleibt beim Wechsel zwischen den Seiten erhalten
+// Aus einer Handy-Benachrichtigung geöffnet (Chat oder Anruf): für diesen Absender kurz keine Hinweise unten rechts zeigen
+const pushOpened = new Map();
+export function markPushOpened(uid, ms) { if (!uid) return; pushOpened.set(uid, Date.now() + ms); document.querySelectorAll(`.msgpop[data-uid="${CSS.escape(uid)}"], .callring[data-uid="${CSS.escape(uid)}"]`).forEach(x => x.remove()); }
+export const pushOpenedRecently = uid => (pushOpened.get(uid) || 0) > Date.now();
 export function toggleFullscreen() {
   const d = document;
   if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen || d.webkitExitFullscreen).call(d)?.catch?.(() => { });

@@ -1,6 +1,6 @@
 // Neue Chat-Nachricht bei offener App: Hinweis unten rechts (wie beim Anruf) mit „Lesen“ und „Antworten“.
 // Das Signal kommt ohne Inhalt über die Live-Verbindung; den Text holt die App selbst aus der Datenbank (nur Empfänger).
-import { esc, bus } from './util.js';
+import { esc, bus, pushOpenedRecently } from './util.js';
 import * as O from './online/client.js';
 
 const shown = new Set();
@@ -37,7 +37,7 @@ bus.on('msgCount', async n => {
 });
 bus.on('chatsignal', async s => {
   bus.emit('chatnew', { uid: s.uid }); bus.emit('inbox');
-  if (document.querySelector(`.frdlg[data-chat="${CSS.escape(s.uid)}"]`)) return; // Chat ist schon offen
+  if (document.querySelector(`.frdlg[data-chat="${CSS.escape(s.uid)}"]`) || pushOpenedRecently(s.uid)) return; // Chat ist schon offen oder öffnet sich gerade aus der Benachrichtigung
   if (!(await (await import('./push.js')).appActive())) return; // gesperrt oder im Hintergrund: dafür gibt es die Gerätemeldung
   const me = O.online.user?.id; if (!me) return;
   let m = null; try { const { data } = await (await O.client()).from('chat_messages').select('id,body,created_at').eq('sender', s.uid).eq('recipient', me).order('created_at', { ascending: false }).limit(1); m = data?.[0]; } catch (e) { }
@@ -45,6 +45,7 @@ bus.on('chatsignal', async s => {
   shown.add(m.id); show(s, m);
 });
 async function show(s, m) {
+  if (pushOpenedRecently(s.uid) || document.querySelector(`.frdlg[data-chat="${CSS.escape(s.uid)}"]`)) return;
   document.querySelector(`.msgpop[data-uid="${CSS.escape(s.uid)}"]`)?.remove();
   const { avatarSvg } = await import('./components.js');
   if (!s.look) try { const { data } = await (await O.client()).rpc('friend_list'); const f = (data || []).find(x => x.id === s.uid); s = { ...s, look: f?.avatar || {}, name: s.name || f?.display_name }; } catch (e) { }

@@ -417,6 +417,7 @@ export async function pushOpen(href) {
     acceptInvite(inv); return;
   }
   const m = h.match(/[?&]pcall=(IndooRado-[A-Za-z0-9]{24})/);
+  { const u = m ? (h.match(/[?&]from=([0-9a-f-]{36})/i) || [])[1] : (h.match(/^#\/friends\?open=([0-9a-f-]{36})/i) || [])[1]; if (u) (await import('./util.js')).markPushOpened(u, m ? 45e3 : 20e3); } // Chat/Anruf öffnet sich direkt: kein zusätzlicher Hinweis unten rechts
   if (!m) { const o = h.match(/^#\/friends\?open=([0-9a-f-]{36})(&|$)/i); if (o) { const O = await import('./online/client.js'); for (let i = 0; i < 120 && !(O.loggedIn() && O.online.ready); i++) await new Promise(r => setTimeout(r, 250)); (await import('./pages/friends.js')).openChatWith(o[1]); } return; }
   const q = new URLSearchParams(h.split('?')[1] || ''), peer = { id: q.get('from') || '', name: (q.get('name') || 'Freund').slice(0, 40) };
   history.replaceState(null, '', location.pathname + '#/'); route();
