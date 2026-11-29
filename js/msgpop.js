@@ -4,6 +4,30 @@ import { esc, bus } from './util.js';
 import * as O from './online/client.js';
 
 const shown = new Set();
+// Eigener privater Live-Kanal „chat:<ich>“: Freunde melden darüber sofort neue Nachrichten (nur ein Signal, kein Text).
+// Funktioniert auch, wenn man nicht in der Lobby sichtbar ist; Ersatz bleiben Presence-Signal, Push und der Abruf alle 5 s.
+let inCh = null, inUid = null;
+async function inbox() {
+  const me = O.loggedIn() ? O.online.user?.id : null; if (me === inUid) return;
+  const sb = await O.client(); if (inCh) { sb.removeChannel(inCh); inCh = null; } inUid = me; if (!me) return;
+  await O.realtimeAuth?.().catch(() => { });
+  inCh = sb.channel('chat:' + me, { config: { private: true } });
+  inCh.on('broadcast', { event: 'sig' }, ({ payload }) => { if (payload?.from && payload.from !== me) bus.emit('chatsignal', { uid: payload.from, name: payload.name }); }).subscribe();
+}
+bus.on('online', () => inbox().catch(() => { })); inbox().catch(() => { });
+// Nach dem Senden: kurzes Signal an den Kanal des Freundes (Kanal wird für weitere Nachrichten kurz offen gehalten)
+const outs = new Map();
+export async function chatPing(to) {
+  try {
+    const sb = await O.client(), me = O.online.user?.id; if (!me || !to) return;
+    const payload = { from: me, name: O.online.profile?.display_name || '' };
+    let o = outs.get(to);
+    if (!o) { await O.realtimeAuth?.().catch(() => { }); const ch = sb.channel('chat:' + to, { config: { private: true } });
+      o = { ch, ready: new Promise(res => { const t = setTimeout(() => res(false), 5000); ch.subscribe(st => { if (st === 'SUBSCRIBED') { clearTimeout(t); res(true); } else if (st === 'CHANNEL_ERROR' || st === 'TIMED_OUT') { clearTimeout(t); res(false); } }); }) }; outs.set(to, o); }
+    clearTimeout(o.t); o.t = setTimeout(() => { sb.removeChannel(o.ch); outs.delete(to); }, 120e3);
+    if (await o.ready) await o.ch.send({ type: 'broadcast', event: 'sig', payload }); else { sb.removeChannel(o.ch); outs.delete(to); }
+  } catch (e) { }
+}
 // Ersatzweg: Kommt kein Live-Signal an, aber der Zähler steigt, die neueste ungelesene Nachricht als Hinweis zeigen
 let lastN = null;
 bus.on('msgCount', async n => {
