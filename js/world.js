@@ -302,8 +302,19 @@ export class Rider {
     if (this.dog) this.dog.rotation.y = Math.sin(crank * .45) * .35;
     const P = this.P, V = (x, y, z) => new THREE.Vector3(x, y, z);
     this.wheelA -= v / .34 * dt; for (const w of this.wheels) w.rotation.x = this.wheelA;
-    // Anhalten: steht das Rad (fast) still, stellt der Fahrer den linken Fuß auf den Boden und kippt das Rad leicht zur Seite
-    const stT = v < .35 ? 1 : 0; this.st = (this.st ?? stT) + (stT - (this.st ?? stT)) * Math.min(1, dt * (stT ? 2.2 : 4));
+    // Anhalten: steht das Rad (fast) still und wird nicht getreten, stellt der Fahrer den linken Fuß auf den Boden und kippt das Rad leicht zur Seite.
+    // Losfahren aus dem Stand: erst mit dem linken Fuß vom Boden nach vorne abstoßen und anrollen, dann den Fuß aufs Pedal und treten
+    // (die Kurbel steht währenddessen, statt im Stehen zu treten).
+    const dc = this.lc == null ? 0 : crank - this.lc; this.lc = crank;
+    this.idle = dc > .0005 ? 0 : (this.idle ?? 9) + dt;
+    if (this.push == null && (this.st ?? 1) > .6 && dc > .0005) this.push = 0;
+    if (this.push != null) { this.push += dt / .75; if (this.push >= 1) this.push = null; }
+    else this.ca = (this.ca ?? crank) + dc;
+    crank = this.ca ?? crank;
+    const pushing = this.push != null, pp = this.push || 0;
+    const stT = !pushing && v < .35 && this.idle > .4 ? 1 : 0;
+    if (pushing) this.st = Math.max(0, Math.min(this.st ?? 1, 1 - pp * 1.2));
+    else this.st = (this.st ?? stT) + (stT - (this.st ?? stT)) * Math.min(1, dt * (stT ? 2.2 : 4));
     const st = this.st * this.st * (3 - 2 * this.st), tilt = st * .13; this.g.rotation.z = tilt;
     const bob = Math.sin(crank * 2) * .008 * Math.min(1, v / 3);
     const lean = clamp(gradePct / 100, -.1, .15);
@@ -324,7 +335,12 @@ export class Rider {
       const ped = P.BB.clone().add(V(l.s * .09, -Math.cos(ang) * r, Math.sin(ang) * r));
       const arm = this.crank[l.s > 0 ? 1 : 0]; this.limb(arm, P.BB.clone().add(V(l.s * .07, 0, 0)), ped.clone().add(V(-l.s * .02, 0, 0)));
       const foot = ped.clone().add(V(0, .055, 0)), h = hip.clone().add(V(l.s * .1, -.02, 0));
-      if (l.s < 0 && st > .001) { // Fuß auf dem Boden: Punkt neben dem Rad, in die gekippte Radebene zurückgerechnet
+      if (l.s < 0 && pushing) { // Abstoßen: Fuß schiebt am Boden nach hinten, hebt dann ab und kommt aufs Pedal
+        const gx = -.3 + pp * .12, c = Math.cos(tilt), sn = Math.sin(tilt), back = Math.min(1, pp / .55), up = pp > .55 ? Math.sin((pp - .55) / .45 * Math.PI) * .1 : 0;
+        const gy = .045 + up, gz = .02 + back * .34 - (pp > .55 ? (pp - .55) / .45 * .2 : 0);
+        const k = pp < .55 ? 1 : 1 - (u => u * u * (3 - 2 * u))((pp - .55) / .45);
+        foot.lerp(V(gx * c + gy * sn, -gx * sn + gy * c, gz), k);
+      } else if (l.s < 0 && st > .001) { // Fuß auf dem Boden: Punkt neben dem Rad, in die gekippte Radebene zurückgerechnet
         const gx = -.36, gy = .045, c = Math.cos(tilt), sn = Math.sin(tilt);
         foot.lerp(V(gx * c + gy * sn, -gx * sn + gy * c, .06), st);
       }
@@ -336,7 +352,7 @@ export class Rider {
       const ankle = h.clone().addScaledVector(dir, D);
       this.limb(l.sh, knee, ankle);
       l.sock.position.copy(ankle).lerp(knee, .12); l.sock.quaternion.copy(l.sh.quaternion);
-      l.shoe.position.copy(ankle).add(V(0, -.02, -.05)); l.shoe.rotation.x = (-.15 - Math.sin(ang) * .2) * (l.s < 0 ? 1 - st : 1);
+      l.shoe.position.copy(ankle).add(V(0, -.02, -.05)); l.shoe.rotation.x = (-.15 - Math.sin(ang) * .2) * (l.s < 0 ? 1 - Math.max(st, pushing && pp < .55 ? 1 : 0) : 1);
     }
   }
 }

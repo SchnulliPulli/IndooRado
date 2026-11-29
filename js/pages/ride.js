@@ -1124,6 +1124,9 @@ function step(dt, first) {
   if (!Number.isFinite(S.v)) S.v = 0; // nie mit ungültigen Werten weiterrechnen (sonst bleibt die 3D-Welt leer)
   if (S.brake) S.v = Math.max(0, S.v - 3.5 * dt); // Demo-Bremse
   // Unter 5 km/h ohne zu treten hält man an (auch bergab): sanft abbremsen und stehen bleiben, der Fahrer stellt den Fuß ab
+  // Losfahren aus dem Stand: der Fahrer stößt sich ab, das Rad rollt gleich ein Stück an (statt im Stehen zu treten)
+  if (S.v > 2 || (S.v < .05 && pw < 5 && (cad || 0) < 5)) S.kickT = null; else if (S.v < .3 && (pw > 15 || (cad || 0) > 15)) S.kickT ??= .6;
+  if (S.kickT > 0) { S.kickT -= dt; S.v = Math.max(S.v, Math.min(1.6, S.v + 3 * dt)); }
   if (S.v < 1.4 && pw < 5 && (cad || 0) < 5 && S.state !== 'ready') { S.v = Math.max(0, S.v - 2.5 * dt); if (S.v < .25) S.v = 0; }
   const prev = S.dist;
   S.dist += S.v * dt; S.odo += S.v * dt; S.t += dt; S.kj += pw * dt / 1000;
