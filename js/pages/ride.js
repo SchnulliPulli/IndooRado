@@ -114,6 +114,7 @@ export async function render(el) {
     <div class="tbpop" id="tbPop" hidden>
       <button class="tbtn" id="tMenu" title="Pausieren und ins Menü">${ICON.home}<span>Menü</span></button>
       <button class="tbtn" id="tShot" title="Foto (P)">${ICON.camera}<span>Foto</span></button>
+      <button class="tbtn" id="tChat" title="Chat mit Freunden – auch während der Fahrt"><b class="dots">💬</b><span>Chat</span></button>
       <button class="tbtn" id="tPhoto" title="Fotomodus (O)"><b class="dots">🎞️</b><span>Fotomodus</span></button>
       <button class="tbtn" id="tMode" title="Widerstand">${ICON.workout}<span id="tModeL">Gänge</span></button>
       <button class="tbtn" id="tNpc" title="Mitfahrer (N)">${ICON.ride}<span id="tNpcL">Feld an</span></button>
@@ -393,7 +394,7 @@ function bindUi() {
   // Mehr-Menü: klappt über der Knopfleiste auf, schließt nach Auswahl oder Tippen daneben
   // „Mehr“-Menü in zwei Gruppen: oben das Häufige, darunter (aufklappbar) alles Weitere
   { const P = $('#tbPop', el), lbl = t => { const h = document.createElement('div'); h.className = 'tbhd'; h.textContent = t; return h; };
-    const first = ['tMap', 'tEnv', 'tSnd', 'tShot', 'tPhoto', 'tLayout', 'tMode', 'tNpc'], rest = ['tMenu', 'tFull', 'tMusic', 'tPace', 'tBuddy', 'tCast', 'tWatch', 'tVoice', 'tEmo', 'tTour', 'tKeys', 'tDemo']; // Häufig: Karte, Wetter, Ton, Foto, Fotomodus, Anordnen, Widerstand, Mitfahrer
+    const first = ['tMap', 'tEnv', 'tSnd', 'tChat', 'tShot', 'tPhoto', 'tLayout', 'tMode', 'tNpc'], rest = ['tMenu', 'tFull', 'tMusic', 'tPace', 'tBuddy', 'tCast', 'tWatch', 'tVoice', 'tEmo', 'tTour', 'tKeys', 'tDemo']; // Häufig: Karte, Wetter, Ton, Foto, Fotomodus, Anordnen, Widerstand, Mitfahrer
     const tg = document.createElement('button'); tg.className = 'tbexp'; tg.type = 'button'; tg.setAttribute('aria-expanded', 'false'); tg.innerHTML = '<span>Weitere</span> <b>▾</b>';
     P.prepend(lbl('Häufig')); for (const id of first) { const b = $('#' + id, el); if (b) P.append(b); }
     P.append(tg); for (const id of rest) { const b = $('#' + id, el); if (b) { b.classList.add('tbext'); P.append(b); } }
@@ -465,6 +466,7 @@ function bindUi() {
     if (t.closest('#mpCh')) { $('#mpCh', el).hidden = true; S.mpHideUntil = performance.now() + 60e3; return; }
     if (t.closest('#startCard')) { $('#startCard', el).hidden = true; return; }
   });
+  $('#tChat', el).onclick = () => { popSet(false); import('../ridechat.js').then(m => m.openChatPicker()); };
   $('#tLayout', el).onclick = () => { closeMap(); $('#envPanel', el).hidden = true; editMode($('#rw', el), true, () => layout()); };
   // Lange drücken auf eine Anzeige: anheben und direkt verschieben (wie Apps auf dem Handy-Startbildschirm).
   // Loslassen legt sie ab und beendet das Anordnen wieder.

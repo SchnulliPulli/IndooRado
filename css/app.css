@@ -1780,3 +1780,12 @@ html.pwa .fsbtn, html.pwa #tFull { display: none !important; }
 .chatin .chmic { flex: none; min-width: 44px; padding: 0 10px; font-size: 18px; }
 .chatin .chmic.on { background: #d8322f; color: #fff; animation: micpulse 1.2s ease-in-out infinite; }
 @keyframes micpulse { 50% { box-shadow: 0 0 0 6px rgba(216, 50, 47, .25); } }
+/* Chat-Auswahl in der Fahrt */
+.chatpick .cplist { overflow-y: auto; display: flex; flex-direction: column; gap: 4px; min-height: 60px; }
+.cprow { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; background: rgba(255,255,255,.05); border: 0; border-radius: 10px; padding: 8px 10px; color: inherit; font: inherit; cursor: pointer; min-height: 52px; }
+.cprow:hover, .cprow:focus-visible { background: rgba(255,255,255,.12); }
+.cprow.new { background: rgba(255,106,61,.16); }
+.cprow .cpt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.cprow .cpprev { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cprow .cpbadge { background: var(--acc, #ff6a3d); color: #fff; border-radius: 999px; min-width: 22px; height: 22px; display: grid; place-items: center; font-size: 12px; padding: 0 6px; }
+.cprow .cpon { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #30d158; margin-right: 6px; vertical-align: middle; }

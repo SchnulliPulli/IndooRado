@@ -22,7 +22,7 @@ export function buildStyle(w, R, H) {
   const Cone = (rad, h, x, y, z, c, seg = 10) => colored(new THREE.ConeGeometry(rad, h, seg).translate(x, y, z), c);
   // Gruppe an der Strecke, Vorderseite (+z) zur Straße
   const place = (d, off, parts, { face = true, extra } = {}) => {
-    const p = at(d, off), g = new THREE.Group(); g.position.copy(p); g.rotation.y = -R.headAt(d) + (face ? (off > 0 ? Math.PI / 2 : -Math.PI / 2) : 0);
+    const p = at(d, off), g = new THREE.Group(); g.position.copy(p); g.rotation.y = -R.headAt(d) + (face ? (off > 0 ? -Math.PI / 2 : Math.PI / 2) : 0); // lokal +z zeigt zur Straße
     if (parts?.length) { const m = new THREE.Mesh(merge(parts), vc); m.castShadow = m.receiveShadow = true; g.add(m); }
     extra?.(g); scene.add(g); return g;
   };
@@ -50,35 +50,78 @@ export function buildStyle(w, R, H) {
   const townLoop = (fn, step = 16, minOff = 9) => { for (const t of R.towns) for (let d = t.from + 8; d < t.to - 8; d += step + r() * 6) for (const sd of [-1, 1]) { if (r() < .18) continue; const off = sd * (EDGE + minOff + r() * 5), p = at(d, off); if (!free(p.x, p.z, EDGE + minOff - 3) || wet(p)) continue; fn(d, off, t); } };
   const scatter = (fn, every = 1400) => { for (const [d, off] of spots(Math.max(2, Math.round(R.total / every)), 14, 45, 10)) if (!R.towns.some(t => d > t.from - 80 && d < t.to + 80)) fn(d, off); };
 
+  // Hilfen für Dächer: flaches Walmdach (4 Seiten) und Pultdach-Reihen aus Hohlziegeln (Imbrices)
+  const hipRoof = (wd, dp, rise, y, c) => colored(new THREE.CylinderGeometry(.01, 1, 1, 4, 1).rotateY(Math.PI / 4).scale(wd * .74, rise, dp * .74).translate(0, y + rise / 2, 0), c);
+  const imbrices = (wd, dp, rise, y, c, n = 9) => { const out = [], ang = Math.atan2(rise, dp / 2); for (let k = 0; k < n; k++) { const x = -wd * .42 + k * wd * .84 / (n - 1); for (const s of [-1, 1]) out.push(colored(new THREE.CylinderGeometry(.07, .07, Math.hypot(rise, dp / 2) * .92, 5).rotateX(Math.PI / 2 + s * ang).translate(x, y + rise / 2 + .05, s * dp / 4), c)); } return out; };
+
   if (th.rome) {
-    const plaster = ['#f2ead8', '#e8d6b0', '#d9b88a', '#efe2c4', '#c98f5a'], tile = '#b5562c', col = '#efe9dc';
-    const domus = () => { const c = plaster[r() * plaster.length | 0], wd = 9 + r() * 4, dp = 9 + r() * 4, P = [B(wd, 4.2, dp, 0, 2.1, 0, c), B(wd + .4, .3, dp + .4, 0, .15, 0, '#cfc6b4')];
-      P.push(colored(new THREE.CylinderGeometry(.01, wd * .75, 1.6, 4).rotateY(Math.PI / 4).scale(1, 1, dp / wd).translate(0, 5, 0), tile)); // flaches Ziegeldach
-      P.push(B(1.6, 2.8, .1, 0, 1.4, dp / 2 + .02, '#6b4a2e')); for (const x of [-wd * .3, wd * .3]) P.push(B(.7, .5, .1, x, 3.2, dp / 2 + .02, '#3a2c22'));
-      if (r() < .6) { P.push(B(wd, .25, 2.2, 0, 3.6, dp / 2 + 1.1, tile)); for (const x of [-wd * .4, -wd * .13, wd * .13, wd * .4]) P.push(Cy(.18, .2, 3.4, x, 1.7, dp / 2 + 2, col)); } // Säulenvorhalle
+    // Pompeji/Ostia: Domus mit fast fensterloser Straßenfront (unten roter Sockelstreifen, oben heller Putz), hoher Eingang
+    // (Fauces) mit Steinpilastern und Doppeltür, links und rechts Läden (Tabernae) mit gemauertem Tresen und eingelassenen
+    // Krügen (Thermopolium), flaches Ziegeldach mit Hohlziegel-Reihen und Dachöffnung (Compluvium), teils Obergeschoss mit
+    // Holzbalkon (Maenianum). Insulae: Ziegelfassade (Opus latericium) mit Gesimsen, Bogenläden, Fensterreihen, Balkone.
+    const plaster = ['#efe6d2', '#e9dcc0', '#f2ead8', '#e3cfa5'], dado = ['#9b3a2a', '#a8442f', '#8a5a2a', '#b5562c'], tile = '#b5562c', tufa = '#d6ccb4', brick = ['#b0583a', '#a24e32', '#b8643f'], wood = '#6b4a2e';
+    const domus = () => {
+      const c = plaster[r() * plaster.length | 0], wd = 13 + r() * 5, dp = 11 + r() * 4, H = 4.6, P = [];
+      P.push(B(wd, H, dp, 0, H / 2, 0, c), B(wd + .06, 1.3, dp + .06, 0, .65, 0, dado[r() * dado.length | 0]), B(wd + .3, .3, dp + .3, 0, .15, 0, tufa));
+      for (const x of [-wd / 2, wd / 2]) P.push(B(.5, H, .5, x, H / 2, dp / 2, tufa)); // Eckpfeiler aus Tuff
+      // Eingang: hohe, schmale Tür mit Pilastern und Gebälk
+      P.push(B(1.6, 3.4, .12, 0, 1.7, dp / 2 + .04, wood), B(.04, 3.2, .14, 0, 1.6, dp / 2 + .06, '#3a2a1a'));
+      for (const x of [-1.05, 1.05]) P.push(B(.35, 3.6, .3, x, 1.8, dp / 2 + .1, tufa), B(.5, .25, .4, x, 3.7, dp / 2 + .12, tufa));
+      P.push(B(2.6, .35, .4, 0, 3.95, dp / 2 + .12, tufa));
+      // Tabernae links und rechts: breite Öffnung, Holzläden halb offen, gemauerter Tresen mit Krügen
+      for (const s_ of [-1, 1]) { const x = s_ * (wd * .3); P.push(B(2.8, 2.7, .1, x, 1.35, dp / 2 + .03, '#2a2420'), B(2.8, .25, .3, x, 2.85, dp / 2 + .1, tufa));
+        if (r() < .6) { P.push(B(2.4, 1, .6, x, .5, dp / 2 + .4, '#c9b08a'), B(2.42, .1, .62, x, 1.02, dp / 2 + .4, '#e8e0cc')); for (const dx of [-.7, 0, .7]) P.push(Cy(.22, .18, .12, x + dx, 1.08, dp / 2 + .4, '#8a5a3a', 8)); }
+        else P.push(B(1.2, 2.5, .08, x - .7, 1.25, dp / 2 + .1, wood)); }
+      for (const x of [-wd * .42, wd * .42]) P.push(B(.25, .7, .1, x, 3.6, dp / 2 + .03, '#2a2420')); // kleine, hohe Fensterschlitze
+      // Dach mit Compluvium und Hohlziegeln
+      const rise = 1.5; P.push(hipRoof(wd + .8, dp + .8, rise, H, tile), ...imbrices(wd + .4, dp + .4, rise * .9, H, '#a04a28', 10), B(wd * .22, .12, dp * .2, 0, H + rise * .82, 0, '#3a2a20'));
+      // teils ein Obergeschoss (Cenaculum) zur Straße mit Holzbalkon
+      if (r() < .45) { const ow = wd * .45; P.push(B(ow, 2.8, dp * .35, wd * .2, H + 1.4, dp * .3, c), hipRoof(ow + .5, dp * .35 + .5, .9, H + 2.8, tile)); P.push(B(ow, .12, 1.1, wd * .2, H + .1, dp * .3 + dp * .175 + .55, wood)); for (let k = 0; k < 5; k++) P.push(B(.06, .9, .06, wd * .2 - ow / 2 + .2 + k * (ow - .4) / 4, H + .55, dp * .3 + dp * .175 + 1.05, wood)); P.push(B(ow, .06, .06, wd * .2, H + 1, dp * .3 + dp * .175 + 1.05, wood)); for (const x of [-ow * .25, ow * .25]) P.push(B(.6, .9, .08, wd * .2 + x, H + 1.6, dp * .3 + dp * .175 + .03, '#2a2420')); }
       return P; };
-    const insula = () => { const c = plaster[r() * plaster.length | 0], wd = 12, dp = 10, fl = 3 + (r() * 2 | 0), P = [B(wd, fl * 3, dp, 0, fl * 1.5, 0, c), colored(new THREE.CylinderGeometry(.01, 9, 1.4, 4).rotateY(Math.PI / 4).scale(1, 1, .83).translate(0, fl * 3 + .7, 0), tile)];
-      for (let f = 1; f < fl; f++) for (let k = 0; k < 4; k++) P.push(B(.8, 1, .1, -4.5 + k * 3, f * 3 + 1.3, dp / 2 + .02, '#3a2c22'));
-      P.push(B(wd, .15, 1, 0, 3.1, dp / 2 + .5, '#8a6a48')); // Holzbalkon
-      for (let k = 0; k < 3; k++) { P.push(B(2.6, 2.2, .1, -4 + k * 4, 1.1, dp / 2 + .02, '#2a2420'), B(2.8, .3, .8, -4 + k * 4, 2.4, dp / 2 + .4, ['#b3261e', '#f2ead8', '#2f5fa8'][k])); } // Tabernae (Läden) mit Markise
-      for (let k = 0; k < 3; k++) P.push(colored(new THREE.SphereGeometry(.25, 8, 6).scale(1, 1.6, 1).translate(-4 + k * 4 + 1.6, .4, dp / 2 + .6), '#b86a3a')); // Amphoren
+    const insula = () => {
+      const bc = brick[r() * brick.length | 0], wd = 14 + r() * 4, dp = 11, fl = 3 + (r() * 2 | 0), H = fl * 3.2, P = [B(wd, H, dp, 0, H / 2, 0, bc)];
+      for (let f = 1; f <= fl; f++) P.push(B(wd + .12, .18, dp + .12, 0, f * 3.2, 0, '#d9b48a')); // Gesimse aus hellem Ziegel
+      for (let y = .6; y < H; y += .55) P.push(B(wd + .02, .03, .02, 0, y, dp / 2 + .005, '#8a3e28')); // Ziegellagen
+      // Bogenläden im Erdgeschoss
+      const n = Math.max(3, Math.round(wd / 3.6)); for (let k = 0; k < n; k++) { const x = -wd / 2 + (k + .5) * wd / n; P.push(B(2.4, 2.2, .1, x, 1.1, dp / 2 + .03, '#2a2420'), colored(new THREE.CylinderGeometry(1.2, 1.2, .1, 12, 1, false, -Math.PI / 2, Math.PI).rotateX(-Math.PI / 2).translate(x, 2.2, dp / 2 + .03), '#2a2420'), colored(new THREE.TorusGeometry(1.32, .14, 4, 12, Math.PI).translate(x, 2.2, dp / 2 + .08), '#c9805a')); if (r() < .4) P.push(Sp(.28, x + .8, .45, dp / 2 + .5, '#b86a3a', 1, 1.6, 1)); }
+      // Fensterreihen mit Läden, Holzbalkon auf Ziegelkonsolen im ersten Stock
+      for (let f = 1; f < fl; f++) for (let k = 0; k < n; k++) { const x = -wd / 2 + (k + .5) * wd / n; P.push(B(.9, 1.2, .08, x, f * 3.2 + 1.4, dp / 2 + .03, '#2a2420'), B(1.05, .14, .12, x, f * 3.2 + 2.08, dp / 2 + .06, '#d9b48a')); }
+      P.push(B(wd * .8, .14, 1.2, 0, 3.4, dp / 2 + .6, wood)); for (let k = 0; k < 6; k++) P.push(B(.25, .35, 1.1, -wd * .38 + k * wd * .76 / 5, 3.2, dp / 2 + .55, '#c9805a')); for (let k = 0; k <= 10; k++) P.push(B(.06, 1, .06, -wd * .4 + k * wd * .08, 3.95, dp / 2 + 1.15, wood)); P.push(B(wd * .8, .07, .08, 0, 4.45, dp / 2 + 1.15, wood));
+      P.push(hipRoof(wd + .8, dp + .8, 1.4, H, tile), ...imbrices(wd + .4, dp + .4, 1.25, H, '#a04a28', 11));
       return P; };
-    townLoop((d, off) => place(d, off, r() < .45 ? insula() : domus()), 17, 10);
-    scatter((d, off) => place(d, off, [...domus(), ...[-6, -3, 3, 6].map(x => Cone(.8, 7, x, 3.5, -8, '#2f5a2a', 8)), B(14, .9, .4, 0, .45, 7, '#d9cfba')])); // Villa rustica mit Zypressen und Mauer
+    const villa = () => { const P = [...domus().map(g => g.clone())], w2 = 22; // Landgut: Hof mit Säulengang, Mauer, Zypressen
+      P.push(B(w2, 1.8, .4, 0, .9, 9, '#e9dcc0'), B(w2, .4, .5, 0, 1.9, 9, tufa)); for (let k = 0; k < 7; k++) P.push(Cy(.17, .2, 2.8, -9 + k * 3, 1.4, -8.6, '#efe9dc', 10)); P.push(B(20, .3, 2.2, 0, 2.95, -9.3, tile));
+      for (const x of [-9, -6, 6, 9]) P.push(colored(new THREE.ConeGeometry(.8, 8, 8).translate(x, 4, 11.5), '#2f5a2a'), Cy(.12, .15, .8, x, .4, 11.5, '#5a4030', 6));
+      return P; };
+    townLoop((d, off, t) => place(d, off, (t.to - t.from > 600 && Math.abs(d - (t.from + t.to) / 2) < (t.to - t.from) * .3 ? r() < .6 : r() < .25) ? insula() : domus()), 19, 10);
+    // Brunnen mit Löwenkopf und Trittsteine wie in Pompeji
+    for (const t of R.towns) { const d = (t.from + t.to) / 2 + 18; place(d, EDGE + 3, [B(2.4, .9, 1.4, 0, .45, 0, '#cfc6b4'), B(2.2, .08, 1.2, 0, .88, 0, '#4f8fb0'), B(.5, 1.8, .4, 0, 1.3, -.55, '#cfc6b4'), Sp(.18, 0, 1.6, -.32, '#b89a5a')]); }
+    scatter((d, off) => place(d, off, villa()), 1500);
   }
 
   if (th.egypt) {
-    const mud = ['#c9a676', '#d4b386', '#bf9a6a', '#dcc09a'];
-    const house = () => { const c = mud[r() * mud.length | 0], wd = 6 + r() * 4, dp = 6 + r() * 3, fl = r() < .4 ? 2 : 1, P = [B(wd, fl * 3, dp, 0, fl * 1.5, 0, c)];
-      P.push(B(wd + .2, .5, .2, 0, fl * 3 + .25, dp / 2, c), B(wd + .2, .5, .2, 0, fl * 3 + .25, -dp / 2, c), B(.2, .5, dp, -wd / 2, fl * 3 + .25, 0, c), B(.2, .5, dp, wd / 2, fl * 3 + .25, 0, c)); // Brüstung der Dachterrasse
-      P.push(B(1.2, 2.2, .1, -wd * .2, 1.1, dp / 2 + .02, '#3a2c22'), B(.6, .6, .1, wd * .25, fl * 3 - 1, dp / 2 + .02, '#2a2420'));
-      if (r() < .5) { P.push(B(3, .1, 2, wd * .1, 2.4, dp / 2 + 1, '#a88a4a')); for (const x of [-1.4, 1.4]) P.push(B(.1, 2.4, .1, wd * .1 + x, 1.2, dp / 2 + 1.9, '#6b4a2e')); } // Sonnendach aus Palmwedeln
-      if (r() < .3) P.push(Cy(1.1, 1.5, 4, wd * .3, fl * 3 + 2, -dp * .2, '#cfb07a', 10), Cone(1.2, 1.2, wd * .3, fl * 3 + 4.6, -dp * .2, '#cfb07a')); // Taubenturm
-      if (r() < .5) P.push(Sp(.35, -wd * .4, .35, dp / 2 + .6, '#b86a3a', 1, 1.3, 1)); // Krug
+    // Altägyptische Lehmziegelhäuser: verputzt bzw. weiß gekalkt, flaches Dach mit Brüstung und Dachterrasse, Treppe außen
+    // aufs Dach, Windfang (Malqaf), kleine hohe Fenster mit Holzgitter, bemalter Türsturz, vorstehende Palmstamm-Balken,
+    // Hofmauer mit bienenkorbförmigen Getreidespeichern, Dattelpalmen.
+    const mud = ['#c9a676', '#d4b386', '#bf9a6a', '#dcc09a', '#ece4d2'], blue = '#2f5fa8';
+    const house = () => { const c = mud[r() * mud.length | 0], wd = 7 + r() * 4, dp = 6 + r() * 3, fl = r() < .4 ? 2 : 1, H = fl * 3, P = [B(wd, H, dp, 0, H / 2, 0, c)];
+      P.push(B(wd + .2, .6, .25, 0, H + .3, dp / 2, c), B(wd + .2, .6, .25, 0, H + .3, -dp / 2, c), B(.25, .6, dp, -wd / 2, H + .3, 0, c), B(.25, .6, dp, wd / 2, H + .3, 0, c)); // Brüstung
+      for (let k = 0; k < Math.round(wd / 1.2); k++) P.push(colored(new THREE.CylinderGeometry(.1, .1, .5, 6).rotateX(Math.PI / 2).translate(-wd / 2 + .5 + k * 1.2, H - .25, dp / 2 + .2), '#7a5a3a')); // Balkenköpfe
+      P.push(B(1.1, 2.1, .1, -wd * .2, 1.05, dp / 2 + .03, '#3a2c22'), B(1.7, .35, .12, -wd * .2, 2.3, dp / 2 + .05, blue), B(1.7, .1, .13, -wd * .2, 2.12, dp / 2 + .05, '#c8102e')); // Tür mit bemaltem Sturz
+      for (const x of [wd * .15, wd * .35]) { P.push(B(.7, .45, .08, x, H - .8, dp / 2 + .03, '#2a2420')); for (let k = 0; k < 3; k++) P.push(B(.04, .45, .1, x - .2 + k * .2, H - .8, dp / 2 + .05, '#7a5a3a')); } // hohe Gitterfenster
+      // Außentreppe aufs Dach
+      for (let k = 0; k < Math.round(H / .3); k++) P.push(B(1, .3, .35, wd / 2 + .55, .15 + k * .3, -dp / 2 + .4 + k * .3, c));
+      // Windfang auf dem Dach
+      if (r() < .7) P.push(B(1.4, 1.8, 1.2, -wd * .25, H + .9, -dp * .25, c), B(1.2, 1.2, .1, -wd * .25, H + 1.2, -dp * .25 + .62, '#2a2420'), colored(new THREE.BoxGeometry(1.5, .1, 1.6).rotateX(-.5).translate(-wd * .25, H + 1.95, -dp * .25 + .1), c));
+      // Sonnendach aus Palmwedeln auf der Terrasse
+      if (r() < .5) { P.push(B(2.6, .12, 2, wd * .2, H + 2, dp * .1, '#a88a4a')); for (const [x, z] of [[-1.2, -.9], [1.2, -.9], [-1.2, .9], [1.2, .9]]) P.push(B(.1, 2, .1, wd * .2 + x, H + 1, dp * .1 + z, '#6b4a2e')); }
+      // Hof mit Mauer und Getreidespeichern
+      if (r() < .6) { P.push(B(.3, 1.6, 5, -wd / 2 - 4.5, .8, dp / 2 - 2.5, c), B(4.6, 1.6, .3, -wd / 2 - 2.3, .8, dp / 2, c)); for (const [x, z] of [[-wd / 2 - 3.2, -1], [-wd / 2 - 1.6, -1.6]]) P.push(Cy(.7, .9, 1.8, x, .9, z, c, 10), colored(new THREE.SphereGeometry(.7, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 1.4, 1).translate(x, 1.8, z), c)); }
+      if (r() < .5) P.push(Sp(.35, wd * .35, .35, dp / 2 + .6, '#b86a3a', 1, 1.3, 1));
       return P; };
     const palm = () => [Cy(.16, .24, 8, 0, 4, 0, '#7a6448', 6), ...[0, 1, 2, 3, 4, 5].map(i => colored(new THREE.ConeGeometry(.5, 3.6, 4).scale(1, 1, .15).translate(0, 1.8, 0).rotateX(1.3).rotateY(i * 1.05).translate(0, 8, 0), '#4f7a3a')), Sp(.3, 0, 7.6, .25, '#8a4a20')];
     townLoop((d, off) => place(d, off, house()), 12, 9);
-    scatter((d, off) => place(d, off, [...house(), ...palm().map(g => g.clone().translate(6, 0, -2)), ...palm().map(g => g.clone().translate(-6, 0, 1))]), 1100);
+    scatter((d, off) => place(d, off, [...house(), ...palm().map(g => g.clone().translate(7, 0, -3)), ...palm().map(g => g.clone().translate(-7, 0, 2))]), 1100);
   }
 
   if (th.jungle) {

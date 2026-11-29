@@ -315,8 +315,40 @@ export function buildLife(w, R, H) {
       // Fahnen und Wimpel an der Straße zur Burg
       scene.add(g); src('horn', best, EDGE + 110); src('crowd', best, EDGE + 120); L.castle = best; }
     // Fachwerkhäuser in den Dörfern
-    const house = (h2, rot) => { const parts = [B(7, 6, 9, 0, 3, 0, plaster)]; for (const x of [-3.45, 3.45]) for (const z of [-4.4, -1.5, 1.5, 4.4]) parts.push(B(.15, 6, .3, x, 3, z, wood)); for (const x of [-3.45, 3.45]) for (const y of [.15, 3, 5.9]) parts.push(B(.16, .3, 9, x, y, 0, wood)); for (const x of [-3.45, 3.45]) parts.push(B(.16, 4.3, .25, x, 3, -2.9, wood).rotateX(.6), B(.16, 4.3, .25, x, 3, 2.9, wood).rotateX(-.6));
-      parts.push(colored(new THREE.CylinderGeometry(.01, 6.4, h2, 4).rotateY(Math.PI / 4).scale(.9, 1, 1.15).translate(0, 6 + h2 / 2, 0), rot ? '#8b3a2b' : '#6b4a38'), B(1.2, 2, .2, 3.6, 1, 0, '#4a2e1a').rotateY(Math.PI / 2)); return merge(parts); };
+    // Fachwerkhaus (giebelständig, Front lokal +x zur Straße): Bruchstein-Erdgeschoss mit Rundbogentür, vorkragendes Obergeschoss
+    // aus Eichenbalken (Ständer, Riegel, Streben als Andreaskreuz und „Mann“), weiß verputzte Gefache, Butzenfenster mit Läden,
+    // steiles Satteldach mit Biberschwanz-Ziegeln und Fachwerkgiebel, Schornstein.
+    const house = (h2, rot) => {
+      const P = [], Wd = 7, Dp = 9, G = 3, U = 2.8, J = .45, oak = '#4a2e1a', pl = ['#f2ece0', '#efe2c4', '#f4efe6'][r() * 3 | 0];
+      const beamF = (x, z1, y1, z2, y2, t = .2) => { const L = Math.hypot(z2 - z1, y2 - y1); P.push(colored(new THREE.BoxGeometry(t, t, L).rotateX(-Math.atan2(y2 - y1, z2 - z1)).translate(x, (y1 + y2) / 2, (z1 + z2) / 2), oak)); }; // in der Giebelfront (Ebene x)
+      const beamS = (z, x1, y1, x2, y2, t = .2) => { const L = Math.hypot(x2 - x1, y2 - y1); P.push(colored(new THREE.BoxGeometry(L, t, t).rotateZ(Math.atan2(y2 - y1, x2 - x1)).translate((x1 + x2) / 2, (y1 + y2) / 2, z), oak)); }; // in der Traufseite (Ebene z)
+      // Erdgeschoss aus Bruchstein
+      P.push(B(Dp, G, Wd, 0, G / 2, 0, '#9a948a')); for (let k = 0; k < 14; k++) P.push(B(.7 + r() * .6, .35, .06, (r() - .5) * (Dp - 1), .3 + r() * (G - .6), Wd / 2 + .03, '#8a847a'));
+      P.push(B(.12, 2.1, 1.3, Dp / 2 + .03, 1.05, 0, '#5a3c22'), colored(new THREE.CylinderGeometry(.65, .65, .12, 12, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).rotateX(Math.PI / 2).translate(Dp / 2 + .03, 2.1, 0), '#5a3c22'), colored(new THREE.TorusGeometry(.75, .1, 4, 10, Math.PI).rotateY(Math.PI / 2).translate(Dp / 2 + .06, 2.1, 0), '#c9c2b4'));
+      for (const z of [-2.2, 2.2]) P.push(B(.08, .8, .8, Dp / 2 + .02, 1.6, z, '#2a3240'));
+      // Obergeschoss vorkragend, Gefache verputzt
+      const x0 = -Dp / 2, x1 = Dp / 2 + J, z0 = -Wd / 2 - J, z1 = Wd / 2 + J, y0 = G, y1 = G + U;
+      P.push(B(x1 - x0, U, z1 - z0, (x0 + x1) / 2, (y0 + y1) / 2, 0, pl));
+      for (const z of [z0, z1]) P.push(B(x1 - x0 + .1, .25, .3, (x0 + x1) / 2, y0, z, oak)); // Schwelle (Stockwerk)
+      P.push(B(.3, .25, z1 - z0 + .1, x1, y0, 0, oak));
+      for (let k = 0; k < 9; k++) P.push(B(.25, .2, .5, x1 - .1, y0 - .2, z0 + .3 + k * (z1 - z0 - .6) / 8, oak)); // Balkenköpfe der Vorkragung
+      // Giebelfront: Ständer, Riegel, Andreaskreuze, Fenster
+      const zs = [z0, z0 + 1.6, -0.7, 0.7, z1 - 1.6, z1]; for (const z of zs) beamF(x1 + .02, z, y0, z, y1);
+      beamF(x1 + .02, z0, y0 + 1, z1, y0 + 1, .16); beamF(x1 + .02, z0, y1, z1, y1);
+      beamF(x1 + .02, z0, y0, z0 + 1.6, y0 + 1); beamF(x1 + .02, z0 + 1.6, y0, z0, y0 + 1); beamF(x1 + .02, z1, y0, z1 - 1.6, y0 + 1); beamF(x1 + .02, z1 - 1.6, y0, z1, y0 + 1); // Andreaskreuze unter den Fenstern
+      for (const zc of [z0 + .8, 0, z1 - .8]) { P.push(B(.08, 1.1, zc === 0 ? 1.2 : .9, x1 + .03, y0 + 1.75, zc, '#33404a')); P.push(B(.1, .08, zc === 0 ? 1.3 : 1, x1 + .05, y0 + 1.75, zc, '#c9c2b4')); }
+      for (const zc of [z0 + .8, z1 - .8]) P.push(B(.06, 1.1, .35, x1 + .06, y0 + 1.75, zc - .62, '#2e5a3a'), B(.06, 1.1, .35, x1 + .06, y0 + 1.75, zc + .62, '#2e5a3a'));
+      // Traufseiten: Ständer im Abstand, Riegel, „Mann“-Streben an den Ecken
+      for (const z of [z0 - .02, z1 + .02]) { for (let k = 0; k <= 6; k++) beamS(z, x0 + k * (x1 - x0) / 6, y0, x0 + k * (x1 - x0) / 6, y1, .18); beamS(z, x0, y0 + 1.2, x1, y0 + 1.2, .15); beamS(z, x0, y1, x1, y1);
+        beamS(z, x0, y0, x0 + 1.4, y1); beamS(z, x1, y0, x1 - 1.4, y1); for (let k = 1; k < 6; k += 2) P.push(B(.9, .9, .08, x0 + (k + .5) * (x1 - x0) / 6, y0 + 1.95, z + (z > 0 ? .03 : -.03), '#33404a')); }
+      // Steiles Satteldach, First quer zur Straße (Giebel zur Straße), mit Fachwerk im Giebeldreieck
+      const rh = h2 + 1.2, half = (z1 - z0) / 2 + .5, rl = x1 - x0 + 1.2, slope = Math.atan2(rh, half), sl = Math.hypot(rh, half);
+      for (const sd of [-1, 1]) P.push(colored(new THREE.BoxGeometry(rl, .22, sl).rotateX(sd * slope).translate((x0 + x1) / 2, y1 + rh / 2, sd * half / 2), rot ? '#9a3a2a' : '#6b4a38'));
+      for (let k = 0; k < 6; k++) { const yy = y1 + .5 + k * rh / 6.5, ww = (1 - (yy - y1) / rh) * half * 2; if (ww > .3) P.push(B(.06, .06, ww, x1 + .55, yy, 0, rot ? '#7a2a1e' : '#4f3628')); } // Ziegelreihen sichtbar an der Giebelkante
+      P.push(colored(new THREE.CylinderGeometry(.01, half * 1.414, rh, 4, 1).rotateY(Math.PI / 4).scale(.06, 1, .707).translate(x1 + .02, y1 + rh / 2, 0), pl)); // Giebeldreieck
+      beamF(x1 + .06, -half + .5, y1, 0, y1 + rh - .3); beamF(x1 + .06, half - .5, y1, 0, y1 + rh - .3); beamF(x1 + .06, 0, y1, 0, y1 + rh - .3); beamF(x1 + .06, -half + .5, y1 + rh * .4, half - .5, y1 + rh * .4, .15);
+      P.push(B(.7, 2, .7, -1.5, y1 + rh * .75, half * .35, '#7a5a4a'), B(.9, .2, .9, -1.5, y1 + rh * .75 + 1, half * .35, '#5a4a3a')); // Schornstein
+      return merge(P).rotateY(-Math.PI / 2); }; // Front (+x) zur Straße drehen (bei der Aufstellung zeigt lokal +z zur Straße)
     const houses = [house(4.5, true), house(5.5, false)];
     for (const t of R.towns) { for (let d = t.from + 10; d < t.to - 8; d += 13 + r() * 5) for (const sd of [-1, 1]) { if (r() < .2) continue; const p = at(d, sd * (EDGE + 9 + r() * 4)); if (!free(p.x, p.z, EDGE + 5)) continue; mesh(houses[r() < .5 ? 0 : 1], p.setY(p.y - .3), -R.headAt(d) + (sd > 0 ? -Math.PI / 2 : Math.PI / 2)); }
       // Marktplatz: Brunnen, Marktstände
