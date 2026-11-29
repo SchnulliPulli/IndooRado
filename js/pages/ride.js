@@ -955,7 +955,7 @@ function showPreview(wi) {
   const mot = motivate(nx, wi);
   b.innerHTML = `<small>${esc(dir)}</small><b>${esc(f.w)}</b><span>⏱ ${esc(f.dur)}${f.cad ? ' · ' + esc(f.cad) : ''}</span><em>${esc(mot)}</em>`;
   b.hidden = false; requestAnimationFrame(() => b.classList.add('show'));
-  say(`${mot} ${f.w.replace('→', 'bis')} für ${f.dur.replace(':', ' Minuten ')}`, 'workout');
+  say(`${mot} ${f.w.replace(' → ', ' bis ')} für ${f.dur}`, 'workout');
 }
 function hidePreview() { const b = $('#woPrev', S?.el); if (!b) return; b.classList.remove('show'); setTimeout(() => { if (!b.classList.contains('show')) b.hidden = true; }, 400); }
 function cdShow(n) {
@@ -1120,6 +1120,7 @@ function step(dt, first) {
   if (S.route.mixed) { const k = S.route.surfaceAt(S.dist); if (k !== S.surfK) { const first = S.surfK == null; S.surfK = k; physEnv.crr = crrOf(k); if (!first) flash({ asphalt: '🛣️ Asphalt – rollt leicht', gravel: '🪨 Schotter – rollt schwerer', dirt: '🟤 Feldweg', trail: '🌲 Pfad – schmal und holprig', sand: '🏖️ Sand' }[k] || k, 2200); } }
   const md = mods(S, grade, S.draft);
   S.v = integrate(S.v, pw * md.power, grade, dt, md.draft);
+  if (!Number.isFinite(S.v)) S.v = 0; // nie mit ungültigen Werten weiterrechnen (sonst bleibt die 3D-Welt leer)
   if (S.brake) S.v = Math.max(0, S.v - 3.5 * dt); // Demo-Bremse
   // Unter 5 km/h ohne zu treten hält man an (auch bergab): sanft abbremsen und stehen bleiben, der Fahrer stellt den Fuß ab
   if (S.v < 1.4 && pw < 5 && (cad || 0) < 5 && S.state !== 'ready') { S.v = Math.max(0, S.v - 2.5 * dt); if (S.v < .25) S.v = 0; }

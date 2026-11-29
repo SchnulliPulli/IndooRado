@@ -11,13 +11,18 @@ export const profile = {
 export const sel = { routeId: 'b-hills', workoutId: null, mode: 'gear', ergW: 150, pacer: 0, adaptive: true, npcs: true, ghost: true, hrTarget: 140 };
 export const progress = { xp: 0, badges: {}, climbBest: {}, routeBest: {}, sprintBest: {}, missions: {}, pb: {} };
 
+// Zahlenwerte des Profils absichern: fehlt z. B. das Gewicht (leeres Feld, alter Stand aus dem Abgleich), rechnet die
+// Fahrphysik mit NaN und die 3D-Welt bleibt leer. Ungültige Werte fallen auf den Standard zurück.
+const RANGES = { ftp: [40, 700], kg: [20, 250], age: [5, 110], bike: [3, 40], cda: [.12, .8], circ: [1200, 2500], maxW: [150, 3000], hrMax: [100, 240], hrRest: [25, 120], simDiff: [0, 100], gearDiff: [10, 150] };
+const DEF = { ...profile };
+export function sanitizeProfile() { for (const [k, [a, b]] of Object.entries(RANGES)) { const v = +profile[k]; profile[k] = Number.isFinite(v) && v >= a && v <= b ? v : DEF[k]; } }
 export async function loadState() {
   try { await (await import('./store.js')).migrate(); } catch (e) { console.error(e); }
-  Object.assign(profile, await kv.get('profile', {}));
+  Object.assign(profile, await kv.get('profile', {})); sanitizeProfile();
   Object.assign(sel, await kv.get('sel', {}));
   Object.assign(progress, await kv.get('progress', {}));
 }
-export const saveProfile = () => { kv.set('profile', { ...profile }); bus.emit('profile'); };
+export const saveProfile = () => { sanitizeProfile(); kv.set('profile', { ...profile }); bus.emit('profile'); };
 export const saveSel = () => { kv.set('sel', { ...sel }); bus.emit('sel'); };
 export const saveProgress = () => kv.set('progress', JSON.parse(JSON.stringify(progress)));
 

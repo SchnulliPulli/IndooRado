@@ -39,6 +39,8 @@ function core(s) {
   if (mid && (lead || trail)) { const m = look(mid); if (m != null) return lead + m + trail; }
   return null;
 }
+// Nur ganze Treffer im Wörterbuch (ohne Zerlegen in Teile), sonst null
+export const trExact = s => (D && s ? core(String(s).trim()) : null);
 export function tr(s) {
   if (!D || s == null) return s; s = String(s); const t = s.trim(); if (!t || !/\p{L}{2}/u.test(t)) return s;
   if (cache.has(t)) { const v = cache.get(t); return v === t ? s : s.replace(t, v); }
