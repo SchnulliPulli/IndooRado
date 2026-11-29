@@ -961,6 +961,33 @@ const MOT = {
   easy: ['Durchatmen – das hast du dir verdient!', 'Locker treten, trinken, erholen.', 'Lass die Beine kurz ausruhen.'],
   free: ['Frei fahren – dein Tempo!', 'Jetzt bestimmst du das Tempo.'],
 };
+// Zwischendurch anfeuern: etwa alle 2–4 Minuten ein Spruch passend zum Intervall und zur Leistung (nicht kurz nach
+// einem Wechsel, nicht kurz vor dem nächsten, nicht während Vorschau oder Countdown). Abschaltbar mit den Workout-Ansagen.
+const CHEER = {
+  hard: ['Beißen! Jede Sekunde zählt.', 'Stark – genau dafür trainierst du!', 'Atmen, Druck aufs Pedal, du schaffst das!', 'Hart, aber du bist härter.', 'Kopf runter, Beine machen den Rest!'],
+  thr: ['Schön an der Schwelle bleiben – das macht dich schneller.', 'Gleichmäßig, du hast das im Griff.', 'Konzentriert bleiben, sauberer Tritt.', 'Das ist dein Tempo – halten!'],
+  tempo: ['Läuft richtig gut!', 'Locker im Oberkörper, kräftig in den Beinen.', 'Schön rund treten – weiter so.', 'Du sammelst gerade wertvolle Kilometer.'],
+  easy: ['Gut erholen, gleich geht es weiter.', 'Trinken nicht vergessen!', 'Schultern locker lassen, ruhig atmen.', 'Erholung gehört zum Training – genieß sie.'],
+  half: ['Halbzeit in diesem Intervall!', 'Die Hälfte ist geschafft – dranbleiben!'],
+  ontarget: ['Perfekt im Ziel – genau so!', 'Punktlandung bei der Leistung, top!'],
+  low: ['Ein bisschen mehr Druck – du kannst das!', 'Komm, noch ein paar Watt drauf!'],
+  late: ['Mehr als die Hälfte des Workouts ist geschafft!', 'Du bist schon weit gekommen – zieh es durch!'],
+};
+function cheerTick(wi) {
+  if (profile.cheers === false) return;
+  S.nextCheer ??= S.t + 90 + Math.random() * 60;
+  const g = wi.g, el = g.dur - wi.left; if (S.t < S.nextCheer || el < 15 || wi.left < 20 || !$('#woPrev', S.el)?.hidden) return;
+  S.nextCheer = S.t + 130 + Math.random() * 110;
+  const f = g.a == null ? null : (g.a + g.b) / 2, tgt = S.target, p3 = S.p3.length ? S.p3.slice(-5).reduce((a, b) => a + b, 0) / Math.min(5, S.p3.length) : 0;
+  const pick = a => a[Math.floor(Math.random() * a.length)], tot = woTotal(S.wo);
+  let txt;
+  if (tgt && p3 < tgt * .9) txt = pick(CHEER.low);
+  else if (tgt && Math.abs(p3 - tgt) / tgt < .03 && Math.random() < .4) txt = pick(CHEER.ontarget);
+  else if (g.dur >= 120 && Math.abs(el - g.dur / 2) < 25 && Math.random() < .5) txt = pick(CHEER.half);
+  else if (S.wT > tot * .5 && !S.saidLate) { S.saidLate = true; txt = pick(CHEER.late); }
+  else txt = pick(f == null ? CHEER.tempo : f >= 1.05 ? CHEER.hard : f >= .88 ? CHEER.thr : f >= .65 ? CHEER.tempo : CHEER.easy);
+  flash('💪 ' + txt, 3200); say(txt, 'workout');
+}
 function motivate(nx, wi) {
   const f = nx.a == null ? null : (nx.a + nx.b) / 2, i = (wi.i + (S.t | 0)) % 7, pick = a => a[i % a.length];
   if (!S.wo.segs[wi.i + 2]) return pick(MOT.last);
@@ -1197,6 +1224,7 @@ function step(dt, first) {
     if (wi.left <= lead && S.prevFor !== wi.i) { S.prevFor = wi.i; showPreview(wi); }
     if (s <= 5 && s >= 1 && s !== S.lastBeep) { S.lastBeep = s; if (profile.countdown !== false && s <= 4) sound.beep(false); cdShow(s); }
   }
+  if (wi && !wi.done && running) cheerTick(wi);
   if (wi?.done && !S.woDone) { S.woDone = true; if (S.gateFor != null) { S.gates++; cine(3.5, 5); S.gateHide = S.t + 4; } sound.fanfare(); flash('Workout geschafft! 🎉', 3000); shot('Workout geschafft'); }
   if (first) gateTick(wi, dt);
   // Sekundenwerte
@@ -1235,7 +1263,7 @@ function gateTick(wi, dt) {
 }
 function segTick(list, log, prev, kind) {
   for (const c of list) {
-    if (c.state === 'pending' && prev < c.from + 1 && S.dist >= c.from) { c.state = 'active'; c.t0 = S.t; const K = kind === 'climb' && S.kom?.[c.id]; flash((kind === 'climb' ? 'Anstieg: ' : '') + c.name + (K ? ` · 👑 ${K.me ? 'Du bist Bergkönig' : K.name} ${fmtT(K.time)}` : ''), 2600); say(kind === 'climb' ? `Anstieg ${c.name}: ${(c.len / 1000).toFixed(1).replace('.', ',')} km mit ${Math.round(c.avg * 10) / 10} %` : c.name.replace(/^Sprint/, 'Sprint') + ', los!', 'climb'); if (kind === 'sprint' && profile.sprintCam !== false) S.world.cinematic(3, 5); }
+    if (c.state === 'pending' && prev < c.from + 1 && S.dist >= c.from) { c.state = 'active'; c.t0 = S.t; if (S.wo) continue; /* im Workout: Zeit still mitnehmen, keine Einblendung */ const K = kind === 'climb' && S.kom?.[c.id]; flash((kind === 'climb' ? 'Anstieg: ' : '') + c.name + (K ? ` · 👑 ${K.me ? 'Du bist Bergkönig' : K.name} ${fmtT(K.time)}` : ''), 2600); say(kind === 'climb' ? `Anstieg ${c.name}: ${(c.len / 1000).toFixed(1).replace('.', ',')} km mit ${Math.round(c.avg * 10) / 10} %` : c.name.replace(/^Sprint/, 'Sprint') + ', los!', 'climb'); if (kind === 'sprint' && profile.sprintCam !== false) S.world.cinematic(3, 5); }
     if (c.state === 'active' && S.dist >= c.to) {
       c.state = 'done'; const time = S.t - c.t0, key = S.route.id + ':' + c.id, bestMap = kind === 'climb' ? progress.climbBest : (progress.sprintBest || {}), best = bestMap[key];
       const pr = !best || time < best.time;
@@ -1243,10 +1271,10 @@ function segTick(list, log, prev, kind) {
       // Platzierung im Feld: wer war schon durch?
       const ahead = S.npcOn ? S.field.filter(n => gapOf(S.route, n.d, S.dist) > 0 && gapOf(S.route, n.d, S.dist) < c.len + 200).length : 0;
       const place = S.npcOn ? ` · Platz ${ahead + 1}` : '';
-      flash(`${kind === 'climb' ? 'Gipfel' : 'Sprint'} ${c.name.replace(/^Sprint /, '')}: ${fmtT(time)}${place}${pr ? ' · Bestzeit!' : best ? ' · Bestzeit ' + fmtT(best.time) : ''}`, 3500);
-      xpPop(kind === 'climb' ? '+25 XP Gipfel' : '+20 XP Sprint'); sound.fanfare();
-      say(`${kind === 'climb' ? 'Gipfel erreicht' : 'Sprint geschafft'} in ${fmtT(time)}${place ? ', Platz ' + (ahead + 1) : ''}${pr ? '. Neue Bestzeit!' : ''}`, 'climb');
-      setTimeout(() => shot((kind === 'climb' ? 'Gipfel ' : '') + c.name), 400);
+      if (!S.wo) flash(`${kind === 'climb' ? 'Gipfel' : 'Sprint'} ${c.name.replace(/^Sprint /, '')}: ${fmtT(time)}${place}${pr ? ' · Bestzeit!' : best ? ' · Bestzeit ' + fmtT(best.time) : ''}`, 3500);
+      if (!S.wo) { xpPop(kind === 'climb' ? '+25 XP Gipfel' : '+20 XP Sprint'); sound.fanfare(); }
+      if (!S.wo) say(`${kind === 'climb' ? 'Gipfel erreicht' : 'Sprint geschafft'} in ${fmtT(time)}${place ? ', Platz ' + (ahead + 1) : ''}${pr ? '. Neue Bestzeit!' : ''}`, 'climb');
+      if (!S.wo) setTimeout(() => shot((kind === 'climb' ? 'Gipfel ' : '') + c.name), 400);
       if (kind === 'climb' && S.route.builtin && !S.beamed && !S.pupUsed && !S.demoUsed && loggedIn()) import('../stagetour.js').then(async T => { const won = await T.submitKom(S.route.id, [{ id: c.id, time }]); if (won.includes(String(c.id)) && S?.alive) { flash(`👑 Neuer Bergkönig am ${c.name}!`, 4000); S.kom = { ...S.kom, [c.id]: { name: 'Du', time, me: true } }; } });
     }
   }
@@ -1282,7 +1310,7 @@ function hud() {
   if (S.wo) woHud(el, f);
   // Anstieg oder Sprint
   const c = S.climbs.find(c => c.state === 'active') || S.sprints.find(c => c.state === 'active');
-  $('#climbBox', el).hidden = !c || S.climbDismissed === c; // per Antippen ausgeblendet: bis zum nächsten Anstieg
+  $('#climbBox', el).hidden = !c || S.climbDismissed === c || !!S.wo; // im Workout nicht (genug Infos im Workout-Widget) // per Antippen ausgeblendet: bis zum nächsten Anstieg
   if (c) {
     const isSprint = !c.gain, left = c.to - S.dist, frac = clamp((S.dist - c.from) / c.len, 0, 1), best = (isSprint ? progress.sprintBest || {} : progress.climbBest)[R.id + ':' + c.id];
     $('#climbBox', el).classList.toggle('sprint', isSprint);

@@ -354,6 +354,17 @@ export function buildPlus(w, R, H) {
   if (theme === 'savanna') herds.push(['zebra', 6, 7, 30, 220], ['giraffe', 4, 4, 40, 260], ['elephant', 3, 4, 60, 300]);
   if (theme === 'desert' || theme === 'egypt') herds.push(['camel', 4, 4, 30, 220]);
   if (theme === 'tropical') herds.push(['rabbit', 6, 1, 10, 50]);
+  // weitere Tiere, wo sie hinpassen
+  if (has(theme, 'alpine', 'meadow', 'farm', 'plains', 'tuscany', 'autumn', 'lake', 'medieval', 'sakura')) herds.push(['cow', theme === 'alpine' ? 9 : 6, 6, 20, 150]);
+  if (theme === 'farm') herds.push(['pig', 4, 5, 15, 80]);
+  if (has(theme, 'alpine', 'himalaya', 'ridge', 'tuscany', 'rome')) herds.push(['goat', 6, 5, 15, 140]);
+  if (theme === 'himalaya') herds.push(['yak', 6, 5, 25, 180]);
+  if (has(theme, 'fjord', 'winter', 'viking')) herds.push(['reindeer', 6, 6, 25, 200]);
+  if (theme === 'savanna') herds.push(['gazelle', 7, 7, 25, 220], ['lion', 3, 3, 45, 200], ['ostrich', 3, 3, 30, 200]);
+  if (theme === 'desert') herds.push(['ostrich', 2, 3, 40, 200]);
+  if (has(theme, 'tropical', 'coast', 'lake')) herds.push(['flamingo', 4, 8, 18, 120]);
+  if (has(theme, 'egypt', 'jungle')) herds.push(['croc', 6, 2, 12, 90]);
+  if (theme === 'egypt') herds.push(['hippo', 3, 3, 25, 140], ['flamingo', 3, 7, 20, 120]);
   for (const [kind, groups, per, min, max] of herds) {
     const geo = animalGeo(kind, colored, merge), n = groups * per, m = im(geo, vc, n, true); let k = 0;
     for (let g = 0; g < groups; g++) { const q = spotOut(min, max, 80); if (!q) continue; for (let j = 0; j < per; j++) { const p = V3(q.p.x + (r() - .5) * per * 3, 0, q.p.z + (r() - .5) * per * 3); if (!free(p.x, p.z, EDGE + 3)) continue; p.y = gy(p.x, p.z); const a = { kind, m, i: k++, p, yaw: r() * 6.28, v: 0, t: r() * 6, flee: 0, hop: 0 }; P.animals.push(a); put(m, a.i, p, a.yaw); } }
@@ -407,6 +418,15 @@ export function animalGeo(kind, colored, merge) {
     case 'monkey': return merge([Sp(1, 0, .45, 0, '#6b4a30', .2, .26, .17), Sp(.15, 0, .82, -.02, '#6b4a30'), Sp(1, 0, .8, -.12, '#d9b48a', .1, .09, .05), ...[-1, 1].map(s => Sp(.05, s * .15, .85, 0, '#d9b48a')), ...[-1, 1].map(s => colored(new THREE.CylinderGeometry(.04, .035, .5, 6).rotateZ(s * .5).translate(s * .26, .5, 0), '#5d3f28')), ...[-1, 1].map(s => colored(new THREE.CylinderGeometry(.045, .04, .4, 6).rotateX(.9).translate(s * .1, .15, -.12), '#5d3f28')), colored(new THREE.TorusGeometry(.22, .025, 5, 10, Math.PI * 1.3).rotateY(Math.PI / 2).translate(0, .35, .25), '#5d3f28')]);
     case 'croc': return merge([colored(new THREE.BoxGeometry(.7, .28, 2.2).translate(0, .2, 0), '#4f6a3a'), colored(new THREE.BoxGeometry(.4, .2, 1.1).translate(0, .18, -1.6), '#56703f'), colored(new THREE.BoxGeometry(.22, .14, .5).translate(0, .16, -2.35), '#56703f'), colored(new THREE.ConeGeometry(.3, 2.2, 5).rotateX(Math.PI / 2).scale(1, .5, 1).translate(0, .16, 2.2), '#4f6a3a'), ...[-1, 1].map(s => Sp(.06, s * .14, .32, -1.4, '#c8b04a')), ...[[-1, -.6], [1, -.6], [-1, .6], [1, .6]].map(([s, z]) => colored(new THREE.BoxGeometry(.3, .12, .14).translate(s * .45, .08, z), '#435a32')), ...[0, 1, 2, 3, 4].map(i => colored(new THREE.ConeGeometry(.05, .1, 4).translate(0, .38, -.8 + i * .4), '#3f5530'))]);
     case 'hippo': return merge([Sp(1, 0, .5, 0, '#7a6a72', 1, .75, 1.6), Sp(1, 0, .75, -1.65, '#7a6a72', .65, .55, .7), Sp(1, 0, .62, -2.2, '#8a7a82', .6, .4, .4), ...[-1, 1].map(s => Sp(.12, s * .35, 1.25, -1.6, '#6a5a62')), ...[-1, 1].map(s => Sp(.07, s * .18, .85, -2.5, '#4a3a42')), ...[-1, 1].map(s => Sp(.09, s * .3, 1.2, -1.95, '#f0e8d8'))]);
+    case 'cow': { const brown = Math.random() < .45, c = brown ? '#8a5a36' : '#f2efe8', sp = brown ? '#f2efe8' : '#1d1b1b';
+      return quad({ h: .75, bw: .72, bh: .75, bl: 1.75, c, nw: .24, nl: .42, na: 1.0, hw: .36, hl: .58, lt: .1, hc: brown ? '#7a4e2e' : '#f2efe8', extra: [Sp(.3, .3, 1.2, .2, sp, .35, .8, 1), Sp(.25, -.32, 1.15, -.35, sp, .3, .8, 1.1), Sp(.22, .3, 1.05, -.45, sp, .3, .7, 1), Sp(.12, 0, .72, .3, '#f0a5a0', 1.4, .8, 1.2), ...[-1, 1].map(s => colored(new THREE.ConeGeometry(.04, .2, 5).rotateZ(-s * 1.1).translate(s * .2, 1.45, -1.12), '#e8e0cc')), ...[-1, 1].map(s => B(.16, .08, .1, s * .22, 1.35, -1.08, c)), colored(new THREE.CylinderGeometry(.03, .025, .7, 5).rotateX(.25).translate(0, 1.0, .95), c), B(.2, .1, .14, 0, 1.1, -1.4, '#e8b8b0')] }); }
+    case 'lion': { const male = Math.random() < .5; return quad({ h: .55, bw: .55, bh: .55, bl: 1.5, c: '#c9a15a', nw: .2, nl: .35, na: .9, hw: .36, hl: .45, lt: .08, extra: [...(male ? [Sp(.36, 0, 1.08, -1.0, '#6a4220', 1, 1.05, .8)] : []), colored(new THREE.CylinderGeometry(.03, .02, .8, 5).rotateX(-.9).translate(0, .95, 1.05), '#c9a15a'), Sp(.07, 0, .7, 1.38, '#4a2e18'), B(.14, .08, .1, 0, 1.0, -1.42, '#3a2a20')] }); }
+    case 'gazelle': return quad({ h: .62, bw: .3, bh: .36, bl: .9, c: '#c98d4a', nw: .07, nl: .5, na: .35, hw: .15, hl: .3, lc: '#b07a40', lt: .035, extra: [Sp(1, 0, .72, 0, '#f4efe4', .13, .1, .4), B(.32, .06, .7, 0, .86, 0, '#5a3a20'), ...[-1, 1].map(s => colored(new THREE.CylinderGeometry(.012, .022, .32, 5).rotateX(.5).translate(s * .05, 1.48, -.6), '#2a2220'))] });
+    case 'goat': return quad({ h: .5, bw: .36, bh: .42, bl: .9, c: ['#e8e2d6', '#6a5a4a', '#2e2a28'][Math.random() * 3 | 0], nw: .1, nl: .35, na: .5, hw: .18, hl: .3, lt: .04, extra: [...[-1, 1].map(s => colored(new THREE.ConeGeometry(.03, .26, 5).rotateX(.7).translate(s * .06, 1.2, -.48), '#4a4038')), colored(new THREE.ConeGeometry(.04, .14, 5).rotateX(Math.PI).translate(0, .82, -.78), '#d8d0c4')] });
+    case 'yak': return quad({ h: .6, bw: .85, bh: .85, bl: 1.75, c: '#3a2c22', nw: .26, nl: .3, na: 1.0, hw: .38, hl: .45, lt: .11, extra: [Sp(1, 0, .78, 0, '#2a2018', .44, .28, .82), Sp(.4, 0, 1.55, -.45, '#3a2c22', 1, .8, 1), ...[-1, 1].map(s => colored(new THREE.ConeGeometry(.05, .35, 5).rotateZ(-s * .9).translate(s * .28, 1.4, -1.05), '#efe8d8'))] });
+    case 'reindeer': return quad({ h: .75, bw: .45, bh: .5, bl: 1.3, c: '#7a6450', nw: .12, nl: .6, na: .45, hw: .2, hl: .36, lt: .06, extra: [Sp(.17, 0, 1.25, -.72, '#ece6da', 1, 1.1, .9), ...[-1, 1].flatMap(s => [colored(new THREE.CylinderGeometry(.015, .025, .55, 4).rotateZ(-s * .35).translate(s * .12, 1.95, -.92), '#9a8a70'), colored(new THREE.CylinderGeometry(.012, .018, .3, 4).rotateZ(-s * 1.0).rotateX(-.4).translate(s * .2, 2.08, -1.0), '#9a8a70'), colored(new THREE.CylinderGeometry(.012, .018, .25, 4).rotateX(-.9).translate(s * .1, 1.9, -1.05), '#9a8a70')])] });
+    case 'flamingo': return merge([Sp(1, 0, 1.0, 0, '#f48aa8', .2, .17, .32), Sp(.1, 0, 1.05, .3, '#e2708f'), colored(new THREE.CylinderGeometry(.03, .035, .45, 6).rotateX(-.25).translate(0, 1.32, -.24), '#f48aa8'), colored(new THREE.CylinderGeometry(.025, .03, .3, 6).rotateX(.5).translate(0, 1.6, -.26), '#f48aa8'), Sp(.06, 0, 1.75, -.32, '#f48aa8'), colored(new THREE.ConeGeometry(.025, .12, 5).rotateX(-2.2).translate(0, 1.71, -.4), '#2a2226'), ...[-1, 1].map(s => colored(new THREE.CylinderGeometry(.012, .012, .9, 4).translate(s * .05, .45, .02), '#e2708f'))]);
+    case 'ostrich': return merge([Sp(1, 0, 1.15, 0, '#1d1b1b', .38, .32, .5), Sp(.18, 0, 1.25, .45, '#f4f0e8', 1, .8, 1), colored(new THREE.CylinderGeometry(.04, .07, .85, 6).rotateX(-.15).translate(0, 1.75, -.38), '#d9a8a0'), Sp(.08, 0, 2.2, -.45, '#d9a8a0'), colored(new THREE.ConeGeometry(.035, .12, 5).rotateX(-Math.PI / 2).translate(0, 2.18, -.56), '#c09080'), ...[-1, 1].map(s => colored(new THREE.CylinderGeometry(.035, .05, .9, 5).translate(s * .12, .5, .02), '#d9a8a0'))]);
     case 'rabbit': return merge([Sp(1, 0, .16, 0, '#8a7560', .13, .13, .2), Sp(.09, 0, .3, -.16, '#8a7560'), ...[-1, 1].map(s => colored(new THREE.CapsuleGeometry(.025, .14, 3, 6).translate(s * .035, .45, -.15), '#8a7560')), Sp(.05, 0, .2, .2, '#f4f0e8')]);
   }
   return merge([B(.4, .4, .8, 0, .5, 0, '#777777')]);
@@ -482,7 +502,7 @@ function updatePlus(P, st, dt) {
   for (const a of P.animals) {
     const dx = a.p.x - me.x, dz = a.p.z - me.z, dist2 = dx * dx + dz * dz; if (dist2 > 220 * 220) continue;
     a.t -= dt;
-    if (a.kind === 'deer' && dist2 < 28 * 28 && !a.flee) { a.flee = 3.5; a.yaw = Math.atan2(dx, dz); a.v = 7; }
+    if ((a.kind === 'deer' || a.kind === 'gazelle' || a.kind === 'reindeer' || a.kind === 'ostrich') && dist2 < 28 * 28 && !a.flee) { a.flee = 3.5; a.yaw = Math.atan2(dx, dz); a.v = 7; }
     if (a.flee) { a.flee = Math.max(0, a.flee - dt); if (!a.flee) a.v = 0; }
     else if (a.t < 0) { a.t = 3 + Math.random() * 7; a.v = Math.random() < .35 ? (a.kind === 'rabbit' ? 1.6 : .45) : 0; if (a.v) a.yaw += (Math.random() - .5) * 1.6; }
     if (a.v) { const nx = a.p.x + Math.sin(a.yaw) * a.v * dt, nz = a.p.z + Math.cos(a.yaw) * a.v * dt, n = R.nearest(nx, nz); if (n && n.dist < (R.roadW || 3.3) + 4) { a.yaw += Math.PI; a.v = a.flee ? a.v : 0; } else { a.p.x = nx; a.p.z = nz; a.p.y = R.heightAt(nx, nz); } }
@@ -513,23 +533,55 @@ function wrapD(R, d) { return R.loop ? ((d % R.total) + R.total) % R.total : d; 
 
 /* ================= Ultra-Extras: Fahrzeuge, Himmel, Licht ================= */
 // Feuerwehr (rot, Leiter, Blaulicht) und Müllwagen (orange, Aufbau, Schüttung) für den Gegenverkehr
-function specialVehicle(kind, colored, merge, vc) {
+export function specialVehicle(kind, colored, merge, vc) {
   const B = (w, h, l, x, y, z, c) => colored(new THREE.BoxGeometry(w, h, l).translate(x, y, z), c), parts = [], g = new THREE.Group();
+  const Cy = (r, l, x, y, z, c, rx = 0, rz = Math.PI / 2) => colored(new THREE.CylinderGeometry(r, r, l, 14).rotateZ(rz).rotateX(rx).translate(x, y, z), c);
+  const GL = '#1c2a36', DK = '#25282d', CH = '#c9ced3', W = 2.5;
+  const wheel = (x, z) => { parts.push(Cy(.52, .38, x, .52, z, '#121314'), Cy(.32, .4, x, .52, z, '#9aa0a6'), Cy(.1, .42, x, .52, z, '#5a5f65')); };
+  // Fahrerhaus (beide): Frontscheibe, Seitenfenster, Grill, Stoßstange, Spiegel, Trittstufen, Kennzeichen
+  const cab = (c, roofC) => {
+    parts.push(B(W, 2.3, 2.5, 0, 1.65, -3.45, c), B(W - .1, .3, 2.4, 0, 2.95, -3.45, roofC));
+    parts.push(B(W - .25, .95, .06, 0, 2.25, -4.72, GL), B(.06, .8, 1.3, -W / 2 - .01, 2.3, -3.6, GL), B(.06, .8, 1.3, W / 2 + .01, 2.3, -3.6, GL));
+    parts.push(B(W - .6, .6, .05, 0, 1.2, -4.72, '#15171a')); for (let k = 0; k < 3; k++) parts.push(B(W - .7, .04, .06, 0, 1.0 + k * .2, -4.74, CH));
+    parts.push(B(W + .06, .35, .3, 0, .7, -4.75, DK), B(.6, .14, .02, 0, .7, -4.91, '#f2f2ee'));
+    for (const s of [-1, 1]) { parts.push(B(.06, .55, .22, s * (W / 2 + .32), 2.35, -4.2, DK), B(.32, .05, .05, s * (W / 2 + .16), 2.5, -4.2, DK)); parts.push(B(.4, .06, .35, s * (W / 2 - .05), .55, -3.0, CH), B(.4, .06, .35, s * (W / 2 - .05), .95, -3.0, CH)); parts.push(B(.03, .06, .2, s * (W / 2 + .02), 1.75, -2.9, CH)); }
+  };
   if (kind === 'fire') {
-    parts.push(B(2.4, 2.2, 2.6, 0, 1.6, -3.4, '#c8102e'), B(2.2, .9, 2.4, 0, 2.2, -3.5, '#9fd0f0'), B(2.5, 2.4, 6, 0, 1.75, .9, '#c8102e'), B(2.52, .25, 8.8, 0, .55, -.5, '#2b2f35'), B(2.54, .18, 6, 0, 1.2, .9, '#f2f4f6'));
-    parts.push(B(.5, .3, 6.5, 0, 3.15, .6, '#c9ced3'), B(.08, .5, 6.5, -.3, 3.3, .6, '#c9ced3'), B(.08, .5, 6.5, .3, 3.3, .6, '#c9ced3')); // Leiter
-    for (let k = 0; k < 10; k++) parts.push(B(.6, .05, .06, 0, 3.5, -2.2 + k * .65, '#c9ced3'));
+    const R = '#c8102e';
+    cab(R, '#f2f4f6');
+    parts.push(B(W, 2.5, 6.2, 0, 1.8, .95, R)); // Aufbau
+    // Geräteräume: Rollläden mit Rillen, weißer Zierstreifen, gelb-rote Warnmarkierung hinten
+    for (const s of [-1, 1]) { for (const z of [-1.4, .2, 1.8, 3.2]) { parts.push(B(.04, 1.7, 1.4, s * (W / 2 + .01), 1.95, z, '#d8dcdf')); for (let k = 0; k < 8; k++) parts.push(B(.05, .025, 1.36, s * (W / 2 + .02), 1.2 + k * .2, z, '#aeb3b7')); }
+      parts.push(B(.05, .16, 8.5, s * (W / 2 + .03), .9, -.4, '#f2f4f6'), B(.05, .1, 8.5, s * (W / 2 + .035), 1.06, -.4, '#e2b400')); }
+    for (let k = 0; k < 6; k++) parts.push(B(.4, .4, .04, -1.0 + k * .4, 1.25, 4.07, k % 2 ? '#e2b400' : R));
+    parts.push(B(W - .3, .9, .04, 0, 2.2, 4.07, '#d8dcdf'));
+    parts.push(B(W + .06, .3, 8.9, 0, .55, -.35, DK)); // Rahmen
+    // Drehleiter mit Sprossen auf Drehkranz, Korb vorne, Schläuche und Blaulichtbalken
+    parts.push(Cy(.55, .3, 0, 3.15, 2.8, '#9aa0a6', 0, 0), B(.7, .35, 7.4, 0, 3.4, .1, CH), B(.06, .45, 7.4, -.36, 3.58, .1, CH), B(.06, .45, 7.4, .36, 3.58, .1, CH));
+    for (let k = 0; k < 18; k++) parts.push(B(.68, .04, .05, 0, 3.72, -3.4 + k * .4, CH));
+    parts.push(B(1.0, .5, .7, 0, 3.4, -3.85, '#e2e5e8'), B(1.0, .06, .7, 0, 3.67, -3.85, R));
+    for (const x of [-.75, .75]) parts.push(Cy(.22, .55, x, 3.25, 3.9, '#e2b400', 0, Math.PI / 2));
+    parts.push(B(1.6, .14, .3, 0, 3.18, -4.4, '#e8ecf2'));
+    parts.push(B(.8, .3, .1, 0, 2.95, -4.72, '#f2f4f6')); // Schild „112“
   } else {
-    parts.push(B(2.4, 2.1, 2.4, 0, 1.55, -3.4, '#f28c1a'), B(2.2, .85, 2.2, 0, 2.1, -3.5, '#9fd0f0'), B(2.5, 2.9, 5.8, 0, 2.05, 1, '#f28c1a'), B(2.52, .25, 8.6, 0, .55, -.4, '#2b2f35'), B(2.3, 1.6, 1, 0, 1.6, 4.1, '#d97a10'), B(2.56, .25, 5.8, 0, 1.8, 1, '#f2f4f6'));
-    for (const x of [-.7, .7]) parts.push(B(.6, .9, .6, x, .9, 4.8, '#2e7d4f')); // Tonnen an der Schüttung
+    const O = '#f28c1a';
+    cab(O, O);
+    // Müllaufbau mit Rippen, Hecklader mit Schüttung, Mülltonnen, Warnstreifen, Leiter und Haltegriffe
+    parts.push(B(W, 2.9, 5.6, 0, 2.05, .85, O));
+    for (const s of [-1, 1]) { for (let z = -1.6; z <= 3.4; z += .7) parts.push(B(.06, 2.7, .12, s * (W / 2 + .02), 2.05, z, '#d97a10')); parts.push(B(.05, .28, 5.6, s * (W / 2 + .05), 1.0, .85, '#f2f4f6')); for (let k = 0; k < 9; k++) parts.push(B(.06, .26, .28, s * (W / 2 + .06), 1.0, -1.6 + k * .6, k % 2 ? '#d8322f' : '#f2f4f6')); }
+    parts.push(B(W - .05, 2.3, 1.3, 0, 1.75, 4.25, '#d97a10'), B(W - .4, 1.0, .1, 0, 1.4, 4.92, '#2a2d31'), B(W - .3, .1, .2, 0, 2.0, 4.95, CH));
+    for (const s of [-1, 1]) { parts.push(B(.06, 1.2, .06, s * .9, 1.3, 5.0, CH), B(.5, .06, .35, s * .9, .5, 5.05, CH)); for (let k = 0; k < 6; k++) parts.push(B(.36, .36, .04, s * (.45 + k * .0) + (k - 2.5) * .02, .9, 4.93, k % 2 ? '#f2f4f6' : '#d8322f')); }
+    for (const [x, c] of [[-.7, '#2e7d4f'], [.7, '#3a4048']]) { parts.push(B(.6, .95, .6, x, .95, 5.45, c), B(.64, .06, .64, x, 1.45, 5.45, c)); parts.push(Cy(.1, .05, x - .22, .5, 5.75, '#121314'), Cy(.1, .05, x + .22, .5, 5.75, '#121314')); }
+    parts.push(B(W + .06, .3, 9.2, 0, .55, .2, DK));
   }
-  for (const z of [-3.3, .4, 2.6]) for (const x of [-1.15, 1.15]) parts.push(colored(new THREE.CylinderGeometry(.5, .5, .34, 14).rotateZ(Math.PI / 2).translate(x, .5, z), '#151618'));
+  for (const s of [-1, 1]) { parts.push(B(.36, .16, .05, s * (W / 2 - .3), .95, -4.74, '#f4f1e2'), B(.12, .1, .05, s * (W / 2 - .05), 1.05, -4.74, '#f39a1e'), B(.3, .2, .05, s * (W / 2 - .25), .8, kind === 'fire' ? 4.1 : 4.95, '#c8141e')); }
+  for (const z of [-3.3, .9, 2.2]) for (const s of [-1, 1]) wheel(s * (W / 2 - .2), z);
   const m = new THREE.Mesh(merge(parts), vc); m.castShadow = true; g.add(m);
   const flash = [];
   const mk = c => new THREE.MeshBasicMaterial({ color: c });
-  if (kind === 'fire') for (const x of [-.7, .7]) { const l = new THREE.Mesh(new THREE.BoxGeometry(.45, .2, .3), mk(0x1e5bff)); l.position.set(x, 2.85, -3.6); g.add(l); flash.push(l); }
-  else { const l = new THREE.Mesh(new THREE.BoxGeometry(.3, .2, .3), mk(0xffb020)); l.position.set(0, 2.75, -3.4); g.add(l); flash.push(l); }
-  for (const x of [-.8, .8]) { const h = new THREE.Mesh(new THREE.BoxGeometry(.35, .18, .05), mk(0xfff4c8)); h.position.set(x, .95, -4.72); g.add(h); }
+  if (kind === 'fire') for (const x of [-.7, .7]) { const l = new THREE.Mesh(new THREE.BoxGeometry(.45, .2, .3), mk(0x1e5bff)); l.position.set(x, 3.22, -4.4); g.add(l); flash.push(l); }
+  else { const l = new THREE.Mesh(new THREE.BoxGeometry(.3, .2, .3), mk(0xffb020)); l.position.set(0, 3.25, -3.6); g.add(l); flash.push(l); }
+  for (const x of [-.8, .8]) { const h = new THREE.Mesh(new THREE.BoxGeometry(.35, .18, .05), mk(0xfff4c8)); h.position.set(x * 1.05, .95, -4.78); g.add(h); }
   return { g, flash };
 }
 function vehicleGeo(kind, colored, merge) {

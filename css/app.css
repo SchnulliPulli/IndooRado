@@ -1675,15 +1675,12 @@ html.pwa .fsbtn, html.pwa #tFull { display: none !important; }
 @media (min-width:1600px){.hbox b{font-size:46px}.hbox.main b{font-size:80px}.hud-left,.hud-wo{width:360px}.wo-left{font-size:50px}.wo-target .num{font-size:56px}.wl{font-size:15px}}
 /* Harte Intervalle (ab Zone 5 oder Puls ≥ 90 % max.): die wichtigsten Zahlen noch größer, Tipps aus */
 .ridewrap[data-hard] .hbox.main b{font-size:84px}
-.ridewrap[data-hard] .wo-left{font-size:56px}.ridewrap[data-hard] .wo-target .num{font-size:60px}
-.ridewrap[data-hard] .ontarget{height:28px;border-radius:14px}.ridewrap[data-hard] .ontarget i{height:34px}.ridewrap[data-hard] .ontarget span{font-size:18px;top:2px}
-.ridewrap[data-hard] .cadbar{height:14px}
 /* Handy */
 @media (max-width:700px){
   .woprev b{font-size:30px}.woprev span{font-size:15px}.woprev em{font-size:13px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
   .wl{grid-template-columns:28px 40px 1fr auto;font-size:13px;padding:1px 5px}.wl .wlc{font-size:12px}
   .wo-left{font-size:28px}.wo-target .num{font-size:32px}
-  .ridewrap[data-hard] .hbox.main b{font-size:52px}.ridewrap[data-hard] .wo-left{font-size:36px}.ridewrap[data-hard] .wo-target .num{font-size:40px}
+  .ridewrap[data-hard] .hbox.main b{font-size:52px}
 }
 @media (min-width:701px){.demopad{left:auto;right:118px}}
 @media (max-width:700px){
