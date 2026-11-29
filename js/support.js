@@ -72,14 +72,24 @@ export async function adminSection(box) {
     list.innerHTML = data.length ? data.map(r => `<button class="cprow ${+r.unread ? 'new' : ''} ${r.user_id === cur ? 'on' : ''}" data-u="${esc(r.user_id)}">${avatarSvg(r.avatar || {}, 32)}<span class="cpt"><span class="row between"><b>${r.muted ? '🔇 ' : ''}${esc(r.display_name)}</b><small class="muted">${when(r.last_at)}</small></span><small class="muted cpprev" data-noi18n>${r.last_from_admin ? '↩︎ ' : ''}${esc(r.last_body.length > 60 ? r.last_body.slice(0, 60) + ' …' : r.last_body)}</small></span>${+r.unread ? `<b class="cpbadge">${+r.unread}</b>` : ''}</button>`).join('')
       : '<p class="small muted">Noch keine Nachrichten.</p>';
   };
+  // Nur die Nachrichten der offenen Unterhaltung neu zeichnen, wenn sich etwas geändert hat (Eingabe und Scrollstand bleiben)
+  let tkey = null;
+  const drawThread = async u => {
+    const log = th.querySelector('#supTLog'); if (!log || cur !== u) return false;
+    const { data, error } = await sb.rpc('support_thread', { p_user: u });
+    if (!box.isConnected || cur !== u) return false;
+    if (error) { log.innerHTML = `<p class="small muted">${esc(missing(error))}</p>`; return false; }
+    const key = data.map(m => m.id ?? m.created_at).join(); if (key === tkey) return false; tkey = key;
+    const atBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 60 || !log.querySelector('.msg');
+    log.innerHTML = data.reverse().map(m => msgHtml(m, false)).join('') || '<p class="small muted">Noch keine Nachrichten.</p>';
+    if (atBottom) log.scrollTop = log.scrollHeight; return true;
+  };
   const open = async u => {
     cur = u; const r = rows.find(x => x.user_id === u) || {};
     th.innerHTML = `<div class="row between"><b>${esc(r.display_name || '')}</b><span class="row">${r.muted ? `<span class="small muted">🔇 stumm${r.muted_until ? ' bis ' + when(r.muted_until) : ' (dauerhaft)'}</span><button class="btn xs" data-unmute>Stumm aufheben</button>` : '<button class="btn xs ghost" data-mute="7">🔇 7 Tage stumm</button><button class="btn xs ghost danger" data-mute="0">🔇 Dauerhaft stumm</button>'}</span></div>
       <div class="chat suplog" id="supTLog"><div class="pageload"><div class="spinner"></div></div></div>
       <form class="chatin" id="supRe">${micBtn()}<input class="inp" maxlength="1000" placeholder="Antwort …" autocomplete="off"><button class="btn pri" type="submit">Antworten</button></form>`;
-    const { data, error } = await sb.rpc('support_thread', { p_user: u }), log = th.querySelector('#supTLog');
-    log.innerHTML = error ? `<p class="small muted">${esc(missing(error))}</p>` : data.reverse().map(m => msgHtml(m, false)).join('');
-    log.scrollTop = log.scrollHeight; wireMic(th);
+    tkey = null; await drawThread(u); wireMic(th);
     th.querySelector('#supRe').onsubmit = async e => { e.preventDefault(); const inp = th.querySelector('#supRe input'), body = inp.value.trim(); if (!body) return; const { error: er } = await sb.rpc('support_reply', { p_user: u, p_body: body }); if (er) return toast(missing(er)); inp.value = ''; ping('support:' + u); ping('support:admins'); push(u, 'supportreply'); await drawList(); open(u); };
     await drawList(); bus.emit('inbox');
   };
@@ -91,10 +101,11 @@ export async function adminSection(box) {
   });
   await drawList();
   // Eine gemeinsame Verbindung für „support:admins“ (adminWatch); ein zweites Abo desselben Kanals würde das erste verdrängen
-  const refresh = async () => { if (!box.isConnected) return; await drawList(); if (cur && !th.querySelector('#supRe input')?.value) open(cur); };
+  const refresh = async () => { if (!box.isConnected) return; if (cur && await drawThread(cur)) bus.emit('inbox'); await drawList(); };
   const offA = bus.on('supportadm', () => box.isConnected ? refresh() : offA()), offB = bus.on('supportsignal', () => box.isConnected ? refresh() : offB());
   adminWatch().catch(() => { });
-  const iv = setInterval(() => box.isConnected ? (document.hidden || drawList()) : clearInterval(iv), 20e3);
+  // Ersatz, falls das Live-Signal nicht ankommt: offene Unterhaltung alle 4 s, Liste alle 8 s prüfen
+  let n = 0; const iv = setInterval(() => { if (!box.isConnected) return clearInterval(iv); if (document.hidden) return; n++; if (cur) drawThread(cur).then(ch => ch && (bus.emit('inbox'), drawList())); if (n % 2 === 0) drawList(); }, 4e3);
 }
 // Zähler für die Glocke/den Posteingang: ungelesene Admin-Antworten bzw. (als Admin) ungelesene Nutzernachrichten
 // Admins: auf jeder Seite sofort ein Hinweis bei neuen Nachrichten an die Admins (die Konsole hört selbst mit)
@@ -110,4 +121,5 @@ async function adminWatch() {
     window.__admToast = Date.now(); toast(`🛠️ Neue Nachricht an die Admins${payload.name ? ' von ' + payload.name : ''} – in der Admin-Konsole lesen`, 6000); }).subscribe(st => { admState = st; if (st === 'CHANNEL_ERROR' || st === 'TIMED_OUT') console.warn('support:admins', st); });
 }
 export function watchAdmins() { bus.on('online', () => adminWatch().catch(() => { })); bus.on('profile', () => adminWatch().catch(() => { })); adminWatch().catch(() => { }); }
-export async function supportUnread() { try { const { data } = await (await O.client()).rpc('support_status'); return +(data?.unread || 0); } catch (e) { return 0; } }
+let lastUn = null;
+export async function supportUnread() { try { const { data } = await (await O.client()).rpc('support_status'); const n = +(data?.unread || 0); if (lastUn != null && n > lastUn) bus.emit('supportadm', {}); lastUn = n; return n; } catch (e) { return 0; } }
