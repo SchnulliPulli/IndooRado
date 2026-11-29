@@ -409,7 +409,9 @@ function bindUi() {
   el.addEventListener('click', e => { if (e.target.closest('#pupBox')) usePup(S, flash); if (e.target.closest('#tPhoto')) photoMode(S, true); });
   // Workout-Box einklappen (Kopfzeile antippen)
   $('#woBox', el).classList.toggle('collapsed', !!profile.woCollapsed);
-  $('.wo-head', el).onclick = () => { profile.woCollapsed = !profile.woCollapsed; saveProfile(); $('#woBox', el).classList.toggle('collapsed', profile.woCollapsed); requestAnimationFrame(layout); };
+  const woToggle = v => { profile.woCollapsed = v; saveProfile(); $('#woBox', el).classList.toggle('collapsed', v); requestAnimationFrame(layout); };
+  $('.wo-head', el).onclick = e => { e.stopPropagation(); woToggle(!profile.woCollapsed); };
+  S.woExpand = () => woToggle(false); // eingeklappt: Antippen der verbleibenden Leiste klappt wieder aus (siehe Lang-Drücken unten)
   // Trainingsbuddy während der Fahrt dazuschalten oder wegschicken (ersetzt einen festen Schrittmacher)
   const updBuddy = () => { $('#tBuddyL', el).textContent = S.pacer?.buddy ? 'Buddy weg' : 'Buddy'; $('#tBuddy', el).classList.toggle('on', !!S.pacer?.buddy); };
   updBuddy();
@@ -487,7 +489,10 @@ function bindUi() {
       }, e.pointerType === 'mouse' ? 600 : 800); // bewusst lang halten, damit normales Antippen nichts auslöst
     }, true);
     el.addEventListener('pointermove', e => { if (lp && e.pointerId === lp.id && Math.hypot(e.clientX - lp.x, e.clientY - lp.y) > 10) cancel(); }, true);
-    for (const ev of ['pointerup', 'pointercancel']) el.addEventListener(ev, e => { if (lp && e.pointerId === lp.id) cancel(); }, true);
+    for (const ev of ['pointerup', 'pointercancel']) el.addEventListener(ev, e => {
+      // Kurz angetippt (kein Verschieben): eingeklappte Workout-Box wieder ausklappen
+      if (ev === 'pointerup' && lp && e.pointerId === lp.id && lp.w.id === 'woBox' && lp.w.classList.contains('collapsed')) S.woExpand?.();
+      if (lp && e.pointerId === lp.id) cancel(); }, true);
     el.addEventListener('contextmenu', e => { if (widgetAt(e.clientX, e.clientY)) e.preventDefault(); }); // kein Kontextmenü beim langen Drücken
     el.addEventListener('touchmove', e => { if (lp || rw.classList.contains('lpdrag')) e.preventDefault(); }, { passive: false });
   }

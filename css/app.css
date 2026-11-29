@@ -1751,3 +1751,9 @@ html.pwa .fsbtn, html.pwa #tFull { display: none !important; }
 @media(max-width:820px){.miniwrap:not([data-user]){width:100px;height:100px}.elevwrap:not([data-user]){width:auto;height:48px}}
 .demopad .dphead{cursor:grab;touch-action:none}
 .dlg > .dlg-body{padding:4px;margin-left:-4px;margin-right:-4px} /* Fokusrahmen von Eingabefeldern nicht abschneiden */
+/* „Was online gespeichert wird“: lange Wörter (Zusammenfassung) trennen; auf schmalen Handys untereinander */
+.storecard .stseg button { hyphens: auto; overflow-wrap: anywhere; }
+@media (max-width: 480px) { .storecard .stseg { flex-direction: column; } .storecard .stseg button { white-space: nowrap; } }
+/* Eingeklappte Workout-Box: die verbleibende Leiste ist zum Ausklappen antippbar */
+.hud-wo.collapsed { cursor: pointer; }
+.hud-wo.collapsed .bar.thin { height: 8px; }
