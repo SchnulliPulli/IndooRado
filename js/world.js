@@ -825,7 +825,8 @@ export class World {
       objs.house.push([x, y - .3, z, 7 + r() * 5, -h + (r() < .5 ? 0 : Math.PI / 2), 5 + r() * 3, 8 + r() * 6, (r() * 4) | 0]);
     }
     // Ortschaften: dichte Bebauung direkt an der Straße, mehrstöckig
-    if (R.towns.length && !th.viking && !th.medieval) { // Wikingerdörfer bestehen aus Langhäusern (worldlife.js)
+    const ultraTowns = this.Q.ultra && (R.surface || 'asphalt') === 'asphalt' && (R.roadW || 3.3) >= 3 && !['moon', 'clouds', 'lava', 'mushroom', 'space', 'deepsea', 'dino', 'candy'].includes(R.themeKey); // Ultra baut eigene Städte (worldplus.js)
+    if (R.towns.length && !th.viking && !th.medieval && !ultraTowns) { // Wikingerdörfer bestehen aus Langhäusern (worldlife.js)
       const placed = [];
       for (let t = 0; t < 260; t++) {
         const x = x0 + r() * CHUNK, z = z0 + r() * CHUNK, nn = R.nearest(x, z);

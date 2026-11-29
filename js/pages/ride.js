@@ -469,7 +469,7 @@ function bindUi() {
     const widgetAt = (x, y) => { let best = null, ba = Infinity; for (const w of rw.querySelectorAll('[data-drag]')) { if (w.classList.contains('w-hidden') || w.hidden || !w.getClientRects().length) continue; const r = w.getBoundingClientRect(); if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom && r.width * r.height < ba) { ba = r.width * r.height; best = w; } } return best; };
     const cancel = () => { if (lp) { clearTimeout(lp.t); lp.w?.classList.remove('pressing'); lp = null; } };
     el.addEventListener('pointerdown', e => {
-      cancel(); if (rw.classList.contains('hudedit') || e.button > 0 || e.target.closest('button,a,input,select,.toolbar,.demopad,.callwin,#bigMap:not([hidden])')) return;
+      cancel(); if (rw.classList.contains('hudedit') || e.button > 0 || e.target.closest('button,a,input,select,.toolbar,.callwin,#bigMap:not([hidden])')) return;
       const w = widgetAt(e.clientX, e.clientY); if (!w) return;
       lp = { w, x: e.clientX, y: e.clientY, id: e.pointerId, type: e.pointerType };
       w.classList.add('pressing');
