@@ -109,7 +109,14 @@ export async function startCall(friend) {
 }
 // Beitreten (aus dem Chat oder beim Klingeln)
 export async function joinCall(room, peer) {
-  if (!/^IndooRado-[A-Za-z0-9]{24}$/.test(room) || callsOff() || !(await allowed())) return;
+  if (!/^IndooRado-[A-Za-z0-9]{24}$/.test(room) || callsOff()) return;
+  if (call.joining === room) return; // Annahme läuft schon (z. B. Meldung angetippt und Klingel-Fenster gleichzeitig)
+  call.joining = room; // solange das Auswahlfenster offen ist: kein zweites Klingel-Fenster
+  document.querySelectorAll('.callring').forEach(x => { if (!peer?.id || x.dataset.uid === peer.id) x.remove(); });
+  try { return await joinCall_(room, peer); } finally { call.joining = null; }
+}
+async function joinCall_(room, peer) {
+  if (!(await allowed())) return;
   if (call.room === room) { call.win?.classList.add('flash'); setTimeout(() => call.win?.classList.remove('flash'), 800); return; } // läuft schon auf diesem Gerät
   // Schon auf einem anderen Gerät dieses Kontos angenommen? Dann fragen, ob der Anruf hierher geholt werden soll
   const st = (await callStates([room])).get(room), me = O.online.user?.id;
@@ -310,7 +317,7 @@ async function inviteToLobby() {
 // Klingeln und Auflegen vom Gegenüber
 bus.on('callsignal', async s => {
   if (s.kind === 'callend') { document.querySelectorAll(`.callring[data-uid="${CSS.escape(s.uid || '')}"]`).forEach(x => x.remove()); import('./push.js').then(P => P.closeNotes('call-')).catch(() => { }); if (call.peers.has(s.uid)) call.dropPeer?.(s.uid, `📴 ${s.name} hat aufgelegt`); else if (call.peer?.id === s.uid && !call.peers.size) { hangToast(`📴 ${s.name} hat aufgelegt`); hangUp(false); } return; }
-  if (call.room) return; // schon im Gespräch
+  if (call.room || call.joining) return; // schon im Gespräch oder gerade beim Annehmen
   // Einladung aus dem privaten Chat holen (nur Freunde können sie schreiben); älter als 3 Minuten = verpasst
   const sb = await O.client(), me = O.online.user?.id; if (!me) return;
   const { data } = await sb.from('chat_messages').select('body,created_at').eq('sender', s.uid).eq('recipient', me).like('body', '[[call:%').order('created_at', { ascending: false }).limit(1);
@@ -320,7 +327,7 @@ bus.on('callsignal', async s => {
   { const P = await import('./push.js');
     if (!(await P.appActive())) { if (!(await P.pushActive())) import('./comfort.js').then(C => C.notify(`📹 ${s.name} ruft an`, 'Videoanruf in IndooRado – zum Annehmen die App öffnen.', 'call-' + room, 'call')).catch(() => { }); return; } // mit Push kommt die Meldung schon vom Server
     setTimeout(() => P.closeNotes('call-' + room), 1500); } // gesperrt/Hintergrund: nur Gerätemeldung, kein Klingeln in der App. App ist offen: Klingel-Fenster reicht, Meldung in der Leiste schließen
-  if (document.querySelector(`.callring[data-uid="${CSS.escape(s.uid)}"]`)) return; // klingelt schon (Live-Signal und Push gleichzeitig)
+  if (call.room || call.joining || document.querySelector(`.callring[data-uid="${CSS.escape(s.uid)}"]`)) return; // klingelt schon (Live-Signal und Push gleichzeitig) oder inzwischen angenommen
   const c = document.createElement('div'); c.className = 'invcard callring'; c.dataset.uid = s.uid; c.setAttribute('role', 'alertdialog');
   c.innerHTML = `<div class="row">${avatarSvg(s.look || {}, 40)}<div><b>📹 ${esc(s.name)} ruft an</b><div class="small muted">Videoanruf</div></div></div><div class="row end"><button class="btn sm ghost" data-no>📵 Ablehnen</button><button class="btn sm pri" data-ok>📞 Annehmen</button></div>`;
   document.body.appendChild(c); const t = setTimeout(() => c.remove(), 60e3);

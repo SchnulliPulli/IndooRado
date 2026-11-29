@@ -13,13 +13,27 @@ const b64 = u8 => btoa(String.fromCharCode(...u8)), unb64 = s => Uint8Array.from
 
 async function derive(pass, salt, iter = ITER) {
   const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass.normalize('NFC')), 'PBKDF2', false, ['deriveKey']);
-  return crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: iter }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: iter }, base, { name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt']); // exportierbar nur für den Speicher-Notweg (siehe rememberKey)
 }
 // Alle Schlüssel, die dieses Gerät je hatte (z. B. nach neu eingerichtetem Tresor): alte Dateien bleiben lesbar
-async function rememberKey(id, key) { await kv.set('vaultKey:' + id, key); const ids = await kv.get('vaultKeyIds', []); if (!ids.includes(id)) await kv.set('vaultKeyIds', [...ids, id].slice(-8)); }
+// Schlüssel merken: im Arbeitsspeicher (gilt sofort, auch wenn der Browser nichts speichern darf) und im Gerätespeicher.
+// Kann der Browser den Schlüssel selbst nicht ablegen, wird er als JWK gespeichert. Hochgeladen wird er nie.
+const MEM = new Map();
+async function rememberKey(id, key) {
+  MEM.set(id, key);
+  try { await kv.set('vaultKey:' + id, key); if (!(await kv.get('vaultKey:' + id, null))) throw new Error('nicht gespeichert'); }
+  catch (e) { try { await kv.set('vaultKey:' + id, { jwk: await crypto.subtle.exportKey('jwk', key) }); } catch (e2) { console.warn('Tresor-Schlüssel nur für diese Sitzung', e2); } }
+  try { const ids = await kv.get('vaultKeyIds', []); if (!ids.includes(id)) await kv.set('vaultKeyIds', [...ids, id].slice(-8)); } catch (e) { }
+}
+async function keyFor(id) {
+  if (MEM.has(id)) return MEM.get(id);
+  const v = await kv.get('vaultKey:' + id, null); if (!v) return null;
+  const k = v.jwk ? await crypto.subtle.importKey('jwk', v.jwk, { name: 'AES-GCM' }, true, ['encrypt', 'decrypt']).catch(() => null) : v;
+  if (k) MEM.set(id, k); return k;
+}
 export async function decryptAny(u8) {
   try { return { data: await decrypt(u8), stale: false }; } catch (e) { if (e.locked) throw e; }
-  for (const id of await kv.get('vaultKeyIds', [])) { if (id === vault.meta?.id) continue; const k = await kv.get('vaultKey:' + id, null); if (!k) continue; try { return { data: await decrypt(u8, k), stale: true }; } catch (e) { } }
+  for (const id of await kv.get('vaultKeyIds', [])) { if (id === vault.meta?.id) continue; const k = await keyFor(id); if (!k) continue; try { return { data: await decrypt(u8, k), stale: true }; } catch (e) { } }
   return null; // mit keinem bekannten Schlüssel lesbar
 }
 export const isEncrypted = u8 => u8.length > 16 && MAGIC.every((b, i) => u8[i] === b);
@@ -35,7 +49,7 @@ export async function decrypt(u8, key = vault.key) {
 // Zustand aus dem Online-Speicher (vault.json) und dem lokal gespeicherten Schlüssel ermitteln
 export async function loadVault(io) {
   let meta = null; try { const b = await io.getRaw('vault.json'); if (b) meta = JSON.parse(await b.text()); } catch (e) { if (!/not.?found/i.test(e.message)) throw e; }
-  vault.meta = meta; vault.key = meta ? await kv.get('vaultKey:' + meta.id, null) : null;
+  vault.meta = meta; vault.key = meta ? await keyFor(meta.id) : null;
   vault.status = !meta ? 'off' : vault.key ? 'on' : 'locked';
   if (vault.key && !(await kv.get('vaultKeyIds', [])).includes(meta.id)) await rememberKey(meta.id, vault.key); // ältere App-Stände
   return vault.status;
@@ -56,5 +70,5 @@ export async function unlockVault(pass) {
   if (!ok) throw new Error('Tresor-Passwort stimmt nicht');
   await rememberKey(m.id, key); vault.key = key; vault.status = 'on';
 }
-export async function forgetLocalKey() { if (vault.meta) await kv.del('vaultKey:' + vault.meta.id); vault.key = null; vault.status = vault.meta ? 'locked' : 'off'; }
-export async function disableVaultMeta(io) { const id = vault.meta?.id; await io.delRaw('vault.json'); if (id) await kv.del('vaultKey:' + id); vault.meta = null; vault.key = null; vault.status = 'off'; }
+export async function forgetLocalKey() { if (vault.meta) { MEM.delete(vault.meta.id); await kv.del('vaultKey:' + vault.meta.id); } vault.key = null; vault.status = vault.meta ? 'locked' : 'off'; }
+export async function disableVaultMeta(io) { const id = vault.meta?.id; await io.delRaw('vault.json'); vault.meta = null; vault.key = null; vault.status = 'off'; }

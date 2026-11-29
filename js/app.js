@@ -499,6 +499,8 @@ async function init() {
     const S = await import('./sync.js'); if (!S.sync.locked || asking || currentKey === 'ride') return;
     try { if (sessionStorage.getItem('vvVaultAsk')) return; sessionStorage.setItem('vvVaultAsk', '1'); } catch (e) { }
     asking = true;
+    // Erst frisch nachsehen: vielleicht ist der Tresor inzwischen aus, neu eingerichtet oder hier schon entsperrt
+    if ((await S.vaultInfo().catch(() => ({}))).status !== 'locked') { S.sync.locked = false; asking = false; try { sessionStorage.removeItem('vvVaultAsk'); } catch (e) { } S.pushNow().catch(() => { }); return; }
     for (let tries = 0; tries < 3; tries++) {
       let pw = ''; const pr = dialog({ title: '🔐 Tresor entsperren', html: `<p class="muted">Deine Online-Daten sind mit dem Tresor verschlüsselt. Damit dieses Gerät abgleichen kann (Fahrten, Einstellungen, Avatar, Geräteliste), gib einmal dein <b>Tresor-Passwort</b> ein – nicht das Login-Passwort. Danach merkt sich dieses Gerät den Schlüssel.</p>${tries ? '<p class="small" style="color:var(--hr)">Passwort stimmt nicht, bitte noch einmal.</p>' : ''}<input class="inp" id="vaPw" type="password" autocomplete="off" placeholder="Tresor-Passwort">`, buttons: [{ label: 'Später', value: 0 }, { label: 'Entsperren', value: 1, cls: 'pri' }] });
       const i = document.getElementById('vaPw'); if (i) { i.focus(); i.oninput = () => pw = i.value; i.onkeydown = e => { if (e.key === 'Enter') i.closest('.dlg')?.querySelector('.btn.pri')?.click(); }; }
