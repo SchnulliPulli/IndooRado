@@ -15,6 +15,7 @@ async function inbox() {
   inCh.on('broadcast', { event: 'sig' }, ({ payload }) => { if (payload?.from && payload.from !== me) bus.emit('chatsignal', { uid: payload.from, name: payload.name }); }).subscribe();
 }
 bus.on('online', () => inbox().catch(() => { })); inbox().catch(() => { });
+import('./support.js').then(S => S.watchAdmins()).catch(() => { });
 // Nach dem Senden: kurzes Signal an den Kanal des Freundes (Kanal wird für weitere Nachrichten kurz offen gehalten)
 const outs = new Map();
 export async function chatPing(to) {

@@ -487,7 +487,7 @@ async function init() {
     // Push bei offener App im Fokus: statt Gerätemeldung der Hinweis in der App
     if (e.data?.type === 'pushIn') { const d = e.data.d || {}; if (!/^[0-9a-f-]{36}$/i.test(d.from || '')) return;
       if (d.kind === 'msg') bus.emit('chatsignal', { uid: d.from, name: d.name });
-      else if (d.kind === 'support' || d.kind === 'supportreply') { bus.emit('supportsignal'); bus.emit('inbox'); if (!document.querySelector('#supAdm, #supCard')) toast(d.kind === 'support' ? `🛠️ Neue Nachricht an die Admins von ${d.name || 'jemandem'}` : '🛠️ Antwort der Admins – unter Konto lesen', 5000); }
+      else if (d.kind === 'support' || d.kind === 'supportreply') { bus.emit('supportsignal'); bus.emit('inbox'); if (!document.querySelector('#supAdm, #supCard') && !(Date.now() - (window.__admToast || 0) < 15e3)) toast(d.kind === 'support' ? `🛠️ Neue Nachricht an die Admins von ${d.name || 'jemandem'}` : '🛠️ Antwort der Admins – unter Konto lesen', 5000); }
       else if (d.kind === 'call') bus.emit('callsignal', { kind: 'call', uid: d.from, name: d.name, look: {} });
       else if (d.kind === 'friendreq') { toast(`👋 ${d.name || 'Jemand'} möchte mit dir befreundet sein – siehe Nachrichten`, 6000); bus.emit('inbox'); }
       else if (d.kind === 'invite') { const i = d.info || {}; bus.emit('invite', { kind: i.k === 'ride' ? 'ride' : 'lobby', uid: d.from, from: '', name: d.name, lobby: i.lobby, title: i.title, route: i.route, routeName: i.routeName, look: {} }); }

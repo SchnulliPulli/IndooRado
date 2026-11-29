@@ -4,7 +4,7 @@ import { esc, bus } from './util.js';
 
 // Mehrere Hinweise gleichzeitig (z. B. Nachricht und Anruf): übereinander statt aufeinander
 export function restack() { let y = innerWidth <= 520 ? 76 : 90; for (const e of document.querySelectorAll('.invcard.msgpop, .invcard.callring')) { e.style.bottom = y + 'px'; y += e.offsetHeight + 10; } }
-const ICON = { msg: '💬', call: '📹', missed: '📵', friendreq: '👋', invite: '🚴' };
+const ICON = { msg: '💬', call: '📹', missed: '📵', friendreq: '👋', invite: '🚴', support: '🛠️', supportreply: '🛠️' };
 export function showOther(d, open) {
   const key = (d.kind === 'call' || d.kind === 'missed' ? 'call-' + d.room : d.kind + '-' + d.from) + '@' + d.acct;
   if (d.kind === 'callstop') { document.querySelectorAll(`.otherpop.callring[data-k^="${CSS.escape('call-' + d.room)}"]`).forEach(x => x.remove()); return; }
