@@ -13,6 +13,15 @@ export function cadRange(g) {
   return [100, 115];
 }
 
+// Kadenz für die Abschnittsbeschreibung, nur wenn sie in diesem Abschnitt wichtig ist: vom Workout vorgegeben,
+// Sprint oder sehr hohe Intensität. Sonst leer (die übliche Kadenz steht weiter in der Kadenzleiste).
+export function cadNote(g) {
+  const f = g.a == null ? null : (g.a + g.b) / 2, c = g.cad;
+  if (c) return `🔄 ${c <= 70 ? 'Niedrige Kadenz' : c >= 105 ? 'Hohe Kadenz' : 'Kadenz'} ${c - 5}–${c + 5} U/min`;
+  if (/sprint/i.test(g.text || '')) return '🔄 Hohe Kadenz 110+ U/min';
+  if (f != null && f >= 1.21) return '🔄 Hohe Kadenz 100–115 U/min';
+  return '';
+}
 export function tipFor(g, i = 0, prev = null) {
   const f = g.a == null ? null : (g.a + g.b) / 2, c = g.cad, ramp = g.a != null && Math.abs(g.b - g.a) > .08;
   const after = prev && prev.a != null && (prev.a + prev.b) / 2 > 1;

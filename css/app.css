@@ -1812,3 +1812,5 @@ html.noptr, html.noptr body { overscroll-behavior-y: contain; }
 .ptr.go { color: var(--acc, #ff6a3d); }
 .ptr.spin span { animation: ptrspin .7s linear infinite; display: block; }
 @keyframes ptrspin { to { transform: rotate(360deg); } }
+/* Kadenz in der Abschnittsbeschreibung (nur wenn sie wichtig ist) */
+.wo-step .wo-stcad { display: inline-block; margin-left: 4px; padding: 0 6px; border-radius: 6px; font-size: .9em; background: rgba(120, 180, 255, .16); color: #bfe0ff; white-space: nowrap; }

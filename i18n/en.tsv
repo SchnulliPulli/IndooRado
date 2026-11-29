@@ -2905,3 +2905,7 @@ Unter Konto lesen und antworten	Read and reply under Account
 Installierte App immer im Vollbild	Installed app always full screen
 Handy und Tablet: Vollbild schon beim ersten Antippen nach dem Öffnen, nicht erst bei der Fahrt. Neu laden durch Herunterziehen ganz oben	Phone and tablet: full screen from the first tap after opening, not only when riding. Pull down at the very top to reload
 Im Browser. Die installierte App bleibt mit der Einstellung darunter ohnehin im Vollbild	In the browser. With the setting below, the installed app stays full screen anyway
+🔄 Kadenz #–# U/min	🔄 Cadence #–# rpm
+🔄 Niedrige Kadenz #–# U/min	🔄 Low cadence #–# rpm
+🔄 Hohe Kadenz #–# U/min	🔄 High cadence #–# rpm
+🔄 Hohe Kadenz #+ U/min	🔄 High cadence #+ rpm

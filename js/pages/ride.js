@@ -24,7 +24,7 @@ import { makeBuddy, buddyStep, buddyDraft } from '../buddy.js';
 import { sound, music } from '../sound.js';
 import { say, hush } from '../voice.js';
 import { ghostsFor, track } from '../ghosts.js';
-import { tipFor, cadRange } from '../coach.js';
+import { tipFor, cadRange, cadNote } from '../coach.js';
 import { saveProfile } from '../state.js';
 import { rng, toggleFullscreen, smooth, appFullscreen } from '../util.js';
 import { applySaved, arrange, editMode, updateExtras, autoLayout, isCustom } from '../hudlayout.js';
@@ -1363,7 +1363,8 @@ function woHud(el, f) {
   if (S.el.dataset.hard !== String(hard)) S.el.querySelector('.ridewrap')?.toggleAttribute('data-hard', hard), S.el.dataset.hard = String(hard);
   if (wi && !wi.done) {
     const g = wi.g, tgt = wi.target == null ? null : Math.round(Math.min(wi.target * ftp * k, A.cap ? ftp * .55 : 1e9));
-    $('#woStep', el).textContent = g.text || (wi.target == null ? 'Frei fahren' : ZONES[Math.max(0, ZONES.findIndex(z => wi.target < z.max))].n);
+    { const cn = cadNote(g), st = $('#woStep', el); st.textContent = g.text || (wi.target == null ? 'Frei fahren' : ZONES[Math.max(0, ZONES.findIndex(z => wi.target < z.max))].n);
+      if (cn) { const s = document.createElement('span'); s.className = 'wo-stcad'; s.textContent = cn; st.append(' ', s); } }
     $('#woSegN', el).textContent = `${wi.i + 1}/${wo.segs.length}`;
     $('#woLeft', el).textContent = fmtT(wi.left);
     $('#woSegBar', el).style.width = ((1 - wi.left / g.dur) * 100).toFixed(1) + '%';
