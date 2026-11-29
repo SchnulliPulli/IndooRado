@@ -393,7 +393,7 @@ function bindUi() {
   // Mehr-Menü: klappt über der Knopfleiste auf, schließt nach Auswahl oder Tippen daneben
   // „Mehr“-Menü in zwei Gruppen: oben das Häufige, darunter (aufklappbar) alles Weitere
   { const P = $('#tbPop', el), lbl = t => { const h = document.createElement('div'); h.className = 'tbhd'; h.textContent = t; return h; };
-    const first = ['tMap', 'tEnv', 'tSnd', 'tShot', 'tMode', 'tNpc', 'tPace', 'tBuddy', 'tMenu'], rest = ['tPhoto', 'tLayout', 'tFull', 'tCast', 'tWatch', 'tVoice', 'tEmo', 'tMusic', 'tTour', 'tKeys', 'tDemo'];
+    const first = ['tMap', 'tEnv', 'tSnd', 'tShot', 'tPhoto', 'tLayout', 'tMode', 'tNpc'], rest = ['tMenu', 'tFull', 'tMusic', 'tPace', 'tBuddy', 'tCast', 'tWatch', 'tVoice', 'tEmo', 'tTour', 'tKeys', 'tDemo']; // Häufig: Karte, Wetter, Ton, Foto, Fotomodus, Anordnen, Widerstand, Mitfahrer
     const tg = document.createElement('button'); tg.className = 'tbexp'; tg.type = 'button'; tg.setAttribute('aria-expanded', 'false'); tg.innerHTML = '<span>Weitere</span> <b>▾</b>';
     P.prepend(lbl('Häufig')); for (const id of first) { const b = $('#' + id, el); if (b) P.append(b); }
     P.append(tg); for (const id of rest) { const b = $('#' + id, el); if (b) { b.classList.add('tbext'); P.append(b); } }

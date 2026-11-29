@@ -1,5 +1,6 @@
 // 3D-Welt mit Three.js: Gelände in Kacheln, Straße, Vegetation, Häuser, Himmel, Fahrer-Avatar
 import * as THREE from 'three';
+import { vehicleGeos, CAR_KINDS } from './vehicles.js';
 import { rng, hash2, fbm, clamp, lerp, smooth } from './util.js';
 import * as FX from './worldfx.js';
 import { buildThemeExtras, updateThemeExtras, ringPlanetTex } from './worldthemes.js';
@@ -1059,13 +1060,13 @@ export class World {
   // Verkehr: Autos und Lkw überholen von hinten. Die Welt bewegt sie selbst (flüssig pro Bild) und meldet das Vorbeifahren.
   spawnVehicle(kind, d, v, lat) {
     const R = this.route, c = ['#c8102e', '#1b1e22', '#f2f4f6', '#3fa7f5', '#8a8f96', '#f5c542', '#2e7d4f'][Math.random() * 7 | 0];
-    const box = (w, h, l, y, z, col_) => colored(new THREE.BoxGeometry(w, h, l).translate(0, y, z), col_), parts = [];
-    if (kind === 'truck') { parts.push(box(2.4, 2.3, 2.1, 1.75, -4.6, c), box(2.2, .9, 1.9, 2.3, -4.6, '#9fd0f0'), box(2.5, 2.9, 8.2, 2.05, .9, '#eef0f2'), box(2.5, .35, 9.8, .55, .1, '#2b2f35')); for (const z of [-4.8, -.6, 2.4, 3.8]) for (const x of [-1.15, 1.15]) parts.push(colored(new THREE.CylinderGeometry(.5, .5, .32, 12).rotateZ(Math.PI / 2).translate(x, .5, z), '#151618')); }
-    else { parts.push(box(1.8, .7, 4.3, .65, 0, c), box(1.6, .62, 2.2, 1.28, .2, c), box(1.5, .5, 2.0, 1.3, .2, '#9fd0f0')); for (const z of [-1.35, 1.35]) for (const x of [-.85, .85]) parts.push(colored(new THREE.CylinderGeometry(.34, .34, .25, 12).rotateZ(Math.PI / 2).translate(x, .34, z), '#151618')); }
-    const mesh = new THREE.Mesh(merge(parts), this.vcMat); mesh.castShadow = true; mesh.rotation.order = 'YXZ'; this.scene.add(mesh);
+    // Detailmodell (vehicles.js): Karosserie eingefärbt, Scheiben, Lichter, Räder, Kennzeichen fest
+    const V = vehicleGeos(kind === 'truck' ? 'truck' : CAR_KINDS[Math.random() * CAR_KINDS.length | 0]), mesh = new THREE.Group(), bm = this.vcMat.clone(); bm.color.set(c);
+    for (const [g, m] of [[V.body, bm], [V.parts, this.vcMat]]) { const x = new THREE.Mesh(g, m); x.castShadow = true; mesh.add(x); }
+    mesh.rotation.order = 'YXZ'; this.scene.add(mesh);
     (this.traffic ||= []).push({ kind, d, v, lat, mesh, passed: false });
   }
-  clearTraffic() { for (const t of this.traffic || []) { this.scene.remove(t.mesh); t.mesh.geometry.dispose(); } this.traffic = []; }
+  clearTraffic() { for (const t of this.traffic || []) this.scene.remove(t.mesh); this.traffic = []; }
   // Goldene Glocken: hängen tief über einer Fahrspur, man muss hindurch lenken
   setBells(list) {
     this.bells?.forEach(b => this.scene.remove(b)); this.bells = [];
@@ -1127,7 +1128,7 @@ export class World {
       for (const t of [...this.traffic]) {
         t.d += t.v * dt; const gap = t.d - d;
         if (!t.passed && gap > -2.5) { t.passed = true; this.onPass?.(t, Math.abs((st.lat ?? 1.5) - t.lat)); this.shake = t.kind === 'truck' ? .5 : .25; }
-        if (gap > 260 || (!R.loop && t.d > R.total - 5)) { this.scene.remove(t.mesh); t.mesh.geometry.dispose(); this.traffic.splice(this.traffic.indexOf(t), 1); continue; }
+        if (gap > 260 || (!R.loop && t.d > R.total - 5)) { this.scene.remove(t.mesh); this.traffic.splice(this.traffic.indexOf(t), 1); continue; }
         this.place(t.mesh, R.loop ? ((t.d % R.total) + R.total) % R.total : t.d, t.lat);
       }
     }

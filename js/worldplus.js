@@ -4,6 +4,7 @@
 // Tiere (Rehe, Hasen, Pferde, Schafe, Zebras …), Vogelschwärme, Blumen, Büsche, Zäune, Heuballen, Windräder und
 // Stromleitungen. Alles hängt an der vorhandenen Welt (world.js); ohne „ultra“ bleibt die bisherige Grafik unverändert.
 import * as THREE from 'three';
+import { vehicleGeos } from './vehicles.js';
 
 const NATURAL = new Set(['meadow', 'lake', 'alpine', 'coast', 'forest', 'tropical', 'himalaya', 'desert', 'fjord', 'ridge', 'farm', 'tuscany', 'autumn', 'winter', 'lavender', 'sakura', 'savanna', 'plains', 'jungle', 'egypt', 'rome', 'viking', 'pirate', 'medieval']);
 const has = (k, ...l) => l.includes(k);
@@ -188,9 +189,11 @@ export function buildPlus(w, R, H) {
     // Parkende Autos: nur im Zentrum und Wohnviertel, mit Lücken
     const spots = []; for (const s of [-1, 1]) for (let d = t.from + 15; d < t.to - 15; d += 6.5) if (zoneOf(d) !== 'edge' && !nearCross(d) && tr() < .12 && !R.tunnelAt(d, 5) && !(plaza && Math.abs(d - dm) < 25)) spots.push([d, s]);
     if (spots.length) {
-      const [gb, gg] = carGeos(), body = tint(im(gb, vc, spots.length, true)), glass = im(gg, vc, spots.length);
-      spots.forEach(([d, s], i) => { const p = at(d, s * (W + .85), .1), ry = -R.headAt(d) + (s < 0 ? Math.PI : 0); put(body, i, p, ry); put(glass, i, p, ry); body.setColorAt(i, C.set(CARS[tr() * CARS.length | 0])); });
-      body.count = glass.count = spots.length; body.instanceColor.needsUpdate = true;
+      // verschiedene Modelle (Limousine, Kleinwagen, SUV, Transporter), je Modell ein Instanz-Satz
+      const kinds = ['sedan', 'hatch', 'suv', 'van'], by = kinds.map(() => []); spots.forEach(sp => by[tr() < .35 ? 0 : tr() < .6 ? 1 : tr() < .8 ? 2 : 3].push(sp));
+      by.forEach((list, ki) => { if (!list.length) return; const V = vehicleGeos(kinds[ki]), body = tint(im(V.body, vc, list.length, true)), parts = im(V.parts, vc, list.length);
+        list.forEach(([d, s], i) => { const p = at(d, s * (W + .85), .1), ry = -R.headAt(d) + (s < 0 ? Math.PI : 0); put(body, i, p, ry); put(parts, i, p, ry); body.setColorAt(i, C.set(CARS[tr() * CARS.length | 0])); });
+        body.count = parts.count = list.length; body.instanceColor.needsUpdate = true; });
     }
     // Fußgänger auf den Gehwegen
     const np = Math.min(city ? 70 : 36, Math.round(len / (city ? 10 : 18)));
@@ -240,13 +243,13 @@ export function buildPlus(w, R, H) {
 
   /* ---------------- Gegenverkehr (hält an roten Ampeln) ---------------- */
   if (asphalt) {
-    const [gb, gg] = carGeos(), cars = [];
+    const cars = [];
     for (let i = 0; i < 6; i++) {
       const g = new THREE.Group(); g.rotation.order = 'YXZ';
       if (i >= 4) { const sp = specialVehicle(i === 4 ? 'fire' : 'garbage', colored, merge, vc); g.add(sp.g); g.visible = false; w.scene.add(g); cars.push({ g, d: null, v: 0, vmax: i === 4 ? 15 : 8, kind: i === 4 ? 'fire' : 'garbage', flash: sp.flash, wait: 120 + r() * 300 }); continue; }
-      const body = new THREE.Mesh(gb, new THREE.MeshLambertMaterial({ vertexColors: true, color: CARS[i % CARS.length] })); body.castShadow = true; g.add(body); g.add(new THREE.Mesh(gg, vc));
-      const hl = new THREE.MeshBasicMaterial({ color: 0xfff4c8 }), tl = new THREE.MeshBasicMaterial({ color: 0xd8222a });
-      for (const x of [-.6, .6]) { const a = new THREE.Mesh(new THREE.BoxGeometry(.32, .14, .05), hl); a.position.set(x, .72, -2.17); g.add(a); const b = new THREE.Mesh(new THREE.BoxGeometry(.3, .12, .05), tl); b.position.set(x, .78, 2.17); g.add(b); }
+      const V = vehicleGeos(['sedan', 'hatch', 'suv', 'van'][i % 4]), body = new THREE.Mesh(V.body, new THREE.MeshLambertMaterial({ vertexColors: true, color: CARS[i % CARS.length] })); body.castShadow = true; g.add(body); g.add(new THREE.Mesh(V.parts, vc));
+      const hl = new THREE.MeshBasicMaterial({ color: 0xfff4c8 }), tl = new THREE.MeshBasicMaterial({ color: 0xd8222a }), hz = V.len / 2 + .03; // leuchtende Lichter (auch nachts sichtbar)
+      for (const x of [-.62, .62]) { const a = new THREE.Mesh(new THREE.BoxGeometry(.32, .12, .03), hl); a.position.set(x, .78, -hz); g.add(a); const b = new THREE.Mesh(new THREE.BoxGeometry(.3, .12, .03), tl); b.position.set(x, .82, hz); g.add(b); }
       g.visible = false; w.scene.add(g); cars.push({ g, d: null, v: 0, vmax: 12 + r() * 5, wait: r() * 40 });
     }
     P.cars = cars;
@@ -374,18 +377,6 @@ const CARS = ['#c8102e', '#1b1e22', '#f2f4f6', '#3fa7f5', '#8a8f96', '#f5c542', 
 const SHIRTS = ['#c8102e', '#2f6fd6', '#f2f4f6', '#2e9b4e', '#f5c542', '#1b1e22', '#8a5bd6', '#ff8a3d', '#5fb3c8', '#d64f8a'];
 const SKINS = ['#f1c9a5', '#e0ac85', '#c68863', '#8d5a3b', '#5e3a24', '#f5d5bb'];
 const PANTS = ['#2b3a55', '#1b1e22', '#4a4f57', '#6b5a45', '#20304a', '#7a7f87'];
-let carCache = null;
-function carGeos() {
-  if (carCache) return carCache;
-  const col = (g, c) => { const n = g.attributes.position.count, a = new Float32Array(n * 3), cc = new THREE.Color(c); for (let i = 0; i < n; i++) a.set([cc.r, cc.g, cc.b], i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g.index ? g.toNonIndexed() : g; };
-  const mg = gs => { let n = 0; for (const g of gs) n += g.attributes.position.count; const p = new Float32Array(n * 3), no = new Float32Array(n * 3), c = new Float32Array(n * 3); let o = 0; for (const g of gs) { p.set(g.attributes.position.array, o * 3); no.set(g.attributes.normal.array, o * 3); c.set(g.attributes.color.array, o * 3); o += g.attributes.position.count; } const m = new THREE.BufferGeometry(); m.setAttribute('position', new THREE.BufferAttribute(p, 3)); m.setAttribute('normal', new THREE.BufferAttribute(no, 3)); m.setAttribute('color', new THREE.BufferAttribute(c, 3)); return m; };
-  // Karosserie (weiß, wird eingefärbt) mit gerundeter Front, Kabine; Scheiben, Räder, Stoßstangen extra
-  const body = mg([col(new THREE.BoxGeometry(1.8, .62, 4.3, 2, 1, 4).translate(0, .66, 0), '#ffffff'), col(new THREE.BoxGeometry(1.62, .58, 2.25).translate(0, 1.25, .25), '#ffffff'), col(new THREE.BoxGeometry(1.7, .2, .9).translate(0, .98, -1.55), '#ffffff')]);
-  const parts = [col(new THREE.BoxGeometry(1.52, .48, 2.05).translate(0, 1.27, .25), '#1c2a36'), col(new THREE.BoxGeometry(1.84, .18, .2).translate(0, .45, -2.15), '#2b2f35'), col(new THREE.BoxGeometry(1.84, .18, .2).translate(0, .45, 2.15), '#2b2f35')];
-  for (const z of [-1.38, 1.38]) for (const x of [-.86, .86]) { parts.push(col(new THREE.CylinderGeometry(.34, .34, .24, 14).rotateZ(Math.PI / 2).translate(x, .34, z), '#151618')); parts.push(col(new THREE.CylinderGeometry(.2, .2, .26, 10).rotateZ(Math.PI / 2).translate(x, .34, z), '#b8bcc0')); }
-  for (const x of [-.95, .95]) parts.push(col(new THREE.BoxGeometry(.08, .1, .18).translate(x, 1.05, -.75), '#1b1e22')); // Spiegel
-  return (carCache = [body, mg(parts)]);
-}
 function pedGeos() {
   const col = (g, c) => { g = g.index ? g.toNonIndexed() : g; const n = g.attributes.position.count, a = new Float32Array(n * 3), cc = new THREE.Color(c); for (let i = 0; i < n; i++) a.set([cc.r, cc.g, cc.b], i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; };
   return {

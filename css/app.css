@@ -1767,3 +1767,11 @@ html.pwa .fsbtn, html.pwa #tFull { display: none !important; }
 .wl b em { font-style: normal; font-weight: 600; font-size: 11px; color: var(--hudmuted); margin-left: 5px; white-space: nowrap; }
 .wl .wlok { color: #30d158; } .wl .wlno { color: #ff5a5a; }
 .wl.done { opacity: .62; }
+/* „Mehr“ in der Fahrt auf kleinen Handys: volle Breite, vier Spalten, Beschriftungen zweizeilig statt abgeschnitten, große Tippflächen */
+@media (max-width: 560px) {
+  .tbpop { left: 8px; right: 8px; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; padding: 10px; }
+  .tbpop .tbtn { height: 64px; width: auto; }
+  .tbpop .tbtn span { white-space: normal !important; text-overflow: clip; line-height: 1.1; font-size: 10.5px; display: -webkit-box !important; -webkit-line-clamp: 2; -webkit-box-orient: vertical; text-align: center; }
+  .tbpop .tbexp { padding: 11px; font-size: 13px; }
+}
+@media (max-width: 340px) { .tbpop { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
