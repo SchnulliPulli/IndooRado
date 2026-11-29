@@ -68,7 +68,7 @@ export function drawMarks(R, T, G, c, d, big) {
   for (const m of marks) {
     const x = G.X(m.x), y = G.Y(m.z);
     if (x < -20 || y < -20 || x > G.w + 20 || y > G.h + 20) continue;
-    if (m.icon) { c.font = `${(big ? 18 : 12) * d}px sans-serif`; c.fillText(m.icon, x, y); continue; }
+    if (m.icon) { c.font = `${(big ? 18 : 12) * d}px sans-serif`; c.fillText(m.icon, x, y); if (big && m.name) { c.font = `700 ${12 * d}px Barlow, sans-serif`; c.lineWidth = 3 * d; c.strokeStyle = 'rgba(0,0,0,.6)'; c.fillStyle = '#fff6d8'; c.strokeText(m.name, x, y + 15 * d); c.fillText(m.name, x, y + 15 * d); } continue; }
     if (m.k === 'lm' && !big) continue; // kleine Dinge am Weg nur auf der großen Karte
     const s = (m.k === 'big' ? 3.6 : 2) * d * (big ? 1.3 : 1); c.globalAlpha = m.k === 'big' ? 1 : .8;
     c.fillStyle = m.k === 'big' ? '#fff3c4' : '#ffffff'; c.strokeStyle = 'rgba(0,0,0,.55)'; c.lineWidth = 1.2 * d;

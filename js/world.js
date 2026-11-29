@@ -7,6 +7,7 @@ import { buildThemeExtras, updateThemeExtras, ringPlanetTex } from './worldtheme
 import { buildLife } from './worldlife.js';
 import { TOWN_STYLE } from './worldplus.js';
 import { buildStyle } from './worldstyle.js';
+import { buildWonders } from './worldwonders.js';
 
 const CHUNK = 256;
 const QUALITY = {
@@ -683,6 +684,7 @@ export class World {
     this.themeX = buildThemeExtras(this, R, { colored, merge, canvasTex });
     try { this.life = buildLife(this, R, { colored, merge, labelTex }); } catch (e) { console.warn('Tiere/Höfe', e); }
     try { this.style = buildStyle(this, R, { colored, merge, labelTex }); } catch (e) { console.warn('Ortsbild/Szenen', e); }
+    if (R.theme.wonders || R.theme.peaks) try { buildWonders(this, R, { colored, merge, labelTex }); } catch (e) { console.warn('Weltwunder/Berge', e); }
     // Intervall-Zieltor (wird bei Bedarf positioniert)
     const gate = this.gate = new THREE.Group(); gate.visible = false;
     const gm = new THREE.MeshLambertMaterial({ color: 0x1b1e22 });
