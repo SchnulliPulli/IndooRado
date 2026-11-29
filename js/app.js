@@ -445,7 +445,7 @@ async function init() {
     const fn = F.currentName(); if (fn) { const fc = document.createElement('a'); fc.className = 'chip famchip'; fc.href = '#/profile'; fc.title = 'Familienprofil wechseln'; fc.textContent = (profile.kid ? '🧒 ' : '🚴 ') + fn; const lbx = document.querySelector('.loginbtn'); if (lbx) lbx.before(fc); else document.querySelector('.topbar .ridebtn')?.before(fc); } }
   const { applyAppTheme } = await import('./pages/profile.js'); applyAppTheme();
   matchMedia('(prefers-color-scheme: light)').addEventListener?.('change', applyAppTheme);
-  nav();
+  nav(); import('./mobilefix.js').catch(e => console.warn(e));
   bus.on('toast', m => toast(m));
   if (await kv.get('demo', !support().ok)) setDemo(true);
   persist();

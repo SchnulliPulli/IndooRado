@@ -100,7 +100,8 @@ export async function render(el, params = []) {
       ${SW('p', 'gateCam', 'Kameraschwenk am Zieltor', 'Kurz von vorn auf dich, wenn ein Intervall endet')}
       ${SW('p', 'sprintCam', 'Kameraschwenk beim Sprint', 'Zu Beginn einer Sprintwertung kurz von vorn')}
       ${SW('p', 'steerTilt', 'Lenken durch Neigen (Tablet)', 'Gerät nach links oder rechts kippen wechselt die Spur, z. B. in den Windschatten. Am Computer: Pfeiltasten ← →', false)}
-      ${SW('p', 'fsOnRide', 'Beim Fahrtstart ins Vollbild', '', false)}
+      ${SW('p', 'fsOnRide', 'Beim Fahrtstart ins Vollbild', 'Im Browser. Die installierte App bleibt mit der Einstellung darunter ohnehin im Vollbild', false)}
+      ${SW('p', 'fsAlways', 'Installierte App immer im Vollbild', 'Handy und Tablet: Vollbild schon beim ersten Antippen nach dem Öffnen, nicht erst bei der Fahrt. Neu laden durch Herunterziehen ganz oben')}
       <h2 style="margin-top:14px">Umgebung</h2>
       ${SEL('s', 'time', 'Tageszeit', [['auto', 'Automatisch (beginnt nach Uhrzeit, wechselt alle 10 bis 15 min)'], ['morning', 'Morgen'], ['day', 'Tag'], ['evening', 'Abend'], ['night', 'Nacht']], 'auto')}
       ${SEL('s', 'weather', 'Wetter', [['auto', 'Automatisch (wechselt alle 10 bis 15 min)'], ['clear', 'Klar'], ['cloudy', 'Wolken'], ['rain', 'Regen'], ['storm', 'Gewitter'], ['snow', 'Schnee'], ['fog', 'Nebel']], 'auto')}

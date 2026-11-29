@@ -26,7 +26,7 @@ import { say, hush } from '../voice.js';
 import { ghostsFor, track } from '../ghosts.js';
 import { tipFor, cadRange } from '../coach.js';
 import { saveProfile } from '../state.js';
-import { rng, toggleFullscreen, smooth } from '../util.js';
+import { rng, toggleFullscreen, smooth, appFullscreen } from '../util.js';
 import { applySaved, arrange, editMode, updateExtras, autoLayout, isCustom } from '../hudlayout.js';
 // Beim Start und bei jeder Fenstergröße: ohne eigene Anordnung automatisch optimal anordnen, sonst die gespeicherte
 const layout = () => { const w = $('#rw', S?.el); if (!w) return; if (!autoLayout(w, arrange)) { applySaved(w); arrange(w); } };
@@ -218,7 +218,7 @@ async function start(el) {
   { const fg = (await ghostsFor(route.id)).slice(0, 5); if (fg.length) { S.fg = fg.map((g, i) => ({ g, tr: track(g), name: g.name, lat: [.9, 2.1, 3, 1.4, 2.6][i], d: 0, v: 0, crank: 0, gap: 0, lead: null })); world.setFriendGhosts(S.fg.map(f => ({ ...f.g.look, name: '👻 ' + f.name }))); } }
   world.setPacer(!!S.pacer, S.pacer?.buddy ? BUDDY_LOOK : null, S.pacer?.name);
   world.view = VIEWS[profile.camView] ? +profile.camView : 0; world.showNames = profile.npcNames !== false;
-  if (profile.fsOnRide && !document.fullscreenElement) toggleFullscreen();
+  if (profile.fsOnRide && !document.fullscreenElement && !appFullscreen() && !(await import('../mobilefix.js')).fsHandled()) toggleFullscreen(); // installierte App: Vollbild schon beim Start, kein zweiter Browser-Hinweis
   if (SPEED !== 1) { window.__tw = S; window.__twHud = () => hud(); window.__twMp = () => { mpInit(S); S.live.onMp = m => mpOnMsg(S, MPH, m); }; window.__twSync = () => syncRemote(); } // Testhilfe
   const plan = wo?.planId ? getPlan(wo.planId) : null;
   if (wo?.planId && progress.planAdapt) { S.wOff = progress.planAdapt; S.planAdaptMsg = true; }
