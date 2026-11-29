@@ -398,7 +398,7 @@ export async function pushOpen(href) {
     }
   }
   const qp0 = new URLSearchParams(h.split('?')[1] || '');
-  if (qp0.has('pgo')) { location.hash = '#/' + (qp0.get('pgo') === 'lobby' ? 'lobby' : 'friends'); return; }
+  if (qp0.has('pgo')) { const g = qp0.get('pgo'); location.hash = '#/' + (['lobby', 'admin', 'account'].includes(g) ? g : 'friends'); if (g === 'admin' || g === 'account') setTimeout(() => document.querySelector('#supAdm, #supCard')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 1200); return; }
   const qp = new URLSearchParams(h.split('?')[1] || ''), waitOnline = async () => { const O = await import('./online/client.js'); for (let i = 0; i < 160 && !(O.loggedIn() && O.online.ready && O.access().ok); i++) await new Promise(r => setTimeout(r, 250)); return O; };
   if (qp.has('pdecline')) { // Anruf aus der Meldung abgelehnt
     history.replaceState(null, '', location.pathname + '#/'); const room = qp.get('pdecline'), from = qp.get('from'); await waitOnline();
@@ -486,6 +486,7 @@ async function init() {
     // Push bei offener App im Fokus: statt Gerätemeldung der Hinweis in der App
     if (e.data?.type === 'pushIn') { const d = e.data.d || {}; if (!/^[0-9a-f-]{36}$/i.test(d.from || '')) return;
       if (d.kind === 'msg') bus.emit('chatsignal', { uid: d.from, name: d.name });
+      else if (d.kind === 'support' || d.kind === 'supportreply') { bus.emit('supportsignal'); bus.emit('inbox'); if (!document.querySelector('#supAdm, #supCard')) toast(d.kind === 'support' ? `🛠️ Neue Nachricht an die Admins von ${d.name || 'jemandem'}` : '🛠️ Antwort der Admins – unter Konto lesen', 5000); }
       else if (d.kind === 'call') bus.emit('callsignal', { kind: 'call', uid: d.from, name: d.name, look: {} });
       else if (d.kind === 'friendreq') { toast(`👋 ${d.name || 'Jemand'} möchte mit dir befreundet sein – siehe Nachrichten`, 6000); bus.emit('inbox'); }
       else if (d.kind === 'invite') { const i = d.info || {}; bus.emit('invite', { kind: i.k === 'ride' ? 'ride' : 'lobby', uid: d.from, from: '', name: d.name, lobby: i.lobby, title: i.title, route: i.route, routeName: i.routeName, look: {} }); }

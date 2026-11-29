@@ -1796,3 +1796,6 @@ html.pwa .fsbtn, html.pwa #tFull { display: none !important; }
 .supadm .cprow.on { outline: 2px solid var(--acc, #ff6a3d); }
 .supadm .supthread { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 @media (max-width: 760px) { .supadm { grid-template-columns: 1fr; } }
+/* Auswahlrahmen in der Admin-Nachrichtenliste nicht abschneiden */
+.supadm .cprow.on { outline: none; box-shadow: inset 0 0 0 2px var(--acc, #ff6a3d); }
+.supadm .suplist { padding: 2px; }

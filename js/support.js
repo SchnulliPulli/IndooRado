@@ -9,6 +9,24 @@ const when = t => new Date(t).toLocaleString(document.documentElement.lang, { da
 const missing = e => /function|schema cache|does not exist/i.test(e?.message || '') ? 'Die Datenbank kennt diese Funktion noch nicht: schema.sql in Supabase erneut ausführen.' : (e?.message || 'Fehler');
 const msgHtml = (m, mineIsUser) => `<div class="msg ${m.from_admin === !mineIsUser ? 'me' : ''}"><span data-noi18n>${esc(m.body)}</span><small>${m.from_admin ? '🛠️ Admin · ' : ''}${when(m.created_at)}</small></div>`;
 const micBtn = () => (window.SpeechRecognition || window.webkitSpeechRecognition) ? '<button type="button" class="btn ghost chmic" data-mic title="Sprechen statt tippen" aria-label="Spracheingabe">🎙️</button>' : '';
+// Live-Signale (ohne Inhalt) über private Realtime-Kanäle: sofort neu laden statt auf den nächsten Abruf zu warten
+const chans = new Map();
+async function listen(topic, fn, box) {
+  const sb = await O.client(); await O.realtimeAuth?.().catch(() => { });
+  chans.get(topic)?.ch && sb.removeChannel(chans.get(topic).ch);
+  const ch = sb.channel(topic, { config: { private: true, broadcast: { self: false } } }); ch.on('broadcast', { event: 'sig' }, () => fn()); ch.subscribe(); chans.set(topic, { ch, box });
+  const off = bus.on('supportsignal', () => box.isConnected ? fn() : off());
+  const iv = setInterval(() => { if (!box.isConnected) { clearInterval(iv); off(); sb.removeChannel(ch); chans.delete(topic); } }, 5000);
+}
+async function ping(topic) {
+  try { const sb = await O.client(); await O.realtimeAuth?.().catch(() => { }); const have = chans.get(topic)?.ch;
+    if (have) return have.send({ type: 'broadcast', event: 'sig', payload: {} });
+    const ch = sb.channel(topic, { config: { private: true } });
+    await new Promise(res => { const t = setTimeout(res, 4000); ch.subscribe(st => { if (st === 'SUBSCRIBED') ch.send({ type: 'broadcast', event: 'sig', payload: {} }).finally(() => { clearTimeout(t); res(); }); else if (st === 'CHANNEL_ERROR' || st === 'TIMED_OUT') { clearTimeout(t); res(); } }); });
+    sb.removeChannel(ch);
+  } catch (e) { }
+}
+const push = (to, kind) => import('./push.js').then(P => P.pushTo(to, kind)).catch(() => { });
 const wireMic = box => { const b = box.querySelector('[data-mic]'); if (b) b.onclick = async () => (await import('./comfort.js')).dictate(box.querySelector('input'), b); };
 
 // Karte unter Konto (für Nutzer)
@@ -33,9 +51,11 @@ export async function userCard(box) {
     const { error } = await sb.rpc('support_send', { p_body: body });
     if (error) return toast(missing(error).replace(/^Chat-Filter: /, '🛡️ '), 4000);
     inp.value = ''; toast('Gesendet – die Admins melden sich', 1800); load();
+    const me = O.online.user?.id; ping('support:admins'); if (me) push(me, 'support'); // Admins sofort benachrichtigen (offene Konsole und Handy)
   };
   wireMic(box); await load();
-  const iv = setInterval(() => box.isConnected ? (document.hidden || load()) : clearInterval(iv), 30e3);
+  const me = O.online.user?.id; if (me) listen('support:' + me, load, box);
+  const iv = setInterval(() => box.isConnected ? (document.hidden || load()) : clearInterval(iv), 20e3);
 }
 
 // Bereich in der Admin-Konsole
@@ -60,7 +80,7 @@ export async function adminSection(box) {
     const { data, error } = await sb.rpc('support_thread', { p_user: u }), log = th.querySelector('#supTLog');
     log.innerHTML = error ? `<p class="small muted">${esc(missing(error))}</p>` : data.reverse().map(m => msgHtml(m, false)).join('');
     log.scrollTop = log.scrollHeight; wireMic(th);
-    th.querySelector('#supRe').onsubmit = async e => { e.preventDefault(); const inp = th.querySelector('#supRe input'), body = inp.value.trim(); if (!body) return; const { error: er } = await sb.rpc('support_reply', { p_user: u, p_body: body }); if (er) return toast(missing(er)); inp.value = ''; await drawList(); open(u); };
+    th.querySelector('#supRe').onsubmit = async e => { e.preventDefault(); const inp = th.querySelector('#supRe input'), body = inp.value.trim(); if (!body) return; const { error: er } = await sb.rpc('support_reply', { p_user: u, p_body: body }); if (er) return toast(missing(er)); inp.value = ''; ping('support:' + u); ping('support:admins'); push(u, 'supportreply'); await drawList(); open(u); };
     await drawList(); bus.emit('inbox');
   };
   box.addEventListener('click', async e => {
@@ -70,7 +90,8 @@ export async function adminSection(box) {
     if (e.target.closest('[data-unmute]') && cur) { const { error } = await sb.rpc('support_mute', { p_user: cur, p_on: false }); if (error) return toast(missing(error)); toast('Stummschaltung aufgehoben'); await drawList(); return open(cur); }
   });
   await drawList();
-  const iv = setInterval(() => box.isConnected ? (document.hidden || drawList()) : clearInterval(iv), 30e3);
+  listen('support:admins', async () => { await drawList(); if (cur && !th.querySelector('#supRe input')?.value) open(cur); }, box);
+  const iv = setInterval(() => box.isConnected ? (document.hidden || drawList()) : clearInterval(iv), 20e3);
 }
 // Zähler für die Glocke/den Posteingang: ungelesene Admin-Antworten bzw. (als Admin) ungelesene Nutzernachrichten
 export async function supportUnread() { try { const { data } = await (await O.client()).rpc('support_status'); return +(data?.unread || 0); } catch (e) { return 0; } }
