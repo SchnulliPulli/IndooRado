@@ -10,13 +10,20 @@ export const CALL_TERMS = 4;
 const ICE = [{ urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.nextcloud.com:443'] }];
 // Weiterleitung (TURN, Cloudflare), wenn keine direkte Verbindung möglich ist (Gast-WLAN, Mobilfunk, strenge Router).
 // Kurzlebige Zugangsdaten holt die Supabase-Funktion „turn“, nur für Teilnehmer dieses Anrufs. Fehlt sie: nur STUN.
+// Ergebnis merkt sich call.turnInfo: ok, limitiert, nicht eingerichtet oder Fehler (für eine verständliche Meldung)
 async function iceFor(room) {
-  try {
+  const once = async ms => {
     const sb = await O.client();
-    const r = await Promise.race([sb.functions.invoke('turn', { body: { room } }), new Promise(res => setTimeout(() => res(null), 5000))]);
-    const list = r && !r.error && Array.isArray(r.data?.iceServers) ? r.data.iceServers.filter(x => x && x.urls) : [];
-    return list.length ? [...ICE, ...list] : ICE;
-  } catch (e) { return ICE; }
+    const r = await Promise.race([sb.functions.invoke('turn', { body: { room } }), new Promise(res => setTimeout(() => res({ error: { message: 'Zeitüberschreitung' } }), ms))]);
+    if (r?.error) return { list: [], why: r.error.message || 'Fehler' };
+    const list = Array.isArray(r?.data?.iceServers) ? r.data.iceServers.filter(x => x && x.urls) : [];
+    return { list, why: list.length ? null : r?.data?.limited ? 'Tageslimit erreicht' : (r?.data?.error || 'nicht eingerichtet') };
+  };
+  try {
+    let res = await once(10000); if (!res.list.length && !/limit|eingerichtet|configured/i.test(res.why || '')) res = await once(8000); // Kaltstart der Funktion: ein zweiter Versuch
+    call.turnInfo = res.list.length ? { ok: true } : { ok: false, why: res.why };
+    return res.list.length ? [...ICE, ...res.list] : ICE;
+  } catch (e) { call.turnInfo = { ok: false, why: e.message }; return ICE; }
 }
 const JITSI = 'meet.ffmuc.net'; // Ausweichlösung im eigenen Fenster
 const MARK = /^\[\[call:(IndooRado-[A-Za-z0-9]{24})\]\]$/;
@@ -214,16 +221,22 @@ async function openWindow(room, peer, mode = 'av', take = false) {
     };
     // Netz gewechselt oder kurz weg: ICE neu aushandeln statt aufzugeben (nur eine Seite stößt an)
     const restart = () => { if (call.peers.get(uid) !== P || P.polite) return; try { pc.restartIce(); } catch (e) { } };
+    // Klappt es direkt nicht (z. B. Router mit Client-Isolation im selben WLAN), nur noch über die Weiterleitung verbinden
+    const viaRelay = () => { if (P.relayTried || !iceServers.some(x => /^turns?:/.test([].concat(x.urls)[0] || ''))) return false; P.relayTried = true; try { pc.setConfiguration({ ...pc.getConfiguration(), iceServers, iceTransportPolicy: 'relay' }); } catch (e) { return false; } if (!P.polite) try { pc.restartIce(); } catch (e) { } send(uid, { relay: 1 }); return true; };
+    P.viaRelay = viaRelay;
     pc.onconnectionstatechange = () => {
       const s = pc.connectionState; clearTimeout(P.restartT);
-      if (s === 'disconnected') P.restartT = setTimeout(restart, 4000); if (s === 'failed') restart();
+      if (s === 'disconnected') P.restartT = setTimeout(restart, 4000); if (s === 'failed' && !viaRelay()) restart();
+      if (s === 'connecting' || s === 'new') P.relayT ??= setTimeout(() => { if (pc.connectionState !== 'connected' && call.peers.get(uid) === P) viaRelay(); }, 12000); // hängt zu lange: Weiterleitung versuchen
       if (s === 'connected') {
         setTimeout(() => route(pc).then(r => { if (!r || call.peers.get(uid) !== P) return; P.relay = r.relay; if (r.relay) capVideo(pc, 300000); status(); }), 600);
         sas(pc).then(c => { if (!c) return; const e = tile.querySelector('.cwtsas'); e.hidden = false; e.textContent = '🔒 ' + c; e.title = `Sicherheitscode mit ${P.name}: sieht ${P.name} dieselbe Zahl?`;
           if (call.peers.size === 1) { const top = w.querySelector('.cwsas'); top.hidden = false; top.innerHTML = `🔒 Sicherheitscode <b class="num">${c}</b> <span class="small">– sieht ${esc(P.name)} dieselbe Zahl?</span>`; } else w.querySelector('.cwsas').hidden = true; });
       }
       status();
-      if (s === 'failed' && call.peers.size === 1) toast('Keine Verbindung möglich (strenges Netzwerk). Tipp: ↗ öffnet den Anruf über Jitsi in einem neuen Fenster.', 7000);
+      if (s === 'failed' && call.peers.size === 1 && P.relayTried !== true) toast(call.turnInfo?.ok === false ? `Keine Verbindung möglich – der Weiterleitungsserver (TURN) war nicht erreichbar (${call.turnInfo.why}). Tipp: ↗ öffnet den Anruf über Jitsi.` : 'Keine Verbindung möglich (strenges Netzwerk). Tipp: ↗ öffnet den Anruf über Jitsi in einem neuen Fenster.', 8000);
+      else if (s === 'failed' && call.peers.size === 1 && P.relayAgain) toast('Auch über die Weiterleitung keine Verbindung. Tipp: ↗ öffnet den Anruf über Jitsi in einem neuen Fenster.', 8000);
+      if (s === 'failed' && P.relayTried) P.relayAgain = true;
     };
     return P;
   };
@@ -245,6 +258,7 @@ async function openWindow(room, peer, mode = 'av', take = false) {
       if (m.t === 'hello') { const P = mk(m.from, m.name); if (!P) { send(m.from, { t: 'full' }); return; } if (m.dev) P.dev = m.dev; if (!m.reply) send(m.from, { t: 'hello', reply: true, name: myName }); if (!P.polite) P.start(); return; } // nur eine Seite je Paar beginnt, die andere antwortet (keine Kollision)
       if (m.t === 'bye') return drop(m.from, `📴 ${call.peers.get(m.from)?.name || 'Jemand'} hat aufgelegt`);
       if (m.t === 'full') { toast('Der Anruf ist voll (höchstens 4 Personen)'); return; }
+      if (m.relay) { const P = call.peers.get(m.from); if (P && !P.relayTried) P.viaRelay?.(); return; } // Gegenüber schaltet auf Weiterleitung um: hier auch
       if (m.t === 'away' || m.t === 'back') { const P = call.peers.get(m.from); P?.tile.classList.toggle('away', m.t === 'away'); return; }
       const P = call.peers.get(m.from) || mk(m.from, m.name); if (!P) return; if (m.dev && !P.dev) P.dev = m.dev;
       // Signale je Gegenüber streng nacheinander verarbeiten (sonst kann ein Kandidat vor seiner Beschreibung ankommen)
