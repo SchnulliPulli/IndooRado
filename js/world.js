@@ -41,7 +41,7 @@ function roadTexture() {
 }
 // Wege abseits der Straße: Schotter, Feldweg, Waldpfad, Mondstaub (ohne Markierungen)
 function pathTexture(kind) {
-  const C = { gravel: ['#a69a86', [150, 140, 122], [95, 88, 78]], dirt: ['#8a6a4a', [120, 92, 64], [70, 52, 36]], trail: ['#5e4630', [88, 66, 44], [40, 30, 20]], moon: ['#8f9195', [170, 172, 176], [90, 92, 96]], cosmic: ['#1a1030', [120, 90, 255], [255, 80, 220]], sand: ['#c9b48a', [215, 200, 160], [160, 140, 105]], candy: ['#ff9ccf', [255, 255, 255], [255, 210, 80]], rainbow: ['#ffffff', [255, 255, 255], [240, 240, 255]] }[kind] || ['#4b5056', [80, 80, 84], [40, 40, 44]];
+  const C = { cobble: ['#8f8a80', [120, 115, 105], [60, 58, 54]], gravel: ['#a69a86', [150, 140, 122], [95, 88, 78]], dirt: ['#8a6a4a', [120, 92, 64], [70, 52, 36]], trail: ['#5e4630', [88, 66, 44], [40, 30, 20]], moon: ['#8f9195', [170, 172, 176], [90, 92, 96]], cosmic: ['#1a1030', [120, 90, 255], [255, 80, 220]], sand: ['#c9b48a', [215, 200, 160], [160, 140, 105]], candy: ['#ff9ccf', [255, 255, 255], [255, 210, 80]], rainbow: ['#ffffff', [255, 255, 255], [240, 240, 255]] }[kind] || ['#4b5056', [80, 80, 84], [40, 40, 44]];
   return canvasTex(256, 512, (x, w, h) => {
     x.fillStyle = C[0]; x.fillRect(0, 0, w, h); const r = rng(7);
     for (let i = 0; i < 7000; i++) { const c = r() < .5 ? C[1] : C[2], s = kind === 'gravel' ? 1 + r() * 4 : 1 + r() * 2.5; x.fillStyle = `rgba(${c[0]},${c[1]},${c[2]},${.3 + r() * .5})`; x.beginPath(); x.arc(r() * w, r() * h, s / 2, 0, 7); x.fill(); }
@@ -49,6 +49,8 @@ function pathTexture(kind) {
     if (kind === 'trail') { x.strokeStyle = 'rgba(70,45,25,.8)'; x.lineWidth = 6; for (let i = 0; i < 9; i++) { const y = r() * h; x.beginPath(); x.moveTo(0, y); x.bezierCurveTo(w * .3, y + 20 * (r() - .5), w * .7, y + 30 * (r() - .5), w, y + 15 * (r() - .5)); x.stroke(); } }
     // Regenbogen: farbige Längsstreifen über die ganze Breite
     if (kind === 'rainbow') { const cs = ['#ff4d4d', '#ff9f43', '#ffd93d', '#6bd66b', '#4dabff', '#7a6cff', '#c77dff']; cs.forEach((c, i) => { x.globalAlpha = .9; x.fillStyle = c; x.fillRect(i * w / cs.length, 0, w / cs.length + 1, h); }); x.globalAlpha = 1; }
+    // Römisches Pflaster: unregelmäßige, polygonale Basaltsteine mit hellen Fugen
+    if (kind === 'cobble') { x.fillStyle = '#8f8a80'; x.fillRect(0, 0, w, h); for (let yy = 0; yy < h; yy += 22) for (let xx = (yy / 22 % 2) * 14; xx < w; xx += 28) { const v = 70 + r() * 40 | 0; x.fillStyle = `rgb(${v},${v - 4},${v - 8})`; x.beginPath(); const cx = xx + r() * 4, cy = yy + r() * 4; for (let k = 0; k < 6; k++) { const a = k / 6 * 6.28 + r() * .4, rr = 10 + r() * 4; x.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr * .8); } x.closePath(); x.fill(); } }
     if (kind === 'moon') { for (let i = 0; i < 40; i++) { const cx = r() * w, cy = r() * h, rr = 4 + r() * 14; x.strokeStyle = 'rgba(60,62,66,.5)'; x.lineWidth = 2; x.beginPath(); x.arc(cx, cy, rr, 0, 7); x.stroke(); } }
   });
 }
@@ -538,6 +540,8 @@ export class World {
         if (back) { const bar = new THREE.Mesh(new THREE.PlaneGeometry(1.7, .08), new THREE.MeshBasicMaterial({ color: 0xc8102e })); bar.position.set(0, 1.9, .04); bar.rotation.z = -.42; grp.add(bar); }
         this.scene.add(grp);
       }
+      const hist = R.theme.viking || R.theme.rome || R.theme.pirate || R.theme.egypt || R.theme.jungle; // keine modernen Laternen und Kirchtürme
+      if (hist) continue;
       const n = Math.floor((t.to - t.from) / 40), poles = new THREE.InstancedMesh(new THREE.CylinderGeometry(.07, .09, 5, 6).translate(0, 2.5, 0), lampPole, n), heads = new THREE.InstancedMesh(new THREE.BoxGeometry(.9, .14, .3), lampHead, n), m = new THREE.Matrix4();
       for (let k = 0; k < n; k++) { const d = t.from + 20 + k * 40, s = k % 2 ? 1 : -1, p = at(d, s * 5.2, -.1); m.makeRotationY(-R.headAt(d)); m.setPosition(p); poles.setMatrixAt(k, m); m.setPosition(at(d, s * 4.7, 4.95)); heads.setMatrixAt(k, m); }
       poles.castShadow = true; this.scene.add(poles, heads);
@@ -625,7 +629,7 @@ export class World {
     }
     // Fantasiewelten (Dinos, Vulkan, Tiefsee, Zuckerland, Kristalle)
     this.themeX = buildThemeExtras(this, R, { colored, merge, canvasTex });
-    try { this.life = buildLife(this, R, { colored, merge }); } catch (e) { console.warn('Tiere/Höfe', e); }
+    try { this.life = buildLife(this, R, { colored, merge, labelTex }); } catch (e) { console.warn('Tiere/Höfe', e); }
     // Intervall-Zieltor (wird bei Bedarf positioniert)
     const gate = this.gate = new THREE.Group(); gate.visible = false;
     const gm = new THREE.MeshLambertMaterial({ color: 0x1b1e22 });
@@ -821,7 +825,7 @@ export class World {
       objs.house.push([x, y - .3, z, 7 + r() * 5, -h + (r() < .5 ? 0 : Math.PI / 2), 5 + r() * 3, 8 + r() * 6, (r() * 4) | 0]);
     }
     // Ortschaften: dichte Bebauung direkt an der Straße, mehrstöckig
-    if (R.towns.length) {
+    if (R.towns.length && !th.viking) { // Wikingerdörfer bestehen aus Langhäusern (worldlife.js)
       const placed = [];
       for (let t = 0; t < 260; t++) {
         const x = x0 + r() * CHUNK, z = z0 + r() * CHUNK, nn = R.nearest(x, z);
@@ -941,7 +945,7 @@ export class World {
     const farR = this.demFar ? 7000 : viewR * .98, nearR = this.demFar ? viewR * .6 : viewR * .35;
     this.scene.fog.near = fog ? 20 : wet ? viewR * .15 : nearR; this.scene.fog.far = fog ? 260 : wet ? Math.min(farR, viewR * 1.5) : farR;
     this.sun.color.setHex(T.sunC); this.sun.intensity = T.sunI * (cloudy ? .45 : fog ? .5 : 1);
-    this.hemi.intensity = T.hemi * (cloudy ? 1.1 : 1);
+    this.hemi.intensity = T.hemi * (cloudy ? 1.1 : 1); this.sunI0 = this.sun.intensity;
     this.hemi.color.copy(time === 'night' ? col('#6b7da8') : col('#dfefff'));
     this.expoBase = T.expo; this.renderer.toneMappingExposure = T.expo;
     this.stars.material.opacity = time === 'night' && !cloudy && !fog ? .9 : 0;
@@ -994,8 +998,11 @@ export class World {
     const R = this.route, out = {}, add = (k, dist) => { if (dist < (out[k] ?? 1e9)) out[k] = dist; }, gap = x => { let g = Math.abs(x - d); if (R.loop) g = Math.min(g, R.total - g); return g; };
     for (const s of this.life?.src || []) { const g = gap(s.d); if (g < 140) add(s.k, Math.hypot(g, s.off)); }
     for (const [k, v] of Object.entries(this.life?.ambient || {})) add(k, v);
+    for (const wk of this.life?.walkers || []) if (wk.snd) { const g = gap(wk.d); if (g < 140) add(wk.snd, Math.hypot(g, Math.abs(wk.off))); }
+    if (this.life?.boom && performance.now() - this.life.boom < 600 && this.life.lastShip) { const g = gap(this.life.lastShip.d); add('cannon', Math.max(20, Math.hypot(g, this.life.lastShip.off) / 3)); }
     for (const c of this.life?.caravan || []) { const g = gap(c.d); if (g < 140) add('camel', Math.hypot(g, Math.abs(c.off))); }
     if (this.cows) for (const c of this.cows) { const g = gap(c); if (g < 140) add('cow', g + 15); }
+    for (const s of this.plus?.sfx || []) if (s.o.visible) { const p = s.o.position, dd = Math.hypot(p.x - R.xAt(d), (p.y - R.eleAt(d)) * .5, p.z - R.zAt(d)); if (dd < (s.k === 'plane' ? 3000 : 400)) add(s.k, s.k === 'plane' ? dd / 30 : s.k === 'heli' ? dd / 4 : dd / 3); }
     if (this.plus?.animals) { const x = R.xAt(d), z = R.zAt(d), SND = { horse: 'horse', sheep: 'sheep', zebra: 'zebra', elephant: 'elephant', camel: 'camel' };
       for (const a of this.plus.animals) { const k = SND[a.kind]; if (!k) continue; const dd = Math.hypot(a.p.x - x, a.p.z - z); if (dd < 130) add(k, dd); } }
     return out;
@@ -1100,7 +1107,7 @@ export class World {
     const inTun = !!R.tunnelAt(d, 25);
     if (this.rain.visible) { this.rain.position.set(this.camPos.x, this.camPos.y - 8 - ((performance.now() / 40) % 1) * 2.8, this.camPos.z); this.rain.visible = !inTun; }
     else if (this.env?.weather === 'rain' && !inTun) this.rain.visible = true;
-    const expo = inTun ? .62 : this.expoBase; this.renderer.toneMappingExposure += (expo - this.renderer.toneMappingExposure) * Math.min(1, dt * 2.5);
+    const ek = this.eclipseK || 0, expo = (inTun ? .62 : this.expoBase) * (1 - .75 * ek); if (this.sunI0 != null) this.sun.intensity = this.sunI0 * (1 - .9 * ek); this.renderer.toneMappingExposure += (expo - this.renderer.toneMappingExposure) * Math.min(1, dt * 2.5);
     if (this.cine && performance.now() > this.cine.until) { this.cine = null; this.camInit = false; }
     let view = this.cine ? this.cine.view : this.view;
     if (inTun && view !== 4) view = 0;
@@ -1134,7 +1141,7 @@ export class World {
     this.camera.position.copy(this.camPos); this.camera.lookAt(this.camLook);
     // Umgebung mitführen
     const cx = this.camPos.x, cz = this.camPos.z;
-    this.sky.position.set(cx, this.camPos.y, cz); this.far.position.set(cx, R.minE - 60, cz); this.stars.position.set(cx, this.camPos.y, cz);
+    this.sky.position.set(cx, this.camPos.y, cz); this.far.position.set(cx, R.minE - 60, cz); if (this.farUltra) this.farUltra.position.set(cx, R.minE - 60, cz); this.stars.position.set(cx, this.camPos.y, cz);
     if (this.water) this.water.position.set(cx, R.water, cz);
     for (const cl of this.clouds) { const u = cl.userData; let ox = ((u.ox - cx * .15) % 6000 + 9000) % 6000 - 3000, oz = ((u.oz - cz * .15) % 6000 + 9000) % 6000 - 3000; cl.position.set(cx + ox, R.maxE + u.y, cz + oz); }
     if (this.earth) this.earth.position.set(this.camPos.x + 2600, this.camPos.y + 1500, this.camPos.z - 3800);

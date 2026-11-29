@@ -1,4 +1,4 @@
-import { vault, loadVault, enableVault, unlockVault, disableVaultMeta, isEncrypted, encrypt, decrypt } from './vault.js';
+import { vault, loadVault, enableVault, unlockVault, disableVaultMeta, isEncrypted, encrypt, decrypt, decryptAny } from './vault.js';
 // Abgleich mit dem NAS, zusätzlich zum Browser-Speicher.
 // Zwei Wege: Synology-Anmeldung (DSM-Konto inkl. 2FA, File Station API) oder WebDAV.
 // Aufbau im Ordner: state.json (Einstellungen, Fortschritt, eigene Strecken/Workouts), rides/<id>.json, shots/<id>.jpg
@@ -7,7 +7,7 @@ import { db, kv } from './db.js';
 import { bus } from './util.js';
 import { PROVIDERS, isOAuth, backend, finishOAuth, fresh } from './cloud.js';
 
-const LOCAL_ONLY_SET = new Set(['sync', 'syncMeta', 'demo', 'strava', 'musicFiles', 'device', 'kvTimes', 'cloudApps', 'videoHandles', 'intervalsIcu', 'rideSnap', 'notiLog']);
+const LOCAL_ONLY_SET = new Set(['sync', 'syncMeta', 'demo', 'strava', 'musicFiles', 'device', 'kvTimes', 'cloudApps', 'videoHandles', 'intervalsIcu', 'rideSnap', 'notiLog', 'vaultKeyIds']);
 // Tresor-Schlüssel bleiben immer nur auf dem Gerät
 const LOCAL_ONLY = { has: k => LOCAL_ONLY_SET.has(k) || String(k).startsWith('vaultKey:') };
 // Listen gelöschter Einträge: werden zwischen den Geräten zusammengeführt, nicht überschrieben
@@ -48,7 +48,12 @@ const SBK = {
     // Tresor an, aber Datei unverschlüsselt (z. B. von einem Gerät geschrieben, das den Tresor noch nicht kannte): annehmen
     // und gleich verschlüsselt neu ablegen, damit nichts unverschlüsselt online bleibt
     if (!isEncrypted(u8)) { if (vault.status === 'on' && rel !== 'vault.json') encrypt(u8).then(c => SBK.putRaw(rel, new Blob([c]), 'application/octet-stream')).catch(() => { }); return new Blob([u8], { type: typeOf(rel) }); }
-    try { return new Blob([await decrypt(u8)], { type: typeOf(rel) }); } catch (e) { if (!e.locked) { const x = new Error('Online-Daten sind verschlüsselt und passen nicht zum Tresor-Schlüssel dieses Geräts: bitte unter Konto › Tresor das Tresor-Passwort neu eingeben.'); x.locked = true; throw x; } throw e; }
+    // Mit dem aktuellen Schlüssel, sonst mit einem früheren Schlüssel dieses Geräts (dann gleich mit dem aktuellen neu ablegen).
+    // Passt gar kein Schlüssel (Datei stammt aus einem älteren, inzwischen ersetzten Tresor): wie fehlend behandeln, damit der
+    // Abgleich nicht dauerhaft hängen bleibt; der Stand dieses Geräts ersetzt die Datei dann verschlüsselt.
+    const r = await decryptAny(u8);
+    if (r) { if (r.stale) encrypt(r.data).then(c => SBK.putRaw(rel, new Blob([c]), 'application/octet-stream')).catch(() => { }); return new Blob([r.data], { type: typeOf(rel) }); }
+    (sync.unreadable ||= new Set()).add(rel); console.warn('Tresor: nicht lesbar, wird ersetzt', rel); return null;
   },
   async delRaw(rel) { await ON.sb.storage.from('vault').remove([SBK.p(rel)]); },
   async putRaw(rel, body, type) { const { error } = await ON.sb.storage.from('vault').upload(SBK.p(rel), body instanceof Blob ? body : new Blob([body], { type: type || 'application/octet-stream' }), { upsert: true, contentType: type || 'application/octet-stream' }); if (error) throw new Error('Online: ' + sbErr(error)); },
@@ -76,7 +81,9 @@ async function recodeAll(encryptNow, onStep) {
   }
   return files.length;
 }
-export async function vaultEnable(pass, onStep) { if (!ON) throw new Error('Nur mit IndooRado-Konto'); return exclusive(async () => { await enableVault(SBK, pass); return recodeAll(true, onStep); }); }
+export async function vaultEnable(pass, onStep) { if (!ON) throw new Error('Nur mit IndooRado-Konto'); return exclusive(async () => {
+    // Ein anderes Gerät hat den Tresor inzwischen eingerichtet: nicht ein zweites Mal (sonst passen die Schlüssel nicht zusammen)
+    if (await loadVault(SBK) !== 'off') throw new Error('Der Tresor ist schon eingerichtet (auf einem anderen Gerät). Bitte mit dem Tresor-Passwort entsperren.'); await enableVault(SBK, pass); return recodeAll(true, onStep); }); }
 export async function vaultUnlock(pass) { await loadVault(SBK); await unlockVault(pass); sync.error = null; sync.locked = false; bus.emit('sync'); }
 export async function vaultDisable(onStep) { if (!ON) return; return exclusive(async () => { await loadVault(SBK); if (vault.status !== 'on') throw new Error('Zum Ausschalten muss der Tresor auf diesem Gerät entsperrt sein'); const n = await recodeAll(false, onStep); await disableVaultMeta(SBK); return n; }); }
 
@@ -260,6 +267,10 @@ export async function testConnection() {
 async function stateObj(rev) {
   const now = new Date().toISOString();
   const gone = new Set(await kv.get('removedDevices', [])); for (const id of gone) if (id !== sync.device.id) delete sync.devices[id];
+  // Geräteliste aufräumen: seit 120 Tagen nicht gesehen weg; gleicher Name mehrfach (z. B. Browserdaten gelöscht) nur der neueste
+  { const old = Date.now() - 120 * 864e5, byName = new Map();
+    for (const [id, d] of Object.entries(sync.devices)) { if (id === sync.device.id) continue; if (!d?.last || +new Date(d.last) < old) { delete sync.devices[id]; continue; } const n = (d.name || '').trim(), o = byName.get(n); if (o && (sync.devices[o].last || '') >= d.last) delete sync.devices[id]; else { if (o) delete sync.devices[o]; byName.set(n, id); } }
+    const me = (sync.device.name || '').trim(); for (const [id, d] of Object.entries(sync.devices)) if (id !== sync.device.id && (d.name || '').trim() === me && d.last < new Date(Date.now() - 7 * 864e5).toISOString()) delete sync.devices[id]; }
   const out = { app: 'trittwerk', format: 'indoorado-data', schema: SCHEMA, savedAt: now, rev, by: { ...sync.device }, devices: { ...sync.devices, [sync.device.id]: { name: sync.device.name, last: now } }, kvT: {}, kv: {}, routes: (await db.all('routes')).map(r => ({ ...r, dem: undefined, osm: undefined })), workouts: await db.all('workouts') };
   for (const k of await db.keys('kv')) if (!LOCAL_ONLY.has(k)) { out.kv[k] = await db.get('kv', k); out.kvT[k] = kvT[k] || 0; }
   return out;
@@ -267,6 +278,11 @@ async function stateObj(rev) {
 async function readState() { const b = await B().get('state.json'); if (!b) return null; const st = JSON.parse(await b.text()); if (st.app !== 'trittwerk') throw new Error('state.json gehört nicht zu IndooRado'); return st; }
 
 // Stand vom NAS einarbeiten. how: 'remote' = NAS gewinnt überall (erstes Verbinden, „Vom NAS laden“), 'merge' = je Einstellung gewinnt die neuere Seite
+// Auswahl beim ersten Abgleich eines Geräts mit abweichenden Daten: je Datenart 'remote' (online übernehmen),
+// 'local' (dieses Gerät gewinnt, online wird überschrieben) oder 'merge' (beides behalten, bei Einstellungen gewinnt die neuere Seite)
+let CH = null;
+export const CATS = { profile: 'Profil, Avatar und Anzeige', settings: 'Einstellungen, Geräte, Tastenbelegung', progress: 'Level, XP, Abzeichen, Rekorde, Geister', plans: 'Trainingsplan und eigene Pläne', rides: 'Fahrten', routes: 'Eigene Strecken', workouts: 'Eigene Workouts' };
+const catOf = k => k === 'profile' ? 'profile' : ['progress', 'ghosts'].includes(k) ? 'progress' : ['plan', 'planHistory', 'customPlans'].includes(k) ? 'plans' : 'settings';
 async function applyRemote(st, how) {
   const T = {}; for (const k of TOMBS) T[k] = new Set([...(st.kv[k] || []), ...await kv.get(k, [])]);
   const gone = T.deletedRides, goneW = T.deletedWorkouts, goneR = T.deletedRoutes, goneP = T.deletedPlans;
@@ -275,7 +291,8 @@ async function applyRemote(st, how) {
   try {
     for (const k in st.kv) {
       if (LOCAL_ONLY.has(k) || TOMBS.includes(k)) continue;
-      const remoteT = rT[k] || 0, localT = kvT[k] || 0, remoteWins = how === 'remote' || remoteT > localT || (!localT && !remoteT);
+      const c = CH?.[catOf(k)]; if (c === 'local') { kvT[k] = Date.now(); continue; }
+      const remoteT = rT[k] || 0, localT = kvT[k] || 0, remoteWins = c === 'remote' || how === 'remote' || remoteT > localT || (!localT && !remoteT);
       let val = st.kv[k];
       if (k === 'customPlans') {
         // Eigene Pläne je Plan zusammenführen: neue von beiden Seiten behalten, gelöschte entfernen
@@ -287,8 +304,10 @@ async function applyRemote(st, how) {
       if (remoteWins) kvT[k] = remoteT;
     }
     for (const k of TOMBS) await db.put('kv', [...T[k]], k);
-    for (const x of st.routes || []) { if (goneR.has(x.id)) continue; const loc = await db.get('routes', x.id); if (!loc || how === 'remote' || (x.updated || 0) >= (loc.updated || 0)) await db.put('routes', loc ? { ...x, dem: x.dem || loc.dem, osm: x.osm || loc.osm } : x); }
-    for (const x of st.workouts || []) { if (goneW.has(x.id)) continue; const loc = await db.get('workouts', x.id); if (!loc || how === 'remote' || (x.updated || 0) >= (loc.updated || 0)) await db.put('workouts', x); }
+    if (CH?.routes === 'remote') { const ids = new Set((st.routes || []).map(x => x.id)); for (const r of await db.all('routes')) if (!r.builtin && !ids.has(r.id)) await db.del('routes', r.id); }
+    if (CH?.workouts === 'remote') { const ids = new Set((st.workouts || []).map(x => x.id)); for (const w of await db.all('workouts')) if (!ids.has(w.id)) await db.del('workouts', w.id); }
+    for (const x of CH?.routes === 'local' ? [] : st.routes || []) { if (goneR.has(x.id)) continue; const loc = await db.get('routes', x.id); if (!loc || how === 'remote' || (x.updated || 0) >= (loc.updated || 0)) await db.put('routes', loc ? { ...x, dem: x.dem || loc.dem, osm: x.osm || loc.osm } : x); }
+    for (const x of CH?.workouts === 'local' ? [] : st.workouts || []) { if (goneW.has(x.id)) continue; const loc = await db.get('workouts', x.id); if (!loc || how === 'remote' || (x.updated || 0) >= (loc.updated || 0)) await db.put('workouts', x); }
     // Auf anderen Geräten gelöschte Strecken und Workouts hier entfernen
     for (const id of goneR) if (await db.get('routes', id)) { await db.del('routes', id); changed++; }
     for (const id of goneW) if (await db.get('workouts', id)) { await db.del('workouts', id); changed++; }
@@ -297,6 +316,8 @@ async function applyRemote(st, how) {
   const haveR = new Set((await db.keys('rides')).map(String)), haveS = new Set((await db.keys('shots')).map(String));
   for (const id of gone) if (haveR.has(id)) { await db.del('rides', id); await db.delByIndex('shots', 'ride', id); changed++; }
   let n = 0;
+  if (CH?.rides === 'local') return { rides: 0, changed };
+  if (CH?.rides === 'remote') { const on = new Set((await B().list('rides/')).map(f => f.replace(/\.json$/, ''))); for (const id of haveR) if (!on.has(id)) { await db.del('rides', id); await db.delByIndex('shots', 'ride', id); changed++; } }
   for (const f of await B().list('rides/')) { const id = f.replace(/\.json$/, ''); if (f.endsWith('.json') && !haveR.has(id) && !gone.has(id)) { const b = await B().get('rides/' + f); if (b) { await db.put('rides', JSON.parse(await b.text())); n++; } } }
   if (!ON) for (const f of await B().list('shots/')) {
     if (!f.endsWith('.json')) continue; const id = f.replace(/\.json$/, ''); if (haveS.has(id) || [...gone].some(g => id.startsWith(g + '-'))) continue;
@@ -317,6 +338,8 @@ async function pushFiles() {
     for (const f of haveS) { if (!f.endsWith('.json')) continue; const id = f.slice(0, -5); if (await db.get('shots', id) || gone.has(id.replace(/-\d+$/, ''))) continue; const m = await SBK.get('shots/' + f), img = await SBK.get('shots/' + id + '.jpg'); if (m && img) await db.put('shots', { ...JSON.parse(await m.text()), blob: new Blob([img], { type: 'image/jpeg' }) }); }
     const l = [...haveS].map(x => SBK.p('shots/' + x)); for (let i = 0; i < l.length; i += 100) await ON.sb.storage.from('vault').remove(l.slice(i, i + 100)); haveS.clear();
   }
+  // „Dieses Gerät gewinnt“ für Fahrten: online vorhandene, hier fehlende Fahrten entfernen
+  if (CH?.rides === 'local') { const loc = new Set((await db.keys('rides')).map(String)); for (const f of haveR) if (f.endsWith('.json') && !loc.has(f.replace(/\.json$/, ''))) { await B().del('rides/' + f); haveR.delete(f); } }
   if (!P || P.rides !== 'none') for (const r of await db.all('rides')) if (!haveR.has(r.id + '.json') && !gone.has(r.id) && !r.demo) { await B().put('rides/' + r.id + '.json', JSON.stringify(await filterRide(r)), 'application/json'); n++; }
   // Foto zuerst, Beschreibung danach: fehlt die Beschreibung, wird beim nächsten Mal beides neu geschrieben
   if (!ON) for (const s of await db.all('shots')) if (!haveS.has(s.id + '.json') && !gone.has(s.rideId)) { await B().put('shots/' + s.id + '.jpg', s.blob, 'image/jpeg'); await B().put('shots/' + s.id + '.json', JSON.stringify({ ...s, blob: undefined }), 'application/json'); f++; }
@@ -330,7 +353,7 @@ async function pushFiles() {
 // Ein Abgleich: erst den Stand auf dem NAS lesen und einarbeiten, dann den gemeinsamen Stand mit neuer Versionsnummer schreiben.
 // Ein neu verbundenes Gerät übernimmt zuerst alles vom NAS und überschreibt dort nichts.
 export async function syncAll({ preferRemote = false } = {}) {
-  await prep();
+  await prep(); CH = null;
   // Tresor-Zustand bei jedem Abgleich frisch lesen: Hat ein anderes Gerät den Tresor inzwischen ein- oder ausgeschaltet,
   // lädt dieses Gerät nichts mehr unverschlüsselt hoch bzw. verschlüsselt nicht mehr mit einem alten Schlüssel
   if (ON) await loadVault(SBK);
@@ -339,7 +362,18 @@ export async function syncAll({ preferRemote = false } = {}) {
   if (st) {
     const rRev = st.rev || 0, first = sync.rev == null && !sync.last;
     const legacyLocalWins = sync.rev == null && sync.last && st.savedAt <= sync.last; // älterer Stand ohne Versionsnummer, NAS seitdem unverändert
-    if (preferRemote || first) { pulled = await applyRemote(st, 'remote'); sync.info = first ? `Erstes Verbinden: Daten von „${st.by?.name || 'einem anderen Gerät'}“ übernommen, auf dem NAS wurde nichts überschrieben.` : ''; }
+    // Erstes Verbinden, aber auf diesem Gerät liegen eigene Daten: fragen, was gelten soll
+    if (first && !preferRemote && sync.ask) {
+      const locR = (await db.keys('rides')).map(String), remR = new Set((await B().list('rides/')).map(f => f.replace(/\.json$/, ''))), onlyLoc = locR.filter(id => !remR.has(id)).length, onlyRem = [...remR].filter(id => !locR.includes(id)).length;
+      const locProf = await db.get('kv', 'profile'), differs = !!locProf && JSON.stringify(locProf) !== JSON.stringify(st.kv?.profile);
+      if (onlyLoc || (differs && (locR.length || await kv.get('onboarded', false)))) {
+        const ch = await sync.ask({ by: st.by?.name || 'einem anderen Gerät', savedAt: st.savedAt, onlyLoc, onlyRem, locRides: locR.length, remRides: remR.size, profile: differs });
+        if (!ch) { const e = new Error('Abgleich abgebrochen – beim nächsten Mal wird erneut gefragt'); e.cancelled = true; throw e; }
+        CH = ch;
+      }
+    }
+    if (CH) { try { pulled = await applyRemote(st, 'merge'); } finally { } sync.info = 'Abgleich nach deiner Auswahl erledigt.'; }
+    else if (preferRemote || first) { pulled = await applyRemote(st, 'remote'); sync.info = first ? `Erstes Verbinden: Daten von „${st.by?.name || 'einem anderen Gerät'}“ übernommen, auf dem NAS wurde nichts überschrieben.` : ''; }
     // Neuer Stand eines anderen Geräts? Versionsnummer allein reicht nicht: schreiben zwei Geräte fast gleichzeitig, haben
     // beide dieselbe Nummer – dann unterscheidet sie der Zeitstempel, und es wird zusammengeführt statt überschrieben
     else if ((rRev !== sync.rev || (sync.revAt && st.savedAt && st.savedAt !== sync.revAt)) && !legacyLocalWins) pulled = await applyRemote(st, 'merge');
@@ -348,7 +382,7 @@ export async function syncAll({ preferRemote = false } = {}) {
     const again = await readState();
     if (again && ((again.rev || 0) !== rRev || again.savedAt !== st.savedAt)) { const p2 = await applyRemote(again, 'merge'); pulled = { rides: (pulled?.rides || 0) + p2.rides, changed: (pulled?.changed || 0) + p2.changed }; st = again; sync.devices = again.devices || {}; }
   }
-  const files = await pushFiles();
+  const files = await pushFiles().finally(() => { CH = null; });
   if (ON) { const ph = await photoSync(); if (ph) { files.shots = ph.up; files.shotsDown = ph.down; } }
   const rev = (st?.rev || 0) + 1, mine = await stateObj(rev);
   await B().put('state.json', JSON.stringify(mine), 'application/json');

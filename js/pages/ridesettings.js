@@ -82,7 +82,8 @@ export async function render(el, params = []) {
       </div>
       <label class="switch"><input type="checkbox" id="rsFit" ${profile.hudLayout?.large?.fit || profile.hudLayout?.small?.fit ? 'checked' : ''}><span></span> <div class="swt">Anzeigen an Fenstergröße anpassen<small class="muted">Werte, Workout und Fahrerliste wachsen und schrumpfen mit dem Fenster, z. B. am großen Fernseher</small></div></label>
       <div class="row"><button class="btn sm ghost danger" id="rsReset">Anordnung zurücksetzen</button></div>
-      ${SW('p', 'hudSub', 'Zweite Datenzeile', 'Ø Leistung, NP, kJ, kcal und XP unter den Hauptwerten')}
+      ${SW('p', 'hudSub', 'Zweite Datenzeile', 'Ø Leistung, NP, kJ, kcal und XP unter den Hauptwerten (sonst nur in der Auswertung)', false)}
+      ${SW('p', 'hudClock', 'Uhrzeit anzeigen', 'Kleines Uhr-Widget über Steigung und Höhenmetern')}
       ${SW('p', 'xpPops', 'XP-Einblendungen', 'Kurze „+XP“-Hinweise, z. B. beim Überholen')}
       ${SW('p', 'zoneEdge', 'Leuchtrand in Zonenfarbe', 'Bildschirmrand leuchtet in der Farbe deiner Leistungszone')}
       <div class="grid2 tight">${SEL('p', 'zoneEdgeStr', 'Leuchtrand: Stärke', [['soft', 'Dezent'], ['normal', 'Normal'], ['strong', 'Kräftig']], 'normal')}

@@ -1619,3 +1619,64 @@ Dschungel: Affen und Papageien	Jungle : singes et perroquets
 # km am Nilufer entlang: Pyramiden von Gizeh, die Sphinx, Pharaonen-Kolosse, Obelisken, Krokodile, Nilpferde und eine Kamelkarawane.	# km le long du Nil : pyramides de Gizeh, le Sphinx, colosses de pharaons, obélisques, crocodiles, hippopotames et une caravane de chameaux.
 Abenteuer-Mix: Straße, Schotter, Pfad	Mix aventure : route, gravier, sentier
 # km mit wechselndem Untergrund: Landstraße durch Dörfer, Schotter durchs Feld, ein schmaler Waldpfad und ein Feldweg. Der Rollwiderstand ändert sich mit.	# km sur revêtements variés : route de campagne à travers les villages, gravier dans les champs, un sentier forestier étroit et un chemin de terre. La résistance au roulement change aussi.
+Uhrzeit anzeigen	Afficher l'heure
+Kleines Uhr-Widget über Steigung und Höhenmetern	Petite horloge au-dessus de la pente et du dénivelé
+Ø Leistung, NP, kJ, kcal und XP unter den Hauptwerten (sonst nur in der Auswertung)	Puissance moy., NP, kJ, kcal et XP sous les valeurs principales (sinon seulement dans l'analyse)
+Gleich ⬆️ härter	Ensuite ⬆️ plus dur
+Gleich ⬇️ leichter	Ensuite ⬇️ plus facile
+Gleich ↔️ weiter so	Ensuite ↔️ continue
+Letztes Intervall – alles rein!	Dernier intervalle – tout donner !
+Endspurt! Gleich hast du es geschafft.	Dernier effort ! Tu y es presque.
+Ein letztes Mal – zeig, was du kannst!	Une dernière fois – montre ce que tu vaux !
+Jetzt wird es hart – du schaffst das!	Ça devient dur – tu peux le faire !
+Kurz und stark – volle Konzentration!	Court et fort – pleine concentration !
+Beißen! Genau das macht dich schneller.	Serre les dents ! C'est ça qui te rend plus rapide.
+Kopf runter, Druck aufs Pedal!	Tête baissée, appuie sur les pédales !
+Schwelle: gleichmäßig und stark.	Seuil : régulier et fort.
+Rhythmus finden und Druck halten!	Trouve ton rythme et garde la pression !
+Ruhig atmen, stark treten.	Respire calmement, pédale fort.
+Tempo halten, Schultern locker.	Garde le tempo, épaules relâchées.
+Schön gleichmäßig – du machst das gut.	Bien régulier – tu t'en sors bien.
+Rund treten, Kraft sparen.	Pédale rond, économise tes forces.
+Durchatmen – das hast du dir verdient!	Respire – tu l'as mérité !
+Locker treten, trinken, erholen.	Pédale souple, bois, récupère.
+Lass die Beine kurz ausruhen.	Laisse tes jambes se reposer un peu.
+Frei fahren – dein Tempo!	Roule libre – ton rythme !
+Jetzt bestimmst du das Tempo.	C'est toi qui donnes le rythme.
+Welche Daten sollen gelten?	Quelles données doivent s'appliquer ?
+Erweitert …	Avancé …
+Online übernehmen	Utiliser les données en ligne
+Dieses Gerät behalten	Garder cet appareil
+Zusammenführen	Fusionner
+Fahrten hier	sorties ici
+Fahrten online	sorties en ligne
+# nur hier	# seulement ici
+# nur online	# seulement en ligne
+Profil und Einstellungen	Profil et réglages
+unterschiedlich	différent
+Je Datenart wählen	Choisir par type de données
+Online überschreiben?	Écraser les données en ligne ?
+Überschreiben	Écraser
+Lokale Fahrten verwerfen?	Supprimer les sorties locales ?
+Profil, Avatar und Anzeige	Profil, avatar et affichage
+Einstellungen, Geräte, Tastenbelegung	Réglages, appareils, boutons
+Level, XP, Abzeichen, Rekorde, Geister	Niveau, XP, badges, records, fantômes
+Trainingsplan und eigene Pläne	Plan d'entraînement et plans perso
+Eigene Strecken	Parcours perso
+Eigene Workouts	Séances perso
+Online	En ligne
+Dieses Gerät	Cet appareil
+Beides	Les deux
+Das Tresor-Passwort stimmt nicht – bitte noch einmal (nicht das Login-Passwort).	Le mot de passe du coffre est faux – réessaie (pas celui de connexion).
+Blutmond! Der Mond steht heute tiefrot am Himmel.	Lune de sang ! La lune est rouge sang ce soir.
+Sonnenfinsternis! Der Mond schiebt sich vor die Sonne …	Éclipse solaire ! La lune passe devant le soleil …
+Altes Rom	Rome antique
+Wikinger	Vikings
+Piraten	Pirates
+Altes Rom: Via Appia zum Kolosseum	Rome antique : la Via Appia jusqu'au Colisée
+Wikinger: Fjord der Drachenboote	Vikings : le fjord des drakkars
+Pirateninsel: Schatzbucht	Île des pirates : baie du trésor
+# km auf römischem Pflaster: Aquädukt, Triumphbogen, Tempel, Kolosseum, Pinien und Zypressen – und eine marschierende Legion.	# km sur des pavés romains : aqueduc, arc de triomphe, temple, Colisée, pins parasols et cyprès – et une légion en marche.
+# km am Fjord: Langhäuser mit Grasdach, Drachenboote mit gestreiften Segeln, Runensteine, Krieger mit Rundschilden und krächzende Raben.	# km le long du fjord : maisons longues au toit d'herbe, drakkars aux voiles rayées, pierres runiques, guerriers aux boucliers ronds et corbeaux.
+# km um eine Karibikinsel: Piratenschiffe mit Totenkopfflagge, Kanonendonner, Schatztruhen, ein Wrack und eine Hafen-Taverne.	# km autour d'une île des Caraïbes : bateaux pirates au drapeau noir, coups de canon, coffres au trésor, une épave et une taverne.
+Römisches Pflaster	Pavés romains

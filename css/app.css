@@ -1719,3 +1719,29 @@ html.pwa .fsbtn, html.pwa #tFull { display: none !important; }
 .rdrow .rdi{font-size:22px;width:30px;text-align:center}.rdrow b{display:block}.rdrow small{color:var(--soft)}
 .rdlist.ach .rdrow{box-shadow:inset 3px 0 0 var(--warn,#f5c542)}
 @media (max-width:600px){.rdbig{grid-template-columns:repeat(2,1fr)}.rdsmall{grid-template-columns:repeat(4,1fr)}.rdsmall b{font-size:17px}.dlg.rddlg h2{font-size:24px}}
+
+/* Steigung mit Höhenmetern, Uhrzeit, Minikarte und Höhenprofil unten links (zusammen halbe Breite) */
+.gradebox{overflow:hidden}
+.gradeicon{width:52px;height:14px;margin:4px auto 0;background:none;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.gradeicon i{display:block;width:40px;height:6px;border-radius:3px;background:currentColor;transition:transform .4s}
+.gradeasc{margin-top:5px;padding-top:4px;border-top:1px solid rgba(255,255,255,.15);display:flex;align-items:baseline;justify-content:center;gap:4px}
+.gradeasc b{font-size:22px}.gradeasc span{font-size:12px;color:var(--hudmuted)}
+.clockbox{min-width:96px;padding:5px 12px}.clockbox b{font-size:26px!important}
+.hud-sub[hidden]{display:none!important}
+.miniwrap:not([data-user]){width:clamp(150px,19vw,240px);height:clamp(150px,19vw,240px)}
+.elevwrap:not([data-user]){flex:none;width:calc(50vw - clamp(150px,19vw,240px) - 40px);max-width:none;height:72px}
+@media(max-width:820px){.miniwrap:not([data-user]){width:120px;height:120px}.elevwrap:not([data-user]){width:auto;flex:1;height:56px;margin-right:90px}}
+/* Vorschau aufs nächste Intervall: groß, wenig Text */
+.msgstack .woprev{align-items:center;text-align:center;padding:12px 18px}
+.woprev small{font-size:14px}
+.woprev b{font-size:46px!important;line-height:1}
+.woprev span{font-size:18px}
+.woprev em{font-size:16px!important;font-weight:700;color:var(--hudfg,#fff)!important;margin-top:4px;display:block!important}
+@media (max-width:700px){.woprev b{font-size:38px!important}.woprev span{font-size:16px}.woprev em{font-size:14px!important}}
+/* Abgleich-Auswahl beim ersten Verbinden */
+.syncdlg .row.end{flex-wrap:wrap}
+.syncask{display:flex;gap:8px;margin:10px 0}
+.syncask>div{flex:1;background:var(--panel2,#1c2228);border-radius:12px;padding:8px;text-align:center;display:flex;flex-direction:column}
+.syncask b{font-size:26px}.syncask span{font-size:12px;color:var(--soft)}.syncask small{color:var(--warn);font-size:11px}
+.syncadv{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media(max-width:600px){.syncadv{grid-template-columns:1fr}}

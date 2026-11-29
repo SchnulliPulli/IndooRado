@@ -25,7 +25,7 @@ export const setUpgrades = e => Object.assign(upg, e || { cda: 1, crr: 1, kg: 0 
 
 // Je Strecke: Belag (Rollwiderstand) und Schwerkraft (Mond!). Wird beim Fahrtstart gesetzt.
 export const env = { g: G, crr: CRR, wind: 0 }; // wind: Gegenwind-Anteil in m/s (negativ = Rückenwind)
-const CRR_OF = { asphalt: .004, gravel: .0075, dirt: .009, trail: .013, moon: .012, cosmic: .004, sand: .011, candy: .006, rainbow: .0045 };
+const CRR_OF = { cobble: .0085, asphalt: .004, gravel: .0075, dirt: .009, trail: .013, moon: .012, cosmic: .004, sand: .011, candy: .006, rainbow: .0045 };
 export const crrOf = k => CRR_OF[k] ?? CRR;
 export function setSurface(R) { env.crr = CRR_OF[R?.surface] ?? CRR; env.g = R?.theme?.gravity ?? G; env.wind = 0; }
 export function resist(v, gradePct, draft = 0, u = null) {

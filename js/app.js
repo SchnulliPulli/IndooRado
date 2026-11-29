@@ -1,5 +1,5 @@
 // Einstieg: Zustand laden, Router, Navigation
-import { $, bus, toast, dialog, toggleFullscreen, appFullscreen } from './util.js';
+import { $, esc, bus, toast, dialog, toggleFullscreen, appFullscreen } from './util.js';
 import { loadState, profile } from './state.js';
 import { loadClickMap, setDemo, status, support, reconnectKnown } from './ble.js';
 import { kv, persist } from './db.js';
@@ -502,10 +502,34 @@ async function init() {
     for (let tries = 0; tries < 3; tries++) {
       let pw = ''; const pr = dialog({ title: '🔐 Tresor entsperren', html: `<p class="muted">Deine Online-Daten sind mit dem Tresor verschlüsselt. Damit dieses Gerät abgleichen kann (Fahrten, Einstellungen, Avatar, Geräteliste), gib einmal dein <b>Tresor-Passwort</b> ein – nicht das Login-Passwort. Danach merkt sich dieses Gerät den Schlüssel.</p>${tries ? '<p class="small" style="color:var(--hr)">Passwort stimmt nicht, bitte noch einmal.</p>' : ''}<input class="inp" id="vaPw" type="password" autocomplete="off" placeholder="Tresor-Passwort">`, buttons: [{ label: 'Später', value: 0 }, { label: 'Entsperren', value: 1, cls: 'pri' }] });
       const i = document.getElementById('vaPw'); if (i) { i.focus(); i.oninput = () => pw = i.value; i.onkeydown = e => { if (e.key === 'Enter') i.closest('.dlg')?.querySelector('.btn.pri')?.click(); }; }
-      if (!(await pr) || !pw) break;
-      try { await S.vaultUnlock(pw); toast('🔓 Tresor entsperrt – gleiche jetzt ab …', 3000); await S.pushNow(); toast(S.sync.error ? 'Abgleich: ' + S.sync.error : '✅ Abgeglichen', 4000); break; } catch (e) { if (!/stimmt nicht/.test(e.message)) { toast(e.message, 5000); break; } }
+      const ans = await pr;
+      if (!S.sync.locked && (await S.vaultInfo().catch(() => ({}))).status === 'on') break; // inzwischen anderswo entsperrt (z. B. unter Konto)
+      if (!ans || !pw) break;
+      let unlocked = false;
+      try { await S.vaultUnlock(pw); unlocked = true; } catch (e) { if (/stimmt nicht/.test(e.message)) { toast('Das Tresor-Passwort stimmt nicht – bitte noch einmal (nicht das Login-Passwort).', 4500); continue; } toast(e.message, 5000); break; }
+      if (unlocked) { toast('🔓 Tresor entsperrt – gleiche jetzt ab …', 3000); try { await S.pushNow(); } catch (e) { } toast(S.sync.error ? 'Abgleich: ' + S.sync.error : '✅ Abgeglichen', 4000); break; }
     }
     asking = false; }); }
+  // Erstes Abgleichen eines Geräts mit eigenen Daten: fragen, ob online, lokal oder beides gelten soll (erweitert je Datenart)
+  import('./sync.js').then(S => { S.sync.ask = async info => {
+    const when = info.savedAt ? new Date(info.savedAt).toLocaleString(document.documentElement.lang, { dateStyle: 'medium', timeStyle: 'short' }) : '';
+    const html = `<p class="muted">Auf diesem Gerät liegen eigene Daten, die nicht zum Stand in deinem Konto passen${info.by ? ` (zuletzt gespeichert von „${esc(info.by)}“${when ? ', ' + when : ''})` : ''}.</p>
+      <div class="syncask"><div><b class="num">${info.locRides}</b><span>Fahrten hier</span>${info.onlyLoc ? `<small>${info.onlyLoc} nur hier</small>` : ''}</div><div><b class="num">${info.remRides}</b><span>Fahrten online</span>${info.onlyRem ? `<small>${info.onlyRem} nur online</small>` : ''}</div>${info.profile ? '<div><b>≠</b><span>Profil und Einstellungen</span><small>unterschiedlich</small></div>' : ''}</div>
+      <p class="small muted"><b>Zusammenführen</b> behält alle Fahrten von beiden Seiten; bei Einstellungen gewinnt jeweils der neuere Stand, online kann dabei überschrieben werden.</p>`;
+    const all = v => Object.fromEntries(Object.keys(S.CATS).map(k => [k, v]));
+    const v = await dialog({ title: '🔄 Welche Daten sollen gelten?', html, cls: 'syncdlg', buttons: [{ label: '⚙️ Erweitert …', value: 'adv', cls: 'ghost' }, { label: '☁️ Online übernehmen', value: 'remote' }, { label: '📱 Dieses Gerät behalten', value: 'local' }, { label: '🔀 Zusammenführen', value: 'merge', cls: 'pri' }] });
+    if (!v) return null;
+    if (v !== 'adv') {
+      if (v === 'local' && !(await dialog({ title: 'Online überschreiben?', html: '<p class="muted">Der Stand in deinem Konto wird durch die Daten dieses Geräts ersetzt. Fahrten, die nur online liegen, werden gelöscht.</p>', buttons: [{ label: 'Abbrechen', value: false }, { label: 'Überschreiben', value: true, cls: 'danger' }] }))) return null;
+      if (v === 'remote' && info.onlyLoc && !(await dialog({ title: 'Lokale Fahrten verwerfen?', html: `<p class="muted">${info.onlyLoc} Fahrt(en) gibt es nur auf diesem Gerät. Sie werden hier entfernt.</p>`, buttons: [{ label: 'Abbrechen', value: false }, { label: 'Verwerfen', value: true, cls: 'danger' }] }))) return null;
+      return all(v);
+    }
+    const ch = all('merge'), opt = (k, val) => `<option value="${val}" ${ch[k] === val ? 'selected' : ''}>${{ remote: '☁️ Online', local: '📱 Dieses Gerät', merge: '🔀 Beides' }[val]}</option>`;
+    const pr = dialog({ title: '⚙️ Je Datenart wählen', cls: 'syncdlg', html: `<div class="form syncadv">${Object.entries(S.CATS).map(([k, l]) => `<label class="f">${esc(l)}<select class="inp" data-cat="${k}">${['merge', 'remote', 'local'].map(x => opt(k, x)).join('')}</select></label>`).join('')}</div><p class="small muted">„Dieses Gerät“ überschreibt den Online-Stand dieser Datenart; bei Fahrten werden dann online-only Fahrten gelöscht. „Beides“ führt zusammen.</p>`,
+      buttons: [{ label: 'Abbrechen', value: false }, { label: 'Abgleichen', value: true, cls: 'pri' }] });
+    document.querySelectorAll('.syncadv [data-cat]').forEach(x => { x.onchange = () => { ch[x.dataset.cat] = x.value; }; });
+    return (await pr) ? ch : null;
+  }; });
   bus.on('online', ev => { if (['SIGNED_IN', 'init', 'code', 'mfa', 'refresh'].includes(ev)) setTimeout(() => import('./invite.js').then(m => m.applyRef()).catch(() => { }), 1500); }); // Einladung annehmen: Freundschaftsanfrage an den Einladenden
   reconnectKnown().catch(() => { });
   // Barrierefreiheit: Sprunglink zum Inhalt (ohne den Hash-Router zu stören), Tastenkürzel-Übersicht mit ?

@@ -1628,3 +1628,64 @@ Dschungel: Affen und Papageien	Giungla: scimmie e pappagalli
 # km am Nilufer entlang: Pyramiden von Gizeh, die Sphinx, Pharaonen-Kolosse, Obelisken, Krokodile, Nilpferde und eine Kamelkarawane.	# km lungo il Nilo: piramidi di Giza, la Sfinge, colossi dei faraoni, obelischi, coccodrilli, ippopotami e una carovana di cammelli.
 Abenteuer-Mix: Straße, Schotter, Pfad	Mix avventura: strada, ghiaia, sentiero
 # km mit wechselndem Untergrund: Landstraße durch Dörfer, Schotter durchs Feld, ein schmaler Waldpfad und ein Feldweg. Der Rollwiderstand ändert sich mit.	# km su fondo variabile: strada tra i paesi, ghiaia tra i campi, uno stretto sentiero nel bosco e uno sterrato. Cambia anche la resistenza al rotolamento.
+Uhrzeit anzeigen	Mostra ora
+Kleines Uhr-Widget über Steigung und Höhenmetern	Piccolo orologio sopra pendenza e dislivello
+Ø Leistung, NP, kJ, kcal und XP unter den Hauptwerten (sonst nur in der Auswertung)	Potenza media, NP, kJ, kcal e XP sotto i valori principali (altrimenti solo nell'analisi)
+Gleich ⬆️ härter	Ora ⬆️ più duro
+Gleich ⬇️ leichter	Ora ⬇️ più leggero
+Gleich ↔️ weiter so	Ora ↔️ continua così
+Letztes Intervall – alles rein!	Ultimo intervallo – dai tutto!
+Endspurt! Gleich hast du es geschafft.	Sprint finale! Ce l'hai quasi fatta.
+Ein letztes Mal – zeig, was du kannst!	Un'ultima volta – mostra cosa sai fare!
+Jetzt wird es hart – du schaffst das!	Ora si fa dura – ce la fai!
+Kurz und stark – volle Konzentration!	Breve e intenso – massima concentrazione!
+Beißen! Genau das macht dich schneller.	Stringi i denti! È questo che ti rende più veloce.
+Kopf runter, Druck aufs Pedal!	Testa bassa, spingi sui pedali!
+Schwelle: gleichmäßig und stark.	Soglia: costante e forte.
+Rhythmus finden und Druck halten!	Trova il ritmo e mantieni la spinta!
+Ruhig atmen, stark treten.	Respira con calma, pedala forte.
+Tempo halten, Schultern locker.	Mantieni il ritmo, spalle rilassate.
+Schön gleichmäßig – du machst das gut.	Bello costante – stai andando bene.
+Rund treten, Kraft sparen.	Pedala rotondo, risparmia energia.
+Durchatmen – das hast du dir verdient!	Respira – te lo sei meritato!
+Locker treten, trinken, erholen.	Pedala leggero, bevi, recupera.
+Lass die Beine kurz ausruhen.	Lascia riposare un attimo le gambe.
+Frei fahren – dein Tempo!	Pedala libero – il tuo ritmo!
+Jetzt bestimmst du das Tempo.	Ora decidi tu il ritmo.
+Welche Daten sollen gelten?	Quali dati devono valere?
+Erweitert …	Avanzate …
+Online übernehmen	Usa i dati online
+Dieses Gerät behalten	Mantieni questo dispositivo
+Zusammenführen	Unisci
+Fahrten hier	uscite qui
+Fahrten online	uscite online
+# nur hier	# solo qui
+# nur online	# solo online
+Profil und Einstellungen	Profilo e impostazioni
+unterschiedlich	diverso
+Je Datenart wählen	Scegli per tipo di dati
+Online überschreiben?	Sovrascrivere i dati online?
+Überschreiben	Sovrascrivi
+Lokale Fahrten verwerfen?	Scartare le uscite locali?
+Profil, Avatar und Anzeige	Profilo, avatar e display
+Einstellungen, Geräte, Tastenbelegung	Impostazioni, dispositivi, tasti
+Level, XP, Abzeichen, Rekorde, Geister	Livello, XP, badge, record, fantasmi
+Trainingsplan und eigene Pläne	Piano di allenamento e piani propri
+Eigene Strecken	Percorsi propri
+Eigene Workouts	Allenamenti propri
+Online	Online
+Dieses Gerät	Questo dispositivo
+Beides	Entrambi
+Das Tresor-Passwort stimmt nicht – bitte noch einmal (nicht das Login-Passwort).	La password della cassaforte è errata – riprova (non quella di accesso).
+Blutmond! Der Mond steht heute tiefrot am Himmel.	Luna di sangue! Stanotte la luna è rosso scuro.
+Sonnenfinsternis! Der Mond schiebt sich vor die Sonne …	Eclissi solare! La luna passa davanti al sole …
+Altes Rom	Antica Roma
+Wikinger	Vichinghi
+Piraten	Pirati
+Altes Rom: Via Appia zum Kolosseum	Antica Roma: Via Appia fino al Colosseo
+Wikinger: Fjord der Drachenboote	Vichinghi: il fiordo dei drakkar
+Pirateninsel: Schatzbucht	Isola dei pirati: Baia del Tesoro
+# km auf römischem Pflaster: Aquädukt, Triumphbogen, Tempel, Kolosseum, Pinien und Zypressen – und eine marschierende Legion.	# km su basolato romano: acquedotto, arco trionfale, tempio, Colosseo, pini e cipressi – e una legione in marcia.
+# km am Fjord: Langhäuser mit Grasdach, Drachenboote mit gestreiften Segeln, Runensteine, Krieger mit Rundschilden und krächzende Raben.	# km lungo il fiordo: case lunghe con tetto d'erba, drakkar con vele a strisce, pietre runiche, guerrieri con scudi rotondi e corvi.
+# km um eine Karibikinsel: Piratenschiffe mit Totenkopfflagge, Kanonendonner, Schatztruhen, ein Wrack und eine Hafen-Taverne.	# km intorno a un'isola caraibica: navi pirata con il Jolly Roger, colpi di cannone, forzieri, un relitto e una taverna.
+Römisches Pflaster	Basolato romano

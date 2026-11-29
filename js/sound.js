@@ -127,7 +127,7 @@ export function update(st) {
     while (N.tick < t + .25) { pawl(N.tick, vol * (.8 + Math.random() * .4)); N.tick += 1 / rate * (.95 + Math.random() * .1); }
   } else N.tick = 0;
   // Meer: ruhiges Rauschen plus einzelne Wellen, die anlaufen und auslaufen
-  const coast = ['coast', 'tropical', 'fjord'].includes(st.theme) && !st.tunnel && V('sea') > 0;
+  const coast = ['coast', 'tropical', 'fjord', 'viking', 'pirate'].includes(st.theme) && !st.tunnel && V('sea') > 0;
   set(N.sea.g.gain, coast ? .12 * V('sea') : 0, .8);
   if (!coast) set(N.surf.g.gain, 0, .5);
   else if (t > N.wave) {
@@ -199,7 +199,7 @@ function bird(t) {
 
 /* ---------- Tierstimmen (synthetisch) ---------- */
 // Abstand zwischen zwei Rufen derselben Art (s)
-const COOL = { dog: [7, 16], cat: [10, 24], pig: [6, 14], donkey: [16, 34], horse: [14, 30], sheep: [6, 15], cow: [9, 20], rooster: [22, 45], chicken: [5, 12], monkey: [4, 10], parrot: [3, 8], croc: [12, 26], hippo: [9, 20], camel: [12, 26], elephant: [16, 32], zebra: [12, 26], frog: [3, 7] };
+const COOL = { dog: [7, 16], cat: [10, 24], pig: [6, 14], donkey: [16, 34], horse: [14, 30], sheep: [6, 15], cow: [9, 20], rooster: [22, 45], chicken: [5, 12], monkey: [4, 10], parrot: [3, 8], croc: [12, 26], hippo: [9, 20], camel: [12, 26], elephant: [16, 32], zebra: [12, 26], frog: [3, 7], plane: [25, 50], heli: [9, 10], siren: [7, 8], crowd: [8, 16], march: [5, 6], horn: [25, 50], raven: [5, 12], cannon: [.5, 1], gull: [4, 10] };
 // Stimme: Grundton-Verlauf (pts: [Zeit, Hz]), Klangfarbe über Formant-Filter, Vibrato, Rauschanteil, Hüllkurve
 function voice(t, { pts, type = 'sawtooth', dur, vol, pan = 0, form = [], lp = 0, vib = 0, vibD = 0, noise = 0, nf = 1500, nq = 1 }) {
   const g = ctx.createGain(), o = ctx.createOscillator(); o.type = type;
@@ -232,6 +232,16 @@ export function animal(kind, near = 1, pan = 0, t = now()) {
     case 'camel': voice(t, { ...P, pts: [[0, 150], [.55, 100]], dur: .65, vol: .2 * v, vib: 24, vibD: 45, lp: 650, noise: .3, nf: 400 }); break;
     case 'elephant': voice(t, { ...P, pts: [[0, 430], [.2, 720], [.95, 540]], dur: 1.0, vol: .13 * v, form: [[1100, 3, 1], [2200, 5, .6]], vib: 7, vibD: 35 }); break;
     case 'zebra': for (let i = 0; i < 3; i++) voice(t + i * .22, { ...P, pts: [[0, 640], [.14, 420]], dur: .17, vol: .1 * v, noise: .3, nf: 900, form: [[900, 3, 1]] }); break;
+    case 'plane': { const s = ctx.createBufferSource(); s.buffer = NB.whoosh; s.loop = true; const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 380; const g = ctx.createGain(), vv = .22 * near * V('traffic'); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vv, t + 3); g.gain.linearRampToValueAtTime(0, t + 8); s.connect(f).connect(g).connect(amb); s.start(t); s.stop(t + 8.1); break; }
+    case 'heli': { const s = ctx.createBufferSource(); s.buffer = NB.snare; s.loop = true; const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 520; const g = ctx.createGain(), am = ctx.createGain(), l = ctx.createOscillator(), lg = ctx.createGain(); l.type = 'square'; l.frequency.value = 17; lg.gain.value = .5; l.connect(lg).connect(am.gain); am.gain.value = .5;
+      const vv = .35 * near * V('traffic'); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vv, t + .5); g.gain.setValueAtTime(vv, t + 9); g.gain.linearRampToValueAtTime(0, t + 10); s.connect(f).connect(am).connect(g).connect(amb); s.start(t); l.start(t); s.stop(t + 10.1); l.stop(t + 10.1); break; }
+    case 'siren': for (let i = 0; i < 8; i++) voice(t + i * .5, { ...P, type: 'triangle', pts: [[0, i % 2 ? 870 : 650], [.45, i % 2 ? 870 : 650]], dur: .48, vol: .07 * near * V('traffic') }); break;
+    case 'crowd': { const s = ctx.createBufferSource(); s.buffer = NB.whoosh; s.loop = true; const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1100; f.Q.value = .6; const g = ctx.createGain(), vv = .28 * near * V('animals'); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vv * .5, t + .8); g.gain.linearRampToValueAtTime(vv, t + 2); g.gain.linearRampToValueAtTime(0, t + 4.5); s.connect(f).connect(g).connect(amb); s.start(t); s.stop(t + 4.6); break; }
+    case 'march': for (let i = 0; i < 10; i++) { voice(t + i * .5, { ...P, type: 'sine', pts: [[0, 95], [.12, 55]], dur: .16, vol: .35 * near * V('animals') }); voice(t + i * .5 + .25, { ...P, type: 'sine', pts: [[0, 70], [.08, 50]], dur: .08, vol: .12 * near * V('animals'), noise: .6, nf: 300 }); } break;
+    case 'horn': voice(t, { ...P, pts: [[0, 104], [.4, 112], [2.4, 108]], dur: 2.6, vol: .18 * near * V('animals'), lp: 900, vib: 4, vibD: 2, form: [[420, 2, 1], [900, 3, .5]] }); break;
+    case 'raven': for (let i = 0; i < 2 + (Math.random() * 2 | 0); i++) voice(t + i * .42, { ...P, pts: [[0, 560], [.25, 420]], dur: .3, vol: .12 * near * V('animals'), form: [[1200, 3, 1]], noise: .45, nf: 1400 }); break;
+    case 'cannon': { const s = ctx.createBufferSource(); s.buffer = NB.whoosh; const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(900, t); f.frequency.exponentialRampToValueAtTime(120, t + 1.5); const g = ctx.createGain(), vv = .9 * near * V('animals'); g.gain.setValueAtTime(vv, t); g.gain.exponentialRampToValueAtTime(.001, t + 1.6); s.connect(f).connect(g).connect(amb); s.start(t); voice(t, { ...P, type: 'sine', pts: [[0, 70], [.6, 32]], dur: .8, vol: .5 * near * V('animals') }); break; }
+    case 'gull': for (let i = 0; i < 3; i++) voice(t + i * .3, { ...P, pts: [[0, 1500], [.18, 950]], dur: .24, vol: .07 * near * V('animals'), vib: 14, vibD: 40, form: [[1800, 3, 1]] }); break;
     case 'frog': for (let i = 0; i < 2; i++) voice(t + i * .18, { ...P, pts: [[0, 180], [.1, 150]], dur: .12, vol: .12 * v, vib: 60, vibD: 40, lp: 900 }); break;
   }
 }

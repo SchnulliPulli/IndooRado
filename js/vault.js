@@ -15,6 +15,13 @@ async function derive(pass, salt, iter = ITER) {
   const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass.normalize('NFC')), 'PBKDF2', false, ['deriveKey']);
   return crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: iter }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
 }
+// Alle Schlüssel, die dieses Gerät je hatte (z. B. nach neu eingerichtetem Tresor): alte Dateien bleiben lesbar
+async function rememberKey(id, key) { await kv.set('vaultKey:' + id, key); const ids = await kv.get('vaultKeyIds', []); if (!ids.includes(id)) await kv.set('vaultKeyIds', [...ids, id].slice(-8)); }
+export async function decryptAny(u8) {
+  try { return { data: await decrypt(u8), stale: false }; } catch (e) { if (e.locked) throw e; }
+  for (const id of await kv.get('vaultKeyIds', [])) { if (id === vault.meta?.id) continue; const k = await kv.get('vaultKey:' + id, null); if (!k) continue; try { return { data: await decrypt(u8, k), stale: true }; } catch (e) { } }
+  return null; // mit keinem bekannten Schlüssel lesbar
+}
 export const isEncrypted = u8 => u8.length > 16 && MAGIC.every((b, i) => u8[i] === b);
 export async function encrypt(data, key = vault.key) {
   const plain = data instanceof Uint8Array ? data : data instanceof Blob ? new Uint8Array(await data.arrayBuffer()) : new TextEncoder().encode(String(data));
@@ -30,13 +37,14 @@ export async function loadVault(io) {
   let meta = null; try { const b = await io.getRaw('vault.json'); if (b) meta = JSON.parse(await b.text()); } catch (e) { if (!/not.?found/i.test(e.message)) throw e; }
   vault.meta = meta; vault.key = meta ? await kv.get('vaultKey:' + meta.id, null) : null;
   vault.status = !meta ? 'off' : vault.key ? 'on' : 'locked';
+  if (vault.key && !(await kv.get('vaultKeyIds', [])).includes(meta.id)) await rememberKey(meta.id, vault.key); // ältere App-Stände
   return vault.status;
 }
 // Einschalten: Schlüssel erzeugen, Prüfwert und Salz online ablegen, Schlüssel lokal speichern
 export async function enableVault(io, pass) {
   const salt = crypto.getRandomValues(new Uint8Array(16)), key = await derive(pass, salt), id = b64(crypto.getRandomValues(new Uint8Array(9)));
   const meta = { v: 1, id, alg: 'PBKDF2-SHA256/AES-256-GCM', iter: ITER, salt: b64(salt), check: b64(await encrypt(CHECK, key)), created: new Date().toISOString() };
-  await kv.set('vaultKey:' + id, key);
+  await rememberKey(id, key);
   vault.key = key; vault.meta = meta; vault.status = 'on';
   await io.putRaw('vault.json', JSON.stringify(meta), 'application/json');
 }
@@ -46,7 +54,7 @@ export async function unlockVault(pass) {
   const key = await derive(pass, unb64(m.salt), m.iter);
   let ok = false; try { ok = new TextDecoder().decode(await decrypt(unb64(m.check), key)) ; ok = ok === CHECK || OLD_CHECKS.includes(ok); } catch (e) { }
   if (!ok) throw new Error('Tresor-Passwort stimmt nicht');
-  await kv.set('vaultKey:' + m.id, key); vault.key = key; vault.status = 'on';
+  await rememberKey(m.id, key); vault.key = key; vault.status = 'on';
 }
 export async function forgetLocalKey() { if (vault.meta) await kv.del('vaultKey:' + vault.meta.id); vault.key = null; vault.status = vault.meta ? 'locked' : 'off'; }
 export async function disableVaultMeta(io) { const id = vault.meta?.id; await io.delRaw('vault.json'); if (id) await kv.del('vaultKey:' + id); vault.meta = null; vault.key = null; vault.status = 'off'; }

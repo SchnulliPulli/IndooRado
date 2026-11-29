@@ -2807,3 +2807,64 @@ Dschungel: Affen und Papageien	Jungle: monkeys and parrots
 # km am Nilufer entlang: Pyramiden von Gizeh, die Sphinx, Pharaonen-Kolosse, Obelisken, Krokodile, Nilpferde und eine Kamelkarawane.	# km along the Nile: the pyramids of Giza, the Sphinx, pharaoh colossi, obelisks, crocodiles, hippos and a camel caravan.
 Abenteuer-Mix: Straße, Schotter, Pfad	Adventure mix: road, gravel, trail
 # km mit wechselndem Untergrund: Landstraße durch Dörfer, Schotter durchs Feld, ein schmaler Waldpfad und ein Feldweg. Der Rollwiderstand ändert sich mit.	# km on changing surfaces: country road through villages, gravel through fields, a narrow forest trail and a dirt track. Rolling resistance changes too.
+Uhrzeit anzeigen	Show clock
+Kleines Uhr-Widget über Steigung und Höhenmetern	Small clock widget above gradient and elevation
+Ø Leistung, NP, kJ, kcal und XP unter den Hauptwerten (sonst nur in der Auswertung)	Avg power, NP, kJ, kcal and XP below the main values (otherwise only in the analysis)
+Gleich ⬆️ härter	Next ⬆️ harder
+Gleich ⬇️ leichter	Next ⬇️ easier
+Gleich ↔️ weiter so	Next ↔️ keep it up
+Letztes Intervall – alles rein!	Last interval – give it everything!
+Endspurt! Gleich hast du es geschafft.	Final push! Almost done.
+Ein letztes Mal – zeig, was du kannst!	One last time – show what you've got!
+Jetzt wird es hart – du schaffst das!	Now it gets hard – you can do it!
+Kurz und stark – volle Konzentration!	Short and strong – full focus!
+Beißen! Genau das macht dich schneller.	Dig in! This is what makes you faster.
+Kopf runter, Druck aufs Pedal!	Head down, push the pedals!
+Schwelle: gleichmäßig und stark.	Threshold: steady and strong.
+Rhythmus finden und Druck halten!	Find your rhythm and hold the pressure!
+Ruhig atmen, stark treten.	Breathe calmly, pedal strong.
+Tempo halten, Schultern locker.	Hold the pace, relax your shoulders.
+Schön gleichmäßig – du machst das gut.	Nice and steady – you're doing well.
+Rund treten, Kraft sparen.	Pedal smoothly, save energy.
+Durchatmen – das hast du dir verdient!	Breathe – you've earned it!
+Locker treten, trinken, erholen.	Spin easy, drink, recover.
+Lass die Beine kurz ausruhen.	Let your legs rest for a bit.
+Frei fahren – dein Tempo!	Free ride – your pace!
+Jetzt bestimmst du das Tempo.	Now you set the pace.
+Welche Daten sollen gelten?	Which data should apply?
+Erweitert …	Advanced …
+Online übernehmen	Use online data
+Dieses Gerät behalten	Keep this device
+Zusammenführen	Merge
+Fahrten hier	rides here
+Fahrten online	rides online
+# nur hier	# only here
+# nur online	# only online
+Profil und Einstellungen	Profile and settings
+unterschiedlich	different
+Je Datenart wählen	Choose per data type
+Online überschreiben?	Overwrite online data?
+Überschreiben	Overwrite
+Lokale Fahrten verwerfen?	Discard local rides?
+Profil, Avatar und Anzeige	Profile, avatar and display
+Einstellungen, Geräte, Tastenbelegung	Settings, devices, button mapping
+Level, XP, Abzeichen, Rekorde, Geister	Level, XP, badges, records, ghosts
+Trainingsplan und eigene Pläne	Training plan and custom plans
+Eigene Strecken	Custom routes
+Eigene Workouts	Custom workouts
+Online	Online
+Dieses Gerät	This device
+Beides	Both
+Das Tresor-Passwort stimmt nicht – bitte noch einmal (nicht das Login-Passwort).	The vault password is wrong – please try again (not the login password).
+Blutmond! Der Mond steht heute tiefrot am Himmel.	Blood moon! The moon is deep red tonight.
+Sonnenfinsternis! Der Mond schiebt sich vor die Sonne …	Solar eclipse! The moon is sliding in front of the sun …
+Altes Rom	Ancient Rome
+Wikinger	Vikings
+Piraten	Pirates
+Altes Rom: Via Appia zum Kolosseum	Ancient Rome: Via Appia to the Colosseum
+Wikinger: Fjord der Drachenboote	Vikings: fjord of the dragon ships
+Pirateninsel: Schatzbucht	Pirate island: Treasure Bay
+# km auf römischem Pflaster: Aquädukt, Triumphbogen, Tempel, Kolosseum, Pinien und Zypressen – und eine marschierende Legion.	# km on Roman cobbles: aqueduct, triumphal arch, temple, Colosseum, umbrella pines and cypresses – and a marching legion.
+# km am Fjord: Langhäuser mit Grasdach, Drachenboote mit gestreiften Segeln, Runensteine, Krieger mit Rundschilden und krächzende Raben.	# km along the fjord: turf-roofed longhouses, dragon ships with striped sails, rune stones, warriors with round shields and croaking ravens.
+# km um eine Karibikinsel: Piratenschiffe mit Totenkopfflagge, Kanonendonner, Schatztruhen, ein Wrack und eine Hafen-Taverne.	# km around a Caribbean island: pirate ships with the Jolly Roger, cannon fire, treasure chests, a wreck and a harbour tavern.
+Römisches Pflaster	Roman cobbles

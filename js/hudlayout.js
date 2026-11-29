@@ -6,7 +6,7 @@ import { esc } from './util.js';
 
 export const WIDGETS = [
   ['top', 'Leistung und Werte', 'zoom'], ['wo', 'Workout', 'zoom'], ['riders', 'Fahrerliste', 'zoom'], ['right', 'Steigung und Gang', 'zoom'],
-  ['mini', 'Karte', 'size'], ['elev', 'Höhenprofil', 'size'], ['msg', 'Meldungen', 'zoom'], ['ring', 'Watt-Ring', 'zoom'],
+  ['mini', 'Karte', 'size'], ['elev', 'Höhenprofil', 'size'], ['msg', 'Meldungen', 'zoom'], ['ring', 'Watt-Ring', 'zoom'], ['demopad', 'Demo-Steuerung', 'zoom'],
 ];
 // Zusätzliche Widgets: einzelne Werte oder Verlaufskurven
 export const METRICS = {
@@ -109,7 +109,7 @@ function place(el, x, y) {
 function unplace(el) { for (const k of ['position', 'left', 'top', 'right', 'bottom', 'transform', 'translate', 'margin', 'transformOrigin']) el.style[k] = ''; delete el.dataset.user; }
 
 // Überlappungen auflösen: Widgets nacheinander platzieren, kollidierende verschieben
-const ORDER = ['top', 'right', 'mini', 'elev', 'wo', 'riders', 'msg', 'ring'];
+const ORDER = ['top', 'right', 'mini', 'elev', 'wo', 'riders', 'msg', 'ring', 'demopad'];
 export function arrange(root) {
   if (root.classList.contains('hudedit')) return;
   const obst = [], vis = el => el && !el.hidden && !el.classList.contains('w-hidden') && el.getClientRects().length > 0;

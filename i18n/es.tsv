@@ -1536,3 +1536,64 @@ Dschungel: Affen und Papageien	Selva: monos y loros
 # km am Nilufer entlang: Pyramiden von Gizeh, die Sphinx, Pharaonen-Kolosse, Obelisken, Krokodile, Nilpferde und eine Kamelkarawane.	# km junto al Nilo: pirámides de Guiza, la Esfinge, colosos de faraones, obeliscos, cocodrilos, hipopótamos y una caravana de camellos.
 Abenteuer-Mix: Straße, Schotter, Pfad	Mezcla aventura: carretera, grava, sendero
 # km mit wechselndem Untergrund: Landstraße durch Dörfer, Schotter durchs Feld, ein schmaler Waldpfad und ein Feldweg. Der Rollwiderstand ändert sich mit.	# km con firme cambiante: carretera por pueblos, grava entre campos, un sendero estrecho de bosque y un camino de tierra. La resistencia a la rodadura cambia.
+Uhrzeit anzeigen	Mostrar hora
+Kleines Uhr-Widget über Steigung und Höhenmetern	Pequeño reloj sobre pendiente y desnivel
+Ø Leistung, NP, kJ, kcal und XP unter den Hauptwerten (sonst nur in der Auswertung)	Potencia media, NP, kJ, kcal y XP bajo los valores principales (si no, solo en el análisis)
+Gleich ⬆️ härter	Ahora ⬆️ más duro
+Gleich ⬇️ leichter	Ahora ⬇️ más suave
+Gleich ↔️ weiter so	Ahora ↔️ sigue así
+Letztes Intervall – alles rein!	¡Último intervalo – a tope!
+Endspurt! Gleich hast du es geschafft.	¡Sprint final! Ya casi lo tienes.
+Ein letztes Mal – zeig, was du kannst!	Una última vez – ¡demuestra lo que vales!
+Jetzt wird es hart – du schaffst das!	Ahora se pone duro – ¡tú puedes!
+Kurz und stark – volle Konzentration!	Corto e intenso – ¡concentración total!
+Beißen! Genau das macht dich schneller.	¡Aprieta! Esto es lo que te hace más rápido.
+Kopf runter, Druck aufs Pedal!	¡Cabeza abajo, presión al pedal!
+Schwelle: gleichmäßig und stark.	Umbral: constante y fuerte.
+Rhythmus finden und Druck halten!	¡Encuentra el ritmo y mantén la presión!
+Ruhig atmen, stark treten.	Respira tranquilo, pedalea fuerte.
+Tempo halten, Schultern locker.	Mantén el ritmo, hombros relajados.
+Schön gleichmäßig – du machst das gut.	Bien constante – lo estás haciendo bien.
+Rund treten, Kraft sparen.	Pedalea redondo, ahorra fuerza.
+Durchatmen – das hast du dir verdient!	Respira – ¡te lo has ganado!
+Locker treten, trinken, erholen.	Pedalea suave, bebe, recupera.
+Lass die Beine kurz ausruhen.	Deja descansar las piernas un momento.
+Frei fahren – dein Tempo!	Rodar libre – ¡tu ritmo!
+Jetzt bestimmst du das Tempo.	Ahora marcas tú el ritmo.
+Welche Daten sollen gelten?	¿Qué datos deben valer?
+Erweitert …	Avanzado …
+Online übernehmen	Usar datos online
+Dieses Gerät behalten	Mantener este dispositivo
+Zusammenführen	Combinar
+Fahrten hier	recorridos aquí
+Fahrten online	recorridos online
+# nur hier	# solo aquí
+# nur online	# solo online
+Profil und Einstellungen	Perfil y ajustes
+unterschiedlich	diferente
+Je Datenart wählen	Elegir por tipo de datos
+Online überschreiben?	¿Sobrescribir los datos online?
+Überschreiben	Sobrescribir
+Lokale Fahrten verwerfen?	¿Descartar recorridos locales?
+Profil, Avatar und Anzeige	Perfil, avatar y pantalla
+Einstellungen, Geräte, Tastenbelegung	Ajustes, dispositivos, botones
+Level, XP, Abzeichen, Rekorde, Geister	Nivel, XP, insignias, récords, fantasmas
+Trainingsplan und eigene Pläne	Plan de entrenamiento y planes propios
+Eigene Strecken	Rutas propias
+Eigene Workouts	Entrenamientos propios
+Online	Online
+Dieses Gerät	Este dispositivo
+Beides	Ambos
+Das Tresor-Passwort stimmt nicht – bitte noch einmal (nicht das Login-Passwort).	La contraseña de la caja fuerte no es correcta – inténtalo de nuevo (no la de inicio de sesión).
+Blutmond! Der Mond steht heute tiefrot am Himmel.	¡Luna de sangre! La luna está roja intensa.
+Sonnenfinsternis! Der Mond schiebt sich vor die Sonne …	¡Eclipse solar! La luna se pone delante del sol …
+Altes Rom	Antigua Roma
+Wikinger	Vikingos
+Piraten	Piratas
+Altes Rom: Via Appia zum Kolosseum	Antigua Roma: Vía Apia al Coliseo
+Wikinger: Fjord der Drachenboote	Vikingos: el fiordo de los drakkars
+Pirateninsel: Schatzbucht	Isla pirata: Bahía del Tesoro
+# km auf römischem Pflaster: Aquädukt, Triumphbogen, Tempel, Kolosseum, Pinien und Zypressen – und eine marschierende Legion.	# km sobre adoquines romanos: acueducto, arco de triunfo, templo, Coliseo, pinos y cipreses – y una legión en marcha.
+# km am Fjord: Langhäuser mit Grasdach, Drachenboote mit gestreiften Segeln, Runensteine, Krieger mit Rundschilden und krächzende Raben.	# km junto al fiordo: casas largas con techo de hierba, drakkars con velas a rayas, piedras rúnicas, guerreros con escudos redondos y cuervos.
+# km um eine Karibikinsel: Piratenschiffe mit Totenkopfflagge, Kanonendonner, Schatztruhen, ein Wrack und eine Hafen-Taverne.	# km alrededor de una isla caribeña: barcos piratas con la calavera, cañonazos, cofres del tesoro, un naufragio y una taberna.
+Römisches Pflaster	Adoquines romanos

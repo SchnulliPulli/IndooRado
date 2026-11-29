@@ -57,7 +57,6 @@ export async function render(el) {
         <div class="hbox"><b id="hSpd" class="num">0,0</b><span>km/h</span></div>
         <div class="hbox"><b id="hDist" class="num">0,0</b><span>km</span></div>
         <div class="hbox"><b id="hTime" class="num">0:00</b><span id="hTimeL">Zeit</span></div>
-        <div class="hbox"><b id="hAsc" class="num">0</b><span>Hm</span></div>
       </div>
       <div class="hud-sub num small" id="hSub"></div>
     </div>
@@ -77,7 +76,8 @@ export async function render(el) {
       <div class="riders" id="riders" data-drag="riders"></div>
     </div>
     <div class="hud-right" data-drag="right">
-      <div class="gradebox"><b class="num" id="hGrade">0,0</b><span>% Steigung</span><div class="gradeicon" id="gIcon"></div></div>
+      <div class="hbox clockbox" id="clockBox" hidden><b class="num" id="hClock">--:--</b><span>Uhrzeit</span></div>
+      <div class="gradebox"><b class="num" id="hGrade">0,0</b><span>% Steigung</span><div class="gradeicon"><i id="gIcon"></i></div><div class="gradeasc"><b class="num" id="hAsc">0</b><span>Hm</span></div></div>
       <div class="gearbox"><button class="gbtn" id="gUp" aria-label="Hochschalten">+</button><div class="gearval"><b class="num" id="hGear">12</b><span id="hGearSub">Gang</span></div><button class="gbtn" id="gDn" aria-label="Runterschalten">−</button></div>
       <div class="hbox small draftbox" id="draftBox" hidden><b class="num" id="hDraft">0 %</b><span>Windschatten</span></div>
       <div class="hbox small" id="pacerBox" hidden><b class="num" id="hPacer">0 m</b><span id="pacerL">zum Schrittmacher</span></div>
@@ -184,6 +184,7 @@ async function start(el) {
   let world;
   try { world = new World(canvas, route, profile); }
   catch (e) { $('#loadTxt').textContent = 'WebGL konnte nicht gestartet werden: ' + e.message; return; }
+  world.onEgg = msg => { flash(msg, 5000); sound.fanfare?.(); }; // Easter Eggs am Himmel (Ultra)
   S = {
     el, route, wo, world, state: 'ready', t: 0, dist: 0, v: 0, crank: 0, gear: clamp(sel.gear ?? 13, 0, setGears().length - 1), mode: sel.mode, ergW: sel.ergW, wOff: 0, wT: 0,
     samples: [], shots: [], kj: 0, asc: 0, lastE: null, lap: 0, startWall: null, idle: 0, curP: 0, lastSend: 0, p3: [],
@@ -407,7 +408,7 @@ function bindUi() {
   el.addEventListener('click', e => { if (e.target.closest('#pupBox')) usePup(S, flash); if (e.target.closest('#tPhoto')) photoMode(S, true); });
   // Workout-Box einklappen (Kopfzeile antippen)
   $('#woBox', el).classList.toggle('collapsed', !!profile.woCollapsed);
-  $('#woName', el).parentElement.parentElement.onclick = () => { profile.woCollapsed = !profile.woCollapsed; saveProfile(); $('#woBox', el).classList.toggle('collapsed', profile.woCollapsed); requestAnimationFrame(layout); };
+  $('.wo-head', el).onclick = () => { profile.woCollapsed = !profile.woCollapsed; saveProfile(); $('#woBox', el).classList.toggle('collapsed', profile.woCollapsed); requestAnimationFrame(layout); };
   // Trainingsbuddy während der Fahrt dazuschalten oder wegschicken (ersetzt einen festen Schrittmacher)
   const updBuddy = () => { $('#tBuddyL', el).textContent = S.pacer?.buddy ? 'Buddy weg' : 'Buddy'; $('#tBuddy', el).classList.toggle('on', !!S.pacer?.buddy); };
   updBuddy();
@@ -934,12 +935,27 @@ function segInfo(g) {
   const pct = g.a == null ? '' : ` · ${Math.round((g.a + g.b) / 2 * 100 * k)} %`;
   return { w, pct, cad: cr ? `${cr[0]}–${cr[1]} rpm` : '', dur: fmtT(g.dur), text: g.text || '' };
 }
+// Kurzer Ansporn passend zum nächsten Intervall
+const MOT = {
+  last: ['Letztes Intervall – alles rein!', 'Endspurt! Gleich hast du es geschafft.', 'Ein letztes Mal – zeig, was du kannst!'],
+  hard: ['Jetzt wird es hart – du schaffst das!', 'Kurz und stark – volle Konzentration!', 'Beißen! Genau das macht dich schneller.', 'Kopf runter, Druck aufs Pedal!'],
+  thr: ['Schwelle: gleichmäßig und stark.', 'Rhythmus finden und Druck halten!', 'Ruhig atmen, stark treten.'],
+  tempo: ['Tempo halten, Schultern locker.', 'Schön gleichmäßig – du machst das gut.', 'Rund treten, Kraft sparen.'],
+  easy: ['Durchatmen – das hast du dir verdient!', 'Locker treten, trinken, erholen.', 'Lass die Beine kurz ausruhen.'],
+  free: ['Frei fahren – dein Tempo!', 'Jetzt bestimmst du das Tempo.'],
+};
+function motivate(nx, wi) {
+  const f = nx.a == null ? null : (nx.a + nx.b) / 2, i = (wi.i + (S.t | 0)) % 7, pick = a => a[i % a.length];
+  if (!S.wo.segs[wi.i + 2]) return pick(MOT.last);
+  return pick(f == null ? MOT.free : f >= 1.05 ? MOT.hard : f >= .88 ? MOT.thr : f >= .65 ? MOT.tempo : MOT.easy);
+}
 function showPreview(wi) {
   const b = $('#woPrev', S.el); if (!b) return; const nx = wi.next, f = segInfo(nx), cur = wi.g.a == null ? null : (wi.g.a + wi.g.b) / 2, nf = nx.a == null ? null : (nx.a + nx.b) / 2;
-  const dir = cur == null || nf == null ? '' : nf > cur + .03 ? '⬆️ härter' : nf < cur - .03 ? '⬇️ leichter' : '↔️ gleich';
-  b.innerHTML = `<small>Gleich · ${dir}</small><b>${esc(f.w)}</b><span>⏱ ${esc(f.dur)}${f.cad ? ' · ' + esc(f.cad) : ''}${esc(f.pct)}</span>${f.text ? `<em>${esc(f.text)}</em>` : `<em>${esc(tipFor(nx, wi.i + 1, wi.g))}</em>`}`;
+  const dir = cur == null || nf == null ? 'Gleich' : nf > cur + .03 ? 'Gleich ⬆️ härter' : nf < cur - .03 ? 'Gleich ⬇️ leichter' : 'Gleich ↔️ weiter so';
+  const mot = motivate(nx, wi);
+  b.innerHTML = `<small>${esc(dir)}</small><b>${esc(f.w)}</b><span>⏱ ${esc(f.dur)}${f.cad ? ' · ' + esc(f.cad) : ''}</span><em>${esc(mot)}</em>`;
   b.hidden = false; requestAnimationFrame(() => b.classList.add('show'));
-  say(`In ${Math.round(wi.left)} Sekunden: ${f.w.replace('→', 'bis')}${f.cad ? ', Trittfrequenz ' + f.cad.replace('–', ' bis ').replace(' rpm', '') : ''}, für ${f.dur.replace(':', ' Minuten ')}${f.text ? '. ' + f.text : ''}`, 'workout');
+  say(`${mot} ${f.w.replace('→', 'bis')} für ${f.dur.replace(':', ' Minuten ')}`, 'workout');
 }
 function hidePreview() { const b = $('#woPrev', S?.el); if (!b) return; b.classList.remove('show'); setTimeout(() => { if (!b.classList.contains('show')) b.hidden = true; }, 400); }
 function cdShow(n) {
@@ -1156,7 +1172,7 @@ function step(dt, first) {
   }
   // Vorschau auf das nächste Intervall (rechtzeitig vorher) und Countdown 5-4-3-2-1 mit Piepen, beim Wechsel ein langer Ton
   if (wi && !wi.done && wi.next && wi.g.dur >= 8) {
-    const s = Math.ceil(wi.left), lead = Math.min(20, Math.max(8, wi.g.dur * .4));
+    const s = Math.ceil(wi.left), lead = Math.min(10, Math.max(6, wi.g.dur * .3));
     if (wi.left <= lead && S.prevFor !== wi.i) { S.prevFor = wi.i; showPreview(wi); }
     if (s <= 5 && s >= 1 && s !== S.lastBeep) { S.lastBeep = s; if (profile.countdown !== false && s <= 4) sound.beep(false); cdShow(s); }
   }
@@ -1231,10 +1247,11 @@ function hud() {
   const n = S.samples.length, avg = n ? S.samples.reduce((a, s) => a + s.p, 0) / n : 0, np = S.np.n ? Math.pow(S.np.s4 / S.np.n, .25) : avg;
   const xp = Math.round(S.odo / 1000 * 20 + S.t / 60 * 2 + S.asc * .5 + S.overtakes + S.climbLog.length * 25 + S.sprintLog.length * 20 + S.gates * 5);
   const L = levelOf(progress.xp + xp);
-  $('#hSub', el).hidden = profile.hudSub === false;
+  $('#hSub', el).hidden = profile.hudSub !== true; // kleine Zusatzwerte (Ø, NP, kJ, kcal) nur auf Wunsch, sonst in der Auswertung
+  { const cb = $('#clockBox', el); cb.hidden = profile.hudClock === false; if (!cb.hidden) $('#hClock', el).textContent = new Date().toLocaleTimeString(document.documentElement.lang, { hour: '2-digit', minute: '2-digit' }); }
   $('#hSub', el).innerHTML = `${S.windOn ? `<span>${S.windHead > .8 ? '💨 Gegenwind' : S.windHead < -.8 ? '🍃 Rückenwind' : '〰️ Seitenwind'} ${Math.round(Math.abs(S.windHead) * 3.6)} km/h</span>` : ''}<span>Ø ${Math.round(avg)} W</span><span>NP ${Math.round(np)} W</span><span>${Math.round(S.kj)} kJ</span><span>${Math.round(S.kj / .24 / 4.184)} kcal</span>${S.overtakes ? `<span>${S.overtakes} überholt</span>` : ''}<span class="xp">+${xp} XP · Lv ${L.lv}<i style="width:${(L.frac * 100).toFixed(0)}%"></i></span>`;
   const g = R.gradeAt(S.dist); $('#hGrade', el).textContent = f(g); $('.gradebox', el).dataset.g = g > 8 ? 4 : g > 5 ? 3 : g > 2.5 ? 2 : g < -2 ? 0 : 1;
-  $('#gIcon', el).style.transform = `rotate(${-clamp(g * 2.2, -35, 35)}deg)`;
+  $('#gIcon', el).style.transform = `rotate(${-clamp(g * 1.6, -24, 24)}deg)`;
   if (S.mode !== 'gear') updGear();
 
 
