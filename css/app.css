@@ -2067,3 +2067,18 @@ body.gaming{overflow:hidden}
 .ridewrap:is([data-hudstyle=glass],[data-hudstyle=clear]) :is(#hPw,.wo-target .num,.wo-left,.hud-wo b){color:#fff!important}
 .ridewrap:is([data-hudstyle=glass],[data-hudstyle=clear]) .hbox b{text-shadow:0 2px 4px rgba(0,0,0,.9),0 0 2px #000}
 .ridewrap:is([data-hudstyle=glass],[data-hudstyle=clear]) .hbox b.hr{color:#ff9aa6}.ridewrap:is([data-hudstyle=glass],[data-hudstyle=clear]) .hbox b.cad{color:#8fd0ff}
+/* Durchsichtig: wirklich ohne Hintergrund, Lesbarkeit nur über kräftige Schatten */
+.ridewrap[data-hudstyle=clear]{--hudop:0%;--hudblur:0px;--hudline:transparent}
+.ridewrap[data-hudstyle=clear] :is(.hbox,.gradebox,.gearval,.gbtn,.hud-wo,.riders,.tbtn,.elevwrap,.xgraph){background:transparent!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.ridewrap[data-hudstyle=clear] :is(.hbox,.gradebox,.gearval,.hud-wo,.riders,.wl,.tbtn,.elevtxt) *{text-shadow:0 1px 2px #000,0 0 6px rgba(0,0,0,.95),0 0 12px rgba(0,0,0,.6)}
+.ridewrap[data-hudstyle=clear] .hud-wo .wl{background:rgba(0,0,0,.22)}
+/* Glas: helles Milchglas mit leichter dunkler Unterlage, damit weiße Schrift auf hellem Himmel lesbar bleibt */
+.ridewrap[data-hudstyle=glass]{--hudline:rgba(255,255,255,.55)}
+.ridewrap[data-hudstyle=glass] :is(.hbox,.gradebox,.gearval,.gbtn,.hud-wo,.riders,.tbtn,.elevwrap,.miniwrap,.xgraph){background:linear-gradient(160deg,rgba(255,255,255,.26),rgba(255,255,255,.06) 55%),rgba(14,20,28,.4)!important;backdrop-filter:blur(18px) saturate(1.3)!important;-webkit-backdrop-filter:blur(18px) saturate(1.3)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.6),inset 0 0 0 1px rgba(255,255,255,.35),0 6px 18px rgba(0,0,0,.18)!important}
+/* Die große Wattzahl oben in der Mitte immer etwas stärker betonen */
+.hbox.main.ringed b#hPw{font-weight:800;font-size:60px;letter-spacing:-.02em;text-shadow:0 2px 10px rgba(0,0,0,.55),0 0 22px color-mix(in srgb,currentColor 45%,transparent)}
+.hbox.main.ringed{box-shadow:0 0 0 2px color-mix(in srgb,var(--hudacc,#ff6a3d) 55%,transparent),0 6px 22px rgba(0,0,0,.35)}
+@media(max-width:1100px){.hbox.main.ringed b#hPw{font-size:48px}}
+@media(max-width:700px){.hbox.main.ringed b#hPw{font-size:34px}}
+@media (min-width:1600px){.hbox.main.ringed b#hPw{font-size:76px}}
+.ridewrap[data-hudstyle=clear] .hbox.main.ringed{box-shadow:none!important}

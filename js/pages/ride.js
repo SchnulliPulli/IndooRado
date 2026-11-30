@@ -210,8 +210,6 @@ async function start(el) {
   if (S.group) { const G = S.group.settings || {}; S.npcOn = G.npcs !== false; }
   S.env = S.group ? groupEnv(S.group) : resolveEnv(); world.setEnv(S.env);
   world.onThunder = (near, delay) => setTimeout(() => { if (S?.alive) sound.thunder(near); }, delay * 1000); // Donner nach dem Blitz, je ferner desto später
-  // Wie oft diese Strecke schon gefahren wurde (Anzeige im Höhenprofil)
-  db.all('rides').then(l => { if (S) S.routeN = l.filter(r => r.routeId === route.id).length + 1; }).catch(() => { });
   // Geist: beste bisherige Fahrt auf dieser Strecke (nicht gebeamt)
   if (sel.ghost !== false) {
     const cand = (await db.all('rides')).filter(r => r.routeId === route.id && !r.beamed && r.samples?.length > 120);
@@ -1551,8 +1549,8 @@ function drawElevStrip(cv) {
     if (S.npcOn) for (const nn of S.field) { let dd = nn.d; if (R.loop && dd < from) dd += R.total; if (dd < from || dd > to) continue; const i = Math.round((dd - from) / span * n), y = h - 4 * dpr - (ele[i] - res.mn) / (res.mx - res.mn) * (h - 22 * dpr); c.fillStyle = nn.look.jersey; c.beginPath(); c.arc(X(dd - from), y, 3 * dpr, 0, 7); c.fill(); }
   }
   const left = R.loop ? null : R.total - S.dist, tw = R.townAt(S.dist), tn = R.tunnelAt(S.dist);
-  { const lb = $('#elevLap', S.el); if (lb) { const t = (R.loop && S.lap > 0 ? `Runde ${S.lap + 1}` : '') + (S.routeN > 1 ? `${R.loop && S.lap > 0 ? ' · ' : ''}${S.routeN}. Fahrt` : ''); lb.hidden = !t; if (t && lb.textContent !== t) lb.textContent = t; } }
-  $('#elevTxt', S.el).textContent = `${Math.round(R.eleAt(S.dist))} m ü. NN${left != null ? ' · noch ' + fmtKm(left) + ' km' : S.lap > 0 ? '' : ' · Runde 1'}${tw ? ' · ' + tw.name : ''}${tn ? ' · Tunnel' : ''}`;
+  { const lb = $('#elevLap', S.el); if (lb) { const t = R.loop ? `Runde ${S.lap + 1}` : ''; /* nur die Runden dieser Fahrt */ lb.hidden = !t; if (t && lb.textContent !== t) lb.textContent = t; } }
+  $('#elevTxt', S.el).textContent = `${Math.round(R.eleAt(S.dist))} m ü. NN${left != null ? ' · noch ' + fmtKm(left) + ' km' : ''}${tw ? ' · ' + tw.name : ''}${tn ? ' · Tunnel' : ''}`;
 }
 // Minikarte: ganze Strecke mit aktueller Position, Antippen öffnet die große Karte
 function drawMini(cv) {
