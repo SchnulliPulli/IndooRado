@@ -10,6 +10,7 @@ export function missionCard(ms) {
 }
 
 export const ICON = {
+  game: '<svg viewBox="0 0 24 24"><path d="M7 8h10a4 4 0 0 1 4 4.5l-.6 3.4a2.4 2.4 0 0 1-4.1 1.2L14.5 15h-5l-1.8 2.1a2.4 2.4 0 0 1-4.1-1.2L3 12.5A4 4 0 0 1 7 8Z"/><path d="M7.5 10.5v3M6 12h3"/><circle cx="15.5" cy="11.3" r=".6"/><circle cx="17.3" cy="13" r=".6"/></svg>',
   online: '<svg viewBox="0 0 24 24"><path d="M7 18.5h10.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.6 9.2 4.7 4.7 0 0 0 7 18.5Z"/></svg>',
   trainer: '<svg viewBox="0 0 24 24"><circle cx="7" cy="16" r="4"/><path d="M7 16 12 7h5M12 7l4 9M15 4h3"/><path d="M14 16h6l1 4H11z"/></svg>',
   hr: '<svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-9-9a4.8 4.8 0 0 1 9-3 4.8 4.8 0 0 1 9 3c-2 4.6-9 9-9 9Z"/><path d="M5 12h3l2-3 3 6 2-3h4"/></svg>',

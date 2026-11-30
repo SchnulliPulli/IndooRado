@@ -55,6 +55,7 @@ function polarLoop({ len, lobes, seed, ele, lat0, lon0 }) {
   const sc = len / L;
   return resampleXY(P.map(p => [p[0] * sc, p[1] * sc, ele(p[2])]), lat0, lon0, { center: [-P[0][0] * sc, -P[0][1] * sc], rAt: th => R(th) * sc });
 }
+export function buildPath(o) { return pathOpen(o); } // für Spiele: eigene Strecke aus Richtung und Höhe je Meter
 function pathOpen({ len, heading, ele, lat0, lon0 }) {
   const P = []; let x = 0, z = 0;
   for (let d = 0; d <= len; d += 2) { const h = heading(d); P.push([x, z, ele(d)]); x += Math.sin(h) * 2; z -= Math.cos(h) * 2; }

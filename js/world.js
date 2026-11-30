@@ -117,8 +117,8 @@ function cloudTex() {
 }
 
 /* ---------- Geometrie-Helfer ---------- */
-function colored(geo, c) { const n = geo.attributes.position.count, a = new Float32Array(n * 3); const cc = col(c); for (let i = 0; i < n; i++) { a[i * 3] = cc.r; a[i * 3 + 1] = cc.g; a[i * 3 + 2] = cc.b; } geo.setAttribute('color', new THREE.BufferAttribute(a, 3)); return geo; }
-function merge(geos) {
+export function colored(geo, c) { const n = geo.attributes.position.count, a = new Float32Array(n * 3); const cc = col(c); for (let i = 0; i < n; i++) { a[i * 3] = cc.r; a[i * 3 + 1] = cc.g; a[i * 3 + 2] = cc.b; } geo.setAttribute('color', new THREE.BufferAttribute(a, 3)); return geo; }
+export function merge(geos) {
   // einfache Zusammenführung (Position, Normale, Farbe), nicht indiziert
   const parts = geos.map(g => g.index ? g.toNonIndexed() : g);
   let n = 0; for (const g of parts) n += g.attributes.position.count;
@@ -1135,6 +1135,7 @@ export class World {
   update(st, dt) {
     const R = this.route, d = st.dist;
     const L = st.lat ?? 1.5; this.place(this.rider.root, d, L); this.rider.root.visible = this.view !== 4;
+    if (st.yOff) this.rider.root.position.y += st.yOff; if (st.roll != null) this.rider.root.rotation.z = st.roll; // Spiele: Sprung und Schräglage
     this.rider.update(st.crank, st.v, dt, R.gradeAt(d));
     this.plus?.update(st, dt); this.life?.update(st, dt); this.style?.update(st, dt); this.wonders?.update(st, dt);
     if (this.pacer && st.pacerDist != null) { this.place(this.pacer.root, st.pacerDist, .6); this.pacer.update(st.pacerCrank, st.pacerV, dt, R.gradeAt(st.pacerDist)); }

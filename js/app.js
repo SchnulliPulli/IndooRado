@@ -19,6 +19,7 @@ const PAGES = {
   legal: () => import('./pages/legal.js'),
   live: () => import('./pages/live.js'),
   report: () => import('./pages/report.js'),
+  games: () => import('./pages/games.js'),
   watch: () => import('./pages/watch.js'), // Zuschauer-Link (ohne Konto nutzbar)
   tv: () => import('./pages/watch.js').then(m => ({ ...m, render: el => m.renderCode(el) })), // Fernseher: Code eingeben
   events: () => import('./pages/community.js').then(m => ({ ...m, render: el => m.render(el, ['events']) })), clubs: () => import('./pages/community.js').then(m => ({ ...m, render: el => m.render(el, ['clubs']) })),
@@ -54,6 +55,7 @@ const NAV = [
   { k: 'history', l: 'Fahrten', i: 'history', tabs: [['history', 'Verlauf'], ['progress', 'Fortschritt & Saison']], also: ['summary', 'season', 'report'] },
   { k: 'devices', l: 'Geräte', i: 'devices', desk: true },
   { k: 'lobby', l: 'Online', i: 'online', tabs: [['lobby', 'Lobby'], ['friends', 'Freunde'], ['community', 'Events & Teams'], ['admin', 'Admin']], also: ['players', 'events', 'clubs'] },
+  { k: 'games', l: 'Spiele', i: 'game' },
   { k: 'profile', l: 'Einstellungen', i: 'profile', desk: true, tabs: [['profile', 'Profil'], ['avatar', 'Avatar'], ['ridesettings', 'Fahrt & Ton'], ['notify', 'Benachrichtigungen'], ['appsettings', 'App & Daten'], ['account', 'Konto'], ['help', 'Hilfe']], also: ['sound', 'connect', 'legal'] },
 ];
 const groupOf = k => NAV.find(g => g.k === k || g.tabs?.some(t => t[0] === k) || g.also?.includes(k)) || null;
