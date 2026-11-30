@@ -77,8 +77,7 @@ export function terrainImage(R, bounds, maxPx = 300) {
   // höchster Punkt (für die große Karte)
   let pk = 0; for (let q = 1; q < raw.length; q++) if (raw[q] > raw[pk]) pk = q;
   const peak = { x: x0 + (pk % (nx + 1)) * sx, z: z0 + Math.floor(pk / (nx + 1)) * sz, y: raw[pk] };
-  // Nebenstraßen zu den ausgedachten Orten (weiß), als Linien in Weltkoordinaten
-  const roads = (extra || []).filter(m => m.icon !== '').map(m => { let bq = 0, bd = 1e18; for (let q = 0; q <= R.N; q += 4) { const d2 = (R.x[q] - m.x) ** 2 + (R.z[q] - m.z) ** 2; if (d2 < bd) { bd = d2; bq = q; } } return { x1: m.x, z1: m.z, x2: R.x[bq], z2: R.z[bq] }; });
+  const roads = roadNet(R, th, extra || [], { x0, z0, x1, z1 });
   return { cv, x0, z0, x1, z1, peak, extra, rivers, roads };
 }
 
@@ -88,7 +87,12 @@ export function drawTerrain(T, G, c) {
   c.drawImage(T.cv, G.X(T.x0), G.Y(T.z0), G.X(T.x1) - G.X(T.x0), G.Y(T.z1) - G.Y(T.z0));
   const k = Math.max(.6, Math.min(2.2, G.s * 20)) * G.d; c.lineCap = c.lineJoin = 'round';
   if (T.rivers?.length) { c.strokeStyle = '#4b93d8'; for (const r of T.rivers) { c.lineWidth = r.w * k * .8; c.beginPath(); c.moveTo(G.X(r.x1), G.Y(r.z1)); c.lineTo(G.X(r.x2), G.Y(r.z2)); c.stroke(); } }
-  for (const [col, w] of [['#9a948a', 3.2], ['#ffffff', 1.8]]) { c.strokeStyle = col; c.lineWidth = w * G.d; for (const r of T.roads || []) { const mx2 = (r.x1 + r.x2) / 2 + (r.z2 - r.z1) * .12, mz2 = (r.z1 + r.z2) / 2 - (r.x2 - r.x1) * .12; c.beginPath(); c.moveTo(G.X(r.x1), G.Y(r.z1)); c.quadraticCurveTo(G.X(mx2), G.Y(mz2), G.X(r.x2), G.Y(r.z2)); c.stroke(); } }
+  // Straßennetz: Nebenstraßen weiß mit grauem Rand, Gassen schmal, Feldwege braun gestrichelt (die Route liegt kräftig darüber)
+  const line = pts => { c.beginPath(); c.moveTo(G.X(pts[0][0]), G.Y(pts[0][1])); for (let i = 1; i < pts.length - 1; i++) { const mx2 = (pts[i][0] + pts[i + 1][0]) / 2, mz2 = (pts[i][1] + pts[i + 1][1]) / 2; c.quadraticCurveTo(G.X(pts[i][0]), G.Y(pts[i][1]), G.X(mx2), G.Y(mz2)); } const l = pts[pts.length - 1]; c.lineTo(G.X(l[0]), G.Y(l[1])); c.stroke(); };
+  const zk = Math.max(.7, Math.min(1.6, G.s * 12));
+  c.setLineDash([3 * G.d, 2.5 * G.d]); c.strokeStyle = 'rgba(120,90,60,.75)'; c.lineWidth = 1.1 * G.d; for (const r of T.roads || []) if (r.cls === 'track') line(r.pts); c.setLineDash([]);
+  for (const [col, w] of [['#8d877d', 1.9], ['#ffffff', 1.1]]) { c.strokeStyle = col; c.lineWidth = w * zk * G.d; for (const r of T.roads || []) if (r.cls === 'minor') line(r.pts); }
+  for (const [col, w] of [['#8d877d', 3.4], ['#ffffff', 2.1]]) { c.strokeStyle = col; c.lineWidth = w * zk * G.d; for (const r of T.roads || []) if (r.cls === 'sec') line(r.pts); }
   c.restore();
 }
 // Wahrzeichen und Gipfel
@@ -183,4 +187,46 @@ export function drawScale(G, c, d) {
   c.fillStyle = '#222'; c.fillRect(x, y - 4 * d, w, 6 * d); c.fillStyle = '#fff'; c.fillRect(x + w / 2, y - 2.5 * d, w / 2 - 1.5 * d, 3 * d);
   c.fillStyle = '#222'; c.font = `600 ${11 * d}px Barlow, sans-serif`; c.textBaseline = 'alphabetic'; c.textAlign = 'left'; c.fillText('0', x, y - 8 * d);
   c.textAlign = 'right'; c.fillText(nice >= 1000 ? (nice / 1000).toLocaleString('de-DE') + ' km' : nice + ' m', x + w, y - 8 * d); c.restore();
+}
+
+// Straßennetz für die Karte: Orte untereinander verbunden (kürzestes Netz), Straßen folgen dem Gelände (lieber flach,
+// in Kurven um Hügel), um Ortschaften mehr Straßen, auf dem Land wenige. Einzelne Ziele (Turm, Kapelle …) per Feldweg.
+function roadNet(R, th, extra, box) {
+  if (th.space || th.underwater || th.clouds) return [];
+  let seed = 9173; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const near = (x, z) => { let m = 1e18; for (let q = 0; q <= R.N; q += 10) { const d2 = (R.x[q] - x) ** 2 + (R.z[q] - z) ** 2; if (d2 < m) m = d2; } return Math.sqrt(m); };
+  const nearPt = (x, z) => { let bq = 0, m = 1e18; for (let q = 0; q <= R.N; q += 4) { const d2 = (R.x[q] - x) ** 2 + (R.z[q] - z) ** 2; if (d2 < m) { m = d2; bq = q; } } return [R.x[bq], R.z[bq]]; };
+  const wet = (x, z) => R.water != null && R.heightAt(x, z) < R.water + .5;
+  // Weg suchen: Schritt für Schritt Richtung Ziel, dabei Steigung und Wasser meiden, nicht neben der Route herlaufen
+  const trace = (a, b, step = 35) => {
+    const pts = [[a[0], a[1]]]; let x = a[0], z = a[1], h = Math.atan2(b[1] - z, b[0] - x);
+    for (let k = 0; k < 400; k++) {
+      const dist = Math.hypot(b[0] - x, b[1] - z); if (dist < step * 1.2) { pts.push([b[0], b[1]]); return pts; }
+      const want = Math.atan2(b[1] - z, b[0] - x), y0 = R.heightAt(x, z); let best = null, bs = 1e18;
+      for (const dh of [-.7, -.35, 0, .35, .7]) { const hh = h + dh, nx = x + Math.cos(hh) * step, nz = z + Math.sin(hh) * step; let dev = Math.abs(((hh - want + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
+        const sl = Math.abs(R.heightAt(nx, nz) - y0) / step, rd = Math.hypot(b[0] - nx, b[1] - nz), dr = near(nx, nz);
+        const sc = sl * 900 + dev * dev * 40 + (wet(nx, nz) ? 4000 : 0) + (dr < 70 && rd > 120 && Math.hypot(a[0] - nx, a[1] - nz) > 120 ? 300 : 0) + rnd() * 20 + (rd > dist ? 200 : 0);
+        if (sc < bs) { bs = sc; best = [nx, nz, hh]; } }
+      x = best[0]; z = best[1]; h = best[2]; pts.push([x, z]);
+    }
+    pts.push([b[0], b[1]]); return pts;
+  };
+  const out = [];
+  // Knoten: Ortschaften an der Strecke und ausgedachte Dörfer
+  const towns = (R.towns || []).map(t => { const m = (t.from + t.to) / 2; return { x: R.xAt(m), z: R.zAt(m), town: true, size: (t.to - t.from) }; });
+  const vill = extra.filter(e => e.icon === '🏘️').map(e => ({ x: e.x, z: e.z, town: false, size: 200 }));
+  const nodes = [...towns, ...vill];
+  // kürzestes verbindendes Netz (Prim), dazu jedes Dorf mit der Strecke verbunden, wenn die näher ist als das Netz
+  if (nodes.length > 1) { const inT = new Set([0]); while (inT.size < nodes.length) { let bi = -1, bj = -1, bd = 1e18; for (const i of inT) for (let j = 0; j < nodes.length; j++) if (!inT.has(j)) { const dd = Math.hypot(nodes[i].x - nodes[j].x, nodes[i].z - nodes[j].z); if (dd < bd) { bd = dd; bi = i; bj = j; } } inT.add(bj); if (bd < 9000) out.push({ cls: 'sec', pts: trace([nodes[bi].x, nodes[bi].z], [nodes[bj].x, nodes[bj].z]) }); } }
+  for (const v of vill) { const p = nearPt(v.x, v.z), dr = Math.hypot(p[0] - v.x, p[1] - v.z); const dn = Math.min(...nodes.filter(n => n !== v).map(n => Math.hypot(n.x - v.x, n.z - v.z)), 1e18); if (dr < dn * 1.3) out.push({ cls: 'sec', pts: trace([v.x, v.z], p) }); }
+  // Ortschaften: Straßen in die Umgebung (Ausfallstraßen) und kurze Gassen
+  for (const n of nodes) {
+    const k = n.town ? 3 : 1;
+    for (let i = 0; i < k; i++) { const a = rnd() * Math.PI * 2, L = 700 + rnd() * 1200, tx = n.x + Math.cos(a) * L, tz = n.z + Math.sin(a) * L; if (tx < box.x0 || tx > box.x1 || tz < box.z0 || tz > box.z1) continue; out.push({ cls: 'sec', pts: trace([n.x, n.z], [tx, tz], 45) }); }
+    const streets = n.town ? 7 : 4;
+    for (let i = 0; i < streets; i++) { const a = rnd() * Math.PI * 2, L = 60 + rnd() * (n.town ? 220 : 120), ox = n.x + (rnd() - .5) * 120, oz = n.z + (rnd() - .5) * 120; out.push({ cls: 'minor', pts: [[ox - Math.cos(a) * L / 2, oz - Math.sin(a) * L / 2], [ox + Math.cos(a) * L / 2, oz + Math.sin(a) * L / 2]] }); }
+  }
+  // Einzelne Ziele (Turm, Kapelle, Hof …): Feldweg zum nächsten Weg oder zur Strecke
+  for (const e of extra.filter(e => e.icon && e.icon !== '🏘️')) { let tgt = nearPt(e.x, e.z), bd = Math.hypot(tgt[0] - e.x, tgt[1] - e.z); for (const n of nodes) { const dd = Math.hypot(n.x - e.x, n.z - e.z); if (dd < bd) { bd = dd; tgt = [n.x, n.z]; } } out.push({ cls: 'track', pts: trace([e.x, e.z], tgt, 30) }); }
+  return out;
 }
