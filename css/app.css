@@ -2048,3 +2048,22 @@ body.gaming{overflow:hidden}
 }
 .rmtrim{display:flex;align-items:center;gap:8px;justify-content:center;margin:6px 0;font-size:13px;color:var(--soft)}.rmtrim .btn{min-width:64px}
 .nolive{opacity:.42;filter:grayscale(.6);pointer-events:none}.nolivenote{margin:0 0 8px}
+/* Lesbarkeit der Anzeige-Stile */
+.ridewrap[data-hudstyle=glass]{--hudbase:#0b1016;--hudop:34%;--hudmuted:#f2f6fa;--hudblur:18px;--hudline:rgba(255,255,255,.4)}
+.ridewrap[data-hudstyle=glass] :is(.hbox b,.hbox span,.gradebox,.gearval,.hud-wo,.riders,.elevtxt){text-shadow:0 1px 3px rgba(0,0,0,.85),0 0 1px rgba(0,0,0,.9)}
+.ridewrap[data-hudstyle=clear]{--hudop:34%}
+.ridewrap[data-hudstyle=clear] :is(.hbox span,.gradebox,.gearval,.hud-wo,.riders,.elevtxt,.wl){text-shadow:0 1px 3px rgba(0,0,0,.95),0 0 2px rgba(0,0,0,.9)}
+/* Synthwave und Carbon: klare helle Ziffern statt Farbverlauf (der verschwand unter Zonenfarben) */
+.ridewrap[data-hudstyle=synth] :is(.hbox b,.gradebox b,.gearval b,.wo-left){background:none;-webkit-background-clip:border-box;background-clip:border-box;color:#fff;filter:none;text-shadow:0 0 8px rgba(0,229,255,.75),0 0 18px rgba(255,63,216,.5)}
+.ridewrap[data-hudstyle=synth] .hbox b.hr{color:#ff7ab8}.ridewrap[data-hudstyle=synth] .hbox b.cad{color:#7ff3ff}
+.ridewrap[data-hudstyle=carbon] .hbox b{background:none;-webkit-background-clip:border-box;background-clip:border-box;color:#f4f6f8;text-shadow:0 1px 0 rgba(0,0,0,.6)}
+.ridewrap[data-hudstyle=carbon] .hbox b.hr{color:#ff6b7a}.ridewrap[data-hudstyle=carbon] .hbox b.cad{color:#5cb8ff}
+/* Helle Stile: Zonenfarben (z. B. Grau in Zone 1) sind auf hellem Grund schwer lesbar → dunkle Ziffern */
+.ridewrap[data-hudstyle=light] :is(#hPw,.wo-target .num,.wo-left,.hud-wo b){color:var(--hudfg)!important}
+.ridewrap[data-hudstyle=light] .hbox b.hr{color:#c8102e}.ridewrap[data-hudstyle=light] .hbox b.cad{color:#0a6fc2}
+.ridewrap[data-hudstyle=light] :is(.hud-wo,.riders,.wl){color:var(--hudfg)}
+/* Zone 1 (grau) auf dunklen Stilen etwas heller, damit die große Zahl nicht absäuft */
+.ridewrap:not([data-hudstyle=light]):not([data-hudstyle=retro]) #hPw{filter:brightness(1.25)}
+.ridewrap:is([data-hudstyle=glass],[data-hudstyle=clear]) :is(#hPw,.wo-target .num,.wo-left,.hud-wo b){color:#fff!important}
+.ridewrap:is([data-hudstyle=glass],[data-hudstyle=clear]) .hbox b{text-shadow:0 2px 4px rgba(0,0,0,.9),0 0 2px #000}
+.ridewrap:is([data-hudstyle=glass],[data-hudstyle=clear]) .hbox b.hr{color:#ff9aa6}.ridewrap:is([data-hudstyle=glass],[data-hudstyle=clear]) .hbox b.cad{color:#8fd0ff}
