@@ -24,12 +24,14 @@ export function controls(host, { opts = {}, onSwipe, onTap, keys = {} } = {}) {
   // Wischen und Tippen (Daumen irgendwo auf dem Bild)
   let sx = null, sy = null, st = 0;
   const down = e => { if (e.target.closest('button,.gameover')) return; sx = e.clientX; sy = e.clientY; st = performance.now(); };
-  const up = e => {
-    if (sx == null) return; const dx = e.clientX - sx, dy = e.clientY - sy; sx = null;
-    if (Math.max(Math.abs(dx), Math.abs(dy)) < 28) { if (performance.now() - st < 400) onTap?.(e); return; }
-    onSwipe?.(Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'l' : 'r') : (dy < 0 ? 'u' : 'd'));
+  // Wischen löst schon während der Bewegung aus (sobald 22 px erreicht sind) – fühlt sich deutlich direkter an
+  const move = e => {
+    if (sx == null) return; const dx = e.clientX - sx, dy = e.clientY - sy;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < 22) return;
+    sx = null; onSwipe?.(Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'l' : 'r') : (dy < 0 ? 'u' : 'd'));
   };
-  host.addEventListener('pointerdown', down); host.addEventListener('pointerup', up);
+  const up = e => { if (sx == null) return; sx = null; if (performance.now() - st < 350) onTap?.(e); };
+  host.addEventListener('pointerdown', down); host.addEventListener('pointermove', move); host.addEventListener('pointerup', up);
   const key = e => { const f = keys[e.key] || keys[e.code]; if (!f) return; e.preventDefault(); f(e); };
   addEventListener('keydown', key);
   return {
@@ -38,7 +40,7 @@ export function controls(host, { opts = {}, onSwipe, onTap, keys = {} } = {}) {
     recenter: () => { zero = null; },
     buzz: (ms = 30) => { if (opts.haptic !== false) try { navigator.vibrate?.(ms); } catch (e) { } },
     beep: (...a) => { if (opts.sound !== false) beep(...a); },
-    off: () => { removeEventListener('deviceorientation', ori); removeEventListener('keydown', key); host.removeEventListener('pointerdown', down); host.removeEventListener('pointerup', up); },
+    off: () => { removeEventListener('deviceorientation', ori); removeEventListener('keydown', key); host.removeEventListener('pointerdown', down); host.removeEventListener('pointermove', move); host.removeEventListener('pointerup', up); },
   };
 }
 // Schwierigkeit: Tempo- und Dichtefaktor

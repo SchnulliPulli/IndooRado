@@ -12,6 +12,7 @@ import { vehicleGeos } from '../vehicles.js';
 import { profile, live } from '../state.js';
 import { bus } from '../util.js';
 import { controls, DIFF } from './ctl.js';
+import { fxLayer } from './fx.js';
 
 const rnd0 = s => () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
 const LANES = { ruins: [-1.9, 0, 1.9], city: [-3, 0, 3], balloon: [-3.2, 0, 3.2] };
@@ -51,12 +52,12 @@ export async function playRunner(host, kind, onEnd, opts = {}) {
   const D = DIFF[opts.diff] || DIFF.normal, ball = kind === 'balloon';
   const C = makeCourse(kind, (Date.now() % 100000) + 7, D.n), START = 12;
   host.innerHTML = `<canvas class="gcv"></canvas>
-    <div class="ghud"><div><b class="num" id="gDist">0</b><small>m</small></div><div><b class="num" id="gCoins">0</b><small>${ball ? '🎈' : '🪙'}</small></div>${ball ? '<div><b class="num" id="gTime">60</b><small>s</small></div>' : ''}<div><b class="num" id="gV">0</b><small>km/h</small></div><div class="gpw" hidden><b class="num" id="gPw">0</b><small>W</small></div></div>
+    <div class="ghud"><div class="gscore"><b class="num" id="gPts">0</b><small>Punkte</small></div><div><b class="num" id="gDist">0</b><small>m</small></div><div><b class="num" id="gCoins">0</b><small>${ball ? '🎈' : '🪙'}</small></div>${ball ? '<div><b class="num" id="gTime">60</b><small>s</small></div>' : ''}<div><b class="num" id="gV">0</b><small>km/h</small></div><div class="gpw" hidden><b class="num" id="gPw">0</b><small>W</small></div></div>
     <div class="gmsg" id="gMsg"></div><div class="gturn" id="gTurn" hidden></div>
     <div class="gpad${opts.pad === false ? ' hide' : ''}"><button data-a="l" aria-label="Links">◀</button>${ball ? '' : '<button data-a="j" aria-label="Springen">▲</button>'}<button data-a="r" aria-label="Rechts">▶</button></div>
     <button class="btn sm gquit" data-quit>✕</button>`;
   const cv = host.querySelector('canvas'), $ = s => host.querySelector(s);
-  const world = new World(cv, C.R, { ...profile, living: true });
+  const world = new World(cv, C.R, { ...profile, quality: profile.quality === 'low' ? 'low' : 'medium', living: true }); // Spiele: leichtere Grafik, flüssiger
   world.resize(); world.setEnv({ time: opts.time && opts.time !== 'auto' ? opts.time : kind === 'ruins' ? 'evening' : 'day', weather: opts.weather || 'clear' }); world.view = opts.cam === 'far' ? 1 : 0; world.showNames = false; world.setRiders?.([]);
   world.preload(0);
   const sc = world.scene, place = (m, d, lat) => world.place(m, d, lat);
@@ -84,17 +85,18 @@ export async function playRunner(host, kind, onEnd, opts = {}) {
   const AT = { '-1': arrowTex(-1), '1': arrowTex(1) };
   for (const t of C.turns) { const s = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 2.4), new THREE.MeshBasicMaterial({ map: AT[t.dir], transparent: true, side: THREE.DoubleSide })); place(s, t.d - 22, 0); s.position.y += 3.4; s.rotation.y += Math.PI; sc.add(s); }
 
-  const S = { d: START, lane: 1, lat: C.lanes[1], latT: 0, hold: 0, v: 0, t: 0, coins: 0, yOff: 0, vy: 0, crank: 0, turbo: 0, magnet: 0, turnOk: new Set(), over: false, left: 60, slow: 0, tiltLane: 1 };
+  const fx = fxLayer(host);
+  const S = { started: false, pts: 0, combo: 0, maxCombo: 0, lastCoin: -9, nextMile: 500, d: START, lane: 1, lat: C.lanes[1], latT: 0, hold: 0, v: 0, t: 0, coins: 0, yOff: 0, vy: 0, crank: 0, turbo: 0, magnet: 0, turnOk: new Set(), over: false, left: 60, slow: 0, tiltLane: 1 };
   const msg = (t, ms = 1200) => { const m = $('#gMsg'); m.textContent = t; m.classList.add('on'); clearTimeout(msg.t); msg.t = setTimeout(() => m.classList.remove('on'), ms); };
   const act = a => {
-    if (S.over) return;
+    if (S.over || !S.started) return;
     if (a === 'j') { if (!ball && S.yOff <= .01) { S.vy = 7.2; ctl.buzz(15); } return; }
     if (a === 'u' || a === 'd') return;
     const dir = a === 'l' ? -1 : 1;
     if (ball) { S.latT = Math.max(-3.8, Math.min(3.8, S.latT + dir * 1.6)); return; }
     const next = C.turns.find(t => S.d > t.d - 32 && S.d < t.d + 4 && !S.turnOk.has(t));
     if (next) { if (next.dir === dir) { S.turnOk.add(next); ctl.beep(880, 80); msg(dir < 0 ? '↰ Gut abgebogen!' : '↱ Gut abgebogen!', 700); } else crash('Falsche Richtung!'); return; }
-    S.lane = Math.max(0, Math.min(2, S.lane + dir));
+    S.lane = Math.max(0, Math.min(2, S.lane + dir)); ctl.buzz(6);
   };
   const ctl = controls(host, { opts, onSwipe: d => act(d === 'u' ? 'j' : d), onTap: () => act('j'),
     keys: { ArrowLeft: () => act('l'), a: () => act('l'), A: () => act('l'), ArrowRight: () => act('r'), d: () => act('r'), D: () => act('r'), ArrowUp: () => act('j'), w: () => act('j'), W: () => act('j'), ' ': () => act('j') } });
@@ -104,15 +106,15 @@ export async function playRunner(host, kind, onEnd, opts = {}) {
   for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) pad.addEventListener(ev, () => { S.hold = 0; });
   const offShift = bus.on('shift', d => act(d > 0 ? 'r' : 'l')); // Lenkertasten
   let raf = 0, last = performance.now();
-  const crash = why => { if (S.over || S.turbo > 0 && why !== 'Falsche Richtung!' && why !== 'Abgestürzt!') { if (S.turbo > 0) msg('🛡️ Turbo schützt!', 700); return; } S.over = true; world.shake = 1.2; ctl.buzz([60, 40, 120]); ctl.beep(140, 300, .08, 'sawtooth'); msg('💥 ' + why, 3000); setTimeout(finish, 1400); };
+  const crash = why => { if (S.over || S.turbo > 0 && why !== 'Falsche Richtung!' && why !== 'Abgestürzt!') { if (S.turbo > 0) msg('🛡️ Turbo schützt!', 700); return; } S.over = true; world.shake = 1.2; fx.flash('rgba(239,68,88,.55)', 260); fx.shake(host, 1.4); fx.big('💥', '#fff', 900); ctl.buzz([60, 40, 120]); ctl.beep(140, 300, .08, 'sawtooth'); msg('💥 ' + why, 3000); setTimeout(finish, 1400); };
   const dist = () => Math.round(S.d - START);
-  const finish = (won, quit) => { cancelAnimationFrame(raf); cleanup(); onEnd({ kind, quit, dist: dist(), coins: S.coins, score: Math.round(dist() * (ball ? .5 : 1)) + S.coins * (ball ? 20 : 10) + (won ? 500 : 0), won }); };
+  const finish = (won, quit) => { cancelAnimationFrame(raf); cleanup(); onEnd({ kind, quit, dist: dist(), coins: S.coins, score: Math.round(dist() * (ball ? .5 : 1)) + S.pts + (won ? 500 : 0), won, combo: S.maxCombo }); };
   const cleanup = () => { ctl.off(); offShift(); try { world.dispose(); } catch (e) { } };
   const trainerOn = () => opts.speed !== 'auto' && live.fresh && live.power > 0;
   const frame = now => {
     raf = requestAnimationFrame(frame);
     const dt = Math.min(.05, (now - last) / 1000); last = now; if (document.hidden) return;
-    if (!S.over) {
+    if (!S.over && S.started) {
       S.t += dt;
       const auto = Math.min(18, 8 + S.t * .07) * D.v, tr = trainerOn(), target = (tr ? Math.max(4, Math.min(20, 3 + live.power / 17)) : auto) * (S.slow > 0 ? .55 : 1);
       S.v += (target * (S.turbo > 0 ? 1.35 : 1) - S.v) * Math.min(1, dt * 1.5);
@@ -131,7 +133,7 @@ export async function playRunner(host, kind, onEnd, opts = {}) {
       // Sprung
       if (S.vy || S.yOff > 0) { S.vy -= 18 * dt; S.yOff = Math.max(0, S.yOff + S.vy * dt); if (S.yOff === 0 && S.vy < 0) S.vy = 0; }
       // Spurwechsel weich
-      const wantLat = ball ? S.latT : C.lanes[S.lane]; const dl = wantLat - S.lat; S.lat += dl * Math.min(1, dt * (ball ? 6 : 10));
+      const wantLat = ball ? S.latT : C.lanes[S.lane]; const dl = wantLat - S.lat; S.lat += dl * Math.min(1, dt * (ball ? 7 : 16)); // schneller Spurwechsel
       // Abzweigung verpasst?
       for (const t of C.turns) if (!S.turnOk.has(t) && S.d > t.d + 3 && S.d < t.d + 10) { crash('Abgestürzt!'); break; }
       const tn = C.turns.find(t => S.d > t.d - 60 && S.d < t.d + 4 && !S.turnOk.has(t)), tb = $('#gTurn');
@@ -141,6 +143,7 @@ export async function playRunner(host, kind, onEnd, opts = {}) {
         if (o.kind === 'bus') o.x += (o.v || 0) * dt;
         const gap = o.x - S.d; o.m.visible = gap > -10 && gap < 170;
         if (o.m.visible) place(o.m, o.x, o.lat != null ? o.lat : o.lanes.length === 3 ? 0 : C.lanes[o.lanes[0]]);
+        if (!o.hit && !o.passed && gap < -1 && !ball) { o.passed = true; const near = o.lanes.length < 3 && o.lanes.some(l => Math.abs(C.lanes[l] - S.lat) < (C.lanes[1] - C.lanes[0]) * 1.25); if (near) { S.pts += 25; fx.pop('Knapp! +25', 50, 38, '#4fd18b', 24); ctl.beep(1500, 40, .03); } else if (o.jump) { S.pts += 15; fx.pop('Drüber! +15', 50, 38, '#3fa7f5', 22); } }
         if (!o.hit && Math.abs(gap) < (o.kind === 'bus' ? 3.2 : o.kind === 'van' ? 2.6 : 1.0)) {
           if (o.kind === 'cone') { if (Math.abs(o.lat - S.lat) < .8) { o.hit = true; S.slow = 1.2; S.left -= 3; world.shake = .5; ctl.buzz(80); ctl.beep(200, 160, .07, 'sawtooth'); msg('🚧 Hütchen! −3 s', 900); } continue; }
           const inLane = o.lanes.length === 3 || o.lanes.some(l => Math.abs(C.lanes[l] - S.lat) < (C.lanes[1] - C.lanes[0]) * .55);
@@ -148,17 +151,21 @@ export async function playRunner(host, kind, onEnd, opts = {}) {
         }
       }
       for (const c of coins) { if (c.got) continue; const gap = c.d - S.d; c.m.visible = gap > -3 && gap < 120; if (!c.m.visible) continue; const cl = c.lat != null ? c.lat : C.lanes[c.lane]; place(c.m, c.d, cl); c.m.position.y += (c.balloon ? 1.9 : 1) + Math.sin(now / (c.balloon ? 500 : 200) + c.d) * .12; if (!c.balloon) c.m.rotation.y = now / 300;
-        if (Math.abs(gap) < 1.2 && (S.magnet > 0 || Math.abs(cl - S.lat) < (c.balloon ? 1 : 1.2))) { c.got = true; c.m.visible = false; S.coins++; ctl.beep(c.balloon ? 520 + (S.coins % 5) * 80 : 1200, 50, .04); if (c.balloon) ctl.buzz(10); } }
+        if (Math.abs(gap) < 1.2 && (S.magnet > 0 || Math.abs(cl - S.lat) < (c.balloon ? 1 : 1.2))) { c.got = true; c.m.visible = false; S.coins++; S.combo = S.t - S.lastCoin < (c.balloon ? 2.2 : 1.1) ? S.combo + 1 : 1; S.lastCoin = S.t; S.maxCombo = Math.max(S.maxCombo, S.combo); const mult = Math.min(5, 1 + Math.floor(S.combo / 4)), pts = (c.balloon ? 20 : 10) * mult; S.pts += pts; fx.combo(S.combo, mult); fx.pop('+' + pts, 50 + (cl - S.lat) * 7, 52, mult > 1 ? '#ff6a3d' : '#ffd23f', 20 + mult * 3); if (c.balloon) fx.burst(50 + (cl - S.lat) * 7, 45, 8, ['●', '✦'], c.col); ctl.beep(c.balloon ? 520 + (S.coins % 5) * 80 : 900 + mult * 150, 50, .04); if (c.balloon || mult > 1) ctl.buzz(10); } }
       for (const p of pups) { if (p.got) continue; const gap = p.d - S.d; p.m.visible = gap > -3 && gap < 160; if (!p.m.visible) continue; place(p.m, p.d, p.kind === 'gate' ? 0 : C.lanes[p.lane]); if (p.kind !== 'gate') { p.m.position.y += 1.2; p.m.rotation.y = now / 400; }
-        if (p.kind === 'gate') { if (gap < 0) { p.got = true; S.left += 15; ctl.beep(990, 120); ctl.buzz(25); msg('⏱️ +15 Sekunden', 900); } continue; }
-        if (Math.abs(gap) < 1.3 && Math.abs(C.lanes[p.lane] - S.lat) < 1.3) { p.got = true; p.m.visible = false; ctl.buzz(25); if (p.kind === 'turbo') { S.turbo = 5; msg('⚡ Turbo! 5 s unverwundbar'); } else { S.magnet = 8; msg('🧲 Magnet! Münzen fliegen zu dir'); } } }
+        if (p.kind === 'gate') { if (gap < 0) { p.got = true; S.left += 15; ctl.beep(990, 120); ctl.buzz(25); fx.flash('rgba(79,209,139,.35)'); fx.big('+15 s', '#4fd18b'); } continue; }
+        if (Math.abs(gap) < 1.3 && Math.abs(C.lanes[p.lane] - S.lat) < 1.3) { p.got = true; p.m.visible = false; ctl.buzz(25); fx.flash(p.kind === 'turbo' ? 'rgba(255,106,61,.4)' : 'rgba(232,57,47,.3)'); fx.burst(50, 55, 16, ['⚡', '✦'], '#ffd23f'); if (p.kind === 'turbo') { S.turbo = 5; fx.big('⚡ TURBO!', '#ff6a3d'); } else { S.magnet = 8; fx.big('🧲 MAGNET!', '#e8392f'); } } }
+      if (S.combo && S.t - S.lastCoin > (ball ? 2.2 : 1.1)) { S.combo = 0; fx.combo(0, 1); }
+      if (dist() >= S.nextMile) { const m = S.nextMile; S.nextMile += 500; S.pts += 50; fx.big(`${m} m`, '#ffd23f', 1000); fx.pop('+50', 50, 30, '#ffd23f', 24); ctl.beep(1320, 120); ctl.buzz(20); }
+      fx.speed(S.v / 20 + (S.turbo > 0 ? .4 : 0));
       if (ball) { S.left -= dt; $('#gTime').textContent = Math.max(0, Math.ceil(S.left)); if (S.left <= 0) { S.over = true; msg('⏱️ Zeit abgelaufen!', 2500); ctl.buzz(200); setTimeout(() => finish(false), 1300); } }
-      if (!S.over && S.d > C.len - 150) { S.over = true; ctl.buzz([40, 40, 40]); msg('🏁 Geschafft! Bonus +500', 3000); setTimeout(() => finish(true), 1500); }
-      $('#gDist').textContent = dist(); $('#gCoins').textContent = S.coins; $('#gV').textContent = Math.round(S.v * 3.6);
+      if (!S.over && S.d > C.len - 150) { S.over = true; ctl.buzz([40, 40, 40]); fx.confetti(); msg('🏁 Geschafft! Bonus +500', 3000); setTimeout(() => finish(true), 1500); }
+      $('#gDist').textContent = dist(); $('#gCoins').textContent = S.coins; $('#gPts').textContent = Math.round(dist() * (ball ? .5 : 1)) + S.pts; $('#gV').textContent = Math.round(S.v * 3.6);
       const pw = $('.gpw'); pw.hidden = !trainerOn(); if (!pw.hidden) $('#gPw').textContent = Math.round(live.power);
     } else S.v *= Math.pow(.2, dt);
     world.update({ dist: S.d, lat: S.lat, v: S.v, crank: S.crank, npcs: [], yOff: S.yOff, roll: (S.lat - (ball ? S.latT : C.lanes[S.lane])) * .12 }, dt);
   };
+  setTimeout(() => fx.countdown(() => { S.started = true; ctl.recenter(); }, (f, ms) => ctl.beep(f, ms)), 400);
   msg(ctl.tiltOn() ? (ball ? 'Handy neigen zum Lenken' : 'Handy neigen: Spur · tippen: springen') : ball ? '◀ ▶ halten oder wischen zum Lenken' : 'Wischen: ← → Spur · ↑ springen', 2600);
   host.querySelector('[data-quit]').onclick = () => { if (!S.over) { S.over = true; finish(false, true); } };
   raf = requestAnimationFrame(frame);

@@ -4,6 +4,7 @@ import { World } from '../world.js';
 import { buildPath, prepare } from '../routes.js';
 import { profile, live } from '../state.js';
 import { controls, DIFF } from './ctl.js';
+import { fxLayer } from './fx.js';
 
 const RIVALS = [
   { name: 'Blitz-Bruno', jersey: '#e8392f', bikeColor: '#1a1a1a', helmet: '#ffffff', skin: '#e0b48f' },
@@ -24,15 +25,15 @@ export async function playDuel(host, onEnd, opts = {}) {
     <div class="gtaphint" id="gTap">TIPPEN! TIPPEN! TIPPEN!</div>
     <button class="btn sm gquit" data-quit>✕</button>`;
   const cv = host.querySelector('canvas'), $ = s => host.querySelector(s);
-  const world = new World(cv, R, { ...profile, living: true });
+  const world = new World(cv, R, { ...profile, quality: profile.quality === 'low' ? 'low' : 'medium', living: true }); const fx = fxLayer(host);
   world.resize(); world.setEnv({ time: opts.time && opts.time !== 'auto' ? opts.time : 'day', weather: opts.weather || 'clear' }); world.view = opts.cam === 'side' ? 2 : 1; world.showNames = true; world.setRiders([rv]);
   world.preload(0);
   const S = { d: START, v: 0, t: 0, phase: 'ready', go: 0, taps: [], pen: 0, crank: 0, over: false, rd: START, rvv: 0, rcrank: 0, react: .22 + Math.random() * .25 / D.v, top: (15.2 + Math.random() * .8) * D.v };
   const msg = (t, ms = 1200) => { const m = $('#gMsg'); m.textContent = t; m.classList.add('on'); clearTimeout(msg.t); msg.t = setTimeout(() => m.classList.remove('on'), ms); };
   const tap = () => {
     if (S.over) return;
-    if (S.phase === 'ready') { S.pen += .5; ctl.buzz(120); ctl.beep(160, 200, .07, 'sawtooth'); msg('Frühstart! +0,5 s', 900); return; }
-    S.taps.push(performance.now()); ctl.buzz(6);
+    if (S.phase === 'ready') { S.pen += .5; ctl.buzz(120); fx.flash('rgba(239,68,88,.4)'); fx.shake(host, .8); ctl.beep(160, 200, .07, 'sawtooth'); msg('Frühstart! +0,5 s', 900); return; }
+    S.taps.push(performance.now()); ctl.buzz(6); if (S.taps.length % 3 === 0) fx.pop('⚡', 30 + Math.random() * 40, 55 + Math.random() * 20, '#ffd23f', 22);
   };
   const ctl = controls(host, { opts, keys: { ' ': tap, ArrowUp: tap, Enter: tap, ArrowLeft: tap, ArrowRight: tap } });
   host.addEventListener('pointerdown', e => { if (!e.target.closest('button')) tap(); }); // jede Berührung zählt (auch mehrere Finger)
@@ -45,7 +46,7 @@ export async function playDuel(host, onEnd, opts = {}) {
     raf = requestAnimationFrame(frame);
     const dt = Math.min(.05, (now - last) / 1000); last = now; if (document.hidden) return;
     const el = (now - t0) / 1000;
-    if (S.phase === 'ready') { const k = Math.floor(el / .9); lights.forEach((l, i) => l.className = i < k ? 'red' : ''); if (k >= 3 && el > 2.7 + (S.go ||= Math.random() * 1.2)) { S.phase = 'race'; lights.forEach(l => l.className = 'green'); ctl.beep(1000, 250, .08); ctl.buzz(40); setTimeout(() => $('#gLights').classList.add('off'), 900); } else if (k < 3 && el % .9 < dt) ctl.beep(500, 120, .06); }
+    if (S.phase === 'ready') { const k = Math.floor(el / .9); lights.forEach((l, i) => l.className = i < k ? 'red' : ''); if (k >= 3 && el > 2.7 + (S.go ||= Math.random() * 1.2)) { S.phase = 'race'; lights.forEach(l => l.className = 'green'); fx.big('LOS!', '#4fd18b', 900); fx.flash('rgba(79,209,139,.3)'); ctl.beep(1000, 250, .08); ctl.buzz(40); setTimeout(() => $('#gLights').classList.add('off'), 900); } else if (k < 3 && el % .9 < dt) ctl.beep(500, 120, .06); }
     if (S.phase === 'race' && !S.over) {
       S.t += dt;
       const tr = trainerOn(), cut = now - 1000; S.taps = S.taps.filter(x => x > cut);
@@ -56,7 +57,7 @@ export async function playDuel(host, onEnd, opts = {}) {
       // Rivale: reagiert, beschleunigt, im Finale etwas müde oder mit Endspurt
       if (S.t > S.react) { const fin = (S.rd - START) / LEN, tgt = S.top * (fin > .75 ? (Math.random() < .5 ? .96 : 1.03) : 1); S.rvv += (tgt - S.rvv) * Math.min(1, dt * 1.1); }
       S.rd += S.rvv * dt; S.rcrank += S.rvv / 2.1 * Math.PI * 2 * dt;
-      $('#gTap').classList.toggle('on', !tr && S.t < 3);
+      $('#gTap').classList.toggle('on', !tr && S.t < 3); fx.speed(S.v / 17);
       const left = Math.max(0, LEN - (S.d - START));
       $('#gDist').textContent = Math.ceil(left); $('#gT').textContent = (S.t + S.pen).toFixed(2); $('#gV').textContent = Math.round(S.v * 3.6);
       $('#gMe').style.left = Math.min(100, (S.d - START) / LEN * 100) + '%'; $('#gRv').style.left = Math.min(100, (S.rd - START) / LEN * 100) + '%';
@@ -67,7 +68,7 @@ export async function playDuel(host, onEnd, opts = {}) {
         // Zielfoto: wer zuerst über der Linie ist (Strafzeit eingerechnet)
         const myT = meIn ? S.t + S.pen : Infinity, rvT = rvIn ? S.t : Infinity, won = myT < rvT || (meIn && rvIn && S.d - S.rd > S.pen * S.v);
         ctl.buzz(won ? [40, 40, 40] : 200); ctl.beep(won ? 1200 : 220, 300);
-        msg(won ? '🏆 Gewonnen!' : `😤 ${rv.name} war schneller`, 2500); setTimeout(() => finish(won), 1600);
+        msg(won ? '🏆 Gewonnen!' : `😤 ${rv.name} war schneller`, 2500); if (won) { fx.confetti(); fx.big('🏆 SIEG!', '#ffd23f', 1500); } else fx.big('📸 Zielfoto …', '#fff', 1200); setTimeout(() => finish(won), 1600);
       }
     } else if (S.over) { S.v *= Math.pow(.4, dt); S.rvv *= Math.pow(.4, dt); S.d += S.v * dt; S.rd += S.rvv * dt; }
     world.update({ dist: S.d, lat: -1, v: S.v, crank: S.crank, npcs: [{ d: S.rd, lat: 1, v: S.rvv, crank: S.rcrank }] }, dt);

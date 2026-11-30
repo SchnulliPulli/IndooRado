@@ -9,6 +9,7 @@ import { vehicleGeos } from '../vehicles.js';
 import { profile, live } from '../state.js';
 import { bus } from '../util.js';
 import { controls } from './ctl.js';
+import { fxLayer } from './fx.js';
 
 const T = 16; // Kachelgröße in Metern (Straße bzw. Häuserblock)
 function genMaze(n, seed) {
@@ -40,7 +41,7 @@ export async function playMaze(host, onEnd, opts = {}) {
     <div class="gpad${opts.pad === false ? ' hide' : ''}"><button data-a="l" aria-label="Links">◀</button><button data-a="u" aria-label="Wenden">↶</button><button data-a="f" aria-label="Weiter">▲</button><button data-a="r" aria-label="Rechts">▶</button></div>
     <button class="btn sm gquit" data-quit>✕</button>`;
   const cv = host.querySelector('canvas'), $ = s => host.querySelector(s);
-  const world = new World(cv, R, { ...profile, living: false });
+  const world = new World(cv, R, { ...profile, quality: profile.quality === 'low' ? 'low' : 'medium', living: false }); const fx = fxLayer(host);
   world.resize(); world.setEnv({ time: opts.time && opts.time !== 'auto' ? opts.time : 'day', weather: opts.weather || 'clear' });
   const sc = world.scene, VC = world.vcMat, X0 = 6000; // Labyrinth weit weg von der Mini-Strecke
   const wx = i => X0 + ox + i * T + T / 2, wz = j => oz + j * T + T / 2;
@@ -113,15 +114,15 @@ export async function playMaze(host, onEnd, opts = {}) {
   const atCenter = () => {
     const opts = nbrs(S.i, S.j).filter(d => !eq(d, back(S.dir)));
     if (S.i === M.exit[0] && S.j === M.exit[1]) { win(); return; }
-    for (const c of coins) if (!c.got && c.i === S.i && c.j === S.j) { c.got = true; c.m.visible = false; S.coins++; msg('🪙 Münze! Aber Sackgasse …', 1200); }
-    if (!opts.length) { S.wait = 'dead'; ctl.buzz(60); ctl.beep(220, 150, .06); msg('🚧 Sackgasse – ↓ wenden', 2000); return; }
+    for (const c of coins) if (!c.got && c.i === S.i && c.j === S.j) { c.got = true; c.m.visible = false; S.coins++; fx.burst(50, 50, 14, ['🪙', '✦'], '#ffd23f'); fx.pop('+25', 50, 42, '#ffd23f', 28); ctl.beep(1200, 60, .05); msg('🪙 Münze! Aber Sackgasse …', 1200); }
+    if (!opts.length) { S.wait = 'dead'; ctl.buzz(60); ctl.beep(220, 150, .06); fx.shake(host, .6); fx.flash('rgba(239,68,88,.25)'); msg('🚧 Sackgasse – ↓ wenden', 2000); return; }
     if (S.queued) { const nd = S.queued === 'l' ? left(S.dir) : right(S.dir); if (opts.some(o => eq(o, nd))) { S.dir = nd; S.queued = null; return; } }
     const straight = opts.some(o => eq(o, S.dir));
     if (opts.length === 1) { S.dir = opts[0]; return; } // Kurve: automatisch mitlenken
     if (!straight) { S.wait = 'junction'; msg('T-Kreuzung: ← oder → wählen', 1600); } // sonst geradeaus weiter
   };
   let raf = 0, last = performance.now(); const t0 = performance.now();
-  const win = () => { S.over = true; ctl.buzz([40, 40, 80]); ctl.beep(990, 200); msg('🏁 Ausgang gefunden!', 3000); setTimeout(() => finish(true), 1500); };
+  const win = () => { S.over = true; ctl.buzz([40, 40, 80]); ctl.beep(990, 200); fx.confetti(); fx.big('🏁 AUSGANG!', '#4fd18b', 1600); msg('🏁 Ausgang gefunden!', 3000); setTimeout(() => finish(true), 1500); };
   const finish = (won, quit) => { cancelAnimationFrame(raf); cleanup(); const sec = Math.round(S.t); onEnd({ kind: 'maze', won, quit, sec, coins: S.coins, score: won ? Math.max(100, 3000 - sec * 8) + S.coins * 25 : S.coins * 25 }); };
   const cleanup = () => { ctl.off(); offShift(); try { world.dispose(); } catch (e) { } };
   const cam = new THREE.Vector3(), look = new THREE.Vector3(), camOff = new THREE.Vector3();
