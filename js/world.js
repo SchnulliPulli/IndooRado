@@ -1135,7 +1135,7 @@ export class World {
   update(st, dt) {
     const R = this.route, d = st.dist;
     const L = st.lat ?? 1.5; this.place(this.rider.root, d, L); this.rider.root.visible = this.view !== 4;
-    if (st.yOff) this.rider.root.position.y += st.yOff; if (st.roll != null) this.rider.root.rotation.z = st.roll; // Spiele: Sprung und Schräglage
+    if (st.yOff) this.rider.root.position.y += st.yOff; if (st.roll != null) this.rider.root.rotation.z = st.roll; if (st.pitch) this.rider.root.rotation.x += st.pitch; // Spiele: Wheelie, Sprung und Schräglage
     this.rider.update(st.crank, st.v, dt, R.gradeAt(d));
     this.plus?.update(st, dt); this.life?.update(st, dt); this.style?.update(st, dt); this.wonders?.update(st, dt);
     if (this.pacer && st.pacerDist != null) { this.place(this.pacer.root, st.pacerDist, .6); this.pacer.update(st.pacerCrank, st.pacerV, dt, R.gradeAt(st.pacerDist)); }

@@ -1560,6 +1560,7 @@ html.pwa .fsbtn, html.pwa #tFull { display: none !important; }
 .dmb.brake.on { background: rgba(239,68,88,.75); transform: scale(.97); } .dpb svg { display: block; margin: auto; pointer-events: none; }
 /* Hauptnavigation: am Computer alle Bereiche, am Handy fünf (Geräte und Einstellungen unter „Mehr“) */
 .navmore { display: none; }
+body:not(.isphone) .nav a.mob { display: none; }
 @media (max-width: 900px) {
   .nav a.desk { display: none; }
   .navmore { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; flex: 1 1 0; min-width: 0; padding: 6px 1px; font: inherit; font-size: 11px; font-weight: 500; color: var(--soft); background: none; border: 0; border-radius: 10px; cursor: pointer; }
@@ -1903,3 +1904,30 @@ body.gaming{overflow:hidden}
 .gameover .card{max-width:380px;width:100%;text-align:center}.gameover .big{font-size:36px;font-weight:800;margin:6px 0}
 .gameover .row{justify-content:center}.gameover .accent{color:var(--acc);font-weight:700}
 @media (max-width:600px){.ghud>div{min-width:48px;padding:4px 7px}.ghud b{font-size:18px}.gcompass{top:calc(60px + env(safe-area-inset-top))}}
+/* Spiele: Einstellungen, Handy-Steuerung, neue Spiele */
+.gsettings{margin-bottom:14px}.gsettings summary,.gper summary{cursor:pointer;font-weight:600}.gsettings>*+*{margin-top:10px}
+.gsettings .check,.gper .check{display:flex;gap:8px;align-items:center}
+.gopt{display:flex;flex-direction:column;gap:4px;margin-top:8px}.gopt>span{font-size:12px;color:var(--soft)}
+.gper{margin:2px 0 6px}
+.gameart{position:relative}.gbest{position:absolute;right:10px;bottom:8px;font-size:12px;background:rgba(0,0,0,.45);color:#fff;padding:3px 8px;border-radius:10px}
+.gamebody .btn.big{width:100%;min-height:50px;font-size:17px}
+.gpad.hide,.gamehost .gpad.hide{display:none}
+.gamehost .gquit{width:40px;height:40px;padding:0;border-radius:50%;background:rgba(0,0,0,.5);color:#fff;border:1px solid rgba(255,255,255,.3)}
+.genergy,.gbal{position:absolute;left:10px;width:min(240px,46vw);height:14px;border-radius:8px;background:rgba(0,0,0,.5);overflow:visible}
+.genergy{top:calc(66px + env(safe-area-inset-top))}.gbal{top:calc(92px + env(safe-area-inset-top));background:linear-gradient(90deg,#ef4458 0,#f5c542 18%,#4fd18b 35%,#4fd18b 65%,#f5c542 82%,#ef4458 100%)}
+.genergy small,.gbal small{position:absolute;left:calc(100% + 6px);top:-2px;font-size:11px;white-space:nowrap;opacity:.85}
+.genergy i{display:block;height:100%;border-radius:8px;background:#3fa7f5;transition:width .2s}.genergy i.low{background:#ef4458;animation:gpulse .5s infinite alternate}
+.gbal i{position:absolute;top:-4px;width:6px;height:22px;margin-left:-3px;border-radius:3px;background:#fff;box-shadow:0 0 4px #000}.gbal i.warn{background:#ef4458}
+.gpedals{position:absolute;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom));display:flex;justify-content:space-between;align-items:flex-end;padding:0 14px;pointer-events:none}
+.gpedals button{pointer-events:auto;touch-action:none;border:2px solid rgba(255,255,255,.55);background:rgba(0,0,0,.45);color:#fff;font-weight:800;cursor:pointer}
+.gpedals>button{width:min(30vw,130px);height:min(30vw,110px);border-radius:22px;font-size:16px;letter-spacing:.06em}
+.gpedals>button[data-p=gas]{background:rgba(47,168,102,.55)}.gpedals>button[data-p=brake]{background:rgba(232,57,47,.5)}
+.gpedals button.on{transform:scale(.95);filter:brightness(1.5)}
+.glean{display:flex;gap:10px}.glean button{width:58px;height:58px;border-radius:50%;font-size:26px}
+.glights{position:absolute;top:30%;left:50%;transform:translateX(-50%);display:flex;gap:14px;background:rgba(0,0,0,.7);padding:12px 18px;border-radius:20px;transition:opacity .4s}
+.glights.off{opacity:0}.glights i{width:42px;height:42px;border-radius:50%;background:#333}.glights i.red{background:#ef4458;box-shadow:0 0 18px #ef4458}.glights i.green{background:#4fd18b;box-shadow:0 0 22px #4fd18b}
+.gduelbar{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom));width:min(560px,90vw);display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;pointer-events:none}
+.gduelbar>div{position:relative;flex:1;height:10px;background:rgba(0,0,0,.55);border-radius:6px;border-right:3px solid #fff}
+.gduelbar i{position:absolute;top:-5px;width:20px;height:20px;margin-left:-10px;border-radius:50%;background:var(--acc);border:2px solid #fff}.gduelbar i.rv{background:#2f6fd6;top:-5px;opacity:.9}
+.gtaphint{position:absolute;bottom:22%;left:50%;transform:translateX(-50%);font-size:26px;font-weight:900;color:#fff;text-shadow:0 2px 8px #000;opacity:0;pointer-events:none}.gtaphint.on{opacity:1;animation:gpulse .25s infinite alternate}
+@media (orientation:landscape) and (max-height:500px){.ghud b{font-size:17px}.ghud>div{min-width:44px;padding:3px 6px}.gpedals>button{height:90px}}

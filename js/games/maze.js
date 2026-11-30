@@ -8,6 +8,7 @@ import { buildPath, prepare } from '../routes.js';
 import { vehicleGeos } from '../vehicles.js';
 import { profile, live } from '../state.js';
 import { bus } from '../util.js';
+import { controls } from './ctl.js';
 
 const T = 16; // Kachelgröße in Metern (Straße bzw. Häuserblock)
 function genMaze(n, seed) {
@@ -26,7 +27,8 @@ function genMaze(n, seed) {
   return { g, W, start: [1 + 2 * ((n / 2) | 0), 1 + 2 * ((n / 2) | 0)], exit: [W - 1, ey], r };
 }
 
-export async function playMaze(host, onEnd, { n = 9, compass = true } = {}) {
+export async function playMaze(host, onEnd, opts = {}) {
+  const n = { easy: 7, normal: 9, hard: 12 }[opts.diff] || 9, compass = opts.compass !== false;
   const M = genMaze(n, (Date.now() % 100000) + 3), { g, W } = M, size = W * T, ox = -size / 2, oz = -size / 2;
   // Mini-Strecke nur für Himmel, Licht und Avatar der 3D-Welt (liegt weit weg, wird nicht befahren)
   const P = buildPath({ len: 400, heading: d => d / 60, ele: () => 0, lat0: 48.1, lon0: 11.6 });
@@ -35,11 +37,11 @@ export async function playMaze(host, onEnd, { n = 9, compass = true } = {}) {
     <div class="ghud"><div><b class="num" id="gTime">0:00</b><small>Zeit</small></div><div><b class="num" id="gCoins">0</b><small>🪙</small></div><div><b class="num" id="gV">0</b><small>km/h</small></div><div class="gpw" hidden><b class="num" id="gPw">0</b><small>W</small></div></div>
     <div class="gcompass" id="gComp" ${compass ? '' : 'hidden'}><i>➤</i><small>Ausgang</small></div>
     <div class="gmsg" id="gMsg"></div><div class="gturn" id="gTurn" hidden></div>
-    <div class="gpad"><button data-a="l" aria-label="Links">◀</button><button data-a="u" aria-label="Wenden">↶</button><button data-a="f" aria-label="Weiter">▲</button><button data-a="r" aria-label="Rechts">▶</button></div>
-    <button class="btn sm gquit" data-quit>✕ Beenden</button>`;
+    <div class="gpad${opts.pad === false ? ' hide' : ''}"><button data-a="l" aria-label="Links">◀</button><button data-a="u" aria-label="Wenden">↶</button><button data-a="f" aria-label="Weiter">▲</button><button data-a="r" aria-label="Rechts">▶</button></div>
+    <button class="btn sm gquit" data-quit>✕</button>`;
   const cv = host.querySelector('canvas'), $ = s => host.querySelector(s);
   const world = new World(cv, R, { ...profile, living: false });
-  world.resize(); world.setEnv({ time: 'day', weather: 'clear' });
+  world.resize(); world.setEnv({ time: opts.time && opts.time !== 'auto' ? opts.time : 'day', weather: opts.weather || 'clear' });
   const sc = world.scene, VC = world.vcMat, X0 = 6000; // Labyrinth weit weg von der Mini-Strecke
   const wx = i => X0 + ox + i * T + T / 2, wz = j => oz + j * T + T / 2;
   // Boden, Straßen, Häuser (zusammengefasst zu wenigen Geometrien)
@@ -100,33 +102,34 @@ export async function playMaze(host, onEnd, { n = 9, compass = true } = {}) {
     if (S.wait === 'junction' || S.wait === 'dead') { const nd = want === 'l' ? left(S.dir) : right(S.dir); if (open(S.i + nd[0], S.j + nd[1])) { S.dir = nd; S.wait = null; } else msg('Da geht es nicht weiter', 700); return; }
     S.queued = want; msg(want === 'l' ? '↰ An der nächsten Kreuzung links' : 'An der nächsten Kreuzung rechts ↱', 900);
   };
-  const key = e => { const k = e.key; if (k === 'ArrowLeft' || k === 'a' || k === 'A') act('l'); else if (k === 'ArrowRight' || k === 'd' || k === 'D') act('r'); else if (k === 'ArrowDown' || k === 's' || k === 'S') act('u'); else if (k === 'ArrowUp' || k === 'w' || k === 'W' || k === ' ') act('f'); else return; e.preventDefault(); };
-  addEventListener('keydown', key);
+  const ctl = controls(host, { opts, onSwipe: d => act(d === 'd' ? 'u' : d === 'u' ? 'f' : d), onTap: () => act('f'), keys: { ArrowLeft: () => act('l'), a: () => act('l'), A: () => act('l'), ArrowRight: () => act('r'), d: () => act('r'), D: () => act('r'), ArrowDown: () => act('u'), s: () => act('u'), S: () => act('u'), ArrowUp: () => act('f'), w: () => act('f'), W: () => act('f'), ' ': () => act('f') } });
+  let tiltSide = 0; // Neigen: kräftig kippen merkt die Abbiegung vor (oder biegt an der Kreuzung ab)
   host.querySelector('.gpad').onclick = e => { const b = e.target.closest('[data-a]'); if (b) act(b.dataset.a); };
-  let tx = null, ty = null; cv.addEventListener('pointerdown', e => { tx = e.clientX; ty = e.clientY; });
-  cv.addEventListener('pointerup', e => { if (tx == null) return; const dx = e.clientX - tx, dy = e.clientY - ty; tx = null; if (Math.max(Math.abs(dx), Math.abs(dy)) < 30) return; if (Math.abs(dx) > Math.abs(dy)) act(dx < 0 ? 'l' : 'r'); else act(dy > 0 ? 'u' : 'f'); });
+
+
   const offShift = bus.on('shift', d => act(d > 0 ? 'r' : 'l'));
-  const trainerOn = () => live.fresh && live.power > 0;
+  const trainerOn = () => opts.speed !== 'auto' && live.fresh && live.power > 0;
   // An einer Kachelmitte entscheiden, wie es weitergeht
   const atCenter = () => {
     const opts = nbrs(S.i, S.j).filter(d => !eq(d, back(S.dir)));
     if (S.i === M.exit[0] && S.j === M.exit[1]) { win(); return; }
     for (const c of coins) if (!c.got && c.i === S.i && c.j === S.j) { c.got = true; c.m.visible = false; S.coins++; msg('🪙 Münze! Aber Sackgasse …', 1200); }
-    if (!opts.length) { S.wait = 'dead'; msg('🚧 Sackgasse – ↓ wenden', 2000); return; }
+    if (!opts.length) { S.wait = 'dead'; ctl.buzz(60); ctl.beep(220, 150, .06); msg('🚧 Sackgasse – ↓ wenden', 2000); return; }
     if (S.queued) { const nd = S.queued === 'l' ? left(S.dir) : right(S.dir); if (opts.some(o => eq(o, nd))) { S.dir = nd; S.queued = null; return; } }
     const straight = opts.some(o => eq(o, S.dir));
     if (opts.length === 1) { S.dir = opts[0]; return; } // Kurve: automatisch mitlenken
     if (!straight) { S.wait = 'junction'; msg('T-Kreuzung: ← oder → wählen', 1600); } // sonst geradeaus weiter
   };
   let raf = 0, last = performance.now(); const t0 = performance.now();
-  const win = () => { S.over = true; msg('🏁 Ausgang gefunden!', 3000); setTimeout(() => finish(true), 1500); };
+  const win = () => { S.over = true; ctl.buzz([40, 40, 80]); ctl.beep(990, 200); msg('🏁 Ausgang gefunden!', 3000); setTimeout(() => finish(true), 1500); };
   const finish = (won, quit) => { cancelAnimationFrame(raf); cleanup(); const sec = Math.round(S.t); onEnd({ kind: 'maze', won, quit, sec, coins: S.coins, score: won ? Math.max(100, 3000 - sec * 8) + S.coins * 25 : S.coins * 25 }); };
-  const cleanup = () => { removeEventListener('keydown', key); offShift(); try { world.dispose(); } catch (e) { } };
+  const cleanup = () => { ctl.off(); offShift(); try { world.dispose(); } catch (e) { } };
   const cam = new THREE.Vector3(), look = new THREE.Vector3(), camOff = new THREE.Vector3();
   const frame = now => {
     raf = requestAnimationFrame(frame);
     const dt = Math.min(.05, (now - last) / 1000); last = now; if (document.hidden) return;
     if (!S.over) S.t += dt;
+    { const tl = ctl.tilt(), side = tl < -.6 ? -1 : tl > .6 ? 1 : Math.abs(tl) < .3 ? 0 : tiltSide; if (side !== tiltSide) { tiltSide = side; if (side) { act(side < 0 ? 'l' : 'r'); ctl.buzz(15); } } }
     const tr = trainerOn(), target = S.wait || S.over ? 0 : tr ? Math.max(2, Math.min(12, 2 + live.power / 25)) : 7;
     S.v += (target - S.v) * Math.min(1, dt * (target < S.v ? 5 : 2));
     S.crank += (S.v > .3 ? (tr && live.cadence ? live.cadence : 80) : 0) / 60 * Math.PI * 2 * dt;
@@ -153,7 +156,7 @@ export async function playMaze(host, onEnd, { n = 9, compass = true } = {}) {
     const pw = $('.gpw'); pw.hidden = !tr; if (tr) $('#gPw').textContent = Math.round(live.power);
     world.renderer.render(sc, world.camera);
   };
-  msg('Finde den Stadtausgang! ← → abbiegen · ↓ wenden', 3000);
+  msg(opts.tilt ? 'Finde den Ausgang! Neigen = abbiegen · nach unten wischen = wenden' : 'Finde den Ausgang! Wischen ← → abbiegen · ↓ wenden', 3200);
   host.querySelector('[data-quit]').onclick = () => { if (!S.over) { S.over = true; finish(false, true); } };
   raf = requestAnimationFrame(frame);
   return { stop: () => { if (!S.over) { S.over = true; cancelAnimationFrame(raf); cleanup(); } } };

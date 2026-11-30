@@ -55,14 +55,14 @@ const NAV = [
   { k: 'history', l: 'Fahrten', i: 'history', tabs: [['history', 'Verlauf'], ['progress', 'Fortschritt & Saison']], also: ['summary', 'season', 'report'] },
   { k: 'devices', l: 'Geräte', i: 'devices', desk: true },
   { k: 'lobby', l: 'Online', i: 'online', tabs: [['lobby', 'Lobby'], ['friends', 'Freunde'], ['community', 'Events & Teams'], ['admin', 'Admin']], also: ['players', 'events', 'clubs'] },
-  { k: 'games', l: 'Spiele', i: 'game' },
+  { k: 'games', l: 'Spiele', i: 'game', mob: true }, // nur am Handy
   { k: 'profile', l: 'Einstellungen', i: 'profile', desk: true, tabs: [['profile', 'Profil'], ['avatar', 'Avatar'], ['ridesettings', 'Fahrt & Ton'], ['notify', 'Benachrichtigungen'], ['appsettings', 'App & Daten'], ['account', 'Konto'], ['help', 'Hilfe']], also: ['sound', 'connect', 'legal'] },
 ];
 const groupOf = k => NAV.find(g => g.k === k || g.tabs?.some(t => t[0] === k) || g.also?.includes(k)) || null;
 let current = null, currentKey = null;
 
 function nav() {
-  $('#nav').innerHTML = NAV.map(g => `<a href="#/${g.k}" data-k="${g.k}" title="${g.l}"${g.desk ? ' class="desk"' : ''}>${ICON[g.i]}<span class="nl">${g.l}</span></a>`).join('')
+  $('#nav').innerHTML = NAV.map(g => `<a href="#/${g.k}" data-k="${g.k}" title="${g.l}"${g.desk ? ' class="desk"' : g.mob ? ' class="mob"' : ''}>${ICON[g.i]}<span class="nl">${g.l}</span></a>`).join('')
     + `<button class="navmore" id="navMore" aria-haspopup="true" aria-expanded="false" title="Geräte, Einstellungen, Konto, Hilfe"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg><span class="nl">Mehr</span></button>`
     + `<div class="navfoot"><a href="#/legal/impressum">Impressum</a> · <a href="#/legal/datenschutz">Datenschutz</a><div class="navver" id="navVer"></div></div>`;
   // Handy: „Mehr“ öffnet ein Blatt mit Geräte, allen Einstellungen, Konto und Hilfe
@@ -242,6 +242,8 @@ export function isPhone() {
   const coarse = matchMedia('(pointer: coarse)').matches, short = Math.min(screen.width, screen.height), ar = innerWidth / innerHeight;
   return coarse && (short < 520 || (ar < .7 && innerWidth < 600)) || /iPhone|Android.+Mobile/.test(navigator.userAgent);
 }
+// Spiele nur am Handy: Klasse am body, aktualisiert bei Größenänderung
+const markPhone = () => document.body.classList.toggle('isphone', isPhone()); markPhone(); addEventListener('resize', markPhone);
 export function wantsPhoneView() { const m = profile.phoneView || 'auto'; return m === 'always' || (m === 'auto' && isPhone()); }
 // Startseite: Benachrichtigungsleiste zum Wischen (mit Punkten): Ankündigungen vom Admin, offene Lobbys, wer gerade fährt.
 // Nur angemeldet (sonst kein Kontakt zum Server). Zeigt sofort den zuletzt bekannten Stand und frischt im Hintergrund auf.
