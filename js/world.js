@@ -7,6 +7,7 @@ import { buildThemeExtras, updateThemeExtras, ringPlanetTex } from './worldtheme
 import { buildLife } from './worldlife.js';
 import { TOWN_STYLE } from './worldplus.js';
 import { buildStyle } from './worldstyle.js';
+import { buildGags } from './worldgags.js';
 import { buildWonders } from './worldwonders.js';
 
 const CHUNK = 256;
@@ -685,6 +686,7 @@ export class World {
     try { this.life = buildLife(this, R, { colored, merge, labelTex }); } catch (e) { console.warn('Tiere/Höfe', e); }
     try { this.style = buildStyle(this, R, { colored, merge, labelTex }); } catch (e) { console.warn('Ortsbild/Szenen', e); }
     if (R.theme.wonders || R.theme.peaks) try { this.wonders = buildWonders(this, R, { colored, merge, labelTex }); } catch (e) { console.warn('Weltwunder/Berge', e); }
+    try { this.gags = buildGags(this, R, { colored, merge, labelTex }); } catch (e) { console.warn('Überraschungen', e); }
     // Intervall-Zieltor (wird bei Bedarf positioniert)
     const gate = this.gate = new THREE.Group(); gate.visible = false;
     const gm = new THREE.MeshLambertMaterial({ color: 0x1b1e22 });
@@ -1217,6 +1219,7 @@ export class World {
     let view = this.cine ? this.cine.view : this.view;
     if (inTun && view !== 4) view = 0;
     this.rider.root.visible = view !== 4;
+    this.gags?.update(st, dt); // Märchen, Polizei, Affe, Maus, UFO (nach den Mitfahrern, die das UFO anheben kann)
     // Kamera
     const rp = this.rider.root.position, h = R.headAt(d);
     const fwd = new THREE.Vector3(Math.sin(h), 0, -Math.cos(h)), right = new THREE.Vector3(Math.cos(h), 0, Math.sin(h));
