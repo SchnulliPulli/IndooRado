@@ -26,6 +26,15 @@ const B = {
   sprint: (n) => [...warm(12, .75), ...rep(n, free(12, 'Sprint! Alles geben'), ss(228, .5)), ss(600, .7), ...cool()],
   gfSim: (min) => [...warm(10, .65), ...rep(Math.max(1, Math.round((min - 16) / 30)), ss(900, .7), cad(ss(480, .88, 'Anstieg'), 75), ss(420, .66), ss(120, .5, 'Abfahrt, erholen')), ...cool()],
   ftpTest: () => [...warm(10, .75), ...rep(3, ss(60, 1.1), ss(60, .5)), ss(300, 1.05, 'Vorbelastung'), ss(600, .5), free(1200, '20 Minuten so hart wie möglich'), ...cool(10)],
+  rampTest: () => [ramp(300, .4, .55, 'Einrollen'), ...Array.from({ length: 30 }, (_, i) => ss(60, .5 + i * .06, 'Stufe ' + (i + 1)))],
+  attacks: (n) => [...warm(12, .76), ...rep(n, ss(180, .82, 'Im Feld mitrollen'), cad(ss(45, 1.4, 'Attacke!'), 100), ss(60, .85, 'Weiter, nicht nachlassen')), ...cool()],
+  crit: (laps) => [...warm(12, .76), ...rep(laps, cad(ss(12, 1.5, 'Aus der Kurve!'), 105), ss(48, .72)), ...cool()],
+  leadout: (n) => [...warm(12, .76), ...rep(n, ramp(120, .9, 1.05, 'Anfahrt'), free(15, 'Sprint!'), ss(285, .5)), ...cool()],
+  tt: (min) => [...warm(12, .78), ss(60, 1.05, 'Öffner'), ss(180, .55), ss(Math.round(min * 60 * .25), .97, 'Kontrolliert'), ss(Math.round(min * 60 * .6), 1.0, 'Rhythmus halten, Kadenz 92'), ramp(Math.round(min * 60 * .15), 1.03, 1.12, 'Alles!'), ...cool(10)],
+  gravel: (n) => [...warm(10, .72), ...rep(n, ss(240, .78), cad(ss(60, 1.1, 'Rampe!'), 80), ss(180, .88, 'Gegenwind'), ss(120, .6)), ...cool()],
+  pyramid: () => [...warm(12, .76), ...[[60, 1.25], [120, 1.2], [180, 1.15], [240, 1.12], [180, 1.15], [120, 1.2], [60, 1.25]].flatMap(([d, k]) => [cad(ss(d, k, 'Hart'), 100), ss(d, .5)]), ...cool()],
+  torque: (n) => [...warm(10, .72), ...rep(n, cad(ss(300, .8, 'Kadenz 50–55, Rumpf fest'), 52), cad(ss(180, .55, 'Locker kurbeln'), 95)), ...cool()],
+  brick: (min) => [...warm(10, .7), ss(Math.round((min - 16) * 60 * .7), .75, 'Wettkampftempo Triathlon'), cad(ss(Math.round((min - 16) * 60 * .3), .82, 'Etwas zügiger, Kadenz 90'), 90), ...cool(6)],
 };
 
 // Wochen: Liste von [Name, Segmente, Tag-Hinweis]
@@ -66,13 +75,106 @@ const PLAN_DEF = [
     desc: 'Locker wieder anfangen: vier Wochen Grundlage, Kadenzgefühl und erste kurze Tempoblöcke.',
     make: w => [['Grundlage', B.endurance(35 + w * 5, .62)], w % 2 ? ['Kadenz', B.cadence()] : ['Tempo', B.tempo(2, 5 + w)], ['Lange Grundlage', B.longRide(45 + w * 10)]],
   },
+  {
+    id: 'ftp12', name: 'Schwellen-Aufbau 12', level: 'Mittel', color: '#f5a442', weeks: 12, perWeek: 4,
+    desc: 'Zwölf Wochen in drei Blöcken: Grundlage mit Sweet Spot, dann Schwelle, dann Über-Unter und VO2max. Jede vierte Woche ist leichter. Test am Anfang, in der Mitte und am Ende.',
+    make: w => {
+      const easy = w % 4 === 0, blk = Math.ceil(w / 4);
+      if (w === 1 || w === 12) return [['Rampentest', B.rampTest()], ['Grundlage', B.endurance(60)], ['Sweet Spot', B.sweet(3, 10)], ['Lange Grundlage', B.longRide(90)]];
+      if (easy) return [['Erholung', B.recovery(40)], ['Kadenz', B.cadence()], w === 8 ? ['FTP-Test', B.ftpTest()] : ['Tempo', B.tempo(2, 12)], ['Grundlage', B.endurance(75)]];
+      const q = blk === 1 ? ['Sweet Spot', B.sweet(3 + (w % 4 > 1), 10 + (w % 4) * 2)] : blk === 2 ? ['Schwelle', B.thr(3, 8 + (w % 4) * 2)] : ['VO2max', B.vo2(4 + (w % 4), 180)];
+      const q2 = blk === 1 ? ['Tempo', B.tempo(3, 10 + w)] : blk === 2 ? ['Über-Unter', B.overUnder(3 + (w % 2), 2 + (w % 4 > 2))] : ['Über-Unter', B.overUnder(4, 3)];
+      return [q, ['Grundlage', B.endurance(55 + w * 2)], q2, ['Lange Ausfahrt', B.longRide(80 + w * 5)]];
+    },
+  },
+  {
+    id: 'winter', name: 'Wintergrundlage', level: 'Einsteiger', color: '#7fc8f8', weeks: 8, perWeek: 4,
+    desc: 'Acht Wochen ruhiger Aufbau in der kalten Jahreszeit: viel Zone 2, Kadenzarbeit, Kraft bei niedriger Trittfrequenz und erste Tempoblöcke.',
+    make: w => { const easy = w === 4 || w === 8; return [
+      ['Grundlage', B.endurance(easy ? 45 : 55 + w * 4)],
+      easy ? ['Kadenz', B.cadence()] : ['Drehmoment', B.torque(3 + Math.floor(w / 3))],
+      easy ? ['Erholung', B.recovery(35)] : ['Tempo', B.tempo(2 + (w > 4), 10 + w)],
+      ['Lange Grundlage', B.longRide(easy ? 70 : 75 + w * 8)]]; },
+  },
+  {
+    id: 'crit', name: 'Rundkurs und Sprint', level: 'Fortgeschritten', color: '#e85fd0', weeks: 6, perWeek: 3,
+    desc: 'Explosivität für Rundstreckenrennen: wiederholte Antritte aus der Kurve, Attacken, Sprintanfahrten und genug Grundlage dazwischen.',
+    make: w => w === 3 || w === 6 ? [['Erholung', B.recovery(40)], ['Sprints', B.sprint(6)], ['Rundkurs', B.crit(15 + w * 2)]]
+      : [['Rundkurs', B.crit(15 + w * 3)], ['Attacken', B.attacks(5 + w)], ['Zielsprints', B.leadout(4 + Math.floor(w / 2))]],
+  },
+  {
+    id: 'tt', name: 'Gegen die Uhr', level: 'Mittel', color: '#58d6c9', weeks: 6, perWeek: 3,
+    desc: 'Sechs Wochen für Zeitfahren und Triathlon-Radsplits: lange gleichmäßige Schwellenarbeit, Sweet Spot und ein Abschlusszeitfahren.',
+    make: w => [['Schwelle', B.thr(w < 4 ? 2 : 3, 10 + w * 2)], w === 3 ? ['Erholung', B.recovery(40)] : ['Sweet Spot', B.sweet(2, 15 + w * 2)], w === 6 ? ['Zeitfahren 30', B.tt(30)] : ['Zeitfahren ' + (12 + w * 3), B.tt(12 + w * 3)]],
+  },
+  {
+    id: 'first', name: 'Erste Schritte', level: 'Einsteiger', color: '#9bd36a', weeks: 6, perWeek: 3,
+    desc: 'Für ganz neue Indoor-Fahrer: kurze Einheiten, viel Zone 2, erste Intervalle zum Kennenlernen und am Ende ein Rampentest.',
+    make: w => [['Grundlage', B.endurance(25 + w * 5, .6)], w % 2 ? ['Kadenz', B.cadence()] : ['Tempo', B.tempo(2, 3 + w)], w === 6 ? ['Rampentest', B.rampTest()] : ['Lockere Runde', B.longRide(35 + w * 5)]],
+  },
+  {
+    id: 'busy', name: 'Volle Woche', level: 'Mittel', color: '#ffb36b', weeks: 8, perWeek: 3,
+    desc: 'Für wenig Zeit: drei Einheiten pro Woche, jede rund eine Stunde oder kürzer – Sweet Spot, kurze VO2max-Intervalle und eine Mischung am Wochenende.',
+    make: w => [['Sweet Spot', B.sweet(2, Math.min(15, 8 + w))], w === 4 || w === 8 ? ['Erholung', B.recovery(30)] : ['30/30', B.micro(w < 4 ? 2 : 3)], ['Tempo', B.tempo(2, 10 + Math.floor(w / 2))]],
+  },
+  {
+    id: 'gravel', name: 'Schotterabenteuer', level: 'Mittel', color: '#c8a26a', weeks: 8, perWeek: 4,
+    desc: 'Für Gravel-Rennen und lange Abenteuer: unrhythmische Belastung, Kraft am Berg, lange Grundlage und Kraftausdauer.',
+    make: w => { const easy = w === 4 || w === 8; return [
+      easy ? ['Erholung', B.recovery(40)] : ['Schotterrennen', B.gravel(4 + Math.floor(w / 2))],
+      ['Grundlage', B.endurance(60)],
+      easy ? ['Kadenz', B.cadence()] : ['Bergkraft', B.climb(3 + Math.floor(w / 3), 6 + w)],
+      ['Lange Ausfahrt', B.longRide(easy ? 90 : 100 + w * 10)]]; },
+  },
+  {
+    id: 'alps', name: 'Pässe-Projekt', level: 'Fortgeschritten', color: '#8fb3ff', weeks: 10, perWeek: 4,
+    desc: 'Zehn Wochen für eine Alpenreise oder einen Bergmarathon: immer längere Anstiege bei Sweet Spot und Schwelle, niedrige Kadenz und lange Tage.',
+    make: w => { const easy = w % 4 === 0 || w === 10; return [
+      ['Lange Anstiege', B.climb(Math.min(5, 2 + Math.floor(w / 2)), 8 + w)],
+      easy ? ['Erholung', B.recovery(40)] : ['Über-Unter', B.overUnder(3, 2 + (w > 5))],
+      easy ? ['Kadenz', B.cadence()] : ['Schwelle', B.thr(2, 10 + w)],
+      w === 10 ? ['Bergmarathon-Probe', B.gfSim(180)] : ['Lange Ausfahrt', B.longRide(90 + w * 8)]]; },
+  },
+  {
+    id: 'century', name: '160 Kilometer', level: 'Mittel', color: '#ffd166', weeks: 10, perWeek: 4,
+    desc: 'Vom ersten Hunderter zur 160-km-Fahrt: die Wochenendausfahrt wächst stetig, unter der Woche Grundlage, Tempo und Sweet Spot.',
+    make: w => { const easy = w === 4 || w === 8; return [
+      ['Grundlage', B.endurance(50 + w * 3)],
+      easy ? ['Erholung', B.recovery(40)] : w % 2 ? ['Tempo', B.tempo(3, 8 + w)] : ['Sweet Spot', B.sweet(3, 8 + w)],
+      ['Kadenz', B.cadence()],
+      ['Lange Ausfahrt', B.longRide(easy ? 90 : Math.min(240, 100 + w * 14))]]; },
+  },
+  {
+    id: 'keep', name: 'Form halten', level: 'Mittel', color: '#a0a0ff', weeks: 4, perWeek: 3,
+    desc: 'Vier Wochen, um zwischen Saisonabschnitten oder im Urlaub die Form zu halten: je eine Einheit Intensität, Sweet Spot und Grundlage.',
+    make: w => [[w % 2 ? 'VO2max' : 'Pyramide', w % 2 ? B.vo2(5, 180) : B.pyramid()], ['Sweet Spot', B.sweet(3, 12)], ['Grundlage', B.endurance(70)]],
+  },
+  {
+    id: 'vo2block', name: 'VO2-Block', level: 'Fortgeschritten', color: '#ff4d6d', weeks: 3, perWeek: 4,
+    desc: 'Drei Wochen Schockblock: viele harte, kurze Intervalle mit ausreichend Grundlage dazwischen. Danach eine Erholungswoche einplanen.',
+    make: w => [['VO2max', B.vo2(5 + w, 180, 1.14)], ['Grundlage', B.endurance(50)], ['30/30', B.micro(2 + w)], ['Pyramide', B.pyramid()]],
+  },
+  {
+    id: 'masters', name: 'Erfahrene Beine', level: 'Mittel', color: '#d4a5ff', weeks: 8, perWeek: 3,
+    desc: 'Für ältere oder vielbeschäftigte Fahrer: Intensität mit mehr Erholung. Jede dritte Woche locker, Kraftarbeit gegen Muskelabbau.',
+    make: w => w % 3 === 0 ? [['Erholung', B.recovery(40)], ['Kadenz', B.cadence()], ['Grundlage', B.endurance(60)]]
+      : [['Schwelle', B.thr(2, 8 + w)], ['Drehmoment', B.torque(3 + (w > 4))], ['Lange Grundlage', B.longRide(70 + w * 5)]],
+  },
+  {
+    id: 'tri', name: 'Triathlon-Rad', level: 'Mittel', color: '#3fd0e0', weeks: 8, perWeek: 3,
+    desc: 'Radtraining für die Mittel- und Langdistanz: lange gleichmäßige Blöcke im Wettkampftempo, Sweet Spot und Kadenz für frische Beine beim Laufen.',
+    make: w => { const easy = w === 4 || w === 8; return [
+      easy ? ['Erholung', B.recovery(40)] : ['Sweet Spot', B.sweet(2 + (w > 4), 12 + w)],
+      ['Kadenz', B.cadence()],
+      ['Wettkampftempo', B.brick(easy ? 60 : 70 + w * 10)]]; },
+  },
 ];
 
 export const PLANS = PLAN_DEF.map(p => {
   const weeks = [];
   for (let w = 1; w <= p.weeks; w++) weeks.push(p.make(w).map(([name, segs], i) => {
     const id = `p-${p.id}-${w}-${i + 1}`;
-    const wo = { id, name: `${name}`, cat: 'Plan: ' + p.name, desc: `${p.name}, Woche ${w}, Einheit ${i + 1} von ${p.perWeek}.`, segs, builtin: true, planId: p.id, week: w, n: i + 1, test: /FTP-Test/.test(name) ? 'ftp20' : undefined };
+    const wo = { id, name: `${name}`, cat: 'Plan: ' + p.name, desc: `${p.name}, Woche ${w}, Einheit ${i + 1} von ${p.perWeek}.`, segs, builtin: true, planId: p.id, week: w, n: i + 1, test: /FTP-Test/.test(name) ? 'ftp20' : /Rampentest/.test(name) ? 'ramp' : undefined };
     EXTRA_W.set(id, wo);
     return wo;
   }));

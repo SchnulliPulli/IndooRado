@@ -1,6 +1,7 @@
 // Workouts: Bibliothek, Import (.zwo, .erg, .mrc), Zielberechnung, Vorschau
 import { db, tomb } from './db.js';
 import { zoneColor, fitCanvas } from './util.js';
+import { LIB_W } from './workoutlib.js';
 
 // Abschnitt: { dur (s), a, b (Anteil FTP, null = frei), cad?, text? }
 const ss = (dur, p, text) => ({ dur, a: p, b: p, text });
@@ -28,6 +29,8 @@ export const BUILTIN_W = [
   W('w-ramp', 'Rampentest', 'Test', 'Jede Minute +6 % FTP bis zur Erschöpfung. Neue FTP = 75 % der besten Minute.', [ramp(300, .4, .55), ...Array.from({ length: 30 }, (_, i) => ss(60, .5 + i * .06 * (200 / 200), 'Stufe ' + (i + 1)))], { test: 'ramp' }),
   W('w-ftp20', 'FTP-Test 20 Minuten', 'Test', 'Klassischer Test. Neue FTP = 95 % der 20-Minuten-Leistung.', [ramp(600, .45, .75), ...rep(3, ss(60, 1.1), ss(60, .5)), ss(300, 1.05, 'Vorbelastung'), ss(600, .5), free(1200, '20 Minuten so hart wie möglich'), ramp(600, .55, .4)], { test: 'ftp20' }),
 ];
+
+BUILTIN_W.push(...LIB_W); // eigene Bibliothek nach Trainingsprinzipien
 
 export async function listWorkouts() {
   const own = (await db.all('workouts')).sort((a, b) => (b.created || '').localeCompare(a.created || ''));
