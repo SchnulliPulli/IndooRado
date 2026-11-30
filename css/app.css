@@ -1873,3 +1873,5 @@ html.kbpage body { padding-bottom: var(--kb, 0px); }
 .conndot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #ff9f1a; box-shadow: 0 0 0 3px rgba(255,159,26,.25); margin: 0 4px; align-self: center; flex: none; animation: conndot 1.6s ease-in-out infinite; }
 .conndot[hidden] { display: none; }
 @keyframes conndot { 50% { opacity: .45; } }
+/* Doppeltipp auf Strecken ohne Zoomen/Verzögerung */
+.ritem, .rcard { touch-action: manipulation; }

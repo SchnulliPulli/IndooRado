@@ -1,6 +1,6 @@
 // Einstieg: Zustand laden, Router, Navigation
 import { $, esc, bus, toast, dialog, toggleFullscreen, appFullscreen } from './util.js';
-import { loadState, profile } from './state.js';
+import { loadState, profile, sel, saveSel } from './state.js';
 import { loadClickMap, setDemo, status, support, reconnectKnown } from './ble.js';
 import { kv, persist } from './db.js';
 import { ICON, avatarSvg } from './components.js';
@@ -643,4 +643,18 @@ init();
   view.addEventListener('touchend', end, { passive: true }); view.addEventListener('touchcancel', end, { passive: true });
   // Aktiven Reiter in der Leiste sichtbar halten
   addEventListener('hashchange', () => setTimeout(() => document.querySelector('#subnav a.on')?.scrollIntoView({ inline: 'center', block: 'nearest' }), 50));
+}
+
+// Strecke doppelt antippen/anklicken (Streckenliste, Startseite): sofort mit dieser Strecke losfahren
+{
+  let last = { id: null, t: 0 };
+  document.addEventListener('click', e => {
+    const it = e.target.closest?.('.ritem[data-id], .rcard[data-rid]'); if (!it || e.target.closest('button:not(.rcard), input, select')) return;
+    const id = it.dataset.id || it.dataset.rid, now = e.timeStamp || performance.now(); // Zeitpunkt des Tippens, nicht der (evtl. verzögerten) Verarbeitung
+    if (last.id === id && now - last.t < 500) {
+      e.preventDefault(); e.stopPropagation(); last = { id: null, t: 0 };
+      sel.routeId = id; saveSel(); sessionStorage.setItem('quickStart', '1');
+      const name = it.querySelector('.t, b, .rcn')?.textContent?.trim(); toast('🚴 Los geht’s' + (name ? ': ' + name : ''), 1800); location.hash = '#/ride';
+    } else last = { id, t: now };
+  }, true);
 }

@@ -110,7 +110,7 @@ export async function render(el) {
     <h2>Fahrt einrichten</h2>
     <h3 class="sub">Strecke</h3>
     <div class="routepick scroll" id="routePick">${routes.map(r => { const s = quickStats(r); return `
-      <button class="rcard ${r.id === sel.routeId ? 'on' : ''}" data-rid="${esc(r.id)}" style="--sky:${(THEMES[r.theme] || THEMES.meadow).sky[0]}">
+      <button class="rcard ${r.id === sel.routeId ? 'on' : ''}" data-rid="${esc(r.id)}" title="Doppelt antippen: sofort losfahren" style="--sky:${(THEMES[r.theme] || THEMES.meadow).sky[0]}">
         <div class="row between">${routeMapSvg(r, 56)}<div class="rc-meta num">${fmtKm(s.dist)} km<br>${Math.round(s.asc)} hm</div></div>
         <div class="t">${esc(r.name)}</div><div class="small muted">${r.loop ? 'Rundkurs' : 'Einzelstrecke'}${r.builtin ? '' : ' · eigene'}</div>${routeSvg(r)}
       </button>`; }).join('')}</div>
