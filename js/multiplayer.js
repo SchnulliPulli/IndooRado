@@ -4,6 +4,7 @@
 import { gapOf } from './npc.js';
 import { sid } from './online/presence.js';
 import { esc, fmtT } from './util.js';
+import { partyRecv } from './party.js';
 
 const XP = { chase: 30, defend: 25, sprint: 40, lose: 5, together: 3, goal: 100, rideOnGot: 5, rideOnGiven: 2 };
 export function mpInit(S) { S.mp = { near: 0, together: 0, met: new Set(), next: 45, ch: null, won: 0, lost: 0, roGot: 0, roGiven: 0, base: new Map(), odo0: null, goalDone: false, xp: 0 }; }
@@ -68,6 +69,7 @@ export function mpOnMsg(S, H, m) {
   if (m.t === 'emo' && EMOS.includes(m.e) && S.field.some(n => n.remote && n.id === m.from)) { H.flash(`${m.e} ${String(m.name || 'Fahrer').slice(0, 20)}`, 2000); H.emoFly?.(m.e); return; }
   if (m.t === 'rideon') { M.roGot++; S.rideOnsGot = (S.rideOnsGot || 0) + 1; H.flash('👍 Echter Ride On von ' + m.name + '!', 2600); H.say?.('Ride On von ' + m.name, 'mp'); award(S, H, XP.rideOnGot, 'Ride On'); H.sound?.pass?.(); return; }
   // Herausforderung: die Gegenseite schickt direkt meine Rolle (jagen, verteidigen oder Sprint)
+  if (m.t === 'item') return partyRecv(S, H, m); // Party-Item eines Mitspielers
   if (m.t === 'ch' && !M.ch && m.kind && S.field.some(n => n.remote && n.id === m.from)) start(S, H, m.kind, m.from, m.name, m.id);
 }
 // Ride On an einen echten Mitspieler senden

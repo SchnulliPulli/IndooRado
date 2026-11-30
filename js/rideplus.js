@@ -6,6 +6,7 @@ import { db } from './db.js';
 import { bestCurve } from './analysis.js';
 import { sound } from './sound.js';
 
+import { PARTY, PARTY_KEYS, partyOn, partyUse, partyFactor } from './party.js';
 /* ---------- Power-ups ---------- */
 export const PUPS = {
   feather: { icon: '🪶', name: 'Feder', txt: '+8 % Leistung bergauf', dur: 20 },
@@ -19,10 +20,13 @@ export function mods(S, grade, draft) {
   if (a === 'feather' && grade > 1) power = 1.08;
   if (a === 'aero') d = 1 - (1 - draft) * .75;
   if (a === 'magnet') d = Math.min(.5, draft * 1.6);
+  power *= partyFactor(S); // Party-Items: getroffen oder Rückenwind
   return { power, draft: d };
 }
+const ITEM = k => PUPS[k] || PARTY[k];
 export function usePup(S, flash) {
   if (!S.pupHeld) return;
+  if (PARTY[S.pupHeld]) { if (partyUse(S, { flash, emoFly: S.emoFly }, S.pupHeld)) { S.pupHeld = null; S.pupUsed = (S.pupUsed || 0) + 1; } return; }
   const k = S.pupHeld; S.pupHeld = null; S.pupActive = { k, until: S.t + PUPS[k].dur };
   flash(`${PUPS[k].icon} ${PUPS[k].name}: ${PUPS[k].txt}`, 2200); sound.whoosh(); S.pupUsed = (S.pupUsed || 0) + 1;
 }
@@ -72,8 +76,10 @@ export async function plusInit(S) {
   const cp = document.createElement('canvas'); cp.id = 'clProf'; cp.className = 'clprof'; $('#climbBox', el).appendChild(cp);
   // Power-ups auf der Strecke: alle 2,5 km, nicht in Tunneln
   if (!S.gameOff && (S.group ? S.group.settings?.powerups !== false : profile.powerups !== false)) {
-    S.pups = []; for (let d = 1200; d < R.total - 300; d += 2500) if (!R.tunnelAt(d, 30)) S.pups.push({ d, got: false, k: Object.keys(PUPS)[(S.pups.length * 7 + 3) % 3] });
-    S.world.setPickups?.(S.pups.map(p => ({ d: p.d, icon: '⚡' })));
+    // Party-Items an: Geschenkboxen öfter (alle 1,2 km), darin meist Party-Items, ab und zu ein normales Power-up
+    const party = partyOn(S), every = party ? 1200 : 2500, pool = party ? [...PARTY_KEYS, ...PARTY_KEYS, ...Object.keys(PUPS)] : Object.keys(PUPS);
+    S.pups = []; for (let d = 1200; d < R.total - 300; d += every) if (!R.tunnelAt(d, 30)) S.pups.push({ d, got: false, k: party ? pool[(Math.random() * pool.length) | 0] : pool[(S.pups.length * 7 + 3) % 3] });
+    S.world.setPickups?.(S.pups.map(p => ({ d: p.d, icon: party ? '🎁' : '⚡' })));
   }
   S.lat = 1.5; S.latT = 1.5;
   // Bestwerte bisher
@@ -122,7 +128,7 @@ export function plusStep(S, dt, prev, first, flash) {
   if (S.pups) for (const [i, p] of S.pups.entries()) if (!p.got && prev < p.d && S.dist >= p.d) {
     p.got = true; S.world.takePickup?.(i);
     if (S.pupHeld) flash('⚡ Power-up verpasst: erst das vorige einsetzen (U)', 1800);
-    else { S.pupHeld = p.k; flash(`⚡ ${PUPS[p.k].icon} ${PUPS[p.k].name} eingesammelt, mit U oder Antippen einsetzen`, 2600); sound.pass(); }
+    else { S.pupHeld = p.k; flash(`${PARTY[p.k] ? '🎁' : '⚡'} ${ITEM(p.k).icon} ${ITEM(p.k).name} eingesammelt: ${ITEM(p.k).txt} – mit U oder Antippen einsetzen`, 2800); sound.pass(); }
   }
   // Bestwerte: einmal pro Sekunde prüfen
   if (first && S.samples.length && S.samples.length !== S.bestN) {
@@ -167,7 +173,8 @@ export function plusHud(S, p3, c) {
     const act = S.pupActive && S.t < S.pupActive.until ? S.pupActive : null;
     pb.hidden = !S.pupHeld && !act;
     if (act) { pb.className = 'pupbox active'; pb.innerHTML = `<span>${PUPS[act.k].icon}</span><b class="num">${Math.ceil(act.until - S.t)} s</b><small>${PUPS[act.k].name}</small>`; }
-    else if (S.pupHeld) { pb.className = 'pupbox'; pb.innerHTML = `<span>${PUPS[S.pupHeld].icon}</span><b>Einsetzen</b><small>Taste U</small>`; }
+    else if (S.pupHeld) { pb.className = 'pupbox' + (PARTY[S.pupHeld] ? ' party' : ''); pb.innerHTML = `<span>${ITEM(S.pupHeld).icon}</span><b>Einsetzen</b><small>${PARTY[S.pupHeld] ? ITEM(S.pupHeld).name : 'Taste U'}</small>`; }
+    if (S.partyHit && S.t < S.partyHit.until) { pb.hidden = false; pb.className = 'pupbox hit'; pb.innerHTML = `<span>${PARTY[S.partyHit.k].icon}</span><b class="num">${Math.ceil(S.partyHit.until - S.t)} s</b><small>getroffen</small>`; }
   }
   // Anstiegsprofil
   const cv = $('#clProf', el); if (!cv) return;

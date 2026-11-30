@@ -1093,10 +1093,11 @@ export class World {
   // Power-ups: schwebende, leuchtende Symbole über der Fahrspur
   setPickups(list) {
     this.pickups?.forEach(p => this.scene.remove(p)); this.pickups = [];
-    const tex = labelTex('⚡', { w: 128, h: 128, size: 96, bg: 'rgba(0,0,0,0)', fg: '#ffd23f' });
+    const texs = {};
     for (const it of list) {
+      const ic = it.icon || '⚡', party = ic === '🎁', tex = texs[ic] ||= labelTex(ic, { w: 128, h: 128, size: 96, bg: 'rgba(0,0,0,0)', fg: '#ffd23f' });
       const g = new THREE.Group(), sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false })); sp.scale.set(1.1, 1.1, 1); g.add(sp);
-      const halo = new THREE.Mesh(new THREE.TorusGeometry(.75, .06, 8, 28), new THREE.MeshBasicMaterial({ color: 0xffd23f, transparent: true, opacity: .8 })); g.add(halo);
+      const halo = new THREE.Mesh(new THREE.TorusGeometry(.75, .06, 8, 28), new THREE.MeshBasicMaterial({ color: party ? 0xb06cf0 : 0xffd23f, transparent: true, opacity: .8 })); g.add(halo);
       this.place(g, it.d, 1.5); g.rotation.x = 0; g.position.y += 1.6; g.userData = { y: g.position.y, halo }; this.scene.add(g); this.pickups.push(g);
     }
   }

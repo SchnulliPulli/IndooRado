@@ -33,7 +33,7 @@ const cleanSegs = a => Array.isArray(a) && a.length <= 120 ? a.filter(x => +x?.d
 export function cleanSettings(s = {}) {
   const wo = s.workout === 'plan' || /^[\w-]{1,40}$/.test(s.workout || '') ? s.workout : '';
   const segs = wo && wo !== 'plan' ? cleanSegs(s.woSegs) : null;
-  return { time: TIMES.includes(s.time) ? s.time : 'auto', weather: WEATHERS.includes(s.weather) ? s.weather : 'auto', npcs: s.npcs !== false, traffic: s.traffic === true, powerups: s.powerups !== false, workout: wo, woName: wo ? txt(s.woName, 40) : '', ...(segs?.length ? { woSegs: segs } : {}) };
+  return { time: TIMES.includes(s.time) ? s.time : 'auto', weather: WEATHERS.includes(s.weather) ? s.weather : 'auto', npcs: s.npcs !== false, traffic: s.traffic === true, powerups: s.powerups !== false, party: s.party === true, workout: wo, woName: wo ? txt(s.woName, 40) : '', ...(segs?.length ? { woSegs: segs } : {}) };
 }
 function cleanMeta(m) {
   if (!m || typeof m !== 'object') return null;
