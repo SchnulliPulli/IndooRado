@@ -583,13 +583,23 @@ init();
   addEventListener('offline', offline);
   addEventListener('online', back);
   if (!navigator.onLine) offline();
-  // Server: Anwesenheitskanal war verbunden und ist länger als 8 s weg (bei bestehendem Internet)
-  bus.on('presence', async () => {
-    const PR = await import('./online/presence.js');
-    if (PR.P.ready) { if (!nb.hidden && nb.classList.contains('off')) back(); clearTimeout(lostT); lostT = null; if (lost && !nb.hidden && nb.classList.contains('srv')) { hide(); toast('✓ Verbindung zum Server wiederhergestellt', 2500); } lost = 0; window.__wasReady = true; return; }
-    if (!window.__wasReady || !navigator.onLine || lostT) return;
-    lostT = setTimeout(() => { lostT = null; if (PR.P.ready || !navigator.onLine || !PR.P.ch || document.hidden) return; lost = Date.now(); show('⚠️ <b>Verbindung zum Server unterbrochen</b> · wird neu aufgebaut …', 'srv'); }, 15000);
-  });
+  // Server: still im Hintergrund neu verbinden. Nach 5 s ohne Verbindung ein orangener Punkt oben, erst nach 30 s
+  // (gezählt ab dem Wiederöffnen der App) der Hinweis unten. Ist die Verbindung wieder da: kurze Meldung, Punkt weg.
+  const dot = document.createElement('span'); dot.className = 'conndot'; dot.hidden = true; dot.title = 'Keine Verbindung zum Server – wird neu aufgebaut'; dot.setAttribute('aria-label', dot.title);
+  (document.querySelector('.loginbtn') || document.querySelector('.ridebtn'))?.before(dot);
+  let lostSince = 0;
+  bus.on('presence', async () => { const PR = await import('./online/presence.js'); if (PR.P.ready) window.__wasReady = true; });
+  document.addEventListener('visibilitychange', () => { lostSince = 0; });
+  setInterval(async () => {
+    const PR = await import('./online/presence.js'), O = await import('./online/client.js');
+    if (!dot.isConnected) (document.querySelector('.loginbtn') || document.querySelector('.ridebtn'))?.before(dot);
+    if (!O.loggedIn() || !window.__wasReady) { dot.hidden = true; return; }
+    if (PR.P.ready) { if (!nb.hidden && nb.classList.contains('off')) back(); if (lost && !nb.hidden && nb.classList.contains('srv')) { hide(); toast('✓ Verbindung zum Server wiederhergestellt', 2500); } lost = 0; lostSince = 0; dot.hidden = true; return; }
+    if (document.hidden || !navigator.onLine) { lostSince = 0; return; }
+    if (!lostSince) lostSince = Date.now();
+    const t = Date.now() - lostSince; dot.hidden = t < 5000;
+    if (t > 30000 && nb.hidden) { lost = Date.now(); show('⚠️ <b>Verbindung zum Server unterbrochen</b> · wird neu aufgebaut …', 'srv'); }
+  }, 2000);
 }
 
 // Handy: seitlich wischen wechselt zwischen den Reitern eines Bereichs. Die Seite folgt dem Finger,

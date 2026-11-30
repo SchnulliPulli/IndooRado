@@ -740,21 +740,23 @@ function drawRouteMap(cv, big, layer = 'all') {
   return G;
 }
 function drawStatic(R, G, c, d, big) {
+  // Beschriftungen wachsen mit dem Zoom mit (feste Größe im Verhältnis zur Karte)
+  const td = d * (big ? Math.min(3.5, Math.pow(S.mz || 1, .85)) : 1);
   // Gelände als Draufsicht (einmal je Strecke gerechnet), darüber Wahrzeichen
   // im Leerlauf rechnen (ca. 0,2 s), damit der Fahrtstart nicht ruckelt; danach Minikarte neu zeichnen
   if (S.terrain === undefined && S.bounds) { S.terrain = null; const me = S, idle = window.requestIdleCallback || (f => setTimeout(f, 400));
     idle(() => { if (S !== me) return; try { S.terrain = TERR.terrainImage(R, S.bounds, 420); } catch (e) { console.warn('Karte', e); } S.miniCache = null; if (!$('#bigMap', S.el)?.hidden) drawBigMap(); }, { timeout: 2500 }); }
   if (S.terrain) { c.save(); if (!big) { c.beginPath(); c.roundRect ? c.roundRect(0, 0, G.w, G.h, 14) : c.rect(0, 0, G.w, G.h); c.clip(); } TERR.drawTerrain(S.terrain, G, c); c.restore(); }
   if (big && S.terrain) TERR.drawScale(G, c, d);
-  if (S.terrain) TERR.drawMarks(R, S.terrain, G, c, d, big); // unter der Strecke, damit sie gut lesbar bleibt
+  if (S.terrain) TERR.drawMarks(R, S.terrain, G, c, td, big); // unter der Strecke, damit sie gut lesbar bleibt
   const path = (from, to, color, wd) => { c.strokeStyle = color; c.lineWidth = wd * d; c.beginPath(); for (let i = Math.max(0, Math.floor(from / R.step)); i <= Math.min(R.N, to / R.step); i += 2) { const x = G.X(R.x[i]), y = G.Y(R.z[i]); i ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke(); };
   // Strecke wie eine Hauptstraße auf der Karte: gelb mit dunklem Rand; Anstiege rot, Sprints grün als schmale Mittellinie
   path(0, R.total, '#6b5414', big ? 7.5 : 5.2); path(0, R.total, '#f4d03f', big ? 5 : 3.2);
   for (const t of R.tunnels) { c.setLineDash([4 * d, 3 * d]); path(t.from, t.to, '#8a8478', big ? 5 : 3.2); c.setLineDash([]); }
   for (const cl of R.climbs) path(cl.from, cl.to, '#d93a3a', big ? 2.4 : 1.6);
   for (const s of R.sprints) path(s.from, s.to, '#2fa866', big ? 2.4 : 1.6);
-  for (const t of R.towns) { const m = (t.from + t.to) / 2, x = G.X(R.xAt(m)), y = G.Y(R.zAt(m)); c.fillStyle = '#fff'; c.strokeStyle = '#333'; c.lineWidth = 1.4 * d; c.beginPath(); c.arc(x, y, 3.2 * d, 0, 7); c.fill(); c.stroke(); if (big) { c.font = `700 ${11 * d}px Barlow, sans-serif`; c.lineWidth = 3 * d; c.strokeStyle = 'rgba(255,255,255,.92)'; c.strokeText(t.name, x + 7 * d, y + 4 * d); c.fillStyle = '#1e1b17'; c.fillText(t.name, x + 7 * d, y + 4 * d); } }
-  if (big) for (const cl of R.climbs) { const x = G.X(R.xAt(cl.to)), y = G.Y(R.zAt(cl.to)); c.font = `600 ${10 * d}px Barlow, sans-serif`; c.lineWidth = 3 * d; c.strokeStyle = 'rgba(255,255,255,.9)'; c.strokeText('▲ ' + cl.name, x + 6 * d, y - 4 * d); c.fillStyle = '#9b1f1f'; c.fillText('▲ ' + cl.name, x + 6 * d, y - 4 * d); }
+  for (const t of R.towns) { const m = (t.from + t.to) / 2, x = G.X(R.xAt(m)), y = G.Y(R.zAt(m)); c.fillStyle = '#fff'; c.strokeStyle = '#333'; c.lineWidth = 1.4 * d; c.beginPath(); c.arc(x, y, 3.2 * td, 0, 7); c.fill(); c.stroke(); if (big) { c.font = `700 ${11 * td}px Barlow, sans-serif`; c.lineWidth = 3 * td; c.strokeStyle = 'rgba(255,255,255,.92)'; c.strokeText(t.name, x + 7 * td, y + 4 * td); c.fillStyle = '#1e1b17'; c.fillText(t.name, x + 7 * td, y + 4 * td); } }
+  if (big) for (const cl of R.climbs) { const x = G.X(R.xAt(cl.to)), y = G.Y(R.zAt(cl.to)); c.font = `600 ${10 * td}px Barlow, sans-serif`; c.lineWidth = 3 * td; c.strokeStyle = 'rgba(255,255,255,.9)'; c.strokeText('▲ ' + cl.name, x + 6 * td, y - 4 * td); c.fillStyle = '#9b1f1f'; c.fillText('▲ ' + cl.name, x + 6 * td, y - 4 * td); }
   if (!R.loop) { c.fillStyle = '#fff'; const sx = G.X(R.x[0]), sy = G.Y(R.z[0]); c.beginPath(); c.arc(sx, sy, 4 * d, 0, 7); c.fill(); const ex = G.X(R.x[R.N]), ey = G.Y(R.z[R.N]); c.fillStyle = '#111'; c.fillRect(ex - 4 * d, ey - 4 * d, 8 * d, 8 * d); }
 }
 function dynamicLayer(R, G, c, d, big) {

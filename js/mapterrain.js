@@ -21,38 +21,50 @@ export function terrainImage(R, bounds, maxPx = 300) {
   for (let pass = 0; pass < 4; pass++) { const src = hgt.slice(); for (let j = 1; j < nz; j++) for (let i = 1; i < nx; i++) { let t = 0; for (let q = -1; q <= 1; q++) for (let p = -1; p <= 1; p++) t += src[(j + q) * W1 + i + p]; hgt[j * W1 + i] = t / 9; } }
   // Kartenstil wie eine topografische Navi-Karte: helle Offenland-Töne, sattes Waldgrün, Höhentönung, kräftige Relief-
   // schattierung, Höhenlinien, Fels grau, Schnee weiß, Wasser hellblau. Die Landschaftsfarben fließen zur Hälfte mit ein.
+  // Farben wie in Outdoor-Karten: Offenland fast weiß-grau (Relief scheint durch), Wald frisches Mittelgrün mit
+  // unregelmäßigen, natürlichen Rändern (verzerrtes Rauschen, Hänge eher bewaldet, Talböden und Orte offen), Fels hellgrau,
+  // Almwiesen hellgrün; die Landschaftsfarbe der Strecke färbt nur leicht ein. Feines Gratrauschen gibt dem Relief Struktur.
   const g = (th.grass || ['#5f9a46', '#78ad4f', '#8fb85a']).map(hex), avg = mix(mix(g[0], g[1], .5), g[2], .33);
-  const dry = !!(th.dry || th.cactus || th.moon || th.egypt), open = mix(avg, dry ? [226, 210, 170] : [200, 216, 162], .55);
-  const forest = mix(hex(th.palm > .3 ? '#2f6b34' : th.conifer > .6 ? '#2c5233' : '#3a6a35'), [98, 146, 84], .45);
-  const alp = [226, 214, 182], rock = [182, 178, 172], snow = [246, 248, 250], sand = [228, 214, 170], water = [156, 200, 232], deep = [120, 170, 215];
-  const trees = th.trees || 0, treeline = (th.snow ?? 9999) - 220, wl = R.water;
+  const dry = !!(th.dry || th.cactus || th.moon || th.egypt), open = mix(avg, dry ? [238, 230, 208] : [240, 241, 234], dry ? .7 : .84);
+  const forest = mix(hex(th.palm > .3 ? '#3f8a44' : th.conifer > .6 ? '#4f8a4a' : '#5e9a52'), [138, 184, 116], .55), forest2 = mix(forest, [96, 140, 84], .5);
+  const alpM = [206, 220, 176], rock = [214, 211, 205], snow = [250, 251, 252], sand = [232, 222, 186], water = [146, 196, 238], deep = [120, 178, 232];
+  const trees = th.trees || 0, treeline = (th.snow ?? 9999) - 220, wl = R.water, townPts = (R.towns || []).map(t => [R.xAt((t.from + t.to) / 2), R.zAt((t.from + t.to) / 2)]);
   let mn = 1e9, mxh = -1e9; for (let q = 0; q < hgt.length; q++) { const v = hgt[q]; if (v < mn) mn = v; if (v > mxh) mxh = v; }
   const relief = Math.max(1, mxh - mn), ex = Math.min(5, Math.max(1.6, 700 / relief)); // flaches Land stärker überhöhen
-  const step = [5, 10, 20, 25, 50, 100, 200, 250, 500].find(s2 => relief / s2 <= 16) || 500; // Höhenlinien-Abstand
+  const micro = 4 + relief * .1, ms = Math.max(160, Math.min(480, relief * .45)); // Stärke und Größe der feinen Grate
   const L = [-.52, .68, -.52]; // Licht von Nordwesten, 45° hoch
+  const ridge = (x, z) => { const v = 1 - Math.abs(fbm(x / ms, z / ms, 3, 77)); return v * v; };
   const cv = document.createElement('canvas'); cv.width = nx; cv.height = nz;
   const cx = cv.getContext('2d'), img = cx.createImageData(nx, nz), px = img.data;
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
     const x = x0 + (i + .5) * sx, z = z0 + (j + .5) * sz, I = j * (nx + 1) + i;
     const h00 = hgt[I], h10 = hgt[I + 1], h01 = hgt[I + nx + 1], h11 = hgt[I + nx + 2], y = (h00 + h10 + h01 + h11) / 4;
-    const dx = ((h10 + h11) - (h00 + h01)) / (2 * sx), dz = ((h01 + h11) - (h00 + h10)) / (2 * sz), slope = Math.hypot(dx, dz);
+    let dx = ((h10 + h11) - (h00 + h01)) / (2 * sx), dz = ((h01 + h11) - (h00 + h10)) / (2 * sz); const slope = Math.hypot(dx, dz);
     let col, isW = false;
-    if (wl != null && y < wl && !th.underwater) { col = mix(water, deep, sm(0, 30, wl - y)); isW = true; }
+    if (wl != null && y < wl && !th.underwater) { col = mix(water, deep, sm(0, 40, wl - y)); isW = true; }
     else {
-      const n = fbm(x / 140, z / 140, 3, 4) * .5 + .5, t = (y - mn) / relief;
-      col = mix(open, mix(open, [236, 230, 200], .5), sm(.4, .8, n) * .35);
-      if (trees > 0 && !th.cactus) { const thr = trees > .8 ? -.35 : -.05, f = fbm(x / 260, z / 260, 3, 13); col = mix(col, forest, Math.min(.9, .45 + trees * .45) * sm(thr - .06, thr + .06, f) * sm(treeline + 60, treeline - 60, y)); }
-      if (relief > 250) col = mix(col, alp, sm(.55, 1, t) * .55); // Höhentönung: oben heller, ins Beige
-      if (slope > .45) col = mix(col, rock, sm(.45, 1.1, slope));
-      if (wl != null && y < wl + 2.2) col = mix(col, sand, sm(wl + 2.2, wl + .3, y));
-      if (th.snow != null && th.snow < 9000) col = mix(col, snow, sm(th.snow - 60, th.snow + 140, y + (n - .5) * 140) * (slope > 1.1 ? .55 : 1));
+      const t = (y - mn) / relief, n = fbm(x / 90, z / 90, 3, 4) * .5 + .5;
+      col = mix(open, [228, 231, 218], n * .25);
+      // Wald: verzerrtes Rauschen (natürliche Ränder), Hänge bevorzugt, Talboden und Ortsnähe offen
+      if (trees > 0 && !th.cactus) {
+        const wx = x + 260 * fbm(x / 700, z / 700, 2, 31), wz = z + 260 * fbm(x / 700 + 9, z / 700, 2, 32);
+        let f = fbm(wx / 620, wz / 620, 3, 13) * 1.25 + .1 * fbm(wx / 120, wz / 120, 2, 14) + Math.min(.4, slope * .8) - .3 + trees * .45 - (t < .12 && relief > 120 ? .18 : 0);
+        for (const [tx, tz] of townPts) { const dd = Math.hypot(x - tx, z - tz); if (dd < 600) f -= (1 - dd / 600) * .45; }
+        const fa = sm(-.02, .06, f) * sm(treeline + 40, treeline - 80, y);
+        col = mix(col, mix(forest, forest2, sm(.1, .5, f) * .6 + n * .25), fa * Math.min(1, .6 + trees * .5));
+      }
+      if (y > treeline - 80 && th.snow < 9000) col = mix(col, alpM, sm(treeline - 80, treeline + 80, y) * .7);
+      if (slope > .5) col = mix(col, rock, sm(.5, 1.2, slope));
+      if (wl != null && y < wl + 2.5) col = mix(col, sand, sm(wl + 2.5, wl + .3, y));
+      if (th.snow != null && th.snow < 9000) col = mix(col, snow, sm(th.snow - 80, th.snow + 160, y + (n - .5) * 180) * (slope > 1.1 ? .6 : 1));
+      // feine Grate und Rinnen für die Schattierung
+      const r0 = ridge(x, z), rx = ridge(x + sx, z), rz = ridge(x, z + sz), k = micro * Math.min(1, .08 + slope * 2.2);
+      dx += (rx - r0) * k / sx; dz += (rz - r0) * k / sz;
     }
-    // Reliefschattierung (Lambert, überhöht) und Höhenlinien
+    // Reliefschattierung (Lambert, überhöht); Talböden bleiben hell, Schatten kühl-grau
     let sh = 1;
-    if (!isW) { const cl = v => Math.max(-1.4, Math.min(1.4, v)), nX = -cl(dx * ex), nZ = -cl(dz * ex), nl = Math.hypot(nX, 1, nZ), lam = (nX * L[0] + L[1] + nZ * L[2]) / nl; sh = Math.min(1.22, Math.max(.42, .3 + lam * 1.05)); }
-    if (!isW) { const a0 = Math.floor(h00 / step), a1 = Math.floor(h11 / step), a2 = Math.floor(h10 / step), a3 = Math.floor(h01 / step);
-      if (a0 !== a1 || a2 !== a3) { const idx = Math.max(a0, a1, a2, a3) % 5 === 0; sh *= idx ? .72 : .86; } }
-    const o = (j * nx + i) * 4; px[o] = col[0] * sh; px[o + 1] = col[1] * sh; px[o + 2] = col[2] * sh; px[o + 3] = 255;
+    if (!isW) { const cl = v => Math.max(-1.6, Math.min(1.6, v)), nX = -cl(dx * ex), nZ = -cl(dz * ex), nl = Math.hypot(nX, 1, nZ), lam = (nX * L[0] + L[1] + nZ * L[2]) / nl; sh = Math.min(1.12, Math.max(.4, .28 + lam * 1.02)); }
+    const o = (j * nx + i) * 4, cool = sh < 1 ? (1 - sh) * 14 : 0; px[o] = col[0] * sh - cool * .6; px[o + 1] = col[1] * sh - cool * .3; px[o + 2] = col[2] * sh + cool * .4; px[o + 3] = 255;
   }
   cx.putImageData(img, 0, 0);
   // Bäche und Flüsse: Abfluss aus dem Gelände (jede Zelle fließt zum tiefsten Nachbarn, Einzugsgebiete werden aufsummiert)
