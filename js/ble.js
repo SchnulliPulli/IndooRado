@@ -131,6 +131,8 @@ async function setupTrainer(d, srv) {
   try { const v = await (await s.getCharacteristic(U.resRange)).readValue(); T.resRange = { min: v.getInt16(0, true) / 10, max: v.getInt16(2, true) / 10, inc: v.getUint16(4, true) / 10 }; log(`Widerstand einstellbar: ${T.resRange.min} … ${T.resRange.max} (Schritt ${T.resRange.inc})`); } catch (e) { T.resRange = null; }
   try { const v = await (await s.getCharacteristic(U.powRange)).readValue(); T.powRange = { min: v.getInt16(0, true), max: v.getInt16(2, true), inc: v.getUint16(4, true) }; log(`Leistung regelbar: ${T.powRange.min} … ${T.powRange.max} W`); } catch (e) { T.powRange = null; }
   T.ready = true; T.last = '';
+  // Modell am Namen erkennen und passende Voreinstellungen (z. B. Max-Leistung) übernehmen
+  try { const DB = await import('./devicedb.js'), t = DB.onTrainer(d.device?.name, T); log(t ? `Erkannt: ${t.name} – max. ${profile.maxW} W` : `Unbekannter Trainer „${d.device?.name || '?'}“ – Einstellungen unter Geräte prüfen`); } catch (e) { }
   bus.emit('trainerInfo');
 }
 function parseIbd(v) {

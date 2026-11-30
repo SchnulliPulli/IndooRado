@@ -6,6 +6,8 @@ import { kv } from '../db.js';
 import { profile, saveProfile, live } from '../state.js';
 import * as SN from '../sensors.js';
 import { calibCard } from '../calib.js';
+import * as DB from '../devicedb.js';
+import { trainer as TR } from '../ble.js';
 
 let off = [];
 export async function render(el) {
@@ -25,10 +27,39 @@ export async function render(el) {
       <ul class="small muted tips"><li>Andere Trainings-Apps schließen – viele Trainer nehmen nur eine Verbindung gleichzeitig an.</li><li>Brustgurte senden oft erst, wenn sie leicht angefeuchtet anliegen.</li><li>Sensoren an Kurbel oder Rad kurz bewegen, damit sie aufwachen.</li><li>Auf Android braucht Chrome die Berechtigung „Geräte in der Nähe“.</li></ul>
     </div>
   </section>
+  <section class="card form" id="devSet"></section>
   <section class="card" id="calCard"></section>
   <section class="card form" id="snCard"></section>
   <section class="card"><h2>Protokoll</h2><div class="log" id="log"></div></section>`;
   off.push(deviceCards($('#devs', el)));
+  const devSet = () => {
+    const box = $('#devSet', el); if (!box) return;
+    const det = DB.byId(profile.trainerDetected), man = profile.trainerModel && profile.trainerModel !== 'auto' ? profile.trainerModel : 'auto', cur = man === 'auto' ? det : DB.byId(man);
+    const R = TR.resRange, P = TR.powRange;
+    box.innerHTML = `<h2>⚙️ Geräte-Einstellungen</h2>
+      <p class="small">${profile.trainerName ? `Zuletzt verbunden: <b>${esc(profile.trainerName)}</b> → ${det ? `erkannt als <b>${esc(det.name)}</b>` : 'kein bekanntes Modell'}` : 'Noch kein Trainer verbunden.'}${P ? ` · meldet ${P.min}–${P.max} W` : ''}${R ? ` · Widerstand ${R.min}–${R.max}` : ''}</p>
+      <div class="grid2 tight">
+        <label class="f">Trainer-Modell<select class="inp" id="dsModel"><option value="auto" ${man === 'auto' ? 'selected' : ''}>Automatisch erkennen${det ? ' (' + esc(det.name) + ')' : ''}</option>${DB.TRAINERS.map(t => `<option value="${t.id}" ${man === t.id ? 'selected' : ''}>${esc(t.name)} · max. ${t.maxW} W</option>`).join('')}<option value="other" ${man === 'other' ? 'selected' : ''}>Anderes / unbekanntes Gerät</option></select></label>
+        <label class="f">Max. Trainerleistung (W)<input class="inp" id="dsMaxW" type="number" min="150" max="3000" step="10" inputmode="numeric" value="${profile.maxW}"><small class="muted">${profile.maxWManual ? '✏️ von Hand festgelegt · <a href="#" id="dsMaxAuto">automatisch</a>' : cur ? 'aus dem Modell' : 'Standard bzw. was der Trainer meldet'}</small></label>
+      </div>
+      <div class="grid2 tight">
+        <label class="f">Radumfang (mm)<input class="inp" id="dsCirc" type="number" min="1200" max="2500" inputmode="numeric" value="${profile.circ}"><small class="muted">700×25c: 2105 · 700×28c: 2136 · 29": 2290</small></label>
+        <label class="f">Leistung kommt von<select class="inp" id="dsSrc"><option value="trainer" ${profile.powerSource !== 'meter' ? 'selected' : ''}>Trainer</option><option value="meter" ${profile.powerSource === 'meter' ? 'selected' : ''}>Powermeter (Pedale/Kurbel)</option></select></label>
+      </div>
+      <div class="grid2 tight">
+        <label class="f">Steigungsgefühl im Steigungsmodus (%)<input class="inp" id="dsSim" type="number" min="0" max="100" step="5" value="${profile.simDiff ?? 50}"></label>
+        <label class="f">Steigungsgefühl virtuelle Gänge (%)<input class="inp" id="dsGear" type="number" min="10" max="150" step="5" value="${profile.gearDiff ?? 100}"></label>
+      </div>
+      <label class="switch"><input type="checkbox" id="dsSoft" ${profile.ergSoft !== false ? 'checked' : ''}><span></span> <div class="swt">Sanfter ERG-Einstieg<small class="muted">Große Wattsprünge über 5 Sekunden hochfahren</small></div></label>
+      ${cur ? `<p class="small muted">✅ ${esc(cur.name)}: Voreinstellungen übernommen.${cur.type ? ' ' + DB.TYPE_L[cur.type] + ': ' + DB.TYPE_TIPS[cur.type] : ' Tipp: gelegentlich die Kalibrierung (Spindown) in der Hersteller-App machen; schafft die Rolle die Watt nicht ganz, unten „Rolle trimmen“.'} Pulsgurte, Trittfrequenz- und Leistungssensoren nutzen Bluetooth-Standards und funktionieren ohne weitere Einstellung.</p>` : `<p class="small muted">Unbekanntes Gerät? Max. Leistung aus dem Datenblatt eintragen (im Zweifel eher niedriger) und unten mit „Rolle trimmen“ kalibrieren. Pulsgurte, Trittfrequenz- und Leistungssensoren nutzen Bluetooth-Standards und funktionieren ohne weitere Einstellung.</p>`}`;
+    const num = (id, k, lo, hi) => $(id, box).onchange = e => { const v = Math.round(+e.target.value); if (!isFinite(v) || v < lo || v > hi) { toast(`Bitte ${lo}–${hi} eingeben`); e.target.value = profile[k]; return; } profile[k] = v; if (k === 'maxW') profile.maxWManual = true; saveProfile(); toast('Gespeichert', 900); if (k === 'maxW') devSet(); };
+    num('#dsMaxW', 'maxW', 150, 3000); num('#dsCirc', 'circ', 1200, 2500); num('#dsSim', 'simDiff', 0, 100); num('#dsGear', 'gearDiff', 10, 150);
+    $('#dsSrc', box).onchange = e => { profile.powerSource = e.target.value; saveProfile(); toast('Gespeichert', 900); };
+    $('#dsSoft', box).onchange = e => { profile.ergSoft = e.target.checked; saveProfile(); };
+    $('#dsModel', box).onchange = e => { profile.trainerModel = e.target.value; const t = DB.byId(e.target.value === 'auto' ? profile.trainerDetected : e.target.value); if (t && !profile.maxWManual) profile.maxW = t.maxW; saveProfile(); toast(t ? `${t.name}: max. ${profile.maxW} W` : 'Gespeichert', 1500); devSet(); };
+    $('#dsMaxAuto', box)?.addEventListener('click', e => { e.preventDefault(); profile.maxWManual = false; const t = DB.byId(profile.trainerModel && profile.trainerModel !== 'auto' ? profile.trainerModel : profile.trainerDetected); profile.maxW = t?.maxW || (TR.powRange?.max >= 300 ? Math.min(2500, TR.powRange.max) : 600); saveProfile(); devSet(); });
+  };
+  devSet(); off.push(bus.on('trainerInfo', devSet));
   let calOff = calibCard($('#calCard', el)); off.push(() => calOff()); off.push(bus.on('trainerInfo', () => { calOff(); calOff = calibCard($('#calCard', el)); }));
   const showMap = () => { const n = { up: [], down: [] }; for (const k in click.map || {}) n[click.map[k]]?.push(k); $('#cmap', el).textContent = 'Hochschalten: ' + (n.up.join(', ') || '–') + ' · Runterschalten: ' + (n.down.join(', ') || '–'); };
   showMap(); off.push(bus.on('clickmap', showMap));

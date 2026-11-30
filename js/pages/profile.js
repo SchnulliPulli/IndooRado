@@ -221,7 +221,7 @@ export async function render(el, params = []) {
       <p class="small muted">Leistungszonen: ${[['Z2', .56, .75], ['Z3', .76, .9], ['Z4', .91, 1.05], ['Z5', 1.06, 1.2]].map(([z, a, b]) => `${z} ${Math.round(a * profile.ftp)}–${Math.round(b * profile.ftp)} W`).join(' · ')}</p>
     </div>
     <div class="card form"><h2>Trainer</h2>
-      <div class="grid2 tight">${F('circ', 'Radumfang (mm)', 'number', 'min="1800" max="2400" inputmode="numeric"', '700×25c: 2105, 700×28c: 2136')}${F('maxW', 'Max. Trainerleistung (W)', 'number', 'min="200" max="2500" inputmode="numeric"', 'D100: 600 W')}</div>
+      <div class="grid2 tight">${F('circ', 'Radumfang (mm)', 'number', 'min="1800" max="2400" inputmode="numeric"', '700×25c: 2105, 700×28c: 2136')}${F('maxW', 'Max. Trainerleistung (W)', 'number', 'min="200" max="2500" inputmode="numeric"', 'Wird beim Verbinden erkannt (z. B. Van Rysel D100: 600 W), mehr unter Geräte')}</div>
       <p class="small muted">Fahrgefühl, automatische Pause, Fotos und Hinweise stellst du unter <a href="#/ridesettings">Fahransicht</a> ein.</p>
     </div>
   </section>
@@ -303,7 +303,7 @@ export async function render(el, params = []) {
   on('#onbAgain', 'onclick', () => import('../onboard.js').then(m => m.onboarding(true)));
   const num = ['ftp', 'kg', 'hrMax', 'bike', 'circ', 'maxW', 'age', 'hrRest'];
   on('#sex', 'onchange', e => { profile.sex = e.target.value; saveProfile(); toast('Gespeichert', 1200); });
-  for (const k of ['name', ...num]) on('#' + k, 'onchange', e => { const v = num.includes(k) ? parseFloat(e.target.value) : e.target.value.trim(); if (num.includes(k) && isNaN(v)) return; if (k === 'ftp' && v !== profile.ftp) profile.ftpHistory = [...(profile.ftpHistory || []), { date: new Date().toISOString(), ftp: v, source: 'manuell' }]; profile[k] = v; saveProfile(); toast('Gespeichert', 1200); });
+  for (const k of ['name', ...num]) on('#' + k, 'onchange', e => { const v = num.includes(k) ? parseFloat(e.target.value) : e.target.value.trim(); if (num.includes(k) && isNaN(v)) return; if (k === 'maxW') profile.maxWManual = true; if (k === 'ftp' && v !== profile.ftp) profile.ftpHistory = [...(profile.ftpHistory || []), { date: new Date().toISOString(), ftp: v, source: 'manuell' }]; profile[k] = v; saveProfile(); toast('Gespeichert', 1200); });
   on('#appReload', 'onclick', async () => { try { for (const k of await caches.keys()) await caches.delete(k); for (const r of await navigator.serviceWorker?.getRegistrations?.() || []) await r.update(); } catch (e) { } location.reload(); });
   on('#cda', 'onchange', e => { profile.cda = +e.target.value; saveProfile(); });
   // Version mit Commit und Build (aus build.json)

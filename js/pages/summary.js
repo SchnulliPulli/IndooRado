@@ -167,6 +167,7 @@ export async function render(el, [id], query) {
     const { saveProgress } = await import('../state.js'), old = progress.planAdapt || 0;
     if (ride.planId || ride.workoutName) { progress.planAdapt = Math.max(-15, Math.min(10, old + ({ 1: 2, 2: 1, 3: 0, 4: -2, 5: -4 })[v])); saveProgress(); }
     $('#rpeCard', el).innerHTML = `<p>${['', '😌 Locker – die nächsten Einheiten werden etwas fordernder.', '🙂 Gut so – leicht nach oben angepasst.', '😤 Passt genau.', '🥵 Sehr hart – die nächsten Einheiten werden etwas leichter.', '💀 Am Limit – nächstes Mal deutlich leichter. Gute Erholung!'][v]}${progress.planAdapt !== old ? ` <span class="muted small">(Intensität im Plan: ${progress.planAdapt > 0 ? '+' : ''}${progress.planAdapt} %)</span>` : ''}</p>`;
+    setTimeout(() => { const c = $('#rpeCard', el); if (!c) return; c.style.transition = 'opacity .5s, max-height .5s, margin .5s, padding .5s'; c.style.overflow = 'hidden'; c.style.maxHeight = c.offsetHeight + 'px'; requestAnimationFrame(() => { c.style.opacity = '0'; c.style.maxHeight = '0'; c.style.margin = '0'; c.style.padding = '0'; }); setTimeout(() => c.remove(), 600); }, 5000); // nach 5 s ausblenden
   });
   $('#eGhost', el).onclick = () => import('../ghostui.js').then(m => m.shareGhost(ride, ride.routeName));
   const gpx = () => { if (hasTrack(ride)) download(fileBase(ride) + '.gpx', toGpx(ride), 'application/gpx+xml'); };
