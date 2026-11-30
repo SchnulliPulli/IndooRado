@@ -73,11 +73,11 @@ export function terrainImage(R, bounds, maxPx = 300) {
   for (const t of R.towns || []) for (let d = t.from; d <= t.to; d += 15) { const qx = (R.xAt(d) - x0) / sx, qz = (R.zAt(d) - z0) / sz, r = Math.max(1.2, 45 / sx); cx.beginPath(); cx.arc(qx, qz, r, 0, 7); cx.fill(); }
   // Leere Flächen abseits der Strecke (z. B. in der Mitte einer Runde): ausgedachte Orte, Seen und Wahrzeichen passend
   // zur Landschaft. Nur auf der Karte, so weit weg, dass man sie von der Straße aus nicht sehen würde.
-  const extra = invent(R, th, { x0, z0, sx, sz, nx, nz, cx, hgt, W1 });
+  const inv = { x0, z0, sx, sz, nx, nz, cx, hgt, W1 }, extra = invent(R, th, inv);
   // höchster Punkt (für die große Karte)
   let pk = 0; for (let q = 1; q < raw.length; q++) if (raw[q] > raw[pk]) pk = q;
   const peak = { x: x0 + (pk % (nx + 1)) * sx, z: z0 + Math.floor(pk / (nx + 1)) * sz, y: raw[pk] };
-  const roads = roadNet(R, th, extra || [], { x0, z0, x1, z1 });
+  const roads = roadNet(R, th, extra || [], { x0, z0, x1, z1 }, inv.lakes || []);
   return { cv, x0, z0, x1, z1, peak, extra, rivers, roads };
 }
 
@@ -102,7 +102,7 @@ export function drawMarks(R, T, G, c, d, big) {
   for (const m of marks) {
     const x = G.X(m.x), y = G.Y(m.z);
     if (x < -20 || y < -20 || x > G.w + 20 || y > G.h + 20) continue;
-    if (m.icon) { c.font = `${(big ? 18 : 12) * d}px sans-serif`; c.fillText(m.icon, x, y); if (big && m.name) { c.font = `700 ${12 * d}px Barlow, sans-serif`; c.lineWidth = 3.4 * d; c.strokeStyle = 'rgba(255,255,255,.92)'; c.fillStyle = '#2a2620'; c.strokeText(m.name, x, y + 15 * d); c.fillText(m.name, x, y + 15 * d); } continue; }
+    if (m.icon) { c.font = `${(big ? 14 : 10) * d}px sans-serif`; c.fillText(m.icon, x, y); if (big && m.name) { c.font = `600 ${9.5 * d}px Barlow, sans-serif`; c.lineWidth = 3.4 * d; c.strokeStyle = 'rgba(255,255,255,.92)'; c.fillStyle = '#2a2620'; c.strokeText(m.name, x, y + 12 * d); c.fillText(m.name, x, y + 12 * d); } continue; }
     if (m.k === 'lm' && !big) continue; // kleine Dinge am Weg nur auf der großen Karte
     const s = (m.k === 'big' ? 3.6 : 2) * d * (big ? 1.3 : 1); c.globalAlpha = m.k === 'big' ? 1 : .8;
     c.fillStyle = m.k === 'big' ? '#fff3c4' : '#ffffff'; c.strokeStyle = 'rgba(0,0,0,.55)'; c.lineWidth = 1.2 * d;
@@ -111,10 +111,10 @@ export function drawMarks(R, T, G, c, d, big) {
   c.globalAlpha = 1;
   for (const m of T?.extra || []) {
     const x = G.X(m.x), y = G.Y(m.z); if (x < -30 || y < -30 || x > G.w + 30 || y > G.h + 30) continue;
-    if (m.icon) { c.font = `${(big ? 17 : 11) * d}px sans-serif`; c.fillText(m.icon, x, y); }
-    if (big && m.name) { c.font = `600 ${11.5 * d}px Barlow, sans-serif`; c.lineWidth = 3.4 * d; c.strokeStyle = 'rgba(255,255,255,.92)'; c.fillStyle = '#2a2620'; const ty = y + (m.icon ? 14 : 0) * d; c.strokeText(m.name, x, ty); c.fillText(m.name, x, ty); }
+    if (m.icon) { c.font = `${(big ? 13 : 9) * d}px sans-serif`; c.fillText(m.icon, x, y); }
+    if (big && m.name) { c.font = `500 ${9.5 * d}px Barlow, sans-serif`; c.lineWidth = 3 * d; c.strokeStyle = 'rgba(255,255,255,.92)'; c.fillStyle = '#2a2620'; const ty = y + (m.icon ? 11 : 0) * d; c.strokeText(m.name, x, ty); c.fillText(m.name, x, ty); }
   }
-  if (big && T?.peak && T.peak.y > 150) { const x = G.X(T.peak.x), y = G.Y(T.peak.z); c.font = `700 ${12 * d}px Barlow, sans-serif`; c.fillStyle = '#2a2620'; c.strokeStyle = 'rgba(255,255,255,.92)'; c.lineWidth = 3.4 * d; const t = `▲ ${Math.round(T.peak.y)} m`; c.strokeText(t, x, y); c.fillText(t, x, y); }
+  if (big && T?.peak && T.peak.y > 150) { const x = G.X(T.peak.x), y = G.Y(T.peak.z); c.font = `600 ${10 * d}px Barlow, sans-serif`; c.fillStyle = '#2a2620'; c.strokeStyle = 'rgba(255,255,255,.92)'; c.lineWidth = 3 * d; const t = `▲ ${Math.round(T.peak.y)} m`; c.strokeText(t, x, y); c.fillText(t, x, y); }
   c.restore();
 }
 
@@ -164,7 +164,7 @@ function invent(R, th, I) {
     const k = out.length, X = px(c.x), Z = pz(c.z), r = Math.max(3, 160 / sx);
     if (k === 0 && P.lake && !th.moon) { // ein See in der größten freien Fläche
       cx.fillStyle = key === 'candy' ? 'rgb(210,120,170)' : key === 'dino' ? 'rgb(40,36,34)' : 'rgb(52,112,152)';
-      cx.beginPath(); cx.ellipse(X, Z, r * (2.4 + rnd() * 1.2), r * (1.5 + rnd() * .8), rnd() * 3, 0, 7); cx.fill();
+      const ea = r * (2.4 + rnd() * 1.2), eb = r * (1.5 + rnd() * .8), er = rnd() * 3; cx.beginPath(); cx.ellipse(X, Z, ea, eb, er, 0, 7); cx.fill(); (I.lakes ||= []).push({ x: c.x, z: c.z, a: ea * sx, b: eb * sz, rot: er });
       cx.strokeStyle = 'rgba(216,201,154,.7)'; cx.lineWidth = Math.max(1, r * .15); cx.stroke();
       out.push({ x: c.x, z: c.z, icon: '', name: (n => n && !/See|see|Lagune|Lacus/.test(n) ? P.lake + ' ' + n : n)(nm()) }); continue;
     }
@@ -191,12 +191,16 @@ export function drawScale(G, c, d) {
 
 // Straßennetz für die Karte: Orte untereinander verbunden (kürzestes Netz), Straßen folgen dem Gelände (lieber flach,
 // in Kurven um Hügel), um Ortschaften mehr Straßen, auf dem Land wenige. Einzelne Ziele (Turm, Kapelle …) per Feldweg.
-function roadNet(R, th, extra, box) {
+function roadNet(R, th, extra, box, lakes) {
   if (th.space || th.underwater || th.clouds) return [];
   let seed = 9173; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
   const near = (x, z) => { let m = 1e18; for (let q = 0; q <= R.N; q += 10) { const d2 = (R.x[q] - x) ** 2 + (R.z[q] - z) ** 2; if (d2 < m) m = d2; } return Math.sqrt(m); };
   const nearPt = (x, z) => { let bq = 0, m = 1e18; for (let q = 0; q <= R.N; q += 4) { const d2 = (R.x[q] - x) ** 2 + (R.z[q] - z) ** 2; if (d2 < m) { m = d2; bq = q; } } return [R.x[bq], R.z[bq]]; };
-  const wet = (x, z) => R.water != null && R.heightAt(x, z) < R.water + .5;
+  // Wasser: Meer/See der Landschaft und die ausgedachten Seen (mit etwas Uferabstand)
+  const inLake = (x, z, m = 25) => lakes.some(L => { const dx = x - L.x, dz = z - L.z, c = Math.cos(L.rot), s2 = Math.sin(L.rot), u = dx * c + dz * s2, v = -dx * s2 + dz * c; return (u / (L.a + m)) ** 2 + (v / (L.b + m)) ** 2 < 1; });
+  const wet = (x, z) => (R.water != null && R.heightAt(x, z) < R.water + 1.5) || inLake(x, z);
+  // Linie an nassen Stellen auftrennen (Punkte und Mitten müssen trocken sein); zu kurze Reste weglassen
+  const dryParts = pts => { const res = []; let cur = []; for (let i = 0; i < pts.length; i++) { const p = pts[i], ok = !wet(p[0], p[1]) && (i === 0 || !wet((p[0] + pts[i - 1][0]) / 2, (p[1] + pts[i - 1][1]) / 2)); if (ok) cur.push(p); else { if (cur.length > 1) res.push(cur); cur = ok ? [p] : []; } } if (cur.length > 1) res.push(cur); return res.filter(q => q.length > 1); };
   // Weg suchen: Schritt für Schritt Richtung Ziel, dabei Steigung und Wasser meiden, nicht neben der Route herlaufen
   const trace = (a, b, step = 35) => {
     const pts = [[a[0], a[1]]]; let x = a[0], z = a[1], h = Math.atan2(b[1] - z, b[0] - x);
@@ -205,7 +209,7 @@ function roadNet(R, th, extra, box) {
       const want = Math.atan2(b[1] - z, b[0] - x), y0 = R.heightAt(x, z); let best = null, bs = 1e18;
       for (const dh of [-.7, -.35, 0, .35, .7]) { const hh = h + dh, nx = x + Math.cos(hh) * step, nz = z + Math.sin(hh) * step; let dev = Math.abs(((hh - want + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
         const sl = Math.abs(R.heightAt(nx, nz) - y0) / step, rd = Math.hypot(b[0] - nx, b[1] - nz), dr = near(nx, nz);
-        const sc = sl * 900 + dev * dev * 40 + (wet(nx, nz) ? 4000 : 0) + (dr < 70 && rd > 120 && Math.hypot(a[0] - nx, a[1] - nz) > 120 ? 300 : 0) + rnd() * 20 + (rd > dist ? 200 : 0);
+        const sc = sl * 900 + dev * dev * 40 + (wet(nx, nz) ? 1e9 : 0) + (dr < 70 && rd > 120 && Math.hypot(a[0] - nx, a[1] - nz) > 120 ? 300 : 0) + rnd() * 20 + (rd > dist ? 200 : 0);
         if (sc < bs) { bs = sc; best = [nx, nz, hh]; } }
       x = best[0]; z = best[1]; h = best[2]; pts.push([x, z]);
     }
@@ -228,5 +232,6 @@ function roadNet(R, th, extra, box) {
   }
   // Einzelne Ziele (Turm, Kapelle, Hof …): Feldweg zum nächsten Weg oder zur Strecke
   for (const e of extra.filter(e => e.icon && e.icon !== '🏘️')) { let tgt = nearPt(e.x, e.z), bd = Math.hypot(tgt[0] - e.x, tgt[1] - e.z); for (const n of nodes) { const dd = Math.hypot(n.x - e.x, n.z - e.z); if (dd < bd) { bd = dd; tgt = [n.x, n.z]; } } out.push({ cls: 'track', pts: trace([e.x, e.z], tgt, 30) }); }
-  return out;
+  const fin = []; for (const r of out) for (const q of dryParts(r.pts)) fin.push({ cls: r.cls, pts: q });
+  return fin;
 }
