@@ -7,6 +7,7 @@
 // Alles wird zusätzlich als Wahrzeichen mit Namen für die Karte gemeldet (R.mapMarks).
 import * as THREE from 'three';
 import { fbm } from './util.js';
+import { buildTourLife } from './worldtours.js';
 
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 
@@ -32,7 +33,9 @@ export function buildWonders(w, R, H) {
     const m = new THREE.Mesh(merge(parts), vc); m.castShadow = m.receiveShadow = true; g.add(m); scene.add(g); clear(p, foot * 1.6); return g;
   };
   // Aussichtsschild an der Straße
+  const spots = [], KEY = { 'Chinesische Mauer': 'wall', 'Petra': 'petra', 'Kolosseum': 'colosseum', 'Chichén Itzá': 'chichen', 'Machu Picchu': 'machu', 'Cristo Redentor': 'cristo', 'Taj Mahal': 'taj', 'Pyramiden von Gizeh': 'giza' };
   const signAt = (d, side, text, sub) => {
+    spots.push({ key: KEY[text] || text, d, side });
     const p = at(d, side * (EDGE + 2.5)), g = new THREE.Group(); g.position.copy(p); g.rotation.y = -R.headAt(d) + (side > 0 ? -Math.PI / 2 : Math.PI / 2);
     g.add(new THREE.Mesh(merge([B(.14, 2.6, .14, -1.5, 1.3, 0, '#5a4636'), B(.14, 2.6, .14, 1.5, 1.3, 0, '#5a4636'), B(3.6, .1, .6, 0, .45, -1.4, '#7a5a3a'), B(.1, .45, .1, -1.5, .22, -1.4, '#5a4636'), B(.1, .45, .1, 1.5, .22, -1.4, '#5a4636')]), vc));
     const s = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 1.1), new THREE.MeshLambertMaterial({ map: labelTex(text, { w: 640, h: 206, size: 64, bg: '#2f4a3a', fg: '#f4efe2' }), side: THREE.DoubleSide }));
@@ -42,6 +45,7 @@ export function buildWonders(w, R, H) {
   };
 
   if (th.wonders) wonders(); else if (th.peaks) peaks();
+  try { return buildTourLife(w, R, H, spots); } catch (e) { console.warn('Weltreise-Leben', e); return null; }
 
   /* ======================= Die sieben neuen Weltwunder ======================= */
   function wonders() {
