@@ -1,7 +1,7 @@
 // Rolle trimmen (Geräte-Menü): Wattstufen, bei denen der Trainer die Ziel-Watt nicht ganz schafft, werden mit einem
 // Faktor nachgeschärft (ERG) bzw. es wird gelernt, welche Widerstandsstufe zu welchen Watt passt (Widerstandsmodus).
 // Automatisch: bei typischer Trittfrequenz so lange nachstellen, bis die Ist-Watt bei den Soll-Watt liegen. Oder von Hand.
-import { $, esc, toast } from './util.js';
+import { $, esc, toast, download } from './util.js';
 import { profile, saveProfile, live } from './state.js';
 import { setPower, setResistance, trimK, resLimits, resGuess, trainer, status, demo } from './ble.js';
 
@@ -25,10 +25,15 @@ export function calibCard(box) {
       <div class="ctable">${steps().map(w => `<div class="crow ${C?.w === w ? 'on' : ''}" data-w="${w}"><b class="num">${w} W</b><span class="num">${fmtV(val(w))}</span><small class="muted">${cadFor(w)} U/min</small><button class="btn xs ghost" data-man="${w}">Von Hand</button></div>`).join('')}</div>
       <div class="cpanel" id="cPanel" ${C ? '' : 'hidden'}></div>
       <div class="row"><button class="btn pri" id="cAuto" ${on ? '' : 'disabled'}>⚙️ Automatisch kalibrieren</button><button class="btn ghost" id="cReset">Zurücksetzen</button></div>
+      <div class="row"><button class="btn sm" id="cCloud">☁️ Online sichern</button><button class="btn sm" id="cDl">💾 Als Datei</button><button class="btn sm ghost" id="cUl">📂 Datei laden</button></div>
+      <p class="small muted">Die Trimmwerte gehören zu deinem Profil: Sie werden lokal gespeichert, mit Konto bzw. Cloud-Speicher abgeglichen und gelten automatisch bei allen Workouts, im ERG-Modus und bei virtuellen Gängen. Während der Fahrt lässt sich mit der Fernbedienung (🎚️ ±1 %) nachtrimmen.</p>
       ${on ? '' : '<p class="small muted">Erst den Trainer verbinden (oder Demo-Geräte).</p>'}`;
     $('#cMode', box).onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; stop(); profile.ctrlMode = b.dataset.m; saveProfile(); draw(); toast(res() ? 'Widerstandsmodus: die App regelt die Bremse' : 'ERG-Modus mit Trimm'); };
     $('#cReset', box).onclick = () => { stop(); if (res()) profile.resMap = []; else profile.ergTrim = []; saveProfile(); draw(); toast('Trimm zurückgesetzt'); };
     $('#cAuto', box).onclick = () => auto();
+    $('#cDl', box).onclick = () => download('indoorado-rollentrimm.json', JSON.stringify({ format: 'indoorado-trim', version: 1, date: new Date().toISOString(), ctrlMode: profile.ctrlMode || 'erg', ergTrim: profile.ergTrim || [], resMap: profile.resMap || [], maxW: profile.maxW }, null, 2), 'application/json');
+    $('#cUl', box).onclick = () => { const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json'; i.onchange = async () => { try { const d = JSON.parse(await i.files[0].text()); if (d.format !== 'indoorado-trim') throw new Error('keine Trimm-Datei'); const ok = l => Array.isArray(l) && l.every(x => Array.isArray(x) && x.length === 2 && isFinite(x[0]) && isFinite(x[1])); if (!ok(d.ergTrim) || !ok(d.resMap)) throw new Error('Datei beschädigt'); profile.ergTrim = d.ergTrim.map(([w, k]) => [Math.round(w), Math.max(.6, Math.min(2.2, +k))]); profile.resMap = d.resMap.map(([w, l]) => [Math.round(w), +l]); if (['erg', 'res'].includes(d.ctrlMode)) profile.ctrlMode = d.ctrlMode; saveProfile(); stop(); draw(); toast('Trimmwerte geladen'); } catch (e) { toast('Laden fehlgeschlagen: ' + e.message, 5000); } }; i.click(); };
+    $('#cCloud', box).onclick = async () => { saveProfile(); try { const SY = await import('./sync.js'); if (!SY.isConfigured()) { toast('Lokal gespeichert. Für den Online-Abgleich unter Konto anmelden oder einen Cloud-Speicher verbinden.', 5000); return; } toast('Wird abgeglichen …', 1500); await SY.pushNow(); toast('☁️ Trimmwerte online gesichert'); } catch (e) { toast('Online sichern fehlgeschlagen: ' + e.message, 5000); } };
     box.querySelectorAll('[data-man]').forEach(b => b.onclick = () => manual(+b.dataset.man));
     if (C) panel();
   };

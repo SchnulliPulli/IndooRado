@@ -2046,3 +2046,4 @@ body.gaming{overflow:hidden}
   .rdbig b{font-size:28px}.rdbig>div{padding:8px 4px}
   .rdlist{max-height:52dvh;overflow:auto}
 }
+.rmtrim{display:flex;align-items:center;gap:8px;justify-content:center;margin:6px 0;font-size:13px;color:var(--soft)}.rmtrim .btn{min-width:64px}

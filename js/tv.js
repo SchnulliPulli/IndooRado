@@ -71,7 +71,7 @@ addEventListener('gamepaddisconnected', () => { pads = Math.max(0, pads - 1); })
    Beide Geräte mit demselben Konto angemeldet. Privater Realtime-Kanal „remote:<Nutzer-ID>“ (nur dieses Konto).
    Der Fernseher/PC hört nur zu, während eine Fahrt läuft. */
 // Befehle, die die Fahrt selbst auswertet (Workout, Beenden): siehe ride.js „remoteCmd“
-export const CMDS = ['next', 'prev', 'restart', 'harder', 'easier', 'end', 'endsave'];
+export const CMDS = ['next', 'prev', 'restart', 'harder', 'easier', 'end', 'endsave', 'weather', 'trim+', 'trim-'];
 export const REMOTE = { pause: ' ', up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight', cam: 'c', rideon: 'r', photo: 'p', map: 'k', pup: 'u', music: 't' };
 let rch = null, rchP = null, lastLive = null; export const remote = { err: null, ok: false };
 async function channel() {

@@ -440,7 +440,7 @@ export class World {
     this.rider = new Rider(profile); this.scene.add(this.rider.root);
     if (Q.ultra) import('./worldplus.js').then(m => { if (this.scene.children.length) this.plus = m.buildPlus(this, route, { colored, merge, Rider }); }).catch(e => console.warn('Ultra-Grafik', e));
     // Fahrradlicht für die Nacht
-    this.lamp = new THREE.SpotLight(0xfff2d0, 0, 60, .5, .6, 1.2); this.lamp.position.set(0, 1.1, -.6); this.lamp.target.position.set(0, 0, -14);
+    this.lamp = new THREE.SpotLight(0xfff2d0, 0, 95, .62, .5, 1.0); this.lamp.position.set(0, 1.1, -.6); this.lamp.target.position.set(0, 0, -14);
     this.rider.root.add(this.lamp, this.lamp.target);
     this.expoBase = 1.05; this.baseTheme = { sky: th.sky.map(col) };
     this.buildStars(); this.buildRain(); this.buildSnow();
@@ -1015,7 +1015,7 @@ export class World {
       morning: { top: '#5b8fd0', hor: '#f6c9a0', sun: [.75, .16, -.4], sunC: 0xffc89a, sunI: 1.6, hemi: .8, expo: 1.0 },
       day: { top: null, hor: null, sun: [.45, .55, -.7], sunC: 0xfff1dc, sunI: 2.4, hemi: 1.15, expo: 1.05 },
       evening: { top: '#3b4e8a', hor: '#ff9a62', sun: [-.7, .12, -.5], sunC: 0xff9a5a, sunI: 1.5, hemi: .7, expo: .95 },
-      night: { top: '#050914', hor: '#1a2540', sun: [-.3, .6, .5], sunC: 0x9fb4ff, sunI: .28, hemi: .22, expo: .9 },
+      night: { top: '#0a1224', hor: '#26355a', sun: [-.3, .6, .5], sunC: 0xa9bcff, sunI: .42, hemi: .38, expo: 1.02 }, // Nacht etwas heller (Mondlicht)
     }[time] || {};
     const top = T.top ? col(T.top) : this.baseTheme.sky[0].clone(), hor = T.hor ? col(T.hor) : this.baseTheme.sky[1].clone();
     const storm = weather === 'storm', snow = weather === 'snow', grey = col(storm ? '#5d646e' : snow ? '#c9ced4' : '#9aa3ad'), wet = weather === 'rain' || storm, cloudy = weather === 'cloudy' || wet || snow, fog = weather === 'fog';
@@ -1033,12 +1033,12 @@ export class World {
     this.stars.material.opacity = time === 'night' && !cloudy && !fog ? .9 : 0;
     for (const c of this.clouds) { c.material.opacity = cloudy ? .95 : time === 'night' ? .25 : .85; c.material.color.copy(cloudy ? col('#b9c0c8') : time === 'evening' ? col('#ffd2b0') : col('#ffffff')).multiplyScalar(time === 'night' ? .25 : 1); }
     if (this.demFar) this.demFar.material.color.setScalar(time === 'night' ? .35 : 1);
-    this.far.material.color.setScalar(time === 'night' ? .25 : time === 'evening' || time === 'morning' ? .8 : 1);
+    this.far.material.color.setScalar(time === 'night' ? .38 : time === 'evening' || time === 'morning' ? .8 : 1);
     this.rain.visible = wet; this.snow.visible = snow; for (const m of [this.terrainMat, this.vegMat]) m?.emissive?.setHex(snow ? (time === 'night' ? 0x15181c : 0x4a5058) : 0); /* Schnee: Landschaft wie überzuckert */ if (this.puddles) { this.puddles.visible = wet; this.puddles.material.color.copy(hor).multiplyScalar(time === 'night' ? .25 : .32); } this.storm = storm ? (this.storm || { next: 4 + Math.random() * 6, flash: 0 }) : null;
     const rm = this.roadMeshes?.[0]?.material; if (rm?.specular) { rm.specular.setHex(wet && (this.route.surface || 'asphalt') === 'asphalt' ? 0x6a6a6a : 0x0b0b0b); rm.shininess = wet ? 80 : 20; }
     FX.U.clouds.value = time === 'night' || fog ? 0 : cloudy ? .6 : 1; FX.U.wind.value = wet ? 1.8 : cloudy ? 1.3 : 1;
-    this.roadMeshes[2].material.color.setScalar(time === 'night' ? .4 : time === 'day' ? 1 : .75);
-    this.lamp.intensity = time === 'night' ? 30 : time === 'evening' && (cloudy || fog) ? 10 : 0;
+    this.roadMeshes[2].material.color.setScalar(time === 'night' ? .55 : time === 'day' ? 1 : .75);
+    this.lamp.intensity = time === 'night' ? 70 : time === 'evening' && (cloudy || fog) ? 18 : 0; // kräftiges Fahrradlicht
     if (this.water) this.water.material.color.setHex(time === 'night' ? 0x0a1c2c : cloudy ? 0x2f4f63 : 0x1f5f8f);
     // Tiefsee: türkises Dämmerlicht von oben, dichter blauer Dunst, Lampe am Rad, kein Wetter
     if (this.route.theme.underwater) {

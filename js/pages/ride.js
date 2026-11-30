@@ -1,7 +1,7 @@
 // Fahransicht: 3D-Welt, HUD, Steuerung des Trainers, Mitfahrer, Aufzeichnung, Screenshots
 import { $, esc, fmtT, fmtKm, clamp, bus, toast, dialog, fitCanvas, zoneColor, ZONES, HRZONES } from '../util.js';
 import { profile, sel, live, progress, saveSel, levelOf } from '../state.js';
-import { setPower, setGrade, control, trainer, status, demo, click, setDemo } from '../ble.js';
+import { setPower, setGrade, control, trainer, status, demo, click, setDemo, trimK, resLimits, resGuess } from '../ble.js';
 import { GEARS, gearPower, integrate, steadySpeed, setSurface, setGears, gearGrade, setUpgrades, env as physEnv, crrOf } from '../physics.js';
 import { upgradeEffect } from '../season.js';
 import { getRoute, clearRouteCache } from '../routes.js';
@@ -35,8 +35,9 @@ const layout = () => { const w = $('#rw', S?.el); if (!w) return; if (!autoLayou
 // Tageszeit und Wetter: fest gewählt oder automatisch (Uhrzeit, Wetter des Tages)
 export function resolveEnv() {
   const h = new Date().getHours() + new Date().getMinutes() / 60;
-  const time = sel.time && sel.time !== 'auto' ? sel.time : h >= 5 && h < 9 ? 'morning' : h < 17.5 && h >= 9 ? 'day' : h >= 17.5 && h < 21 ? 'evening' : 'night';
-  const r = rng(Math.floor(Date.now() / 864e5) * 7919)(), weather = sel.weather && sel.weather !== 'auto' ? sel.weather : r < .5 ? 'clear' : r < .76 ? 'cloudy' : r < .86 ? 'rain' : r < .92 ? 'fog' : r < .96 ? 'storm' : 'snow';
+  // Auto beginnt immer hell (Tag, klar oder leicht bewölkt); danach wechselt es im Lauf der Fahrt
+  const time = sel.time && sel.time !== 'auto' ? sel.time : 'day';
+  const r = rng(Math.floor(Date.now() / 864e5) * 7919)(), weather = sel.weather && sel.weather !== 'auto' ? sel.weather : r < .7 ? 'clear' : 'cloudy';
   return { time, weather };
 }
 const ENV_L = { morning: 'Morgen', day: 'Tag', evening: 'Abend', night: 'Nacht', clear: 'klar', cloudy: 'bewölkt', rain: 'Regen', storm: 'Gewitter', snow: 'Schnee', fog: 'Nebel' };
@@ -557,6 +558,8 @@ function bindUi() {
     if (c === 'next') { if (wi && !wi.done) { S.wT += wi.left + .01; flash('⏭ Nächstes Intervall', 1400); } else flash('Kein Workout aktiv', 1200); }
     else if (c === 'prev' || c === 'restart') { if (!wi || wi.done) { flash('Kein Workout aktiv', 1200); return; } if (c === 'prev' && S.wT - wi.start < 5 && wi.start > 0) { const p = woAt(S.wo, wi.start - .5); S.wT = p.start + .01; flash('⏮ Vorheriges Intervall', 1400); } else { S.wT = wi.start + .01; flash('↺ Intervall von vorn', 1400); } }
     else if (c === 'harder' || c === 'easier') { S.wOff = clamp(S.wOff + (c === 'harder' ? 2 : -2), -40, 40); flash(`Intensität ${100 + S.wOff} %`, 1200); }
+    else if (c === 'weather') cycleWeather();
+    else if (c === 'trim+' || c === 'trim-') trimNow(c === 'trim+' ? 1 : -1);
     else if (c.startsWith('demo:')) S.demoRemote?.(c.slice(5));
     else if (c === 'pause') togglePause();
     else if (c === 'up' || c === 'down') shift(c === 'up' ? 1 : -1);
@@ -695,6 +698,21 @@ function followEnv() {
   const first = !S.envSynced; S.envSynced = true;
   S.env = { ...p.env }; S.world.setEnv(S.env); updEnvPanel();
   flash((first ? '🌦️ Wetter wie bei ' : '🌦️ ') + S.envLeadName + ': ' + ENV_L[S.env.time] + ', ' + ENV_L[S.env.weather], 2500);
+}
+// Wetter per Knopf (Fernbedienung, Taste W): klar → bewölkt → Regen → Nebel → Schnee → Nacht → zurück zu Tag/klar
+const WCYCLE = [['day', 'clear'], ['day', 'cloudy'], ['day', 'rain'], ['morning', 'fog'], ['day', 'snow'], ['evening', 'clear'], ['night', 'clear']];
+function cycleWeather() {
+  if (S.group && !S.group.isHost) { flash('In der Gruppenfahrt bestimmt der Gastgeber das Wetter', 2000); return; }
+  const i = WCYCLE.findIndex(([t, w]) => t === S.env.time && w === S.env.weather), [time, weather] = WCYCLE[(i + 1) % WCYCLE.length];
+  S.env = { time, weather }; sel.time = time; sel.weather = weather; saveSel(); S.world.setEnv(S.env); updEnvPanel(); if (S.group?.isHost) S.live?.sendEnv(S.group.id, S.env);
+  flash('🌦️ ' + ENV_L[time] + ', ' + ENV_L[weather], 1600);
+}
+// Rolle nachtrimmen während der Fahrt: Faktor der aktuellen Wattstufe um 1 % ändern und sofort senden (wird gespeichert)
+function trimNow(dir) {
+  const w = Math.round((S.target ?? control.target ?? profile.ftp) / 50) * 50;
+  if (profile.ctrlMode === 'res') { const L = resLimits(), l = (profile.resMap || []).filter(x => x[0] !== w), cur = resGuess(w), nv = Math.max(L.min, Math.min(L.max, cur + dir * Math.max(L.inc || 1, (L.max - L.min) / 100))); l.push([w, +nv.toFixed(1)]); profile.resMap = l.sort((a, b) => a[0] - b[0]); saveProfile(); flash(`🎚️ Widerstand bei ${w} W: Stufe ${nv.toFixed(1)}`, 1600); }
+  else { const l = (profile.ergTrim || []).filter(x => x[0] !== w), k = Math.max(.6, Math.min(2.2, trimK(w) + dir * .01)); l.push([w, +k.toFixed(3)]); profile.ergTrim = l.sort((a, b) => a[0] - b[0]); saveProfile(); flash(`🎚️ Rolle bei ${w} W: ${k >= 1 ? '+' : ''}${Math.round((k - 1) * 100)} %`, 1600); }
+  if (S.target != null) { control.target = null; setPower(S.target); }
 }
 function envCycle() {
   if (S?.envLead) return; // folgt einem anderen Fahrer
@@ -1068,7 +1086,7 @@ function liveShare() {
   const R = S.route, wi = S.wi, p3 = S.p3.length ? S.p3.reduce((a, b) => a + b, 0) / S.p3.length : 0, np = S.np.n ? Math.pow(S.np.s4 / S.np.n, .25) : p3;
   putLive({ state: S.state, route: R.name, routeId: R.id, total: R.total, loop: R.loop, pos: S.dist, odo: Math.round(S.odo), t: Math.round(S.t), p: Math.round(p3), hr: live.heart, cad: live.cadence != null ? Math.round(live.cadence) : null, v: +(S.v * 3.6).toFixed(1), asc: Math.round(S.asc), kj: Math.round(S.kj), np: Math.round(np), grade: +R.gradeAt(S.dist).toFixed(1),
     wo: S.wo ? { name: S.wo.name, i: wi && !wi.done ? wi.i + 1 : null, n: S.wo.segs.length, left: wi && !wi.done ? Math.round(wi.left) : 0, target: S.target ? Math.round(S.target) : null, done: Math.round(S.wT), total: woTotal(S.wo) } : null,
-    ghost: S.ghost ? Math.round(S.ghostGap) : null, place: S.npcOn ? S.field.filter(n => gapOf(R, n.d, S.dist) > 0).length + 1 : null, hist: S.liveHist, rc: { gear: S.mode === 'gear' || !!S.ergOff || false, wo: !!(wi && !wi.done && wi.target != null) }, demo: demo.on ? { cad: Math.round(live.cadence ?? demo.cad ?? 0), w: Math.round(live.power ?? 0) } : null, ...me }, { store });
+    ghost: S.ghost ? Math.round(S.ghostGap) : null, place: S.npcOn ? S.field.filter(n => gapOf(R, n.d, S.dist) > 0).length + 1 : null, hist: S.liveHist, rc: { gear: !!S.gearActive, wo: !!(wi && !wi.done && wi.target != null), trim: S.target != null }, demo: demo.on ? { cad: Math.round(live.cadence ?? demo.cad ?? 0), w: Math.round(live.power ?? 0) } : null, ...me }, { store });
   watchPush(p3);
   // Alle 20 s prüfen, ob trotzdem woanders eine Fahrt läuft (beide fast gleichzeitig gestartet)
   if (!S.dupCheckAt || performance.now() > S.dupCheckAt) { S.dupCheckAt = performance.now() + 20000; setTimeout(async () => { const L = await getLive().catch(() => null); if (S?.alive && L && L.tab && L.tab !== TAB && L.state !== 'ended' && Date.now() - L.ts < 4000 && !S.dupWarned) { S.dupWarned = true; flash(`⚠️ Auf „${L.devName || 'einem anderen Gerät'}“ läuft ebenfalls eine Fahrt mit deinem Konto. Bitte eine davon beenden.`, 6000); } }, 2500); }
@@ -1177,7 +1195,7 @@ function step(dt, first) {
     if (first && live.fresh && (cad || 0) > 60 && target > 150 && live.power < target * .8) S.gearWeak = (S.gearWeak || 0) + dt; else S.gearWeak = Math.max(0, (S.gearWeak || 0) - dt);
     if (S.gearWeak > 15 && !S.gearWeakHint) { S.gearWeakHint = true; flash(`Der Trainer erreicht ${Math.round(target)} W gerade nicht (nur ${Math.round(live.power)} W). Etwas höhere Trittfrequenz hilft – oder unter Geräte › „Rolle trimmen“ nachschärfen.`, 6000); }
   }
-  S.target = target; S.wi = wi; if (target != null) S.lastTarget = target;
+  S.target = target; S.wi = wi; S.gearActive = gearMode; if (target != null) S.lastTarget = target;
   // an Trainer senden (oder Demo)
   if (first && now - S.lastSend > 500 && S.state !== 'paused') {
     S.lastSend = now;
