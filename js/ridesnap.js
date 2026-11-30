@@ -35,6 +35,8 @@ export async function saveSnapAsRide(o) {
   const wo = o.woId ? await getWorkout(o.woId).catch(() => null) : null;
   const S = { route, wo, climbLog: [], sprintLog: [], shots: [], samples: [], overtakes: 0, gates: 0, rideOnsGot: 0, rideOnsGiven: 0, lap: 0, wT: 0, wOff: 0, t: 0, mp: null, race: null, env: null };
   for (const k of FIELDS) if (o[k] !== undefined) S[k] = o[k];
+  // Nichts Sinnvolles gefahren: nicht speichern
+  if ((S.odo || 0) < 50 && !S.samples.some(x => (x.p || 0) >= 30 || (x.cad || 0) >= 20)) throw new Error('Kaum etwas gefahren – nichts zu speichern');
   return saveRide(S);
 }
 

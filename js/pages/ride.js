@@ -1620,9 +1620,11 @@ async function endRide(auto = false, forced = null) {
   // Kennzahlen als Kacheln
   const ps = S.samples.filter(x => x.p != null), avg = ps.length ? ps.reduce((a, x) => a + x.p, 0) / ps.length : 0;
   const tiles = S.samples.length ? `<div class="endtiles">${[['🛣️', fmtKm(S.odo) + ' km', 'Strecke'], ['⏱️', fmtT(S.t), 'Zeit'], ['⚡', Math.round(avg) + ' W', 'Ø Leistung'], ['⛰️', Math.round(S.asc) + ' m', 'Höhenmeter']].map(([i, v, l]) => `<div class="endtile"><span>${i}</span><b class="num">${v}</b><small>${l}</small></div>`).join('')}</div>` : '';
-  const demo = S.demoUsed && !profile.saveDemo, empty = !S.samples.length;
+  // Nichts Sinnvolles gefahren (0 km und nie nennenswert Watt oder Trittfrequenz): nicht speicherbar
+  const maxP = S.samples.reduce((m, x) => Math.max(m, x.p || 0), 0), maxC = S.samples.reduce((m, x) => Math.max(m, x.cad || 0), 0);
+  const demo = S.demoUsed && !profile.saveDemo, empty = !S.samples.length || (S.odo < 50 && maxP < 30 && maxC < 20);
   const note = demo ? '🧪 Diese Fahrt lief mit Demo-Geräten und wird nicht gespeichert – sie zählt nicht für Level, Missionen, Rekorde oder Strava.'
-    : empty ? 'Es wurde noch nichts aufgezeichnet.' : 'Gespeicherte Fahrten zählen für Level, Saison, Missionen, Trainingsplan und Rekorde.';
+    : empty ? (S.samples.length ? 'Kaum etwas gefahren (0 km, keine nennenswerte Leistung oder Trittfrequenz) – diese Fahrt kann nicht gespeichert werden.' : 'Es wurde noch nichts aufgezeichnet.') : 'Gespeicherte Fahrten zählen für Level, Saison, Missionen, Trainingsplan und Rekorde.';
   const buttons = demo || empty
     ? [{ label: '⏹ Beenden', value: 'quit', cls: 'pri big' }, { label: '▶ Weiterfahren', value: 'back' }, { label: '🏠 Zum Menü – Fahrt bleibt pausiert', value: 'menu', cls: 'ghost' }]
     : [{ label: '💾 Speichern und Auswertung', value: 'save', cls: 'pri big' }, { label: '▶ Weiterfahren', value: 'back' }, { label: '🏠 Zum Menü – Fahrt bleibt pausiert', value: 'menu' }, { label: '🗑 Verwerfen', value: 'drop', cls: 'ghost danger' }];
