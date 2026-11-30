@@ -5,7 +5,7 @@ import { bus, clamp } from './util.js';
 import { kv } from './db.js';
 
 const U = {
-  ftms: 0x1826, ibd: 0x2ad2, cp: 0x2ad9, hr: 0x180d, hrm: 0x2a37, csc: 0x1816, cscm: 0x2a5b, batt: 0x180f, battL: 0x2a19,
+  ftms: 0x1826, ibd: 0x2ad2, cp: 0x2ad9, resRange: 0x2ad6, powRange: 0x2ad8, hr: 0x180d, hrm: 0x2a37, csc: 0x1816, cscm: 0x2a5b, batt: 0x180f, battL: 0x2a19,
   zw: '00000001-19ca-4651-86e5-fa29dcdd09d1', zwFc: '0000fc82-0000-1000-8000-00805f9b34fb',
 };
 export const KINDS = {
@@ -112,7 +112,7 @@ export async function reconnectKnown() {
 }
 
 /* ---------------- FTMS ---------------- */
-const T = { cp: null, ready: false, busy: false, pending: null, last: '', lastT: 0 };
+const T = { cp: null, ready: false, busy: false, pending: null, last: '', lastT: 0, resRange: null, powRange: null };
 export const trainer = T;
 async function setupTrainer(d, srv) {
   const s = await srv.getPrimaryService(U.ftms);
@@ -127,7 +127,11 @@ async function setupTrainer(d, srv) {
   await T.cp.startNotifications();
   await T.cp.writeValueWithResponse(new Uint8Array([0x00]));
   await T.cp.writeValueWithResponse(new Uint8Array([0x07]));
+  // Bereiche, die der Trainer selbst meldet: Widerstandsstufen (0,1er Schritte) und Leistung (W)
+  try { const v = await (await s.getCharacteristic(U.resRange)).readValue(); T.resRange = { min: v.getInt16(0, true) / 10, max: v.getInt16(2, true) / 10, inc: v.getUint16(4, true) / 10 }; log(`Widerstand einstellbar: ${T.resRange.min} … ${T.resRange.max} (Schritt ${T.resRange.inc})`); } catch (e) { T.resRange = null; }
+  try { const v = await (await s.getCharacteristic(U.powRange)).readValue(); T.powRange = { min: v.getInt16(0, true), max: v.getInt16(2, true), inc: v.getUint16(4, true) }; log(`Leistung regelbar: ${T.powRange.min} … ${T.powRange.max} W`); } catch (e) { T.powRange = null; }
   T.ready = true; T.last = '';
+  bus.emit('trainerInfo');
 }
 function parseIbd(v) {
   const f = v.getUint16(0, true); let o = 2;
@@ -156,13 +160,50 @@ async function pump() {
   catch (e) { log('Senden fehlgeschlagen: ' + e.message); }
   T.busy = false; if (T.pending) pump();
 }
-export const control = { target: null, grade: null };
-export function setPower(w) {
-  w = Math.round(clamp(w, 0, profile.maxW)); control.target = w; control.grade = null;
-  const b = new Uint8Array(3); b[0] = 0x05; new DataView(b.buffer).setInt16(1, w, true); queue(b);
+export const control = { target: null, grade: null, sent: null, res: null };
+// Rollen-Trimm: Faktor je Wattstufe (Profil › ergTrim = [[W, k], …]), linear dazwischen
+export function trimK(w, list = profile.ergTrim) {
+  if (!list?.length) return 1; const L = [...list].sort((a, b) => a[0] - b[0]);
+  if (w <= L[0][0]) return L[0][1]; if (w >= L.at(-1)[0]) return L.at(-1)[1];
+  for (let i = 1; i < L.length; i++) if (w <= L[i][0]) { const [w0, k0] = L[i - 1], [w1, k1] = L[i]; return k0 + (k1 - k0) * (w - w0) / (w1 - w0); }
+  return 1;
 }
+export const resLimits = () => T.resRange && T.resRange.max > T.resRange.min ? T.resRange : { min: 0, max: 100, inc: 1 };
+// Startwert für den Widerstand je Wattstufe (aus der Kalibrierung, Profil › resMap = [[W, Stufe], …])
+export const resGuess = w => profile.resMap?.length ? trimK(w, profile.resMap) : resLimits().min + (resLimits().max - resLimits().min) * clamp(w / Math.max(300, profile.maxW), .05, 1) * .6;
+// Ziel-Leistung: ERG (Trainer regelt, mit Trimm) oder Widerstand (App regelt die Bremse selbst nach)
+export function setPower(w, raw = false) {
+  w = Math.round(clamp(w, 0, profile.maxW)); control.target = w; control.grade = null;
+  if (profile.ctrlMode === 'res' && !raw) { if (control.res == null || Math.abs((control.resFor ?? -999) - w) > 40) { control.res = resGuess(w); sendRes(control.res); } control.resFor = w; startResLoop(); return; }
+  stopResLoop(); control.res = null;
+  const cap = Math.max(profile.maxW * 1.6, T.powRange?.max || 0);
+  const sent = Math.round(clamp(raw ? w : w * trimK(w), 0, cap)); control.sent = sent;
+  const b = new Uint8Array(3); b[0] = 0x05; new DataView(b.buffer).setInt16(1, sent, true); queue(b);
+}
+// Widerstand direkt (FTMS 0x04, Auflösung 0,1)
+export function setResistance(level) { stopResLoop(); control.target = null; control.grade = null; control.res = level; sendRes(level); }
+function sendRes(level) {
+  const L = resLimits(); level = clamp(level, L.min, L.max); control.res = level;
+  const raw = Math.round(level * 10);
+  const b = raw <= 255 && raw >= 0 ? new Uint8Array([0x04, raw]) : (() => { const x = new Uint8Array(3); x[0] = 0x04; new DataView(x.buffer).setInt16(1, raw, true); return x; })();
+  queue(b);
+}
+// Regelkreis im Widerstandsmodus: jede Sekunde die Bremse nachstellen, bis die Ist-Watt bei den Ziel-Watt liegen
+let resTimer = null;
+function startResLoop() {
+  if (resTimer) return;
+  resTimer = setInterval(() => {
+    if (control.target == null || profile.ctrlMode !== 'res') return stopResLoop();
+    if (!live.fresh || (live.cadence || 0) < 30) return;
+    const L = resLimits(), err = control.target - live.power, span = L.max - L.min;
+    if (Math.abs(err) < Math.max(4, control.target * .02)) return;
+    const d = clamp(err / Math.max(120, control.target) * span * .18, -span * .06, span * .06);
+    sendRes(control.res + d);
+  }, 1000);
+}
+function stopResLoop() { clearInterval(resTimer); resTimer = null; }
 export function setGrade(g) {
-  control.grade = g; control.target = null;
+  stopResLoop(); control.grade = g; control.target = null; control.res = null;
   const b = new Uint8Array(7), dv = new DataView(b.buffer);
   b[0] = 0x11; dv.setInt16(1, 0, true); dv.setInt16(3, Math.round(clamp(g, -20, 20) * 100), true); b[5] = 40; b[6] = 51; queue(b);
 }
@@ -291,7 +332,9 @@ export function setDemo(on) {
       const now = performance.now();
       const cad = demo.cad ? demo.cad + Math.sin(now / 900) * 2.5 : 0;
       live.cadSensor = cad; live.cadT = now;
-      let want = control.target != null ? control.target : (cad > 20 ? cad * 2.1 * demo.effort : 0);
+      // Demo-Trainer: ERG schafft über 300 W nur 75 % des Mehrs (wie manche Rollen), Widerstand: Watt ~ Stufe × Kadenz
+      const ergW = s => s > 300 ? 300 + (s - 300) * .75 : s, L = resLimits();
+      let want = control.res != null && (profile.ctrlMode === 'res' || control.target == null) && control.grade == null ? cad * (.6 + (control.res - L.min) / (L.max - L.min) * 6) : control.target != null ? ergW(control.sent ?? control.target) : (cad > 20 ? cad * 2.1 * demo.effort : 0);
       if (control.grade != null && control.target == null) want = cad > 20 ? Math.max(60, 150 + control.grade * 25) * demo.effort : 0;
       if (demo.wSet != null) want = demo.wSet; // in der Demo-Steuerung fest eingestellte Watt haben Vorrang
       if (cad < 20) want = 0;

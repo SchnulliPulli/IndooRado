@@ -57,9 +57,10 @@ export const raceXp = r => r ? Math.max(20, 200 - (r.place - 1) * 30) : 0;
 export async function plusInit(S) {
   const el = S.el, rw = $('#rw', el), R = S.route;
   // Watt-Ring als verschiebbares Widget
-  const ring = document.createElement('div'); ring.className = 'pring'; ring.dataset.drag = 'ring';
-  ring.innerHTML = `<svg viewBox="0 0 120 120"><g id="prZones"></g><path id="prVal" fill="none" stroke-width="10" stroke-linecap="round"/><line id="prTgt" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg><div class="prtxt"><b class="num" id="prW">0</b><span>Watt</span><small class="num" id="prZ"></small></div>`;
-  rw.querySelector('.hud-bottom').before(ring);
+  // Watt-Ring: direkt um die große Wattanzeige oben (Zonen außen herum, weißer Strich = Ziel)
+  const ring = $('.hbox.main', el); ring.classList.add('ringed');
+  ring.insertAdjacentHTML('afterbegin', `<svg class="prsvg" viewBox="0 0 120 120"><g id="prZones"></g><path id="prVal" fill="none" stroke-width="10" stroke-linecap="round"/><line id="prTgt" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>`);
+  ring.insertAdjacentHTML('beforeend', `<small class="num prz" id="prZ"></small>`);
   const ARC = 270, a0 = 135, maxF = 1.6, P = f => { const a = (a0 + clamp(f / maxF, 0, 1) * ARC) * Math.PI / 180; return [60 + Math.cos(a) * 48, 60 + Math.sin(a) * 48]; };
   const arc = (f1, f2) => { const [x1, y1] = P(f1), [x2, y2] = P(f2), big = (f2 - f1) / maxF * ARC > 180 ? 1 : 0; return `M${x1.toFixed(1)},${y1.toFixed(1)} A48,48 0 ${big} 1 ${x2.toFixed(1)},${y2.toFixed(1)}`; };
   const Z = [0, .55, .75, .9, 1.05, 1.2, maxF];
@@ -154,7 +155,7 @@ export function plusHud(S, p3, c) {
   // Ring
   if (S.ringArc) {
     $('#prVal', el).setAttribute('d', f > .01 ? S.ringArc(0, Math.min(f, 1.6)) : 'M0,0'); $('#prVal', el).setAttribute('stroke', col);
-    $('#prW', el).textContent = Math.round(p3); $('#prW', el).style.color = col; $('#prZ', el).textContent = 'Z' + ([.55, .75, .9, 1.05, 1.2, 1.5].filter(z => f >= z).length + 1) + ' · ' + Math.round(f * 100) + ' % FTP';
+    $('#hPw', el).style.color = col; $('#prZ', el).textContent = 'Z' + ([.55, .75, .9, 1.05, 1.2, 1.5].filter(z => f >= z).length + 1) + ' · ' + Math.round(f * 100) + ' % FTP';
     const t = $('#prTgt', el);
     if (S.target != null) { const [x1, y1] = S.ringPt(S.target / ftp), [cx, cy] = [60, 60], k = 1.22; t.setAttribute('x1', x1); t.setAttribute('y1', y1); t.setAttribute('x2', cx + (x1 - cx) * k); t.setAttribute('y2', cy + (y1 - cy) * k); t.style.display = ''; } else t.style.display = 'none';
   }

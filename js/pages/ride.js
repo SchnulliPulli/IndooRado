@@ -96,7 +96,7 @@ export async function render(el) {
     <div class="editbar" id="editBar" hidden></div>
     <div class="hud-bottom">
       <div class="miniwrap" data-drag="mini"><canvas id="mini" class="minimap" title="Karte öffnen (K)"></canvas></div>
-      <div class="elevwrap" data-drag="elev"><canvas id="elev"></canvas><div class="elevtxt small" id="elevTxt"></div></div>
+      <div class="elevwrap" data-drag="elev"><canvas id="elev"></canvas><div class="elevtxt small" id="elevTxt"></div><div class="elevlap num" id="elevLap" hidden></div></div>
     </div>
     <div class="demopad" id="demoPad" data-drag="demopad" hidden aria-label="Demo-Steuerung">
       <div class="dphead">🧪 Demo</div>
@@ -209,6 +209,8 @@ async function start(el) {
   if (S.group) { const G = S.group.settings || {}; S.npcOn = G.npcs !== false; }
   S.env = S.group ? groupEnv(S.group) : resolveEnv(); world.setEnv(S.env);
   world.onThunder = (near, delay) => setTimeout(() => { if (S?.alive) sound.thunder(near); }, delay * 1000); // Donner nach dem Blitz, je ferner desto später
+  // Wie oft diese Strecke schon gefahren wurde (Anzeige im Höhenprofil)
+  db.all('rides').then(l => { if (S) S.routeN = l.filter(r => r.routeId === route.id).length + 1; }).catch(() => { });
   // Geist: beste bisherige Fahrt auf dieser Strecke (nicht gebeamt)
   if (sel.ghost !== false) {
     const cand = (await db.all('rides')).filter(r => r.routeId === route.id && !r.beamed && r.samples?.length > 120);
@@ -316,7 +318,7 @@ async function start(el) {
       return (o[key] = x);
     };
     const dist = smoothD(S, 'rdist', S.dist, S.v);
-    S.rcrank = (S.rcrank || 0) + (S.v > .3 || moving ? (live.cadence || 0) / 60 * Math.PI * 2 * dt : 0);
+    S.rcrank = (S.rcrank || 0) + (S.v > .3 || moving ? (live.cadence || 0) * (profile.motiv !== false ? 1.06 : 1) / 60 * Math.PI * 2 * dt : 0); // Avatar tritt einen Hauch flotter
     let npcs = null;
     if (S.npcOn) npcs = S.field.map(n => { const d = smoothD(n, 'rd', n.d, n.v, npcRun()); n.rc = (n.rc || 0) + (npcRun() ? n.cadence / 60 * Math.PI * 2 * dt : 0); n.rl = n.rl == null ? n.lat : n.rl + (n.lat - n.rl) * Math.min(1, dt * 5); n.rv = n.rv == null ? n.v : n.rv + (n.v - n.rv) * Math.min(1, dt * 4); return { d, lat: n.rl, v: n.rv, crank: n.rc }; });
     const pd = S.pacer ? smoothD(S.pacer, 'rd', S.pacer.d, S.pacer.v) : null;
@@ -767,6 +769,8 @@ function dynamicLayer(R, G, c, d, big) {
   if (S.pacer) { c.fillStyle = '#b06cf0'; c.beginPath(); c.arc(G.X(R.xAt(S.pacer.d)), G.Y(R.zAt(S.pacer.d)), 3.5 * d, 0, 7); c.fill(); }
   // eigene Position mit Blickrichtung
   const px = G.X(R.xAt(S.dist)), py = G.Y(R.zAt(S.dist)), hd = R.headAt(S.dist);
+  // eigene Position: pulsierender Lichthof (auf der kleinen Karte besonders groß)
+  { const pr = (big ? 16 : 13) * d * (1 + .18 * Math.sin(performance.now() / 260)), gl = c.createRadialGradient(px, py, 0, px, py, pr); gl.addColorStop(0, 'rgba(255,140,80,.95)'); gl.addColorStop(.45, 'rgba(255,106,61,.45)'); gl.addColorStop(1, 'rgba(255,106,61,0)'); c.fillStyle = gl; c.beginPath(); c.arc(px, py, pr, 0, 7); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 2 * d; c.beginPath(); c.arc(px, py, (big ? 8 : 6.5) * d, 0, 7); c.stroke(); }
   c.save(); c.translate(px, py); c.rotate(hd); c.fillStyle = '#ff6a3d'; c.strokeStyle = '#fff'; c.lineWidth = 1.5 * d; const k = big ? 1.4 : 1;
   c.beginPath(); c.moveTo(0, -9 * d * k); c.lineTo(6 * d * k, 6 * d * k); c.lineTo(-6 * d * k, 6 * d * k); c.closePath(); c.fill(); c.stroke(); c.restore();
   if (big && S.mapPick != null) { const x = G.X(R.xAt(S.mapPick)), y = G.Y(R.zAt(S.mapPick)); c.strokeStyle = '#3fa7f5'; c.lineWidth = 3 * d; c.beginPath(); c.arc(x, y, 9 * d, 0, 7); c.stroke(); c.fillStyle = '#3fa7f5'; c.beginPath(); c.arc(x, y, 3 * d, 0, 7); c.fill(); }
@@ -979,9 +983,26 @@ const MOT = {
 };
 // Zwischendurch anfeuern: etwa alle 2–4 Minuten ein Spruch passend zum Intervall und zur Leistung (nicht kurz nach
 // einem Wechsel, nicht kurz vor dem nächsten, nicht während Vorschau oder Countdown). Abschaltbar mit den Workout-Ansagen.
+// Technik-Tipps (auch für Klickpedale), ab und zu in ruhigeren Abschnitten
+const TIPS = ['🦶 Klickpedale: Ferse leicht nach unten, als würdest du Dreck vom Schuh streifen – so ziehst du unten rund durch.',
+  '🦶 Klickpedale: oben über den Totpunkt die Knie nach vorne schieben, nicht nur nach unten drücken.',
+  '🦶 Klickpedale: Zehen in den Schuhen locker lassen – verkrampfte Füße kosten Kraft und machen taub.',
+  '🦶 Klickpedale: im Stehen das Gewicht über die Pedale, Hüfte leicht nach vorn – nicht an den Lenker hängen.',
+  '🦵 Knie über dem Pedal führen, nicht nach außen kippen lassen – schont die Gelenke.',
+  '🧘 Schultern runter, Ellenbogen leicht gebeugt, Griff locker – Kraft kommt aus Beinen und Rumpf.',
+  '🫁 Tief in den Bauch atmen, nicht flach in die Brust – mehr Sauerstoff bei gleicher Anstrengung.',
+  '🔄 Runder Tritt: drücken, nach hinten ziehen, anheben, nach vorne schieben – wie ein Ziffernblatt.',
+  '💧 Alle 15–20 Minuten ein paar Schlucke trinken, auch wenn du noch keinen Durst hast.',
+  '🍌 Bei Einheiten über 75 Minuten: etwas Kohlenhydrate einplanen (Banane, Riegel, Gel).',
+  '🌬️ Ventilator aufs Gesicht und den Oberkörper – kühler heißt mehr Leistung.',
+  '🪑 Sattelhöhe: Bein unten fast gestreckt, Knie leicht gebeugt. Wippt die Hüfte, ist der Sattel zu hoch.',
+  '👀 Blick nach vorn, Nacken locker – nicht ständig nach unten auf die Zahlen schauen.',
+  '⚙️ Lieber leichter treten und schneller kurbeln als schwer drücken – schont die Muskeln für später.'];
+// Endspurt-Rufe in den letzten Sekunden harter Stufen
+const FINAL = ['Letzte Sekunden – alles raus! 🔥', 'Gleich geschafft, nicht nachlassen!', 'Nur noch ein paar Umdrehungen!', 'Zieh durch – du hast es fast!', 'Finale! Jetzt zählt es!'];
 const CHEER = {
-  hard: ['Beißen! Jede Sekunde zählt.', 'Stark – genau dafür trainierst du!', 'Atmen, Druck aufs Pedal, du schaffst das!', 'Hart, aber du bist härter.', 'Kopf runter, Beine machen den Rest!'],
-  thr: ['Schön an der Schwelle bleiben – das macht dich schneller.', 'Gleichmäßig, du hast das im Griff.', 'Konzentriert bleiben, sauberer Tritt.', 'Das ist dein Tempo – halten!'],
+  hard: ['Beißen! Jede Sekunde zählt.', 'Stark – genau dafür trainierst du!', 'Atmen, Druck aufs Pedal, du schaffst das!', 'Hart, aber du bist härter.', 'Kopf runter, Beine machen den Rest!', 'Das ist der Moment, in dem du besser wirst!', 'Schmerz ist nur Schwäche, die den Körper verlässt.', 'Nicht nachdenken – treten!', 'Du hast schon Härteres geschafft.', 'Ruhig atmen, Oberkörper still, alles in die Pedale!', 'Jede Umdrehung bringt dich näher ans Ziel!', 'Genau hier wächst deine Form.'],
+  thr: ['Schön an der Schwelle bleiben – das macht dich schneller.', 'Gleichmäßig, du hast das im Griff.', 'Konzentriert bleiben, sauberer Tritt.', 'Das ist dein Tempo – halten!', 'Rhythmus finden und einfach drin bleiben.', 'Das brennt ein bisschen – genau richtig.', 'Stark! So baust du deine FTP auf.', 'Gleichmäßig atmen: zwei Tritte ein, zwei Tritte aus.'],
   tempo: ['Läuft richtig gut!', 'Locker im Oberkörper, kräftig in den Beinen.', 'Schön rund treten – weiter so.', 'Du sammelst gerade wertvolle Kilometer.'],
   easy: ['Gut erholen, gleich geht es weiter.', 'Trinken nicht vergessen!', 'Schultern locker lassen, ruhig atmen.', 'Erholung gehört zum Training – genieß sie.'],
   half: ['Halbzeit in diesem Intervall!', 'Die Hälfte ist geschafft – dranbleiben!'],
@@ -991,9 +1012,15 @@ const CHEER = {
 };
 function cheerTick(wi) {
   if (profile.cheers === false) return;
-  S.nextCheer ??= S.t + 90 + Math.random() * 60;
-  const g = wi.g, el = g.dur - wi.left; if (S.t < S.nextCheer || el < 15 || wi.left < 20 || !$('#woPrev', S.el)?.hidden) return;
-  S.nextCheer = S.t + 130 + Math.random() * 110;
+  S.nextCheer ??= S.t + 50 + Math.random() * 40;
+  const g = wi.g, el = g.dur - wi.left, fh = g.a == null ? null : (g.a + g.b) / 2;
+  // Harte Stufe: Endspurt-Ruf bei 15 s (und zur Hälfte, wenn sie lang ist)
+  if (fh != null && fh >= 1 && g.dur >= 30 && wi.left <= 15 && wi.left > 12 && S.finalFor !== wi.i) { S.finalFor = wi.i; const t = FINAL[(S.t | 0) % FINAL.length]; flash('🔥 ' + t, 2600); say(t, 'workout'); return; }
+  if (fh != null && fh >= 1.05 && g.dur >= 90 && Math.abs(el - g.dur / 2) < 1.5 && S.halfFor !== wi.i) { S.halfFor = wi.i; const t = CHEER.half[(S.t | 0) % CHEER.half.length] + ' ' + CHEER.hard[(S.t | 0) % CHEER.hard.length]; flash('💪 ' + t, 3000); say(t, 'workout'); return; }
+  if (S.t < S.nextCheer || el < 15 || wi.left < 20 || !$('#woPrev', S.el)?.hidden) return;
+  S.nextCheer = S.t + 70 + Math.random() * 70;
+  // ruhige Abschnitte: jeder dritte Spruch ist ein Technik-Tipp
+  if ((fh == null || fh < .88) && profile.rideTips !== false && (S.tipN = (S.tipN || 0) + 1) % 3 === 0) { const t = TIPS[(S.tipI = ((S.tipI ?? Math.floor(Math.random() * TIPS.length)) + 1) % TIPS.length)]; flash(t, 6000); say(t.replace(/^\S+\s/, ''), 'workout'); return; }
   const f = g.a == null ? null : (g.a + g.b) / 2, tgt = S.target, p3 = S.p3.length ? S.p3.slice(-5).reduce((a, b) => a + b, 0) / Math.min(5, S.p3.length) : 0;
   const pick = a => a[Math.floor(Math.random() * a.length)], tot = woTotal(S.wo);
   let txt;
@@ -1102,7 +1129,7 @@ function adaptTarget(target, wi, dt, cad, running) {
   if (A.hrHigh > 25 && S.t - A.lastAdj > 60 && S.wOff > -15) { S.wOff -= 3; A.lastAdj = S.t; A.hrHigh = 0; note('Puls sehr hoch, Intensität −3 %'); flash('Puls sehr hoch: Intensität −3 %', 2200); }
   // Trainer schafft das Ziel nicht (z. B. Maximalleistung erreicht)
   if (live.fresh && cad > 60 && live.power < target * .8 && !A.cap) A.weak += dt; else A.weak = Math.max(0, A.weak - dt);
-  if (A.weak > 20) { A.weak = 0; note('Trainer erreicht das Ziel nicht, Max-Leistung im Profil prüfen'); }
+  if (A.weak > 20) { A.weak = 0; note('Trainer erreicht das Ziel nicht, Max-Leistung im Profil prüfen'); if (!S.trimHint) { S.trimHint = true; flash('Der Trainer schafft die Ziel-Watt nicht ganz – unter Geräte › „Rolle trimmen“ lässt sich das kalibrieren', 6000); } }
   return Math.min(target, profile.maxW);
 }
 
@@ -1148,7 +1175,7 @@ function step(dt, first) {
     // Hinweise, wenn der Widerstand nicht ankommt: Grenze aus dem Profil oder der Trainer schafft es nicht
     if (gp > profile.maxW && !S.maxWHint) { S.maxWHint = true; flash(`Virtuelle Gänge: begrenzt auf deine Max. Trainerleistung von ${profile.maxW} W (Profil › Gerät)`, 4500); }
     if (first && live.fresh && (cad || 0) > 60 && target > 150 && live.power < target * .8) S.gearWeak = (S.gearWeak || 0) + dt; else S.gearWeak = Math.max(0, (S.gearWeak || 0) - dt);
-    if (S.gearWeak > 15 && !S.gearWeakHint) { S.gearWeakHint = true; flash(`Der Trainer erreicht ${Math.round(target)} W gerade nicht (nur ${Math.round(live.power)} W). Etwas höhere Trittfrequenz hilft vielen Trainern.`, 5000); }
+    if (S.gearWeak > 15 && !S.gearWeakHint) { S.gearWeakHint = true; flash(`Der Trainer erreicht ${Math.round(target)} W gerade nicht (nur ${Math.round(live.power)} W). Etwas höhere Trittfrequenz hilft – oder unter Geräte › „Rolle trimmen“ nachschärfen.`, 6000); }
   }
   S.target = target; S.wi = wi; if (target != null) S.lastTarget = target;
   // an Trainer senden (oder Demo)
@@ -1179,7 +1206,9 @@ function step(dt, first) {
   // Wechselnder Belag: Rollwiderstand anpassen und Bescheid geben
   if (S.route.mixed) { const k = S.route.surfaceAt(S.dist); if (k !== S.surfK) { const first = S.surfK == null; S.surfK = k; physEnv.crr = crrOf(k); if (!first) flash({ asphalt: '🛣️ Asphalt – rollt leicht', gravel: '🪨 Schotter – rollt schwerer', dirt: '🟤 Feldweg', trail: '🌲 Pfad – schmal und holprig', sand: '🏖️ Sand' }[k] || k, 2200); } }
   const md = mods(S, grade, S.draft);
-  S.v = integrate(S.v, pw * md.power, grade, dt, md.draft);
+  // Motivations-Rückenwind: etwa 4 % mehr Tempo und Strecke (nicht in Gruppenfahrten und Rennen gegen echte Mitspieler)
+  const MOT = profile.motiv !== false && !S.group && !S.live?.peers?.size ? 1.12 : 1;
+  S.v = integrate(S.v, pw * md.power * MOT, grade, dt, md.draft);
   if (!Number.isFinite(S.v)) S.v = 0; // nie mit ungültigen Werten weiterrechnen (sonst bleibt die 3D-Welt leer)
   if (S.brake) S.v = Math.max(0, S.v - 3.5 * dt); // Demo-Bremse
   // Unter 5 km/h ohne zu treten hält man an (auch bergab): sanft abbremsen und stehen bleiben, der Fahrer stellt den Fuß ab
@@ -1233,6 +1262,10 @@ function step(dt, first) {
     // Dschungel: hartes Intervall geschafft → eine Horde Affen rennt kurz neben dir her
     if (S.lastSeg >= 0 && S.world.monkeyParade) { const pg = S.wo.segs[S.lastSeg], f = pg.a == null ? 0 : (pg.a + pg.b) / 2; let st0 = 0; for (let k = 0; k < S.lastSeg; k++) st0 += S.wo.segs[k].dur;
       if (f >= 1 && pg.dur >= 20 && segCheck(pg, S.lastSeg, st0)) { S.world.monkeyParade(14); flash('🐒 Geschafft! Die Affen feiern mit dir', 2600); import('../sound.js').then(M => { for (let i = 0; i < 3; i++) setTimeout(() => M.animal('monkey', 1, Math.random() * 1.4 - .7), i * 500); }).catch(() => { }); } }
+    // Sanft anpassen: liegen mehrere harte Stufen in Folge etwas unter dem Ziel, die nächsten Stufen ein wenig leichter (höchstens −6 %)
+    if (S.lastSeg >= 0) { const pg = S.wo.segs[S.lastSeg], f = pg.a == null ? 0 : (pg.a + pg.b) / 2; let st0 = 0; for (let k = 0; k < S.lastSeg; k++) st0 += S.wo.segs[k].dur;
+      if (f >= .8 && pg.dur >= 30) { const r = segRatio(pg, st0); if (r != null) { S.under = r < .95 && r > .6 ? (S.under || 0) + 1 : 0; S.softAdj ??= 0;
+        if (S.under >= 2 && S.softAdj > -6) { S.wOff -= 2; S.softAdj -= 2; S.under = 0; note('Mehrere Stufen knapp unter Ziel: −2 %'); flash('Wir nehmen ein kleines bisschen raus: nächste Stufen −2 %. Weiter so! 💪', 3200); } } } }
     S.lastSeg = wi.i; S.lastBeep = -1; const g = wi.g;
     const wmsg = g.text ? g.text : g.a == null ? 'Frei fahren' : `${Math.round((g.a + g.b) / 2 * profile.ftp * (1 + S.wOff / 100))} W für ${fmtT(g.dur)}`;
     flash(wmsg, 2200); say((wi.next ? '' : 'Letztes Intervall: ') + wmsg + (wi.next && S.wT > 5 && !g.text ? `. Danach ${wi.next.a == null ? 'frei fahren' : Math.round((wi.next.a + wi.next.b) / 2 * profile.ftp * (1 + S.wOff / 100)) + ' W'}` : ''), 'workout', { urgent: true });
@@ -1417,18 +1450,23 @@ function woHud(el, f) {
 // Intervall-Liste im Workout-Widget: zwei gefahrene (Ø-Watt und ✓/✗), das aktuelle mit Fortschrittsbalken und die nächsten
 // (Dauer, Watt, bei vorgegebener Trittfrequenz „@ 85–95 rpm“)
 function segCheck(g, i, st) {
-  // Geschafft = zum Großteil gefahren (mind. 80 % der Zeit, nicht übersprungen oder weggeklickt) und dabei nicht zu lange
-  // außerhalb des Ziels (Watt ±10 %, vorgegebene Trittfrequenz ±5): höchstens 20 s am Stück und höchstens ein Viertel der Zeit
+  // Geschafft = zum Großteil gefahren (mind. 70 % der Zeit) und erkennbar angestrengt. Großzügig: Wer im Schnitt
+  // mindestens 85 % der Ziel-Watt getreten hat, hat die Stufe geschafft – auch wenn es zwischendurch mal daneben lag.
+  // Sonst: nicht zu lange außerhalb des Ziels (Watt ±15 %, Trittfrequenz ±10): höchstens 30 s am Stück, höchstens 40 % der Zeit.
   const secs = new Set(S.samples.filter(x => x.wt != null && x.wt >= st && x.wt < st + g.dur && (x.p > 0 || x.cad > 0)).map(x => x.wt));
-  if (secs.size < g.dur * .8) return false;
+  if (secs.size < g.dur * .7) return false;
   if (g.a == null) return true;
   const ps = S.samples.filter(x => x.wt != null && x.wt >= st + 8 && x.wt < st + g.dur && x.tg);
   if (ps.length < 5) return true;
+  const ratio = ps.reduce((a, x) => a + x.p, 0) / ps.reduce((a, x) => a + x.tg, 0);
+  if (ratio >= .85) return true;
   const cr = g.cad ? [g.cad - 5, g.cad + 5] : null; let off = 0, run = 0, worst = 0, last = null;
-  for (const x of ps) { const bad = Math.abs(x.p - x.tg) / x.tg > .1 || (cr && x.cad != null && (x.cad < cr[0] - 5 || x.cad > cr[1] + 5));
+  for (const x of ps) { const bad = Math.abs(x.p - x.tg) / x.tg > .15 || (cr && x.cad != null && (x.cad < cr[0] - 10 || x.cad > cr[1] + 10));
     if (bad) { off++; run = last != null && x.wt - last <= 2 ? run + 1 : 1; worst = Math.max(worst, run); } else run = 0; last = x.wt; }
-  return worst <= 20 && off <= ps.length * .25;
+  return worst <= 30 && off <= ps.length * .4;
 }
+// Wie viel der Ziel-Watt in einer Stufe ankam (für die sanfte Anpassung)
+function segRatio(g, st) { const ps = S.samples.filter(x => x.wt != null && x.wt >= st + 8 && x.wt < st + g.dur && x.tg); return ps.length < 5 ? null : ps.reduce((a, x) => a + x.p, 0) / ps.reduce((a, x) => a + x.tg, 0); }
 function woList(el, wo, wi, ftp, k) {
   const box = $('#woList', el); if (!box) return;
   const cur = wi && !wi.done ? wi.i : wo.segs.length, small = S.el.clientWidth < 700;
@@ -1494,7 +1532,8 @@ function drawElevStrip(cv) {
     if (S.npcOn) for (const nn of S.field) { let dd = nn.d; if (R.loop && dd < from) dd += R.total; if (dd < from || dd > to) continue; const i = Math.round((dd - from) / span * n), y = h - 4 * dpr - (ele[i] - res.mn) / (res.mx - res.mn) * (h - 22 * dpr); c.fillStyle = nn.look.jersey; c.beginPath(); c.arc(X(dd - from), y, 3 * dpr, 0, 7); c.fill(); }
   }
   const left = R.loop ? null : R.total - S.dist, tw = R.townAt(S.dist), tn = R.tunnelAt(S.dist);
-  $('#elevTxt', S.el).textContent = `${Math.round(R.eleAt(S.dist))} m ü. NN${left != null ? ' · noch ' + fmtKm(left) + ' km' : ' · Runde ' + (S.lap + 1)}${tw ? ' · ' + tw.name : ''}${tn ? ' · Tunnel' : ''}`;
+  { const lb = $('#elevLap', S.el); if (lb) { const t = (R.loop && S.lap > 0 ? `Runde ${S.lap + 1}` : '') + (S.routeN > 1 ? `${R.loop && S.lap > 0 ? ' · ' : ''}${S.routeN}. Fahrt` : ''); lb.hidden = !t; if (t && lb.textContent !== t) lb.textContent = t; } }
+  $('#elevTxt', S.el).textContent = `${Math.round(R.eleAt(S.dist))} m ü. NN${left != null ? ' · noch ' + fmtKm(left) + ' km' : S.lap > 0 ? '' : ' · Runde 1'}${tw ? ' · ' + tw.name : ''}${tn ? ' · Tunnel' : ''}`;
 }
 // Minikarte: ganze Strecke mit aktueller Position, Antippen öffnet die große Karte
 function drawMini(cv) {
@@ -1505,7 +1544,10 @@ function drawMini(cv) {
   if (!M || M.w !== w || M.h !== h || M.nm !== nm) {
     const off = document.createElement('canvas'); off.width = w; off.height = h;
     const oc = off.getContext('2d'); oc.fillStyle = 'rgba(16,20,24,.62)'; oc.beginPath(); oc.roundRect ? oc.roundRect(0, 0, w, h, 14) : oc.rect(0, 0, w, h); oc.fill();
-    drawStatic(S.route, mapGeo(cv), oc, w / (cv.getBoundingClientRect().width || w), false);
+    const G0 = mapGeo(cv), dd = w / (cv.getBoundingClientRect().width || w);
+    drawStatic(S.route, G0, oc, dd, false);
+    // Kleine Karte: Umgebung abdunkeln, Strecke hell nachziehen – die eigene Position springt so auch aus der Ferne ins Auge
+    if (profile.miniDim !== false) { const R0 = S.route; oc.fillStyle = 'rgba(4,7,10,.5)'; oc.fillRect(0, 0, w, h); oc.strokeStyle = 'rgba(255,255,255,.85)'; oc.lineWidth = 2.2 * dd; oc.lineJoin = oc.lineCap = 'round'; oc.beginPath(); const n = 400; for (let i = 0; i <= n; i++) { const dd2 = R0.total * i / n, x = G0.X(R0.xAt(dd2)), y = G0.Y(R0.zAt(dd2)); i ? oc.lineTo(x, y) : oc.moveTo(x, y); } oc.stroke(); }
     M = S.miniCache = { w, h, off, nm };
   }
   c.clearRect(0, 0, w, h); c.drawImage(M.off, 0, 0);

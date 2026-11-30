@@ -90,9 +90,9 @@ export function buildGags(w, R, { colored, merge, labelTex }) {
   if (MOUSE.includes(key)) {
     const mouse = new THREE.Mesh(merge([Sp(.09, 0, .08, 0, '#8a8580', .8, .7, 1.4), Sp(.05, 0, .1, -.13, '#8a8580'), Sp(.03, -.04, .16, -.12, '#c9a8a0'), Sp(.03, .04, .16, -.12, '#c9a8a0'), colored(new THREE.CylinderGeometry(.008, .008, .2, 4).rotateX(Math.PI / 2).translate(0, .06, .21), '#c9a8a0')]), vc);
     mouse.scale.setScalar(1.5); mouse.visible = false; sc.add(mouse);
-    const Mo = { next: egg === 'mouse' ? 3 : 60 + r() * 120, on: null, hop: 0 };
+    const Mo = { next: egg === 'mouse' ? 3 : 300 + r() * 400, on: null, hop: 0 };
     upd.push((t, st, dt) => {
-      if (!Mo.on) { Mo.next -= dt; if (Mo.next > 0 || st.v < 3) return; Mo.next = 150 + r() * 200;
+      if (!Mo.on) { Mo.next -= dt; if (Mo.next > 0 || st.v < 3) return; Mo.next = 600 + r() * 600;
         const lat = st.lat ?? 1.5, speed = 3.2, from = lat - 4 * (r() < .5 ? 1 : -1), tCross = Math.abs(lat - from) / speed;
         Mo.on = { d: st.dist + st.v * tCross, lat: from, dir: Math.sign(lat - from), speed, t: 0, hit: false }; mouse.visible = true; }
       const A = Mo.on; if (A) {

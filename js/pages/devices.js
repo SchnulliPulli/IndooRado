@@ -5,6 +5,7 @@ import { click, logLines, setPower, setGrade, status, demo, devs } from '../ble.
 import { kv } from '../db.js';
 import { profile, saveProfile, live } from '../state.js';
 import * as SN from '../sensors.js';
+import { calibCard } from '../calib.js';
 
 let off = [];
 export async function render(el) {
@@ -24,9 +25,11 @@ export async function render(el) {
       <ul class="small muted tips"><li>Andere Trainings-Apps schließen – viele Trainer nehmen nur eine Verbindung gleichzeitig an.</li><li>Brustgurte senden oft erst, wenn sie leicht angefeuchtet anliegen.</li><li>Sensoren an Kurbel oder Rad kurz bewegen, damit sie aufwachen.</li><li>Auf Android braucht Chrome die Berechtigung „Geräte in der Nähe“.</li></ul>
     </div>
   </section>
+  <section class="card" id="calCard"></section>
   <section class="card form" id="snCard"></section>
   <section class="card"><h2>Protokoll</h2><div class="log" id="log"></div></section>`;
   off.push(deviceCards($('#devs', el)));
+  let calOff = calibCard($('#calCard', el)); off.push(() => calOff()); off.push(bus.on('trainerInfo', () => { calOff(); calOff = calibCard($('#calCard', el)); }));
   const showMap = () => { const n = { up: [], down: [] }; for (const k in click.map || {}) n[click.map[k]]?.push(k); $('#cmap', el).textContent = 'Hochschalten: ' + (n.up.join(', ') || '–') + ' · Runterschalten: ' + (n.down.join(', ') || '–'); };
   showMap(); off.push(bus.on('clickmap', showMap));
   off.push(bus.on('clickpress', id => { $('#clast', el).textContent = 'Zuletzt gedrückt: ' + id; }));

@@ -6,7 +6,7 @@ import { esc } from './util.js';
 
 export const WIDGETS = [
   ['top', 'Leistung und Werte', 'zoom'], ['wo', 'Workout', 'zoom'], ['riders', 'Fahrerliste', 'zoom'], ['right', 'Steigung und Gang', 'zoom'],
-  ['mini', 'Karte', 'size'], ['elev', 'Höhenprofil', 'size'], ['msg', 'Meldungen', 'zoom'], ['ring', 'Watt-Ring', 'zoom'], ['demopad', 'Demo-Steuerung', 'zoom'],
+  ['mini', 'Karte', 'size'], ['elev', 'Höhenprofil', 'size'], ['msg', 'Meldungen', 'zoom'], ['demopad', 'Demo-Steuerung', 'zoom'],
 ];
 // Zusätzliche Widgets: einzelne Werte oder Verlaufskurven
 export const METRICS = {
@@ -17,7 +17,7 @@ export const METRICS = {
 };
 export const GRAPHS = { gp: 'Leistung (letzte 2 min)', gh: 'Puls (letzte 5 min)', gc: 'Trittfrequenz (letzte 2 min)' };
 
-export const STYLES = { dark: 'Dunkel', glass: 'Glas', tint: 'Farbig', neon: 'Neon', contrast: 'Kontrast', light: 'Hell', clear: 'Durchsichtig' };
+export const STYLES = { dark: 'Klassisch', retro: 'Retro-Radcomputer', synth: 'Synthwave', carbon: 'Carbon', race: 'Rennsport', glass: 'Glas', tint: 'Farbig', neon: 'Neon', contrast: 'Kontrast', light: 'Hell', clear: 'Durchsichtig' };
 export const ACCENTS = ['#ff6a3d', '#ef4458', '#f5c542', '#4fd18b', '#00c2c7', '#3fa7f5', '#7b4fd6', '#ff4fa3', '#e9eef2'];
 // Vorlagen: Teilangaben, alles andere ordnet sich automatisch
 const PRESETS = {
@@ -139,7 +139,7 @@ function place(el, x, y) {
 function unplace(el) { for (const k of ['position', 'left', 'top', 'right', 'bottom', 'transform', 'translate', 'margin', 'transformOrigin']) el.style[k] = ''; delete el.dataset.user; }
 
 // Überlappungen auflösen: Widgets nacheinander platzieren, kollidierende verschieben
-const ORDER = ['top', 'right', 'mini', 'elev', 'wo', 'riders', 'msg', 'ring', 'demopad'];
+const ORDER = ['top', 'right', 'mini', 'elev', 'wo', 'riders', 'msg', 'demopad'];
 export function arrange(root) {
   if (root.classList.contains('hudedit')) return;
   const obst = [], vis = el => el && !el.hidden && !el.classList.contains('w-hidden') && el.getClientRects().length > 0;

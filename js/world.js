@@ -1132,7 +1132,8 @@ export class World {
   place(obj, d, lat) {
     const R = this.route; lat *= R.mixed ? Math.min(1, R.widthAt(d) / 3.3) : this.latK ?? 1; // schmale Wege: Fahrer bleiben auf dem Pfad
     const h = R.headAt(d), x = R.xAt(d) + Math.cos(h) * lat, z = R.zAt(d) + Math.sin(h) * lat;
-    obj.position.set(x, R.eleAt(d) + .1, z); obj.rotation.y = -h;
+    // Reihenfolge YXZ: erst Fahrtrichtung, dann Steigung um die eigene Querachse (sonst kippt das Rad bei Ost-West-Fahrt seitlich)
+    obj.position.set(x, R.eleAt(d) + .1, z); obj.rotation.order = 'YXZ'; obj.rotation.y = -h;
     obj.rotation.x = Math.atan(R.gradeAt(d) / 100);
   }
   update(st, dt) {

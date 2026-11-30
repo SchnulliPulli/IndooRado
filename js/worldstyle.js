@@ -490,7 +490,7 @@ function buildCrossers(w, R, key, { colored, merge, G }) {
   const add = (kind, every, mode, opt = {}) => { const slow = mode === 'vee' ? 3 : ['dragon', 'ufo', 'eagle', 'hopper', 'ptero'].includes(kind) ? 3 : mode === 'fly' ? 2.5 : 1.6; plan.push({ kind, every, mode, opt, slow, next: 8 + Math.random() * every * slow }); };
   if (T('jungle')) { add('monkey', 9, 'swing'); add('parrot', 6, 'fly', { h: [4, 12], n: [1, 3] }); add('butterfly', 5, 'flutter'); add('dragonfly', 8, 'flutter'); add('lizard', 12, 'run', { v: 4 }); }
   if (T('alpine', 'himalaya')) { add('marmot', 10, 'run', { v: 3.5 }); add('eagle', 18, 'fly', { h: [25, 45], v: 9 }); add('butterfly', 9, 'flutter'); }
-  if (T('meadow', 'farm', 'plains', 'lake', 'autumn', 'tuscany', 'lavender', 'sakura', 'forest', 'ridge', 'rome', 'medieval')) { add('mouse', 8, 'run', { v: 4.5 }); add('rabbit', 16, 'run', { v: 6 }); add('bird', 7, 'fly', { h: [3, 9], n: [1, 4], v: 11 }); }
+  if (T('meadow', 'farm', 'plains', 'lake', 'autumn', 'tuscany', 'lavender', 'sakura', 'forest', 'ridge', 'rome', 'medieval')) { add('mouse', 40, 'run', { v: 4.5 }); add('rabbit', 16, 'run', { v: 6 }); add('bird', 7, 'fly', { h: [3, 9], n: [1, 4], v: 11 }); }
   if (T('meadow', 'farm', 'plains', 'lake', 'tuscany', 'lavender', 'sakura', 'autumn', 'rome')) add('butterfly', 6, 'flutter');
   if (T('lake', 'meadow', 'tropical')) add('dragonfly', 10, 'flutter');
   if (T('medieval')) { add('dragon', 30, 'fly', { h: [35, 60], v: 16, far: true }); add('raven', 14, 'fly', { h: [6, 14], n: [2, 4] }); }

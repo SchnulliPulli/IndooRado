@@ -120,6 +120,7 @@ export async function render(el, params = []) {
     <div class="card form"><h2>Workout und Spiel</h2>
       ${SW('p', 'gates', 'Zieltore am Intervallende')}
       ${SW('p', 'powerups', 'Power-ups auf der Strecke', 'Alle 2,5 km einsammeln, mit U oder Antippen einsetzen: Feder, Aero, Windschatten-Magnet')}
+      ${SW('p', 'motiv', '🚀 Motivations-Rückenwind', 'Dein Avatar ist etwa 4 % schneller und kommt etwas weiter als in echt – fühlt sich einfach besser an. Nicht bei Gruppenfahrten und echten Mitspielern.')}
       ${SW('p', 'partyItems', '🎁 Party-Items gegen Mitspieler', 'Erweiterung für Spaß-Rennen: Geschenkboxen mit Bananenschale, Gewitterwolke, Zielreifen, Schutzschild und Rückenwind. Wirkt nur bei echten Mitspielern, die Party-Items auch eingeschaltet haben – nie bei Workouts.', false)}
       ${SW('p', 'countdown', 'Countdown 5-4-3-2-1 mit Piepen vor dem Intervallwechsel', 'Dazu rechtzeitig vorher: Watt, Trittfrequenz und Anweisung für das nächste Intervall')}
       ${SW('p', 'tips', 'Trainer-Tipps zu Kadenz und Fahrweise')}
