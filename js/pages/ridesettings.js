@@ -183,6 +183,13 @@ export async function render(el, params = []) {
     // Laufende Musik sofort umstellen (Stil wechseln = neu starten, alles andere liest die Musik laufend)
     if (k === 'music' && music.playing) music.start();
   };
+  // Während einer laufenden Fahrt: Einstellungen, die erst beim nächsten Start greifen, ausgrauen
+  if (params[1] === 'live') {
+    const NOLIVE = ['living', 'traffic', 'powerups', 'partyItems', 'steerTilt', 'streetImgs', 'gameInWorkouts', 'askForm', 'fsOnRide', 'ghost', 'pacer', 'mode', 'time', 'weather', 'gearRange'];
+    let n = 0;
+    for (const k of NOLIVE) for (const inp of el.querySelectorAll(`[data-k="${k}"]`)) { inp.disabled = true; const w = inp.closest('label,.f,.rng') || inp.parentElement; w.classList.add('nolive'); w.title = 'Gilt ab der nächsten Fahrt'; n++; }
+    if (n) el.insertAdjacentHTML('afterbegin', '<p class="small muted nolivenote">⏸ Ausgegraute Einstellungen gelten erst ab der nächsten Fahrt. Wetter und Tageszeit änderst du während der Fahrt im Wetter-Menü (Taste W), den Widerstand über die Knopfleiste.</p>');
+  }
   el.onchange = e => {
     const t = e.target, o = t.dataset.o, k = t.dataset.k; if (!o || !k) return;
     if (t.type === 'checkbox') store(o, k, t.checked);
@@ -191,7 +198,7 @@ export async function render(el, params = []) {
     toast('Gespeichert', 900);
   };
   el.oninput = e => { const t = e.target; if (t.type === 'range' && t.dataset.k) { const k = t.dataset.k, f = FMT[k] || (v => Math.round(v * 100) + ' %'); $(`[data-v="${k}"]`, el).textContent = f(+t.value); store(t.dataset.o, k, +t.value); } };
-  const setAcc = c => { profile.hudAccent = c; saveProfile(); for (const b of el.querySelectorAll('#rsAcc [data-c]')) b.setAttribute('aria-pressed', String(b.dataset.c === c)); };
+  const setAcc = c => { profile.hudAccent = c; saveProfile(); bus.emit('rideset', { o: 'p', k: 'hudAccent', v: c }); for (const b of el.querySelectorAll('#rsAcc [data-c]')) b.setAttribute('aria-pressed', String(b.dataset.c === c)); };
   Q('#rsAcc').onclick = e => { const b = e.target.closest('[data-c]'); if (b) setAcc(b.dataset.c); };
   Q('#rsAccC').oninput = e => { e.stopPropagation(); setAcc(e.target.value); };
   const preset = (key, size) => { if (!key) return; profile.hudLayout ||= {}; profile.hudLayout[size] = { preset: key, fit: profile.hudLayout[size]?.fit }; saveProfile(); toast('Vorlage gilt ab der nächsten Fahrt'); };

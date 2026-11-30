@@ -2047,3 +2047,4 @@ body.gaming{overflow:hidden}
   .rdlist{max-height:52dvh;overflow:auto}
 }
 .rmtrim{display:flex;align-items:center;gap:8px;justify-content:center;margin:6px 0;font-size:13px;color:var(--soft)}.rmtrim .btn{min-width:64px}
+.nolive{opacity:.42;filter:grayscale(.6);pointer-events:none}.nolivenote{margin:0 0 8px}

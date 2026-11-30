@@ -545,6 +545,7 @@ function bindUi() {
   S.offs.push(bus.on('shift', d => shift(d)));
   // Einstellungen aus dem Fenster über der Fahrt sofort übernehmen, soweit das ohne Neustart geht
   S.offs.push(bus.on('rideset', ({ k, v }) => {
+    if (k === 'hudStyle' || k === 'hudOpacity' || k === 'hudAccent') { import('../hudlayout.js').then(H => H.applyTheme($('#rw', el))).catch(() => { }); return; } // Stil sofort übernehmen
     if (k === 'camView') S.world.view = VIEWS[v] ? +v : 0;
     else if (k === 'npcNames') S.world.showNames = v !== false;
     else if (k === 'fx') { S.world.fx = v !== false; const sl = $('.speedlines', el); if (sl) sl.hidden = v === false; }
