@@ -114,7 +114,10 @@ const revive = async () => {
 };
 // Nach dem Wiederöffnen: hängt der Kanal nach 8 s immer noch (z. B. „errored“ nach langer Pause), sauber neu aufbauen
 const reviveHard = async () => { if (P.ready || !P.ch || P.ch === 'pending' || !loggedIn() || !access().ok || document.hidden) return; const old = P.ch; P.ch = null; P.ready = false; try { (await client()).removeChannel(old); } catch (e) { } joinPresence().catch(() => { }); };
-if (typeof document !== 'undefined') { document.addEventListener('visibilitychange', () => { if (!document.hidden) { setTimeout(revive, 300); setTimeout(reviveHard, 8000); } }); addEventListener('online', () => setTimeout(revive, 1000)); }
+// Zurück aus dem Hintergrund: Echtzeit-Verbindung sofort wiederbeleben (statt auf den nächsten Herzschlag zu warten),
+// Anwesenheit neu melden und nach 3 s notfalls den Kanal frisch aufbauen
+const wake = async () => { try { if (!loggedIn()) return; const sb = await client(); if (sb.realtime && !sb.realtime.isConnected?.()) sb.realtime.connect(); } catch (e) { } revive(); if (P.ready) push().catch(() => { }); };
+if (typeof document !== 'undefined') { document.addEventListener('visibilitychange', () => { if (!document.hidden) { wake(); setTimeout(reviveHard, 3000); } }); addEventListener('online', () => setTimeout(wake, 300)); addEventListener('pageshow', e => { if (e.persisted) wake(); }); }
 export async function leavePresence() { try { if (P.ch && P.ch !== 'pending' && P.ready) P.ch.send({ type: 'broadcast', event: 'meta', payload: { from: sid, meta: null } }); } catch (e) { } const c = P.ch; P.ch = null; if (c && c !== 'pending') { try { await c.untrack(); (await client()).removeChannel(c); } catch (e) { } } P.ready = false; P.peers.clear(); bus.emit('presence'); }
 // Eigene Meldung senden; schlägt sie fehl (Zeitüberschreitung, Ratenlimit), bis zu 5-mal mit wachsender Pause wiederholen
 let pushTry = 0, pushTimer = null;

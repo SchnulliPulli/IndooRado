@@ -1,6 +1,6 @@
 // Zusammenfassung einer Fahrt (direkt nach der Fahrt und aus dem Verlauf)
 import { $, esc, fmtT, fmtKm, fmtNum, fmtDate, fmtDur, download, dialog, toast, ZONES, HRZONES } from '../util.js';
-import { db } from '../db.js';
+import { db, kv } from '../db.js';
 import { profile, progress, levelOf } from '../state.js';
 import { CURVE, curveLabel, bestCurve, BADGES, effort, effortLabel, calories, splits, rankOf } from '../analysis.js';
 import { multiChart, curveChart, trackMap } from '../charts.js';
@@ -16,6 +16,8 @@ import { strava, connected as stravaConnected, uploadRide, activityUrl } from '.
 let urls = [];
 export async function render(el, [id], query) {
   const ride = await db.get('rides', id);
+  // Bewertung „Wie hart war's?“ zusätzlich separat merken (eine spätere Kopie der Fahrt aus dem Abgleich kann sie sonst überschreiben)
+  const rpeMap = await kv.get('rpeMap', {}); if (ride && ride.rpe == null && rpeMap[id] != null) { ride.rpe = rpeMap[id]; db.put('rides', ride).catch(() => { }); }
   if (!ride) { el.innerHTML = '<div class="card"><h2>Fahrt nicht gefunden</h2><a href="#/history">Zum Verlauf</a></div>'; return; }
   const shots = (await db.byIndex('shots', 'ride', id)).sort((a, b) => a.t - b.t);
   // Fehlende Fotos (z. B. auf dem Handy) im Hintergrund vom NAS nachladen und die Seite neu aufbauen
@@ -42,8 +44,9 @@ export async function render(el, [id], query) {
       ${ride.mp ? `<div class="small" style="color:#9ff3ff">🌐 Mit ${ride.mp.riders.map(esc).join(', ')} gefahren · zusammen ${Math.round(ride.mp.together / 60)} min${ride.mp.won || ride.mp.lost ? ` · Duelle ${ride.mp.won}:${ride.mp.lost}` : ''}${ride.mp.goal ? ` · 🏆 Gruppenziel ${ride.mp.goal} km` : ''}</div>` : ''}
       ${ride.rideOns && (ride.rideOns.got || ride.rideOns.given) ? `<div class="small muted">👍 ${ride.rideOns.got} Ride Ons bekommen, ${ride.rideOns.given} verteilt</div>` : ''}</div>
     </section>` : ''}
-  ${ride.workoutName && ride.rpe == null && !ride.imported ? `<section class="card rpecard" id="rpeCard"><h2>Wie hart war's?</h2><p class="small muted">Deine Einschätzung hilft dem Trainingsplan, die nächsten Einheiten passend zu machen.</p>
-    <div class="rpegrid">${[[1, '😌', 'Locker'], [2, '🙂', 'Gut machbar'], [3, '😤', 'Fordernd'], [4, '🥵', 'Sehr hart'], [5, '💀', 'Am Limit']].map(([v, i, l]) => `<button class="btn rpeb" data-rpe="${v}"><b>${i}</b><span>${l}</span></button>`).join('')}</div></section>` : ''}
+  <div class="row sumtop"><button class="btn pri" data-top="eStrava" id="eStravaTop">${ride.stravaId ? 'Auf Strava ansehen' : '⬆️ Zu Strava'}</button><button class="btn" data-top="eShare">📤 Teilen</button><a class="btn ghost" href="#/history">Alle Fahrten</a></div>
+  ${ride.workoutName && ride.rpe == null && !ride.imported ? `<section class="card rpecard compact" id="rpeCard"><b>Wie hart war's?</b>
+    <div class="rpegrid">${[[1, '😌', 'Locker'], [2, '🙂', 'Gut'], [3, '😤', 'Fordernd'], [4, '🥵', 'Sehr hart'], [5, '💀', 'Limit']].map(([v, i, l]) => `<button class="btn rpeb" data-rpe="${v}" title="${l}"><b>${i}</b><span>${l}</span></button>`).join('')}</div></section>` : ''}
   ${(() => { const kj = ride.sum?.kj || 0, IF = ride.sum?.IF || .65, h = (ride.sum?.dur || 0) / 3600; if (kj < 150) return ''; const carb = Math.round(kj * Math.min(.9, Math.max(.3, .35 + (IF - .55) * 1.2)) / 4);
     return `<section class="card small fuel">🍌 <b>Energie:</b> ca. ${Math.round(kj)} kcal verbraucht, davon etwa <b>${carb} g Kohlenhydrate</b>. ${h >= 1 ? `Bei Fahrten dieser Länge und Härte ${IF > .75 ? '60–90' : '30–60'} g Kohlenhydrate pro Stunde während der Fahrt zuführen.` : 'Nach der Fahrt: Kohlenhydrate und etwas Eiweiß in der nächsten Stunde helfen der Erholung.'} <span class="muted">(Richtwerte)</span></section>`; })()}
   <section class="card act">
@@ -53,7 +56,7 @@ export async function render(el, [id], query) {
         <div class="small muted">${esc(ride.routeName || '')}${ride.laps ? ` · ${ride.laps + 1} Runden` : ''}${ride.workoutName ? ' · Workout ' + esc(ride.workoutName) + (ride.workoutDone ? ' ✅' : '') : ''}${ride.mode && ride.mode !== 'import' ? ' · ' + ({ gear: 'virtuelle Gänge', sim: 'Steigung', erg: 'ERG', hr: 'Puls-Ziel' }[ride.mode] || ride.mode) : ''} · FTP ${ride.ftpUsed} W</div></div></div>
     <div class="actmain">
       <div class="actstats">
-        <div class="actbig">${[[fmtKm(s.dist) + '<small> km</small>', 'Distanz'], [fmtDur(s.dur), 'Bewegungszeit'], [s.asc + '<small> m</small>', 'Höhenmeter']].map(([v, l]) => `<div><b class="num">${v}</b><span>${l}</span></div>`).join('')}</div>
+        <div class="actbig">${[[fmtKm(s.dist) + '<small> km</small>', 'Distanz'], [fmtDur(s.dur), 'Bewegungszeit'], [s.asc + '<small> m</small>', 'Höhenmeter'], ...(cal.kcal != null ? [['🔥 ' + cal.kcal + '<small> kcal</small>', 'Kalorien verbrannt']] : [])].map(([v, l]) => `<div><b class="num">${v}</b><span>${l}</span></div>`).join('')}</div>
         ${effBox(eff)}
         <div class="actgrid">${[
           ['Ø Geschwindigkeit', fmtNum(s.avgV * 3.6, 1) + ' km/h', 'max. ' + fmtNum(s.maxV * 3.6, 1)],
@@ -130,7 +133,7 @@ export async function render(el, [id], query) {
     try {
       const r = await uploadRide(ride, t => b.textContent = t);
       ride.stravaId = r.id; await db.put('rides', ride);
-      b.textContent = 'Auf Strava ansehen'; b.disabled = false; b.onclick = () => window.open(activityUrl(r.id), '_blank', 'noopener');
+      b.textContent = 'Auf Strava ansehen'; b.disabled = false; if ($('#eStravaTop', el)) $('#eStravaTop', el).textContent = 'Auf Strava ansehen'; b.onclick = () => window.open(activityUrl(r.id), '_blank', 'noopener');
       toast(r.duplicate ? 'Diese Fahrt ist schon auf Strava' : 'Auf Strava hochgeladen ✅');
       if (manual) { gpx(); const base = fileBase(ride), ov = await overviewImage(ride, ride.ftpUsed || profile.ftp); if (ov) download(base + '-strecke.jpg', ov); const bs = bestShot(shots); if (bs) setTimeout(() => download(base + '-foto.jpg', bs.blob), 500); const fb = await factsP(ride, ride.ftpUsed || profile.ftp, shots); if (fb) setTimeout(() => download(base + '-fakten.jpg', fb), 900); toast('Strava erlaubt Apps kein Hochladen von Fotos: die Bilder sind gespeichert, bitte auf Strava unter „Fotos hinzufügen“ ergänzen.', 7000); }
     } catch (e) { b.disabled = false; b.textContent = 'Zu Strava'; toast('Strava: ' + e.message, 6000); }
@@ -155,11 +158,12 @@ export async function render(el, [id], query) {
     window.open('https://www.strava.com/upload/select', '_blank', 'noopener');
   };
   $('#eShare', el).onclick = () => shareDialog(ride, shots);
+  el.querySelectorAll('[data-top]').forEach(b => b.onclick = () => $('#' + b.dataset.top, el)?.click());
   $('#eIcu', el).onclick = async () => (await import('../intervals.js')).upload(ride);
   // Gefühlte Anstrengung: steuert zusammen mit den Messwerten die Anpassung des Plans
   el.querySelector('#rpeCard')?.addEventListener('click', async e => {
     const b = e.target.closest('[data-rpe]'); if (!b) return; const v = +b.dataset.rpe;
-    ride.rpe = v; await db.put('rides', ride);
+    ride.rpe = v; await db.put('rides', ride); rpeMap[id] = v; await kv.set('rpeMap', rpeMap);
     const { saveProgress } = await import('../state.js'), old = progress.planAdapt || 0;
     if (ride.planId || ride.workoutName) { progress.planAdapt = Math.max(-15, Math.min(10, old + ({ 1: 2, 2: 1, 3: 0, 4: -2, 5: -4 })[v])); saveProgress(); }
     $('#rpeCard', el).innerHTML = `<p>${['', '😌 Locker – die nächsten Einheiten werden etwas fordernder.', '🙂 Gut so – leicht nach oben angepasst.', '😤 Passt genau.', '🥵 Sehr hart – die nächsten Einheiten werden etwas leichter.', '💀 Am Limit – nächstes Mal deutlich leichter. Gute Erholung!'][v]}${progress.planAdapt !== old ? ` <span class="muted small">(Intensität im Plan: ${progress.planAdapt > 0 ? '+' : ''}${progress.planAdapt} %)</span>` : ''}</p>`;

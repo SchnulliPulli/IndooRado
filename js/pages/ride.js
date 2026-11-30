@@ -934,7 +934,7 @@ export function shortenWorkout(w, target) {
 }
 // Mitfahrer (Bots) fahren auch weiter, wenn du pausierst oder stehst – nur beim Rennen warten sie auf den Start
 const npcRun = () => S.state === 'riding' || (!S.race && !S.finished && !S.parked);
-function begin() { S.state = 'riding'; S.startWall = Date.now(); $('#startCard', S.el).hidden = true; flash(S.race ? '🏁 Rennen läuft!' : S.formMsg ? S.formMsg : S.planAdaptMsg ? `Plan angepasst: Intensität ${100 + S.wOff} %` : 'Los geht’s!', 1800); }
+function begin() { import('../ridedone.js').catch(() => { }); S.state = 'riding'; S.startWall = Date.now(); $('#startCard', S.el).hidden = true; flash(S.race ? '🏁 Rennen läuft!' : S.formMsg ? S.formMsg : S.planAdaptMsg ? `Plan angepasst: Intensität ${100 + S.wOff} %` : 'Los geht’s!', 1800); }
 
 let bannerT = 0;
 function flash(txt, ms = 1600) { const b = $('#banner', S?.el); if (!b) return; b.textContent = txt; b.classList.add('show'); requestAnimationFrame(layout); clearTimeout(bannerT); bannerT = setTimeout(() => b.classList.remove('show'), ms); }
@@ -1618,15 +1618,19 @@ async function endRide(auto = false, forced = null) {
     if (ok) { leave(); location.hash = '#/'; } else resume(); return;
   }
   if (v !== 'save') { resume(); return; }
-  $('#load', S.el).hidden = false; $('#loadTxt', S.el).textContent = 'Fahrt wird gespeichert …';
-  const id = await saveRide(S);
-  // Großes Fazit noch in der Fahrt: wichtigste Zahlen, Fakten, Erfolge; „Weiter“ öffnet die ausführliche Auswertung
-  try {
-    const r = await db.get('rides', id); $('#load', S.el).hidden = true;
-    if (r) { sound.fanfare(); const { rideDoneHtml } = await import('../ridedone.js'); await dialog({ title: '🏁 Fahrt gespeichert', html: rideDoneHtml(r), buttons: [{ label: 'Weiter zur Auswertung ›', value: true, cls: 'pri big' }], cls: 'rddlg' }); }
-  } catch (e) { console.warn('Fazit', e); }
+  // Großes Fazit sofort zeigen (vorläufige Zahlen aus der Fahrt), Erfolge und XP kommen nach dem Speichern dazu
+  const { rideDoneHtml } = await import('../ridedone.js');
+  const ap = Math.round(avg), pre = { pending: true, routeName: S.route.name, workoutName: S.wo?.name, sum: { dist: S.odo, dur: S.t, avgP: ap, asc: Math.round(S.asc), np: '–', wkg: (ap / profile.kg).toFixed(1), maxP: S.samples.reduce((m, x) => Math.max(m, x.p || 0), 0), tss: '–', kcal: Math.round(S.kj / .24 / 4.184) } };
+  sound.fanfare();
+  const dp = dialog({ title: '🏁 Fahrt gespeichert', html: rideDoneHtml(pre), buttons: [{ label: 'Weiter zur Auswertung ›', value: true, cls: 'pri big' }], cls: 'rddlg' });
+  const dl = [...document.querySelectorAll('.dlg.rddlg')].at(-1), btn = dl?.querySelector('[data-i="0"]'); if (btn) { btn.disabled = true; btn.textContent = 'Wird gespeichert …'; }
+  let id = null;
+  try { id = await saveRide(S); const r = await db.get('rides', id); if (r && dl?.isConnected) dl.querySelector('.dlg-body').innerHTML = rideDoneHtml(r); }
+  catch (e) { console.warn('Speichern/Fazit', e); toast('Speichern fehlgeschlagen: ' + e.message, 6000); }
+  if (btn) { btn.disabled = false; btn.textContent = 'Weiter zur Auswertung ›'; }
+  await dp;
   leave();
-  location.hash = '#/summary/' + id + '?neu';
+  location.hash = id ? '#/summary/' + id + '?neu' : '#/history';
 }
 
 let wake = null;

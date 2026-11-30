@@ -2027,3 +2027,22 @@ body.gaming{overflow:hidden}
 
 .ridewrap[data-hudstyle=retro] :is(.hbox b,.wo-target .num,.wo-left,.hud-wo b){color:#1d2a14!important}.ridewrap[data-hudstyle=retro] .hud-wo{color:#1d2a14}
 @media(max-width:700px){.hud-row:has(.ringed) .hbox{min-width:52px;padding-left:5px;padding-right:5px}.hbox.main.ringed{width:98px;height:98px;padding:0}.hbox.main.ringed b{font-size:30px;margin-top:2px}.hbox.main.ringed>span{font-size:10px}}
+/* Auswertung: kompakter oben, Strava sofort erreichbar */
+.sumtop{gap:8px;margin-bottom:10px;flex-wrap:wrap}.sumtop .btn{min-height:42px}
+.celebrate{padding:10px 14px;gap:12px}.celebrate .cel-xp b{font-size:34px}.celebrate .lvup{font-size:18px}.celebrate .badges-new .badge{font-size:12px;padding:2px 8px}
+.rpecard.compact{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 14px}.rpecard.compact>b{white-space:nowrap}
+.rpecard.compact .rpegrid{flex:1;margin-top:0;grid-template-columns:repeat(5,minmax(48px,1fr));gap:6px;min-width:240px}
+.rpecard.compact .rpeb{padding:5px 2px;gap:1px;min-height:0}.rpecard.compact .rpeb b{font-size:20px}.rpecard.compact .rpeb span{font-size:10px}
+@media (max-width:480px){.rpecard.compact .rpegrid{grid-template-columns:repeat(5,1fr)}}
+.actbig{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}
+.actbig>div:nth-child(4) b{color:#ff8a3d}
+/* Fahrt gespeichert: breit und zweispaltig auf großen Bildschirmen, ohne Scrollen */
+.ridedone .rdcol{display:flex;flex-direction:column;gap:10px;min-width:0}
+.rdwait{display:flex;align-items:center;gap:10px;color:var(--soft);padding:10px}.rdwait .spinner{width:22px;height:22px}
+@media (min-width:820px){
+  .dlg.rddlg{width:min(1180px,96vw);max-width:none}
+  .ridedone{display:grid;grid-template-columns:1.05fr 1fr;gap:16px;align-items:start}
+  .dlg.rddlg h2{font-size:26px;margin-bottom:6px}
+  .rdbig b{font-size:28px}.rdbig>div{padding:8px 4px}
+  .rdlist{max-height:52dvh;overflow:auto}
+}

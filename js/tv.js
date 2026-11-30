@@ -91,16 +91,26 @@ async function open_(O) {
     try { bus.emit('remoteCmd', c); } catch (e) { console.warn('Fernbedienung', e); } // die Fahrt führt alles direkt aus (ride.js)
   });
   rch.on('broadcast', { event: 'revoke' }, () => import('./online/devices.js').then(m => m.checkRevoked()).catch(() => { })); // Gerät wurde anderswo abgemeldet
+  // Ein anderes Gerät des Kontos meldet sich (z. B. Handy als Fernbedienung geöffnet): sofort den letzten Live-Stand schicken
+  rch.on('broadcast', { event: 'hello' }, () => { if (inRide() && lastSent) rch.send({ type: 'broadcast', event: 'live', payload: { ...lastSent, ts: Date.now() } }); });
   rch.on('broadcast', { event: 'ack' }, ({ payload }) => { if (payload?.ok) bus.emit('remoteAck', payload); }); // Absagen älterer App-Stände ignorieren
   // Live-Stand einer Fahrt auf einem anderen Gerät desselben Kontos (sofort, ohne Umweg über den Speicher)
   rch.on('broadcast', { event: 'live' }, ({ payload }) => { if (payload) { lastLive = { ...payload, hist: payload.hist || lastLive?.hist, rx: Date.now() }; bus.emit('liveRt', lastLive); } }); // Verlauf kommt nur alle 5 s mit
   const c = rch; let st = '';
   await new Promise(res => { c.subscribe(s => { st = s; if (s === 'SUBSCRIBED' || s === 'CHANNEL_ERROR' || s === 'TIMED_OUT') res(); }); setTimeout(res, 8000); });
-  remote.ok = st === 'SUBSCRIBED'; remote.err = remote.ok ? null : st === 'CHANNEL_ERROR' ? 'Kanal abgelehnt – Datenbankschema aktualisieren (schema.sql erneut ausführen)' : 'keine Verbindung zum Server';
+  remote.ok = st === 'SUBSCRIBED'; if (remote.ok && !inRide()) c.send({ type: 'broadcast', event: 'hello', payload: {} }); remote.err = remote.ok ? null : st === 'CHANNEL_ERROR' ? 'Kanal abgelehnt – Datenbankschema aktualisieren (schema.sql erneut ausführen)' : 'keine Verbindung zum Server';
   if (!remote.ok) { try { (await O.client()).removeChannel(c); } catch (e) { } rch = null; return null; }
   return c;
 }
 export async function listenRemote() { try { await channel(); } catch (e) { } }
+// Nach dem Wiederöffnen: hängt der Kanal (Verbindung im Hintergrund abgerissen), sofort neu aufbauen und „Hallo“ senden
+if (typeof document !== 'undefined') document.addEventListener('visibilitychange', async () => {
+  if (document.hidden) return;
+  try { const O = await import('./online/client.js'); if (!O.loggedIn()) return;
+    if (rch && rch.state !== 'joined') { const old = rch; rch = null; try { (await O.client()).removeChannel(old); } catch (e) { } }
+    const ch = await channel(); if (ch && !inRide()) ch.send({ type: 'broadcast', event: 'hello', payload: {} });
+  } catch (e) { }
+});
 let ackT = null;
 bus.on('remoteAck', () => { clearTimeout(ackT); ackT = null; });
 export async function sendRemote(c) {
@@ -109,7 +119,8 @@ export async function sendRemote(c) {
 }
 async function sendRemote_(c) { const O = await import('./online/client.js'); if (!O.loggedIn()) { toast('Fernbedienung braucht ein angemeldetes Konto'); return false; } const ch = await channel(); if (!ch) { toast('Fernbedienung: ' + (remote.err || 'keine Verbindung'), 5000); return false; } ch.send({ type: 'broadcast', event: 'cmd', payload: { c } }); return true; }
 // Fahrt-Gerät: Live-Stand an die anderen Geräte desselben Kontos senden
-export async function sendLive(obj) { const ch = await channel().catch(() => null); ch?.send({ type: 'broadcast', event: 'live', payload: { ...obj, ts: Date.now() } }); }
+let lastSent = null;
+export async function sendLive(obj) { lastSent = obj; const ch = await channel().catch(() => null); ch?.send({ type: 'broadcast', event: 'live', payload: { ...obj, ts: Date.now() } }); }
 // Anzeige-Gerät: frischester Live-Stand (Echtzeitkanal, sonst Speicher)
 export async function liveNow() {
   channel().catch(() => { });

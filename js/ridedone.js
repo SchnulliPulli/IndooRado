@@ -34,12 +34,13 @@ export function rideDoneHtml(r) {
   if (r.shots) facts.push(['📷', `${r.shots} Foto${r.shots > 1 ? 's' : ''}`, '']);
   const zoneTop = s.zones ? s.zones.indexOf(Math.max(...s.zones)) : -1; if (zoneTop >= 0 && s.dur > 300) facts.push(['🎨', `Meiste Zeit in Zone ${zoneTop + 1}`, Math.round(s.zones[zoneTop] / Math.max(1, s.dur) * 100) + ' % der Fahrt']);
   const row = ([i, t, sub]) => `<div class="rdrow"><span class="rdi">${i}</span><div><b>${esc(t)}</b>${sub ? `<small>${esc(String(sub))}</small>` : ''}</div></div>`;
-  return `<div class="ridedone">
+  return `<div class="ridedone${r.pending ? ' pending' : ''}"><div class="rdcol">
     <div class="rdhero"><div class="rdtitle">${esc(r.routeName || '')}${r.workoutName ? ' · ' + esc(r.workoutName) : ''}</div>
-      <div class="rdxp"><b class="num">+${r.xp || 0}</b><span>XP</span></div></div>
+      <div class="rdxp"><b class="num">${r.pending ? '…' : '+' + (r.xp || 0)}</b><span>XP</span></div></div>
     <div class="rdbig">${big.map(([i, v, l]) => `<div><span>${i}</span><b class="num">${esc(String(v))}</b><small>${l}</small></div>`).join('')}</div>
-    <div class="rdsmall">${small.map(([l, v]) => `<div><b class="num">${esc(String(v ?? '–'))}</b><small>${l}</small></div>`).join('')}</div>
+    <div class="rdsmall">${small.map(([l, v]) => `<div><b class="num">${esc(String(v ?? '–'))}</b><small>${l}</small></div>`).join('')}</div></div><div class="rdcol">
+    ${r.pending ? '<div class="rdwait"><div class="spinner"></div><span>Erfolge, Bestwerte und XP werden berechnet …</span></div>' : ''}
     ${ach.length ? `<h3>🏆 Erfolge</h3><div class="rdlist ach">${ach.map(row).join('')}</div>` : ''}
     ${facts.length ? `<h3>📋 Fakten</h3><div class="rdlist">${facts.map(row).join('')}</div>` : ''}
-  </div>`;
+  </div></div>`;
 }
