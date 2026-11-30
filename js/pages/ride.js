@@ -239,7 +239,7 @@ async function start(el) {
   // Kinderfahrt: Ziel 10 Minuten, dann Lob und Bonus (weiterfahren geht)
   { const km = +sessionStorage.getItem('kidRide') || 0; sessionStorage.removeItem('kidRide'); if (km) { S.kidMin = km; $('#startCard', el).innerHTML = `<b>🧒 ${km} Minuten Abenteuer</b><span>Tritt los! Sammle Glocken und überhol die anderen.</span>`; const iv = setInterval(() => { if (!S?.alive) return clearInterval(iv); if (S.t >= km * 60) { clearInterval(iv); S.bonusXp = (S.bonusXp || 0) + 50; flash(`🎉 Super, ${km} Minuten geschafft! +50 XP`, 4000); sound.fanfare?.(); } }, 1000); } }
 
-  $('#loadTxt').textContent = 'Gelände wird erzeugt …';
+  { const lt = $('#loadTxt'); if (!lt || !el.isConnected) return; lt.textContent = 'Gelände wird erzeugt …'; } // Seite inzwischen verlassen: Aufbau abbrechen
   await new Promise(r => setTimeout(r, 30));
   world.resize(); world.preload(0);
   if (S.npcOn) spawnField();
@@ -525,7 +525,8 @@ function bindUi() {
     if (S.demoKey?.(e)) { e.preventDefault(); return; }
     if (e.key === 'ArrowUp' || e.key === '+') { shift(1); e.preventDefault(); }
     else if (e.key === 'ArrowDown' || e.key === '-') { shift(-1); e.preventDefault(); }
-    else if (e.key === ' ') { togglePause(); e.preventDefault(); }
+    else if (e.key === ' ') { togglePause(); e.preventDefault(); if (e.target.closest?.('button')) e.target.blur(); }
+    else if (e.key === 'Enter' && S.state === 'paused' && !e.target.closest?.('button,a')) { e.preventDefault(); endRide(); }
     else if (e.key === 'c' || e.key === 'C') $('#tView').click();
     else if (e.key === 'p' || e.key === 'P') shot('Foto');
     else if (e.key === 'n' || e.key === 'N') toggleNpcs();
@@ -819,7 +820,7 @@ async function beam(d) {
   S.world.clearTraffic?.(); S.world.camInit = false; S.world.preload(d); setTimeout(() => S?.live?.sendNow(), 50);
   $('#load', S.el).hidden = true; flash('Gebeamt nach km ' + fmtKm(d), 1800);
 }
-function updNpcBtn() { $('#tNpcL', S.el).textContent = S.npcOn ? 'Feld an' : 'Feld aus'; $('#riders', S.el).hidden = !S.npcOn && !S.fg?.length; }
+function updNpcBtn() { const l = S?.el && $('#tNpcL', S.el), r = S?.el && $('#riders', S.el); if (l) l.textContent = S.npcOn ? 'Feld an' : 'Feld aus'; if (r) r.hidden = !S.npcOn && !S.fg?.length; }
 function togglePause() {
   if (S.state === 'riding' || S.state === 'auto') { S.state = 'paused'; flash('Pause'); }
   else if (S.state === 'paused') { S.state = 'riding'; flash('Weiter'); }
@@ -827,11 +828,12 @@ function togglePause() {
   $('#tPause', S.el).innerHTML = (S.state === 'paused' ? ICON.play + '<span>Weiter</span>' : ICON.pause + '<span>Pause</span>');
   endHint(S.state === 'paused');
 }
-// Beim Stehenbleiben den Beenden-Knopf hervorheben und fokussieren (Enter oder Leertaste beendet dann)
+// Beim Stehenbleiben den Beenden-Knopf hervorheben; Enter beendet dann. Nicht fokussieren: sonst würde die Leertaste
+// (Pause/Weiter) den fokussierten Knopf auslösen und statt weiterzufahren den Beenden-Dialog öffnen.
 function endHint(on) {
   const b = S && $('#tEnd', S.el); if (!b) return;
   b.classList.toggle('pulse', on);
-  if (on) { try { b.focus({ preventScroll: true }); } catch (e) { } } else if (document.activeElement === b) b.blur();
+  if (document.activeElement === b) b.blur();
 }
 /* ---------- Zuschauer-Link: Stand senden, Anfeuerungen zeigen ---------- */
 async function watchPush(p3) {
