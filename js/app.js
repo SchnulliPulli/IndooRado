@@ -645,16 +645,23 @@ init();
   addEventListener('hashchange', () => setTimeout(() => document.querySelector('#subnav a.on')?.scrollIntoView({ inline: 'center', block: 'nearest' }), 50));
 }
 
-// Strecke doppelt antippen/anklicken (Streckenliste, Startseite): sofort mit dieser Strecke losfahren
+// Strecke doppelt antippen/anklicken (Streckenliste, Startseite): sofort mit dieser Strecke losfahren.
+// In der Streckenliste wartet der erste Tipp kurz (0,35 s), ob ein zweiter folgt – erst dann öffnen sich die Details.
+// So baut sich die Seite zwischen den Tipps nicht neu auf (am Handy ging der zweite Tipp sonst verloren).
 {
-  let last = { id: null, t: 0 };
+  let last = { id: null, t: 0 }, pend = null;
+  const go = (it, id) => { sel.routeId = id; saveSel(); sessionStorage.setItem('quickStart', '1'); const name = it.querySelector('.t, b, .rcn')?.textContent?.trim(); toast('🚴 Los geht’s' + (name ? ': ' + name : ''), 1800); location.hash = '#/ride'; };
   document.addEventListener('click', e => {
     const it = e.target.closest?.('.ritem[data-id], .rcard[data-rid]'); if (!it || e.target.closest('button:not(.rcard), input, select')) return;
-    const id = it.dataset.id || it.dataset.rid, now = e.timeStamp || performance.now(); // Zeitpunkt des Tippens, nicht der (evtl. verzögerten) Verarbeitung
-    if (last.id === id && now - last.t < 500) {
-      e.preventDefault(); e.stopPropagation(); last = { id: null, t: 0 };
-      sel.routeId = id; saveSel(); sessionStorage.setItem('quickStart', '1');
-      const name = it.querySelector('.t, b, .rcn')?.textContent?.trim(); toast('🚴 Los geht’s' + (name ? ': ' + name : ''), 1800); location.hash = '#/ride';
-    } else last = { id, t: now };
+    const id = it.dataset.id || it.dataset.rid, now = e.timeStamp || performance.now();
+    if (it.classList.contains('ritem')) {
+      e.preventDefault(); e.stopPropagation();
+      if (pend && pend.id === id) { clearTimeout(pend.t); pend = null; go(it, id); return; }
+      if (pend) clearTimeout(pend.t);
+      const href = it.getAttribute('href'); pend = { id, t: setTimeout(() => { pend = null; if (href) location.hash = href.replace(/^#/, ''); }, 350) };
+      return;
+    }
+    if (last.id === id && now - last.t < 500) { e.preventDefault(); e.stopPropagation(); last = { id: null, t: 0 }; go(it, id); }
+    else last = { id, t: now };
   }, true);
 }
