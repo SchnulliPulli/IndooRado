@@ -441,6 +441,6 @@ export function prepare(raw) {
     latAt: d => lat0 - sample(z, d) / M_DEG, lonAt: d => lon0 + sample(x, d) / kx,
     heightAt, nearest, realTerrain: !!dem, dem, demAt,
     video: raw.video || null, vraw: raw.video ? { pts: raw.pts, tm: raw.tm } : null, // Videofahrt (Video bleibt auf dem Gerät)
-    osm: raw.osm?.b?.length ? raw.osm : null, geo: { lat0, lon0, kx }, // echte Gebäude (OpenStreetMap) und Umrechnung Grad → Meter
+    osm: raw.osm?.b?.length ? raw.osm : null, geo: { lat0, lon0, kx }, realPlace: !raw.builtin && !raw.kit, land: raw.land?.p?.length ? raw.land : null, // echte Gebäude (OpenStreetMap) und Umrechnung Grad → Meter
   };
 }

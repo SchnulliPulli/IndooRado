@@ -85,6 +85,8 @@ export async function render(el, params = []) {
       </div>
       <label class="switch"><input type="checkbox" id="rsFit" ${profile.hudLayout?.large?.fit || profile.hudLayout?.small?.fit ? 'checked' : ''}><span></span> <div class="swt">Anzeigen an Fenstergröße anpassen<small class="muted">Werte, Workout und Fahrerliste wachsen und schrumpfen mit dem Fenster, z. B. am großen Fernseher</small></div></label>
       <div class="row"><button class="btn sm ghost danger" id="rsReset">Anordnung zurücksetzen</button></div>
+      ${SEL('p', 'mapStyle', 'Karte (Minikarte und große Karte) bei echten Strecken', [['terrain', 'Gelände (gezeichnet, offline)'], ['osm', 'OpenStreetMap'], ['cyclosm', 'Radkarte (CyclOSM)'], ['topo', 'Topografisch (OpenTopoMap)']], 'terrain')}
+      <p class="small muted">Echte Karten gibt es für importierte und geplante Strecken mit echtem Ort (GPX, Strava, Routenplaner). Nur mit Anmeldung und Einwilligung; die Kacheln kommen von OpenStreetMap-Servern.</p>
       ${SW('p', 'hudSub', 'Zweite Datenzeile', 'Ø Leistung, NP, kJ, kcal und XP unter den Hauptwerten (sonst nur in der Auswertung)', false)}
       ${SW('p', 'hudClock', 'Uhrzeit anzeigen', 'Kleines Uhr-Widget über Steigung und Höhenmetern')}
       ${SW('p', 'xpPops', 'XP-Einblendungen', 'Kurze „+XP“-Hinweise, z. B. beim Überholen')}
@@ -192,6 +194,7 @@ export async function render(el, params = []) {
   }
   el.onchange = e => {
     const t = e.target, o = t.dataset.o, k = t.dataset.k; if (!o || !k) return;
+    if (k === 'mapStyle' && t.value !== 'terrain') { const prev = profile.mapStyle || 'terrain'; import('../osmtiles.js').then(async T => { if (await T.allowTiles()) { store(o, k, t.value); toast('Gespeichert', 900); } else { t.value = prev; toast('Echte Karten nur mit Anmeldung und Einwilligung', 3000); } }); return; }
     if (t.type === 'checkbox') store(o, k, t.checked);
     else if (t.type === 'range') store(o, k, +t.value);
     else { const n = +t.value; store(o, k, t.value !== '' && !isNaN(n) && !['hudStyle', 'quality', 'time', 'weather', 'mode', 'npcCount', 'music', 'musicFollow', 'musicTrack', 'musicTempo', 'voiceName'].includes(k) ? n : (k === 'npcCount' && t.value !== 'auto' ? n : t.value)); }

@@ -544,6 +544,7 @@ function bindUi() {
   // Einstellungen aus dem Fenster über der Fahrt sofort übernehmen, soweit das ohne Neustart geht
   S.offs.push(bus.on('rideset', ({ k, v }) => {
     if (k === 'hudStyle' || k === 'hudOpacity' || k === 'hudAccent') { import('../hudlayout.js').then(H => H.applyTheme($('#rw', el))).catch(() => { }); return; } // Stil sofort übernehmen
+    if (k === 'mapStyle') { S.osmMap = undefined; S.miniCache = null; return; }
     if (k === 'camView') S.world.view = VIEWS[v] ? +v : 0;
     else if (k === 'npcNames') S.world.showNames = v !== false;
     else if (k === 'fx') { S.world.fx = v !== false; const sl = $('.speedlines', el); if (sl) sl.hidden = v === false; }
@@ -769,9 +770,17 @@ function drawStatic(R, G, c, d, big) {
   // im Leerlauf rechnen (ca. 0,2 s), damit der Fahrtstart nicht ruckelt; danach Minikarte neu zeichnen
   if (S.terrain === undefined && S.bounds) { S.terrain = null; const me = S, idle = window.requestIdleCallback || (f => setTimeout(f, 400));
     idle(() => { if (S !== me) return; try { S.terrain = TERR.terrainImage(R, S.bounds, 420); } catch (e) { console.warn('Karte', e); } S.miniCache = null; if (!$('#bigMap', S.el)?.hidden) drawBigMap(); }, { timeout: 2500 }); }
-  if (S.terrain) { c.save(); if (!big) { c.beginPath(); c.roundRect ? c.roundRect(0, 0, G.w, G.h, 14) : c.rect(0, 0, G.w, G.h); c.clip(); } TERR.drawTerrain(S.terrain, G, c); c.restore(); }
-  if (big && S.terrain) TERR.drawScale(G, c, d);
-  if (S.terrain) TERR.drawMarks(R, S.terrain, G, c, td, big); // unter der Strecke, damit sie gut lesbar bleibt
+  // Echte Karte (OpenStreetMap-Kacheln) bei Strecken mit echtem Ort, wenn gewählt und erlaubt; sonst gezeichnetes Gelände
+  const ms = profile.mapStyle || 'terrain';
+  if (ms !== 'terrain' && S.osmMap === undefined && S.bounds && R.geo && R.realPlace) { S.osmMap = null; const me = S;
+    import('../osmtiles.js').then(T => T.tilesAllowed() ? T.routeMapImage(R.geo, S.bounds, ms, 2048) : null).then(m => { if (S !== me) return; S.osmMap = m || false; S.miniCache = null; if (!$('#bigMap', S.el)?.hidden) drawBigMap(); }).catch(e => { console.warn('OSM-Karte', e); if (S === me) S.osmMap = false; }); }
+  const OM = S.osmMap && S.osmMap.style === ms ? S.osmMap : null;
+  if (OM) { c.save(); if (!big) { c.beginPath(); c.roundRect ? c.roundRect(0, 0, G.w, G.h, 14) : c.rect(0, 0, G.w, G.h); c.clip(); } c.imageSmoothingQuality = 'high'; c.drawImage(OM.cv, G.X(OM.x0), G.Y(OM.z0), G.X(OM.x1) - G.X(OM.x0), G.Y(OM.z1) - G.Y(OM.z0)); c.restore();
+    if (big && (S.mz || 1) > 1.5) liveTiles(R, G, c, ms);
+    if (big) { c.font = `${10 * d}px Barlow, sans-serif`; const t = OM.attr, tw = c.measureText(t).width; c.fillStyle = 'rgba(255,255,255,.8)'; c.fillRect(G.w - tw - 10 * d, G.h - 16 * d, tw + 10 * d, 16 * d); c.fillStyle = '#333'; c.fillText(t, G.w - tw - 5 * d, G.h - 4 * d); } }
+  else   if (S.terrain) { c.save(); if (!big) { c.beginPath(); c.roundRect ? c.roundRect(0, 0, G.w, G.h, 14) : c.rect(0, 0, G.w, G.h); c.clip(); } TERR.drawTerrain(S.terrain, G, c); c.restore(); }
+  if (big && (S.terrain || OM)) TERR.drawScale(G, c, d);
+  if (S.terrain && !OM) TERR.drawMarks(R, S.terrain, G, c, td, big); // unter der Strecke, damit sie gut lesbar bleibt
   const path = (from, to, color, wd) => { c.strokeStyle = color; c.lineWidth = wd * d; c.beginPath(); for (let i = Math.max(0, Math.floor(from / R.step)); i <= Math.min(R.N, to / R.step); i += 2) { const x = G.X(R.x[i]), y = G.Y(R.z[i]); i ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke(); };
   // Strecke wie eine Hauptstraße auf der Karte: gelb mit dunklem Rand; Anstiege rot, Sprints grün als schmale Mittellinie
   path(0, R.total, '#6b5414', big ? 7.5 : 5.2); path(0, R.total, '#f4d03f', big ? 5 : 3.2);
@@ -794,6 +803,22 @@ function dynamicLayer(R, G, c, d, big) {
   c.save(); c.translate(px, py); c.rotate(hd); c.fillStyle = '#ff6a3d'; c.strokeStyle = '#fff'; c.lineWidth = 1.5 * d; const k = big ? 1.4 : 1;
   c.beginPath(); c.moveTo(0, -9 * d * k); c.lineTo(6 * d * k, 6 * d * k); c.lineTo(-6 * d * k, 6 * d * k); c.closePath(); c.fill(); c.stroke(); c.restore();
   if (big && S.mapPick != null) { const x = G.X(R.xAt(S.mapPick)), y = G.Y(R.zAt(S.mapPick)); c.strokeStyle = '#3fa7f5'; c.lineWidth = 3 * d; c.beginPath(); c.arc(x, y, 9 * d, 0, 7); c.stroke(); c.fillStyle = '#3fa7f5'; c.beginPath(); c.arc(x, y, 3 * d, 0, 7); c.fill(); }
+}
+// Große Karte, hineingezoomt: passende Kacheln in voller Schärfe darüberlegen (aus dem Speicher, fehlende nachladen)
+let tileT = 0;
+function liveTiles(R, G, c, style) {
+  const T = S.osmT; if (!T) { import('../osmtiles.js').then(m => { S.osmT = m; drawBigMap(); }); return; }
+  const M = 111320, geo = R.geo, ll = (x, z) => [geo.lat0 - z / M, geo.lon0 + x / geo.kx], loc = (lat, lon) => [(lon - geo.lon0) * geo.kx, -(lat - geo.lat0) * M];
+  const [aLat, aLon] = ll(...G.inv(0, 0)), [bLat, bLon] = ll(...G.inv(G.w, G.h));
+  const mpp = 1 / G.s * G.d, z = Math.max(3, Math.min(T.STYLES[style]?.max || 17, Math.round(Math.log2(156543 * Math.cos(geo.lat0 * Math.PI / 180) / Math.max(.1, mpp)))));
+  const tx0 = Math.floor(T.lon2x(aLon, z)), tx1 = Math.floor(T.lon2x(bLon, z)), ty0 = Math.floor(T.lat2y(aLat, z)), ty1 = Math.floor(T.lat2y(bLat, z));
+  if ((tx1 - tx0 + 1) * (ty1 - ty0 + 1) > 60) return;
+  for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) {
+    const bm = T.ready(style, z, tx, ty);
+    if (!bm) { T.tile(style, z, tx, ty).then(b => { if (b) { clearTimeout(tileT); tileT = setTimeout(() => S && drawBigMap(), 120); } }); continue; }
+    const [x0, z0] = loc(T.y2lat(ty, z), T.x2lon(tx, z)), [x1, z1] = loc(T.y2lat(ty + 1, z), T.x2lon(tx + 1, z));
+    c.drawImage(bm, G.X(x0), G.Y(z0), G.X(x1) - G.X(x0) + .5, G.Y(z1) - G.Y(z0) + .5);
+  }
 }
 function drawBigMap() {
   if (!S || $('#bigMap', S.el).hidden) return;

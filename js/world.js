@@ -9,6 +9,7 @@ import { TOWN_STYLE } from './worldplus.js';
 import { buildStyle } from './worldstyle.js';
 import { buildGags } from './worldgags.js';
 import { buildWonders } from './worldwonders.js';
+import { landPolys, landGrid } from './osm.js';
 
 const CHUNK = 256;
 const QUALITY = {
@@ -431,6 +432,7 @@ export class World {
     if (this.living) { this.flare = FX.makeFlare(this.scene); this.parts = FX.makeParticles(this.scene, FX.particleKind(route.theme), this.qKey === 'ultra' ? 480 : this.qKey === 'high' ? 320 : 180); this.specs = FX.makeSpectators(this, route, this.vcMat); }
     if (route.realTerrain) { this.buildDemFar(); this.scene.fog.far = 7000; this.scene.fog.near = viewR * .6; }
     if (route.osm) this.buildOsm();
+    if (route.land) this.buildLakes();
     this.npcs = [];
     if (route.water != null) {
       const wm = new THREE.MeshPhongMaterial({ color: 0x1f5f8f, specular: 0x5f8fb8, shininess: 60, transparent: true, opacity: .94 });
@@ -737,6 +739,23 @@ export class World {
   }
   // Echtes Gelände in der Ferne: grobes Netz aus dem Höhenmodell (liegt etwas tiefer als die Nahkacheln)
   // Echte Gebäude (OpenStreetMap): Wände mit Fensterreihen, flache oder geneigte Dächer; je 600-m-Kachel eine Geometrie
+  // Echte Seen und Flussflächen (OpenStreetMap): flache Wasserflächen in Höhe des Ufers
+  buildLakes() {
+    const R = this.route; if (!this.landP) { try { this.landP = landPolys(R.land, R.geo); } catch (e) { return; } }
+    const mat = this.lakeMat = new THREE.MeshPhongMaterial({ color: 0x2a6a96, specular: 0x6f9fc8, shininess: 70, transparent: true, opacity: .93 });
+    let n = 0;
+    for (const p of this.landP) {
+      if (p.cls !== 4 || p.xs.length < 3) continue;
+      const cx = (p.bb[0] + p.bb[1]) / 2, cz = (p.bb[2] + p.bb[3]) / 2, nn = R.nearest(cx, cz), rad = Math.hypot(p.bb[1] - p.bb[0], p.bb[3] - p.bb[2]) / 2;
+      if (!nn || nn.dist - rad > 2500) continue;
+      // Uferhöhe: niedrigster Wert der Umrisspunkte (Höhenmodell), knapp darüber
+      const hs = []; for (let i = 0; i < p.xs.length; i += Math.max(1, Math.floor(p.xs.length / 60))) hs.push(R.heightAt(p.xs[i], p.zs[i])); hs.sort((a, b) => a - b);
+      const y = hs[Math.floor(hs.length * .2)] + .35;
+      const sh = new THREE.Shape(); for (let i = 0; i < p.xs.length; i++) i ? sh.lineTo(p.xs[i], -p.zs[i]) : sh.moveTo(p.xs[i], -p.zs[i]);
+      try { const g = new THREE.ShapeGeometry(sh); g.rotateX(-Math.PI / 2); g.translate(0, y, 0); const m = new THREE.Mesh(g, mat); m.receiveShadow = true; this.scene.add(m); n++; } catch (e) { }
+      if (n > 400) break;
+    }
+  }
   buildOsm() {
     const R = this.route, G = R.geo, M = 111320, clear = R.roadW / 2 + 3, tiles = new Map(), col = new THREE.Color();
     const WALL = [['#efe7d8', '#f4efe6', '#e2d4bd', '#f1e6d2', '#d9c9ae', '#e8dccb'], ['#b9bcc0', '#c4bfb4', '#a8adb2'], ['#d8cfbf', '#cbc1ae'], ['#dfe3e8', '#cdd5dd', '#e9e2d6', '#c3ccd6', '#f0ece4']];
@@ -835,12 +854,18 @@ export class World {
     for (let j = 0; j < res; j++) for (let i = 0; i < res; i++) { const a = j * n + i, b = a + 1, c = a + n, d = c + 1; idx.push(a, c, b, b, c, d); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
     const nor = g.attributes.normal.array, c = new THREE.Color();
+    // Echte Landnutzung (OpenStreetMap): Raster 4 m für diese Kachel
+    if (R.land && !this.landP) { try { this.landP = landPolys(R.land, R.geo); } catch (e) { this.landP = []; } }
+    const LG = this.landP?.length ? landGrid(this.landP, x0, z0, CHUNK, 64) : null;
+    const landAt = LG ? (x, z) => LG[clamp(Math.floor((z - z0) / 4), 0, 63) * 64 + clamp(Math.floor((x - x0) / 4), 0, 63)] : null;
+    const LC = this.landC ||= { 1: col('#3f6a34'), 2: col('#355c33'), 3: col('#3b6334'), 4: col('#3f6f94'), 5: [col('#c8b46a'), col('#9fb35a'), col('#b9a45c'), col('#8ca852'), col('#d2c27a')], 6: col('#86b25c'), 7: col('#a7a297'), 8: col('#8fae5a'), 9: col('#7c8d55') };
     for (let k = 0; k < n * n; k++) {
       const x = pos[k * 3], y = pos[k * 3 + 1], z = pos[k * 3 + 2], ny = nor[k * 3 + 1];
       const nz = fbm(x / 140, z / 140, 3, 4) * .5 + .5, nz2 = fbm(x / 35, z / 35, 2, 8) * .5 + .5;
       c.copy(g0).lerp(g1, nz).lerp(g2, smooth(.55, .9, nz2) * .6);
       // Flickenteppich aus Feldern (Lavendel, Weizen, Raps …) auf flachem Gelände
       if (fields && ny > .93) { const fx = Math.floor((x * .8 + z * .6) / 80), fz = Math.floor((-x * .6 + z * .8) / 50), fc = fields[(hash2(fx + 1000, fz + 2000) >>> 7) % fields.length]; if (fc) c.lerp(fc, .85); }
+      if (landAt) { const lc = landAt(x, z); if (lc) { const t = lc === 5 ? LC[5][(hash2(Math.floor((x * .8 + z * .6) / 70) + 1000, Math.floor((-x * .6 + z * .8) / 45) + 2000) >>> 7) % 5] : LC[lc]; if (t) c.lerp(t, lc === 4 ? .9 : .72); } }
       if (ny < .82) c.lerp(rockC, smooth(.82, .62, ny));
       if (R.water != null && y < R.water + 2.2) c.lerp(sand, smooth(R.water + 2.2, R.water + .3, y));
       if (y > th.snow + (nz - .5) * 120) c.lerp(snowC, smooth(th.snow, th.snow + 90, y + (nz - .5) * 120) * (ny > .6 ? 1 : .4));
@@ -852,7 +877,7 @@ export class World {
     const objs = { conifer: [], leafy: [], rock: [], tuft: [], house: [], palm: [], cactus: [] };
     const r = rng(hash2(cx + 5000, cz + 9000));
     const Q = this.Q.trees, treeline = th.snow - 220;
-    const tries = Math.round(420 * th.trees * Q);
+    const tries = landAt ? Math.round(1100 * Q) : Math.round(420 * th.trees * Q);
     for (let t = 0; t < tries; t++) {
       const x = x0 + r() * CHUNK, z = z0 + r() * CHUNK, nn = R.nearest(x, z), dist = nn ? nn.dist : 999;
       if (dist < 9) continue;
@@ -861,9 +886,12 @@ export class World {
       const y = R.heightAt(x, z);
       if (R.water != null && y < R.water + 1.5) continue;
       if (y > treeline) continue;
+      // Echte Landnutzung: Bäume im Wald dicht, in Obstwiesen und Gebüsch locker, sonst nur einzelne
+      let lc = landAt ? landAt(x, z) : -1; if (lc === 0 && dist > 450) lc = -1; // außerhalb des geladenen Korridors: wie bisher
+      if (lc >= 0) { if (lc === 4) continue; const keep = lc >= 1 && lc <= 3 ? 1 : lc === 8 ? .3 : lc === 9 ? .25 : lc === 7 ? .03 : .015; if (r() > keep) continue; }
       // Waldflächen: Rauschen bündelt Bäume
-      if (!th.cactus && fbm(x / 260, z / 260, 2, 13) < (th.trees > .8 ? -.35 : -.05) && dist > 30) continue;
-      const kind = r() < (th.palm || 0) ? 'palm' : r() < (th.cactus || 0) ? 'cactus' : r() < th.conifer ? 'conifer' : 'leafy';
+      else if (!th.cactus && fbm(x / 260, z / 260, 2, 13) < (th.trees > .8 ? -.35 : -.05) && dist > 30) continue;
+      const kind = lc === 2 ? (r() < .9 ? 'conifer' : 'leafy') : lc === 1 ? (r() < .12 ? 'conifer' : 'leafy') : lc === 3 ? (r() < .5 ? 'conifer' : 'leafy') : r() < (th.palm || 0) ? 'palm' : r() < (th.cactus || 0) ? 'cactus' : r() < th.conifer ? 'conifer' : 'leafy';
       objs[kind].push([x, y - .2, z, .75 + r() * .75, r() * 6.28, .85 + r() * .3]);
     }
     for (let t = 0; t < Math.round(40 * th.rocks * 4 * Q); t++) {

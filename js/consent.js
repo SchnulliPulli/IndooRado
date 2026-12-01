@@ -14,5 +14,5 @@ export async function consent(key, version, { title, html, ok = 'Zustimmen und f
   profile.consents = { ...(profile.consents || {}), [key]: version }; if (profile.consentsNo?.[key]) { const n = { ...profile.consentsNo }; delete n[key]; profile.consentsNo = n; } saveProfile(); return true;
 }
 export const revoke = key => { if (profile.consents?.[key]) { const c = { ...profile.consents }; delete c[key]; profile.consents = c; saveProfile(); } };
-export const NAMES = { osm: 'Echte Gebäude (OpenStreetMap)', call: 'Videoanrufe (WebRTC, TURN)', mly: 'Echte Straßenbilder (Mapillary)', voice: 'Sprachsteuerung (Spracherkennung des Browsers)' };
+export const NAMES = { osm: 'Echte Gebäude (OpenStreetMap)', call: 'Videoanrufe (WebRTC, TURN)', mly: 'Echte Straßenbilder (Mapillary)', voice: 'Sprachsteuerung (Spracherkennung des Browsers)', osmmap: 'Echte Karten und Routenplaner (OpenStreetMap)' };
 export { esc };

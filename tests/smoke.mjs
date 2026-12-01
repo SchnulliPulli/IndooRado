@@ -3,7 +3,7 @@
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright'); // lokal oder global installiert
 const BASE = process.env.BASE || 'http://localhost:8765/';
-const PAGES = ['', 'report/week/0', 'report/month/0', 'workouts', 'plans', 'routes', 'builder', 'history', 'progress', 'devices', 'lobby', 'friends', 'community', 'profile', 'avatar', 'ridesettings', 'appsettings', 'help', 'legal/impressum', 'legal/datenschutz'];
+const PAGES = ['', 'report/week/0', 'report/month/0', 'workouts', 'plans', 'routes', 'builder', 'osmplan', 'history', 'progress', 'devices', 'lobby', 'friends', 'community', 'profile', 'avatar', 'ridesettings', 'appsettings', 'help', 'legal/impressum', 'legal/datenschutz'];
 const fails = [];
 const check = (ok, what) => { console.log((ok ? '✓ ' : '✗ ') + what); if (!ok) fails.push(what); };
 const b = await chromium.launch();

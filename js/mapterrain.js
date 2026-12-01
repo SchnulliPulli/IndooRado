@@ -3,6 +3,7 @@
 // plastisch wirken. Dazu Ortschaften und die Wahrzeichen, die die Welt beim Bau gemeldet hat (R.mapMarks).
 // Das Bild wird einmal je Strecke gerechnet und dann nur noch skaliert.
 import { fbm } from './util.js';
+import { landPolys, landGrid } from './osm.js';
 
 const hex = h => { const n = parseInt(String(h || '#888').slice(1).padEnd(6, '0'), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
 const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
@@ -34,19 +35,23 @@ export function terrainImage(R, bounds, maxPx = 300) {
   const micro = 4 + relief * .1, ms = Math.max(160, Math.min(480, relief * .45)); // Stärke und Größe der feinen Grate
   const L = [-.52, .68, -.52]; // Licht von Nordwesten, 45° hoch
   const ridge = (x, z) => { const v = 1 - Math.abs(fbm(x / ms, z / ms, 3, 77)); return v * v; };
+  // Echte Landnutzung (OpenStreetMap), falls an der Strecke geladen
+  let LG = null; if (R.land && R.geo && nx === nz) { try { LG = landGrid(landPolys(R.land, R.geo), x0, z0, W0, nx); } catch (e) { } }
   const cv = document.createElement('canvas'); cv.width = nx; cv.height = nz;
   const cx = cv.getContext('2d'), img = cx.createImageData(nx, nz), px = img.data;
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
     const x = x0 + (i + .5) * sx, z = z0 + (j + .5) * sz, I = j * (nx + 1) + i;
     const h00 = hgt[I], h10 = hgt[I + 1], h01 = hgt[I + nx + 1], h11 = hgt[I + nx + 2], y = (h00 + h10 + h01 + h11) / 4;
     let dx = ((h10 + h11) - (h00 + h01)) / (2 * sx), dz = ((h01 + h11) - (h00 + h10)) / (2 * sz); const slope = Math.hypot(dx, dz);
-    let col, isW = false;
-    if (wl != null && y < wl && !th.underwater) { col = mix(water, deep, sm(0, 40, wl - y)); isW = true; }
+    let col, isW = false; const lc = LG ? LG[j * nx + i] : 0;
+    if (lc === 4) { col = water; isW = true; }
+    else if (wl != null && y < wl && !th.underwater) { col = mix(water, deep, sm(0, 40, wl - y)); isW = true; }
     else {
       const t = (y - mn) / relief, n = fbm(x / 90, z / 90, 3, 4) * .5 + .5;
       col = mix(open, [228, 231, 218], n * .25);
       // Wald: verzerrtes Rauschen (natürliche Ränder), Hänge bevorzugt, Talboden und Ortsnähe offen
-      if (trees > 0 && !th.cactus) {
+      if (lc) col = lc <= 3 ? mix(forest, forest2, lc === 2 ? .7 : .3) : lc === 5 ? mix([236, 228, 190], [214, 226, 170], n) : lc === 6 ? [222, 236, 198] : lc === 7 ? [222, 212, 204] : lc === 8 ? [208, 226, 176] : [206, 216, 180];
+      else if (trees > 0 && !th.cactus) {
         const wx = x + 260 * fbm(x / 700, z / 700, 2, 31), wz = z + 260 * fbm(x / 700 + 9, z / 700, 2, 32);
         let f = fbm(wx / 620, wz / 620, 3, 13) * 1.25 + .1 * fbm(wx / 120, wz / 120, 2, 14) + Math.min(.4, slope * .8) - .3 + trees * .45 - (t < .12 && relief > 120 ? .18 : 0);
         for (const [tx, tz] of townPts) { const dd = Math.hypot(x - tx, z - tz); if (dd < 600) f -= (1 - dd / 600) * .45; }
