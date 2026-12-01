@@ -76,7 +76,7 @@ export async function render(el) {
     const rows = users.filter(u => (!q || u.display_name.toLowerCase().includes(q) || u.id.startsWith(q)) && (!onlyP || (!u.approved && u.role === 'user')))
       .sort((a, b) => (a.approved || a.role !== 'user') - (b.approved || b.role !== 'user') || b.created_at.localeCompare(a.created_at));
     $('#adUsers', el).innerHTML = `<tr><th>Name</th><th>Status</th><th>Rolle</th><th class="n">Level</th><th>Zuletzt</th><th>Seit</th><th class="n">Aktionen</th></tr>` + rows.map(u => { const [st, c] = stat(u), me = u.id === O.online.user.id; return `<tr data-id="${u.id}">
-      <td>${esc(u.display_name)}${u.public_profile ? '' : ' <span class="muted small">(privat)</span>'}</td>
+      <td>${esc(u.display_name)}${u.public_profile ? '' : ' <span class="muted small">(privat)</span>'}<br><label class="small muted" title="Unsichtbar: nicht in Suche, Freundescode, Bestenlisten, Liga, Teams, Lobby und Live-Fahrt"><input type="checkbox" data-stealth ${u.stealth ? 'checked' : ''}> 👻 unsichtbar</label></td>
       <td><span class="stbadge ${c}">${st}</span></td>
       <td><select class="inp sm" data-role ${me ? 'disabled' : ''}>${['user', 'admin', 'banned'].map(r => `<option value="${r}" ${u.role === r ? 'selected' : ''}>${{ user: 'Nutzer', admin: 'Admin', banned: 'Gesperrt' }[r]}</option>`).join('')}</select></td>
       <td class="n">${u.level}</td><td>${u.last_seen ? fmtDate(u.last_seen) : '–'}</td><td>${fmtDate(u.created_at)}</td>
@@ -96,6 +96,8 @@ export async function render(el) {
   };
   $('#adQ', el).oninput = list; $('#adPend', el).onchange = list;
   $('#adUsers', el).onchange = async e => {
+    const sv = e.target.closest('[data-stealth]');
+    if (sv) { const id = sv.closest('tr').dataset.id, on = sv.checked; const { error } = await sb.from('profiles').update({ stealth: on, ...(on ? { discoverable: false, league: false } : {}) }).eq('id', id); if (error) { sv.checked = !on; return toast(/stealth/.test(error.message) ? 'Datenbankschema aktualisieren (schema.sql ausführen)' : error.message, 5000); } users.find(u => u.id === id).stealth = on; toast(on ? '👻 Konto ist jetzt unsichtbar' : 'Konto ist wieder sichtbar'); return; }
     const s = e.target.closest('[data-role]'); if (!s) return; const id = s.closest('tr').dataset.id;
     const { error } = await sb.from('profiles').update({ role: s.value }).eq('id', id); if (error) return toast(error.message, 5000);
     toast('Rolle geändert'); users.find(u => u.id === id).role = s.value; kpis();

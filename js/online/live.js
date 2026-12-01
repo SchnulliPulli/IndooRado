@@ -31,7 +31,7 @@ export function joinRoute(routeId, me) {
     onMp: null,
     async sendEnv(gid, env) { try { ch?.send({ type: 'broadcast', event: 'env', payload: await ID.seal({ gid, env }, sid) }); } catch (e) { } }, leave() { closed = true; clearInterval(timer); clearInterval(sweep); const c = ch; if (c) client().then(sb => sb.removeChannel(c)).catch(() => { }); peers.clear(); } };
   if (!loggedIn() || !access().ok) { api.status = 'nologin'; return api; }
-  if (online.profile?.public_profile === false) { api.status = 'private'; return api; }
+  if (online.profile?.public_profile === false || online.profile?.stealth) { api.status = 'private'; return api; } // privat bzw. unsichtbar: nicht senden
   (async () => {
     const sb = await client(); await realtimeAuth(); await identReady(); if (closed) return;
     const topic = 'ride:' + String(routeId).replace(/[^\w:-]/g, '').slice(0, 60);

@@ -73,7 +73,7 @@ const sync = () => {
 };
 async function fastSend(meta = myMeta()) { try { if (P.ch && P.ch !== 'pending' && P.ready) await P.ch.send({ type: 'broadcast', event: 'meta', payload: await ID.seal({ meta }, sid) }); } catch (e) { } }
 export async function joinPresence() {
-  if (P.ch || !loggedIn() || !access().ok) return;
+  if (P.ch || !loggedIn() || !access().ok || online.profile?.stealth) return; // unsichtbares Konto: nicht in der Lobby
   P.ch = 'pending'; // gegen doppelten Aufruf während des Aufräumens
   let sb; try { sb = await client(); await realtimeAuth(); await identReady(); } catch (e) { P.ch = null; throw e; }
   for (const c of sb.getChannels().filter(c => c.topic === 'realtime:lobby')) { try { await sb.removeChannel(c); } catch (e) { } } // alten (schließenden) Kanal erst ganz entfernen
