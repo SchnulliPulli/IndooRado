@@ -2,8 +2,7 @@
 // Client-ID, Secret und Tokens bleiben nur in diesem Browser (kv 'strava'), sie werden nicht zum NAS übertragen.
 import { kv } from './db.js';
 import { bus } from './util.js';
-import { toFit } from './export.js';
-import { stravaTitle, stravaText } from './share.js';
+// export.js und share.js erst beim Hochladen laden (gehören nicht zum App-Start)
 
 export const strava = { cfg: null };
 export async function loadStrava() { strava.cfg = await kv.get('strava', null); return strava.cfg; }
@@ -69,6 +68,7 @@ async function token() {
 // Fahrt hochladen (FIT mit Titel und Beschreibung), wartet auf die fertige Aktivität
 export async function uploadRide(ride, onStatus = () => { }) {
   const tk = await token();
+  const [{ toFit }, { stravaTitle, stravaText }] = await Promise.all([import('./export.js'), import('./share.js')]);
   const fd = new FormData();
   fd.append('file', new Blob([toFit(ride)], { type: 'application/octet-stream' }), ride.id + '.fit');
   fd.append('data_type', 'fit'); fd.append('name', stravaTitle(ride)); fd.append('description', stravaText(ride));

@@ -11,7 +11,7 @@ import { loadStrava, handleRedirect, strava, connected as stravaConnected } from
 if (window.top !== window.self) { const a = document.createElement('a'); a.href = location.href; a.target = '_top'; a.textContent = 'IndooRado direkt öffnen'; document.body.replaceChildren(document.createTextNode('IndooRado kann nicht eingebettet werden. '), a); throw new Error('eingebettet'); }
 
 const PAGES = {
-  '': () => import('./pages/start.js'), ride: () => import('./pages/ride.js'), summary: () => import('./pages/summary.js'),
+  '': () => import('./pages/start.js'), ride: () => rideMod(), summary: () => import('./pages/summary.js'),
   workouts: () => import('./pages/workouts.js'), plans: () => import('./pages/plans.js'), routes: () => import('./pages/routes.js'), history: () => import('./pages/history.js'),
   progress: () => import('./pages/progress.js'), season: () => import('./pages/season.js'), builder: () => import('./pages/builder.js'), osmplan: () => import('./pages/osmplan.js'), profile: () => import('./pages/profile.js'), devices: () => import('./pages/devices.js'), help: () => import('./pages/help.js'), editor: () => import('./pages/editor.js'), planner: () => import('./pages/planner.js'), ridesettings: () => import('./pages/ridesettings.js'), companion: () => import('./pages/companion.js'),
   // Einstellungen: gleiche Module, anderer Ausschnitt
@@ -100,7 +100,7 @@ function nav() {
   const lb = document.createElement('a'); lb.className = 'btn sm loginbtn'; lb.href = '#/account'; lb.hidden = true;
   document.querySelector('.ridebtn').before(lb);
   // Schnellstart oben rechts: neue Fahrt beginnt sofort mit der zuletzt gewählten Strecke (eine geparkte Fahrt wird einfach fortgesetzt)
-  document.querySelector('.ridebtn').addEventListener('click', async e => { e.preventDefault(); try { const r = await import('./pages/ride.js'); if (!r.isRiding?.()) sessionStorage.setItem('quickStart', '1'); } catch (er) { } location.hash = '#/ride'; });
+  document.querySelector('.ridebtn').addEventListener('click', async e => { e.preventDefault(); try { const r = await rideMod(); if (!r.isRiding?.()) sessionStorage.setItem('quickStart', '1'); } catch (er) { } location.hash = '#/ride'; });
   const loginUpd = async () => {
     const O = await import('./online/client.js'); lb.__O = O;
     if (!O.configured()) { lb.hidden = true; return; }
@@ -188,7 +188,7 @@ async function route() {
   if (k === '' && wantsPhoneView()) k = 'companion';
   // Laufende Fahrt beim Verlassen nicht verwerfen, sondern pausiert im Hintergrund parken
   let parked = false;
-  if (currentKey === 'ride' && k !== 'ride') { const ride = await import('./pages/ride.js'); if (ride.isRiding()) { ride.park(); parked = true; } }
+  if (currentKey === 'ride' && k !== 'ride') { const ride = await rideMod(); if (ride.isRiding()) { ride.park(); parked = true; } }
   if (!parked) { try { current?.leave?.(); } catch (e) { console.error(e); } }
   resumeBar(k);
   document.body.dataset.page = k || 'start';
@@ -232,10 +232,14 @@ async function route() {
   }
 }
 
+// Fahrt-Modul (mit Physik, 3D-Welt, Sound …) nur laden, wenn es gebraucht wird; ohne geladenes Modul gibt es auch keine geparkte Fahrt
+let rideLoaded = null;
+const rideMod = () => import('./pages/ride.js').then(m => (rideLoaded = m));
 // Balken "Zurück zur Fahrt", solange eine pausierte Fahrt geparkt ist
 async function resumeBar(k) {
   let bar = $('#resumeBar');
-  const ride = await import('./pages/ride.js'), info = k !== 'ride' && ride.parkedInfo();
+  if (!rideLoaded) { bar?.remove(); return; }
+  const ride = rideLoaded, info = k !== 'ride' && ride.parkedInfo();
   if (!info) { bar?.remove(); return; }
   if (!bar) { bar = document.createElement('div'); bar.id = 'resumeBar'; bar.className = 'resumebar'; document.body.appendChild(bar); }
   bar.innerHTML = `<span>⏸ Fahrt pausiert · <b>${info}</b></span><span class="row"><button class="btn sm ghost" data-end>Beenden</button><a class="btn sm pri" href="#/ride">▶ Zurück zur Fahrt</a></span>`;
@@ -457,7 +461,7 @@ async function init() {
   try { localStorage.removeItem('vvBench'); } catch (e) { } // früherer Grafik-Test: Ergebnis aufräumen
   { const F = await import('./family.js'); await F.applySeed(); document.body.classList.toggle('kidmode', !!profile.kid); // Familienprofile / Kindermodus
     const fn = F.currentName(); if (fn) { const fc = document.createElement('a'); fc.className = 'chip famchip'; fc.href = '#/profile'; fc.title = 'Familienprofil wechseln'; fc.textContent = (profile.kid ? '🧒 ' : '🚴 ') + fn; const lbx = document.querySelector('.loginbtn'); if (lbx) lbx.before(fc); else document.querySelector('.topbar .ridebtn')?.before(fc); } }
-  const { applyAppTheme } = await import('./pages/profile.js'); applyAppTheme();
+  const { applyAppTheme } = await import('./theme.js'); applyAppTheme();
   matchMedia('(prefers-color-scheme: light)').addEventListener?.('change', applyAppTheme);
   nav(); import('./mobilefix.js').catch(e => console.warn(e));
   bus.on('toast', m => toast(m));

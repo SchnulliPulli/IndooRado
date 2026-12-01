@@ -13,6 +13,32 @@
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="css/fonts.css">
 <link rel="stylesheet" href="css/app.css">
+<!-- Startmodule gleich parallel laden statt Stufe für Stufe der Importkette nach (schnellerer erster Start übers Handynetz) -->
+<link rel="modulepreload" href="js/app.js">
+<link rel="modulepreload" href="js/util.js">
+<link rel="modulepreload" href="js/state.js">
+<link rel="modulepreload" href="js/db.js">
+<link rel="modulepreload" href="js/ble.js">
+<link rel="modulepreload" href="js/components.js">
+<link rel="modulepreload" href="js/game.js">
+<link rel="modulepreload" href="js/plans.js">
+<link rel="modulepreload" href="js/workouts.js">
+<link rel="modulepreload" href="js/workoutlib.js">
+<link rel="modulepreload" href="js/sync.js">
+<link rel="modulepreload" href="js/vault.js">
+<link rel="modulepreload" href="js/store.js">
+<link rel="modulepreload" href="js/cloud.js">
+<link rel="modulepreload" href="js/strava.js">
+<link rel="modulepreload" href="js/pages/start.js">
+<link rel="modulepreload" href="js/i18n.js">
+<link rel="modulepreload" href="js/theme.js">
+<link rel="modulepreload" href="js/routes.js">
+<link rel="modulepreload" href="js/analysis.js">
+<link rel="modulepreload" href="js/season.js">
+<link rel="modulepreload" href="js/modes.js">
+<link rel="modulepreload" href="js/physics.js">
+<link rel="modulepreload" href="js/invite.js">
+<link rel="modulepreload" href="js/family.js">
 <script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
 </head>
 <body data-page="start">

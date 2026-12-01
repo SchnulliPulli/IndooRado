@@ -1,4 +1,5 @@
 // Einstellungen: Profil (Fahrer, Trainer, Avatar), App (Thema, Grafik, Daten), Verbindungen (NAS/Cloud, Strava)
+import { applyAppTheme } from '../theme.js';
 import * as I18N from '../i18n.js';
 import { NOTIF as C_NOTIF } from '../comfort.js';
 import { $, esc, toast, dialog, download, fmtDate, bus } from '../util.js';
@@ -181,15 +182,7 @@ function loginDialog() {
 export { APP_VERSION } from '../version.js';
 import { APP_VERSION } from '../version.js';
 // App-Thema und Akzentfarbe sofort anwenden, für den nächsten Start auch in localStorage merken
-export function applyAppTheme() {
-  const t = profile.appTheme || 'dark', acc = profile.appAccent || '#ff6a3d';
-  const eff = t === 'system' ? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark') : t;
-  document.documentElement.dataset.theme = eff; document.documentElement.style.setProperty('--acc', acc); document.documentElement.style.setProperty('--acc2', `color-mix(in srgb, ${acc} 78%, ${eff === 'light' ? '#000' : '#fff'})`);
-  // Barrierefreiheit: Schriftgröße, hoher Kontrast, weniger Bewegung
-  const de = document.documentElement; de.style.setProperty('--fs', profile.fontScale || 1);
-  de.classList.toggle('hc', !!profile.highContrast); de.classList.toggle('calm', profile.reduceMotion === true || (profile.reduceMotion !== false && matchMedia('(prefers-reduced-motion: reduce)').matches));
-  try { localStorage.setItem('vvTheme', JSON.stringify({ theme: eff, acc, fs: profile.fontScale || 1, hc: !!profile.highContrast })); } catch (e) { }
-}
+export { applyAppTheme }; // liegt in theme.js (klein), damit der App-Start nicht auf diese Seite wartet
 // sec: 'profile' (Fahrer, Trainer, Avatar), 'notify' (Benachrichtigungen, Privatsphäre), 'app' (Darstellung, Grafik, Daten), 'connect' (Strava, Cloud)
 export async function render(el, params = []) {
   const sec = params[0] || 'profile';

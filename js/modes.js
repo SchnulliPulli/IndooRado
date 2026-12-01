@@ -3,7 +3,8 @@ import { profile, progress, saveProgress } from './state.js';
 import { fmtT, clamp } from './util.js';
 import { steadySpeed } from './physics.js';
 import { BUILTIN, quickStats } from './routes.js';
-import { sound } from './sound.js';
+// Sound erst bei Bedarf (während der Fahrt ist das Modul ohnehin geladen); hält die Startseite schlank
+const sound = new Proxy({}, { get: (_, k) => (...a) => { import('./sound.js').then(m => m.sound[k]?.(...a)).catch(() => { }); } });
 
 const dayKey = (d = new Date()) => d.toISOString().slice(0, 10);
 const seeded = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return () => ((h = Math.imul(h ^ (h >>> 15), 2246822507) ^ Math.imul(h ^ (h >>> 13), 3266489909)) >>> 0) / 4294967296; };
