@@ -2347,3 +2347,20 @@ details.subfold>.subbody{display:flex;flex-direction:column;gap:12px;margin-top:
   .hud-bottom > .miniwrap:not([data-user]){flex:none}
   .hud-right:not([data-user]){top:auto!important;transform:none!important;right:12px!important;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 56px + 56px + 8px)!important;gap:8px}
 }
+/* Verdachtsfälle (Admin) */
+body.is-admin[data-abuse]:not([data-abuse=""]) .admintab{position:relative}
+body.is-admin[data-abuse]:not([data-abuse=""]) .admintab::after{content:'';position:absolute;top:4px;right:4px;width:9px;height:9px;border-radius:50%;background:#ef4458;box-shadow:0 0 0 2px var(--bg,#14181c)}
+.ablist{display:flex;flex-direction:column;gap:8px}
+.abcase{border:1px solid var(--line,#2a3138);border-radius:12px;padding:8px 12px;background:rgba(255,255,255,.02)}
+.abcase>summary{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;cursor:pointer;list-style:none}
+.abcase>summary::-webkit-details-marker{display:none}
+.abcase .abname{flex:1 1 160px;min-width:0}
+.abcase .abkinds{flex:2 1 200px}
+.abdetail{margin-top:10px}
+.abgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-bottom:8px}
+.abact{gap:6px;margin-top:6px}
+.replist{display:flex;flex-direction:column;gap:6px;margin:6px 0 10px}
+.replist .radio{display:flex;gap:8px;align-items:center}
+.abdetail .tbl td{white-space:normal;vertical-align:top}
+.abdetail .tbl td:first-child{white-space:nowrap}
+@media (max-width:600px){.abdetail .tbl tr{display:grid;grid-template-columns:1fr auto;padding:6px 0;border-bottom:1px solid var(--line,#2a3138)}.abdetail .tbl tr:first-child{display:none}.abdetail .tbl td{border:0;padding:2px 4px}.abdetail .tbl td:nth-child(3){grid-column:1/-1}.abdetail .tbl td:nth-child(2){grid-column:1/-1;order:-1;font-weight:600}}

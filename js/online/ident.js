@@ -99,9 +99,17 @@ export async function open(env, { claimed = null, maxAge = 0 } = {}) {
   if (!(await check(c))) {
     // Schlüssel evtl. erneuert (Seite neu geladen): einmal frisch holen, dann endgültig
     if (c && Date.now() - c.at > 4000) { who.delete(d._s); c = await lookup(d._s); if (await check(c)) return { data: d, sid: d._s, uid: c.uid, name: c.name, ok: true }; }
+    if (c) reportForgery(d._s); // Sitzung existiert, Signatur passt trotz frischem Schlüssel nicht: jemand gibt sich als sie aus
     return null;
   }
   return { data: d, sid: d._s, uid: c.uid, name: c.name, ok: true };
+}
+
+// Fälschung an den Server melden (Admins sehen gehäufte Meldungen als Verdachtsfall). Je Sitzung höchstens alle 10 Minuten.
+const forged = new Map();
+function reportForgery(s) {
+  if (Date.now() - (forged.get(s) || 0) < 600e3) return; forged.set(s, Date.now());
+  client().then(sb => sb.rpc('abuse_forgery', { p_sid: s, p_where: location.hash.slice(2, 20) })).catch(() => { });
 }
 
 // Für Listen, die oft synchron neu aufgebaut werden (Lobby): Ergebnis zwischenspeichern, nach der Prüfung Rückruf

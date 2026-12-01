@@ -335,12 +335,13 @@ bus.on('invite', async inv => {
   const box = document.querySelector('.invstack') || document.body.appendChild(Object.assign(document.createElement('div'), { className: 'invstack' }));
   const c = document.createElement('div'); c.className = 'card invcard';
   const min = ms => ms <= 0 ? 'startet jetzt' : ms < 60e3 ? `startet in ${Math.ceil(ms / 1000)} s` : `startet in ${Math.ceil(ms / 60e3)} min`;
-  c.innerHTML = `<div class="nbico">${avatarSvg(inv.look || {}, 40)}</div><div class="nbtxt"><small>📨 Einladung</small><b>${esc(inv.name)} ${inv.kind === 'lobby' ? 'lädt dich zur Gruppenfahrt ein' : 'möchte, dass du mitfährst'}</b><span>${inv.kind === 'lobby' ? `„${esc(inv.title)}“ · ${esc(inv.routeName)}${inv.startAt ? ' · ' + min(inv.startAt - Date.now()) : ''}` : esc(inv.routeName)}</span><div class="row"><button class="btn sm pri" data-ok>${inv.kind === 'lobby' ? 'Beitreten' : 'Mitfahren'}</button><button class="btn sm ghost" data-no>Später</button></div></div>`;
+  c.innerHTML = `<div class="nbico">${avatarSvg(inv.look || {}, 40)}</div><div class="nbtxt"><small>📨 Einladung</small><b>${esc(inv.name)} ${inv.kind === 'lobby' ? 'lädt dich zur Gruppenfahrt ein' : 'möchte, dass du mitfährst'}</b><span>${inv.kind === 'lobby' ? `„${esc(inv.title)}“ · ${esc(inv.routeName)}${inv.startAt ? ' · ' + min(inv.startAt - Date.now()) : ''}` : esc(inv.routeName)}</span><div class="row"><button class="btn sm pri" data-ok>${inv.kind === 'lobby' ? 'Beitreten' : 'Mitfahren'}</button><button class="btn sm ghost" data-no>Später</button>${inv.uid ? '<button class="btn sm ghost" data-rep title="Einladung melden" aria-label="Einladung melden">⚑</button>' : ''}</div></div>`;
   box.appendChild(c);
   try { (await import('./sound.js')).sound?.pass?.(); } catch (e) { }
   const t = setTimeout(() => c.remove(), 90e3);
   c.onclick = async e => {
     if (e.target.closest('[data-no]')) { clearTimeout(t); c.remove(); return; }
+    if (e.target.closest('[data-rep]')) { clearTimeout(t); c.remove(); (await import('./report.js')).reportUser(inv.uid, inv.name, 'invite'); return; }
     if (!e.target.closest('[data-ok]')) return;
     clearTimeout(t); c.remove(); acceptInvite(inv);
   };
@@ -374,6 +375,7 @@ async function bindOnline(O) {
     const pulled = await autoSync().catch(e => { syncErrToast('Online-Abgleich: ' + (sync.error || e.message)); return null; });
     if (pulled) { await loadState(); await loadPlan(); toast(sync.info || 'Neuerer Stand aus dem Konto übernommen', sync.info ? 6000 : 3000); sync.info = ''; if (currentKey !== 'ride') route(); }
     (await import('./online/sync.js')).pushRides().catch(() => { });
+    import('./report.js').then(R => R.startWatch()).catch(() => { }); // Verdachtsfälle: weiterreichen, Admins hinweisen
   }
 }
 let bound = false;
@@ -407,6 +409,7 @@ export async function pushOpen(href) {
     }
   }
   const qp0 = new URLSearchParams(h.split('?')[1] || '');
+  if (qp0.get('pgo') === 'abuse') { location.hash = '#/admin'; setTimeout(() => document.querySelector('#abAdm')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 900); return; } // Verdachtsfall
   if (qp0.has('pgo')) { const g = qp0.get('pgo'); location.hash = '#/' + (['lobby', 'admin', 'account'].includes(g) ? g : 'friends'); if (g === 'admin' || g === 'account') setTimeout(() => document.querySelector('#supAdm, #supCard')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 1200); return; }
   const qp = new URLSearchParams(h.split('?')[1] || ''), waitOnline = async () => { const O = await import('./online/client.js'); for (let i = 0; i < 160 && !(O.loggedIn() && O.online.ready && O.access().ok); i++) await new Promise(r => setTimeout(r, 250)); return O; };
   if (qp.has('pdecline')) { // Anruf aus der Meldung abgelehnt

@@ -10,7 +10,12 @@ const mkSid = () => crypto.getRandomValues(new Uint32Array(2)).join('-');
 export let sid = (() => { try { let s = sessionStorage.getItem('vvSid'); if (!s) { s = mkSid(); sessionStorage.setItem('vvSid', s); } return s; } catch (e) { return mkSid(); } })();
 // Sitzungs-ID beim Server dem Konto zuordnen (gehört sie schon einem anderen Konto, z. B. nach Kontowechsel: neue ID)
 const newSid = () => { sid = mkSid(); try { sessionStorage.setItem('vvSid', sid); } catch (e) { } return sid; };
-export const identReady = () => ID.init(sid, newSid);
+// Kontowechsel im selben Tab: vorher eine neue Sitzungs-ID, sonst sähe der Server einen Übernahmeversuch der alten
+export const identReady = () => {
+  const uid = online.user?.id || '';
+  try { if (uid && sessionStorage.getItem('vvSidUid') !== uid) { if (sessionStorage.getItem('vvSidUid')) newSid(); sessionStorage.setItem('vvSidUid', uid); } } catch (e) { }
+  return ID.init(sid, newSid);
+};
 export const P = { ch: null, me: { where: 'menu' }, peers: new Map(), ready: false };
 const COLOR = /^#[0-9a-f]{6}$/i, txt = (s, n) => String(s ?? '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, n);
 

@@ -81,7 +81,7 @@ async function openFriend(sb, me, f, redraw) {
     <div data-pane="chat"><div class="chat" id="chLog"><div class="pageload"><div class="spinner"></div></div></div>
       <form class="chatin" id="chForm"><button type="button" class="btn ghost chmic" id="chMic" title="Sprechen statt tippen" aria-label="Spracheingabe" aria-pressed="false">🎙️</button><input class="inp" id="chTxt" maxlength="1000" placeholder="Nachricht schreiben …" autocomplete="off"><button class="btn pri" type="submit">Senden</button></form></div>
     <div data-pane="prof" hidden><div id="fpBody"><div class="pageload"><div class="spinner"></div></div></div>
-      <div class="row end" style="margin-top:12px"><button class="btn sm ghost" data-rm>Freundschaft beenden</button><button class="btn sm ghost danger" data-block>Blockieren</button></div></div></div>`;
+      <div class="row end" style="margin-top:12px"><button class="btn sm ghost" data-rm>Freundschaft beenden</button><button class="btn sm ghost danger" data-block>Blockieren</button><button class="btn sm ghost" data-report title="An die Admins melden">⚑ Melden</button></div></div></div>`;
   // Während einer Fahrt: kleines Chatfenster über der Fahrt (ohne Abdunkeln, die Fahrt bleibt sichtbar und läuft weiter)
   if (document.body.dataset.page === 'ride') w.classList.add('ridechat');
   document.body.appendChild(w);
@@ -136,6 +136,7 @@ async function openFriend(sb, me, f, redraw) {
     const jn = e.target.closest('[data-join]'); if (jn) { (await import('../call.js')).joinCall(jn.dataset.join, { id: f.id, name: f.display_name }); return; }
     const tb = e.target.closest('[data-tab]'); if (tb) { w.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-pressed', String(b === tb))); w.querySelectorAll('[data-pane]').forEach(p => p.hidden = p.dataset.pane !== tb.dataset.tab); if (tb.dataset.tab === 'prof') loadProf(); return; }
     if (e.target.closest('[data-rm]')) { if (await dialog({ title: `Freundschaft mit ${f.display_name} beenden?`, html: '<p class="muted">Ihr seht dann keine Profile mehr und könnt nicht mehr chatten. Bisherige Nachrichten bleiben bei euch beiden gespeichert, bis ihr sie löscht oder sie nach 12 Monaten entfernt werden.</p>', buttons: [{ label: 'Abbrechen', value: 0 }, { label: 'Beenden', value: 1, cls: 'danger' }] })) { await sb.rpc('friend_remove', { p_other: f.id }); close(); } return; }
+    if (e.target.closest('[data-report]')) { (await import('../report.js')).reportUser(f.id, f.display_name, 'chat'); return; }
     if (e.target.closest('[data-block]')) { if (await dialog({ title: `${f.display_name} blockieren?`, html: '<p class="muted">Die Freundschaft endet, und ihr könnt euch keine Anfragen oder Nachrichten mehr schicken. Unter „Blockiert“ kannst du das rückgängig machen.</p>', buttons: [{ label: 'Abbrechen', value: 0 }, { label: 'Blockieren', value: 1, cls: 'danger' }] })) { await sb.rpc('friend_block', { p_other: f.id }); toast('Blockiert'); close(); } return; }
   });
   // Eigenes zweites Konto in dieser App: Anrufen geht nicht (würde nur hier selbst klingeln)
