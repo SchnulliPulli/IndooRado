@@ -213,7 +213,7 @@ export async function addCustomPlan(name, perWeek, wos, weeksLayout) {
 // Eigenen Plan neu anlegen oder überschreiben (Plan-Editor)
 export async function saveCustomPlan(c) {
   const list = await kv.get('customPlans', []), i = list.findIndex(x => x.id === c.id);
-  const rec = { id: c.id || 'cp' + Date.now().toString(36), name: c.name || 'Eigener Plan', perWeek: Math.max(1, c.perWeek | 0), created: c.created || new Date().toISOString(), wos: c.wos.map(w => ({ name: w.name, desc: w.desc, segs: w.segs, src: w.src })), weeksLayout: c.weeksLayout };
+  const rec = { id: c.id || 'cp' + Date.now().toString(36), ...(c.srcId ? { srcId: c.srcId } : {}), name: c.name || 'Eigener Plan', perWeek: Math.max(1, c.perWeek | 0), created: c.created || new Date().toISOString(), wos: c.wos.map(w => ({ name: w.name, desc: w.desc, segs: w.segs, src: w.src })), weeksLayout: c.weeksLayout };
   if (i >= 0) list[i] = rec; else list.push(rec);
   await kv.set('customPlans', list);
   const j = CUSTOM.findIndex(p => p.id === rec.id), reg = registerCustom(rec);
@@ -238,7 +238,21 @@ export async function loadPlan() {
 }
 const savePlan = () => { kv.set('plan', plan.active ? JSON.parse(JSON.stringify(plan.active)) : null); bus.emit('plan'); };
 
-export function startPlan(id) { plan.active = { id, start: new Date().toISOString(), done: {} }; savePlan(); }
+// Plan aus der Bibliothek im eigenen Speicher (NAS/Cloud) starten: vorher als eigenen Plan übernehmen. Eigene Pläne gleicht
+// der Abgleich mit deinen anderen Geräten ab – dort ist der Plan dann auch ohne Zugriff auf den Speicher da. (Pläne aus der
+// vom Admin freigegebenen Online-Bibliothek bleiben Verweise: jedes deiner Geräte lädt sie ohnehin aus dem Konto.)
+async function adoptExt(p) {
+  const list = await kv.get('customPlans', []), have = list.find(c => c.srcId === p.id);
+  if (have) return have.id;
+  const rec = { id: 'cp' + Date.now().toString(36), srcId: p.id, name: p.name, perWeek: p.perWeek || 3, created: new Date().toISOString(),
+    wos: p.all.map(w => ({ name: w.name, desc: w.desc, segs: w.segs })), weeksLayout: p.weeks.map(w => w.length) };
+  list.push(rec); await kv.set('customPlans', list); CUSTOM.push(registerCustom(rec)); return rec.id;
+}
+export function startPlan(id) {
+  const p = getPlan(id);
+  if (p?.src === 'ext') return adoptExt(p).then(nid => { plan.active = { id: nid, start: new Date().toISOString(), done: {} }; savePlan(); bus.emit('plan'); return nid; });
+  plan.active = { id, start: new Date().toISOString(), done: {} }; savePlan();
+}
 export function stopPlan() {
   if (plan.active) kv.get('planHistory', []).then(h => kv.set('planHistory', [...h, { ...plan.active, end: new Date().toISOString() }]));
   plan.active = null; savePlan();

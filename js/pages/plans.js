@@ -20,7 +20,7 @@ export async function render(el) {
   <section class="pagehead"><h1>Trainingspläne</h1><span class="row"><label class="btn">Plan-Datei importieren<input type="file" id="cpPlanFile" accept=".json,.zip,.txt,.html,.htm,.xml,.md" multiple hidden></label><button class="btn pri" id="pbGoal">🎯 Plan für mein Ziel</button><a class="btn" href="#/planner">+ Neuer Plan</a></span></section>
   <p class="muted">Jeder Plan ist eine Folge von Workouts, Woche für Woche. Alle Ziele hängen an deiner FTP (${profile.ftp} W) und passen sich automatisch an, wenn sie sich ändert. Eine Einheit zählt als erledigt, wenn du mindestens 90 % davon fährst.</p>
   ${pr ? active(pr) : ''}
-  <section class="card form"><h2>Plan importieren</h2>
+  <details class="card form" id="cpImport" ${localStorage.getItem('vvPlanImpOpen') === '1' ? 'open' : ''}><summary><b>📥 Plan importieren</b> <span class="small muted">Dateien, ZIP, Ordner oder Text</span></summary>
     <p class="small muted">Mehrere Workout-Dateien (.zwo, .erg, .mrc) oder ein ZIP-Archiv damit wählen: daraus wird ein Plan, Reihenfolge nach Dateiname (am besten nummeriert: 01_…, 02_…). Plan-Dateien (IndooRado-Plan <code>.json</code>, z. B. <code>…indoorado-plan.json</code>, oder eine Textdatei mit kopierter Plan-Übersicht) werden direkt als Plan übernommen, auch oben über „Plan-Datei importieren“. Die Ziele werden aus deiner FTP berechnet. <a href="#/help">Anleitung</a></p>
     <div class="grid2 tight"><label class="f">Name des Plans<input class="inp" id="cpName" placeholder="z. B. Mein Gran Fondo"></label><label class="f">Einheiten pro Woche<input class="inp" id="cpPer" type="number" min="1" max="7" value="3"></label></div>
     <div class="row"><label class="btn pri">Dateien wählen und Plan anlegen<input type="file" id="cpFiles" accept=".zwo,.erg,.mrc,.json,.zip,.xml,.txt,.html,.htm" multiple hidden></label><label class="btn" title="Ordner mit Workout-Dateien wählen: jeder Unterordner wird ein Plan, Ordner wie „Week_01“ werden Wochen">📁 Ordner importieren<input type="file" id="cpDir" webkitdirectory multiple hidden></label></div>
@@ -29,7 +29,7 @@ export async function render(el) {
       <textarea class="inp" id="cpText" rows="6" placeholder="Text hier einfügen …"></textarea>
       <div class="row"><button class="btn sm" id="cpTextCheck">Prüfen</button><button class="btn sm pri" id="cpTextGo">Plan anlegen</button><span class="small muted" id="cpTextInfo"></span></div>
     </details>
-  </section>
+  </details>
   ${await extLibCard()}
   ${ONLINE_P.length ? `<details class="card libfold" ${localStorage.getItem('vvLibOpenP') === '0' ? '' : 'open'} id="libP"><summary><b>📚 Deine Bibliothek</b> <span class="small muted">${ONLINE_P.length} Trainingspläne${ONLINE_P.some(p => p.src === 'online') ? ' · vom Admin für dich freigeschaltet' : ''}${ONLINE_P.some(p => p.src === 'ext') ? ' · 💾 aus deinem Speicher' : ''}</span></summary>
     ${Object.entries(ONLINE_P.reduce((m, p) => ((m[p.collection || String(p.level || '').replace(/^📚\s*/, '') || 'Bibliothek'] ||= []).push(p), m), {})).map(([c, l]) => `<details class="libsub" open><summary>${esc(c)} <span class="small muted">(${l.length})</span></summary><section class="pgrid">${l.map(pcard).join('')}</section></details>`).join('')}</details>` : ''}
@@ -55,6 +55,7 @@ export async function render(el) {
     render(el);
   };
   wireExtLib(el);
+  $('#cpImport', el)?.addEventListener('toggle', e => { try { localStorage.setItem('vvPlanImpOpen', e.target.open ? '1' : '0'); } catch (er) { } });
   $('#cpDir', el).onchange = e => $('#cpFiles', el).onchange(e); // Ordner: gleiche Verarbeitung, Aufteilung nach Unterordnern
   $('#cpFiles', el).onchange = async e => {
     const files = [...e.target.files].sort((a, b) => a.name.localeCompare(b.name, 'de', { numeric: true }));
@@ -76,7 +77,7 @@ export async function render(el) {
     if (b.dataset.start) {
       if (plan.active && !(await dialog({ title: 'Plan wechseln?', html: `<p class="muted">Der aktuelle Plan „${esc(getPlan(plan.active.id).name)}“ wird beendet. Erledigte Einheiten bleiben im Verlauf.</p>`, buttons: [{ label: 'Abbrechen', value: false }, { label: 'Wechseln', value: true, cls: 'pri' }] }))) return;
       if (plan.active) stopPlan();
-      startPlan(b.dataset.start); toast('Plan gestartet. Viel Erfolg!'); render(el); window.scrollTo(0, 0);
+      await startPlan(b.dataset.start); toast('Plan gestartet. Viel Erfolg!'); render(el); window.scrollTo(0, 0);
     }
     if (b.dataset.ics) { const C = await import('../comfort.js'); C.downloadPlanIcs(getPlan(b.dataset.ics), plan.active?.done || {}); toast('Kalenderdatei gespeichert – öffnen, um die Termine in deinen Kalender zu übernehmen', 5000); return; }
     if (b.dataset.expplan) {
