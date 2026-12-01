@@ -3,7 +3,8 @@
 // Alles Empfangene wird streng geprüft, bevor es angezeigt wird (fremde Daten sind nie vertrauenswürdig).
 import { online, client, loggedIn, access, realtimeAuth } from './client.js';
 
-import { sid } from './presence.js'; // dieselbe zufällige Sitzungs-ID wie in der Lobby (Gastgeber erkennbar)
+import { sid, identReady } from './presence.js'; // dieselbe zufällige Sitzungs-ID wie in der Lobby (Gastgeber erkennbar)
+import * as ID from './ident.js';
 const COLOR = /^#[0-9a-f]{6}$/i;
 const col = (c, d) => COLOR.test(c || '') ? c : d;
 const num = (v, a, b, d = 0) => { v = +v; return Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : d; };
@@ -26,21 +27,24 @@ export function clean(m) {
 export function joinRoute(routeId, me) {
   const peers = new Map(); let ch = null, timer = null, sweep = null, closed = false;
   const api = { peers, status: 'off', sent: 0, recv: 0, sendNow() { }, onChange: null, onEnv: null, onStatus: null, // Gezielte Nachrichten an einen Mitspieler (Ride On, Duell-Herausforderung)
-    emit(t, to, data = {}) { try { ch?.send({ type: 'broadcast', event: 'mp', payload: { t, to, from: sid, name: online.profile?.display_name || 'Fahrer', ...data } }); } catch (e) { } },
+    async emit(t, to, data = {}) { try { ch?.send({ type: 'broadcast', event: 'mp', payload: await ID.seal({ ...data, t, to }, sid) }); } catch (e) { } },
     onMp: null,
-    sendEnv(gid, env) { try { ch?.send({ type: 'broadcast', event: 'env', payload: { gid, from: sid, env } }); } catch (e) { } }, leave() { closed = true; clearInterval(timer); clearInterval(sweep); const c = ch; if (c) client().then(sb => sb.removeChannel(c)).catch(() => { }); peers.clear(); } };
+    async sendEnv(gid, env) { try { ch?.send({ type: 'broadcast', event: 'env', payload: await ID.seal({ gid, env }, sid) }); } catch (e) { } }, leave() { closed = true; clearInterval(timer); clearInterval(sweep); const c = ch; if (c) client().then(sb => sb.removeChannel(c)).catch(() => { }); peers.clear(); } };
   if (!loggedIn() || !access().ok) { api.status = 'nologin'; return api; }
   if (online.profile?.public_profile === false) { api.status = 'private'; return api; }
   (async () => {
-    const sb = await client(); await realtimeAuth(); if (closed) return;
+    const sb = await client(); await realtimeAuth(); await identReady(); if (closed) return;
     const topic = 'ride:' + String(routeId).replace(/[^\w:-]/g, '').slice(0, 60);
     // Die Bibliothek gibt einen noch offenen (oder gerade schließenden) Kanal gleichen Namens zurück, statt einen neuen anzulegen.
     // Darum einen alten Kanal dieser Strecke erst vollständig entfernen, sonst scheitert das Beitreten still.
     const purge = async () => { for (const c of sb.getChannels().filter(c => c.topic === 'realtime:' + topic)) { try { await sb.removeChannel(c); } catch (e) { } } };
     const mk = () => { const c = sb.channel(topic, { config: { private: true, broadcast: { self: false, ack: false }, presence: { key: sid } } }); bind(c); return c; };
     const bind = ch => {
-    ch.on('broadcast', { event: 'pos' }, ({ payload }) => {
-      const m = clean(payload); if (!m || m.id === sid) return; api.recv++;
+    ch.on('broadcast', { event: 'pos' }, async ({ payload }) => {
+      if (payload?.f === sid || payload?.id === sid) return;
+      const r = await ID.open(payload, { maxAge: 120e3 }); if (!r || closed) return;
+      const m = clean({ ...r.data, id: r.sid }); if (!m || m.id === sid) return; api.recv++;
+      if (r.name != null) m.name = r.name; m.uid = r.uid; m.verified = r.ok; // Name nur vom Server (bzw. „Unbestätigt“)
       const known = peers.has(m.id);
       if (!known && peers.size >= 40) return; // Obergrenze gegen Fluten
       peers.set(m.id, { ...m, t: performance.now() });
@@ -48,14 +52,17 @@ export function joinRoute(routeId, me) {
     });
     ch.on('presence', { event: 'leave' }, ({ key }) => { if (peers.delete(key)) api.onChange?.(); });
     ch.on('presence', { event: 'join' }, ({ key }) => { if (key !== sid) setTimeout(() => api.sendNow?.(), 300); }); // neuer Mitfahrer sieht einen sofort
-    ch.on('broadcast', { event: 'mp' }, ({ payload: m }) => {
-      if (!m || (m.to !== sid && !(m.t === 'emo' && m.to === '*')) || typeof m.from !== 'string' || m.from.length > 40 || !['rideon', 'ch', 'emo', 'item'].includes(m.t)) return; // emo: Geste an alle auf der Strecke
+    ch.on('broadcast', { event: 'mp' }, async ({ payload: env }) => {
+      const r = await ID.open(env, { maxAge: 120e3 }); if (!r || (ID.ID.mode === 'on' && !r.ok)) return;
+      const m = { ...r.data, from: r.sid, name: r.name ?? r.data.name };
+      if ((m.to !== sid && !(m.t === 'emo' && m.to === '*')) || typeof m.from !== 'string' || m.from.length > 40 || !['rideon', 'ch', 'emo', 'item'].includes(m.t)) return; // emo: Geste an alle auf der Strecke
       const kind = (m.t === 'item' ? ['banana', 'cloud', 'tire'] : ['chase', 'defend', 'sprint']).includes(m.kind) ? m.kind : null;
       api.onMp?.({ t: m.t, from: m.from, name: txt(m.name, 30) || 'Fahrer', kind, id: txt(m.id, 16) });
     });
     // Gruppenfahrt: Tageszeit/Wetter vom Gastgeber
-    ch.on('broadcast', { event: 'env' }, ({ payload: m }) => {
-      const T = ['morning', 'day', 'evening', 'night'], W = ['clear', 'cloudy', 'rain', 'fog', 'storm', 'snow'];
+    ch.on('broadcast', { event: 'env' }, async ({ payload: env }) => {
+      const r = await ID.open(env, { maxAge: 120e3 }); if (!r || (ID.ID.mode === 'on' && !r.ok)) return;
+      const m = { ...r.data, from: r.sid }; const T = ['morning', 'day', 'evening', 'night'], W = ['clear', 'cloudy', 'rain', 'fog', 'storm', 'snow'];
       if (!m || typeof m.gid !== 'string' || typeof m.from !== 'string' || !T.includes(m.env?.time) || !W.includes(m.env?.weather)) return;
       api.onEnv?.(m.gid, { time: m.env.time, weather: m.env.weather }, m.from);
     });
@@ -72,7 +79,7 @@ export function joinRoute(routeId, me) {
         try { await ch.track({ since: Date.now() }); } catch (e) { }
         // Allein auf der Strecke: nur alle 10 s senden (spart Echtzeit-Nachrichten), sobald jemand dazukommt: jede Sekunde
         let n = 0; const others = () => { try { return Object.keys(ch.presenceState?.() || {}).some(k => k !== sid); } catch (e) { return true; } };
-        const tx = force => { const s = me(); if (!s) return; if (force !== true && !others() && (n++ % 10)) return; api.sent++; ch.send({ type: 'broadcast', event: 'pos', payload: { id: sid, name: online.profile?.display_name || 'Fahrer', ...s } }); };
+        const tx = async force => { const s = me(); if (!s) return; if (force !== true && !others() && (n++ % 10)) return; api.sent++; try { ch.send({ type: 'broadcast', event: 'pos', payload: await ID.seal(s, sid) }); } catch (e) { } };
         api.sendNow = () => tx(true); // z. B. direkt nach dem Beamen, damit die anderen einen sofort an der neuen Stelle sehen
         tx(true); timer = setInterval(tx, 1000);
       } else if ((st === 'CHANNEL_ERROR' || st === 'TIMED_OUT' || st === 'CLOSED') && !failed) {

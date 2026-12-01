@@ -4,8 +4,13 @@
 import { bus } from '../util.js';
 import { profile, sel, saveSel } from '../state.js';
 import { online, client, loggedIn, access, realtimeAuth } from './client.js';
+import * as ID from './ident.js';
 
-export const sid = (() => { try { let s = sessionStorage.getItem('vvSid'); if (!s) { s = crypto.getRandomValues(new Uint32Array(2)).join('-'); sessionStorage.setItem('vvSid', s); } return s; } catch (e) { return String(Math.random()).slice(2); } })();
+const mkSid = () => crypto.getRandomValues(new Uint32Array(2)).join('-');
+export let sid = (() => { try { let s = sessionStorage.getItem('vvSid'); if (!s) { s = mkSid(); sessionStorage.setItem('vvSid', s); } return s; } catch (e) { return mkSid(); } })();
+// Sitzungs-ID beim Server dem Konto zuordnen (gehört sie schon einem anderen Konto, z. B. nach Kontowechsel: neue ID)
+const newSid = () => { sid = mkSid(); try { sessionStorage.setItem('vvSid', sid); } catch (e) { } return sid; };
+export const identReady = () => ID.init(sid, newSid);
 export const P = { ch: null, me: { where: 'menu' }, peers: new Map(), ready: false };
 const COLOR = /^#[0-9a-f]{6}$/i, txt = (s, n) => String(s ?? '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, n);
 
@@ -42,37 +47,51 @@ function cleanMeta(m) {
   return { uid: /^[0-9a-f-]{36}$/i.test(m.uid || '') ? m.uid : null, kit: m.kit && typeof m.kit === 'object' ? m.kit : null, name: txt(m.name, 30) || 'Fahrer', where: m.where === 'ride' ? 'ride' : 'menu', route: txt(m.route, 40), routeName: txt(m.routeName, 40), joined: txt(m.joined, 24), host: lob,
     look: { jersey: COLOR.test(look.jersey) ? look.jersey : '#ff6a3d', helmet: COLOR.test(look.helmet) ? look.helmet : '#f2f4f6', bikeColor: COLOR.test(look.bikeColor) ? look.bikeColor : '#e9eef2', skin: COLOR.test(look.skin) ? look.skin : '#e3b18c', av: { head: txt(look.av?.head, 10), bike: txt(look.av?.bike, 10), glasses: txt(look.av?.glasses, 10), helmetStyle: txt(look.av?.helmetStyle, 10), pattern: txt(look.av?.pattern, 10), jersey2: COLOR.test(look.av?.jersey2) ? look.av.jersey2 : undefined, beard: !!look.av?.beard } } };
 }
+// Gemeldete Daten nur mit gültiger Signatur; Konto und Name kommen vom Server, nie aus der Meldung
+let resync = 0;
+function verifiedMeta(raw, key) {
+  const r = ID.openCached(raw, key, () => { clearTimeout(resync); resync = setTimeout(sync, 30); });
+  if (!r) return null; // wird noch geprüft oder ist gefälscht
+  const m = cleanMeta(r.data); if (!m) return null;
+  if (r.name != null) { m.name = r.name; m.uid = r.uid; } // bestätigt (bzw. „Unbestätigt“ ohne Konto)
+  m.verified = r.ok;
+  return m;
+}
 // Schnellweg: Änderungen (Lobby beitreten, anlegen, losfahren) gehen zusätzlich sofort als Direktnachricht raus.
 // Die Anwesenheit des Servers kommt teils mit Verzögerung; bis sie nachzieht, gilt die frischere Direktnachricht (max. 20 s).
 const fast = new Map(); // sid -> { m, t }
 const sync = () => {
   const st = (P.ch !== 'pending' && P.ch?.presenceState?.()) || {}; P.peers.clear();
-  for (const [key, arr] of Object.entries(st)) { const m = cleanMeta(arr?.[arr.length - 1]); if (m && key !== sid) P.peers.set(key, m); }
+  for (const [key, arr] of Object.entries(st)) { if (key === sid) continue; const m = verifiedMeta(arr?.[arr.length - 1], key); if (m) P.peers.set(key, m); }
   for (const [key, f] of fast) { if (Date.now() - f.t > 20e3) fast.delete(key); else if (f.m) P.peers.set(key, f.m); else P.peers.delete(key); }
   bus.emit('presence'); checkStart();
 };
-function fastSend() { try { if (P.ch && P.ch !== 'pending' && P.ready) P.ch.send({ type: 'broadcast', event: 'meta', payload: { from: sid, meta: myMeta() } }); } catch (e) { } }
+async function fastSend(meta = myMeta()) { try { if (P.ch && P.ch !== 'pending' && P.ready) await P.ch.send({ type: 'broadcast', event: 'meta', payload: await ID.seal({ meta }, sid) }); } catch (e) { } }
 export async function joinPresence() {
   if (P.ch || !loggedIn() || !access().ok) return;
   P.ch = 'pending'; // gegen doppelten Aufruf während des Aufräumens
-  let sb; try { sb = await client(); await realtimeAuth(); } catch (e) { P.ch = null; throw e; }
+  let sb; try { sb = await client(); await realtimeAuth(); await identReady(); } catch (e) { P.ch = null; throw e; }
   for (const c of sb.getChannels().filter(c => c.topic === 'realtime:lobby')) { try { await sb.removeChannel(c); } catch (e) { } } // alten (schließenden) Kanal erst ganz entfernen
   if (P.ch !== 'pending') return;
   P.ch = sb.channel('lobby', { config: { private: true, presence: { key: sid } } });
   P.ch.on('presence', { event: 'sync' }, sync);
-  P.ch.on('broadcast', { event: 'meta' }, ({ payload: x }) => {
-    if (!x || typeof x.from !== 'string' || x.from.length > 40 || x.from === sid) return;
-    const m = x.meta === null ? null : cleanMeta(x.meta); if (x.meta !== null && !m) return;
-    fast.set(x.from, { m, t: Date.now() }); sync();
+  P.ch.on('broadcast', { event: 'meta' }, async ({ payload: x }) => {
+    const r = await ID.open(x, { maxAge: 120e3 }); if (!r || r.sid === sid || r.legacy) return;
+    const raw = r.data.meta;
+    let m = null; if (raw !== null) { m = cleanMeta(raw); if (!m) return; if (r.name != null) { m.name = r.name; m.uid = r.uid; } m.verified = r.ok; }
+    else if (!r.ok && ID.ID.mode === 'on') return; // „bin weg“ nur bestätigt (sonst könnte jemand andere aus der Lobby werfen)
+    fast.set(r.sid, { m, t: Date.now() }); sync();
   });
   // Einladungen anderer Spieler an mich (Lobby oder Mitfahren), streng geprüft
-  P.ch.on('broadcast', { event: 'invite' }, ({ payload: m }) => {
-    if (!m || m.to !== sid || typeof m.from !== 'string' || m.from.length > 40) return;
+  P.ch.on('broadcast', { event: 'invite' }, async ({ payload: env }) => {
+    const r = await ID.open(env, { maxAge: 120e3 }); if (!r) return;
+    const m = { ...r.data, from: r.sid }; if (m.to !== sid) return;
+    if (ID.ID.mode === 'on' && !r.ok) return; // Einladungen und Anruf-/Chat-Signale nur von bestätigten Absendern
     // Anruf-Signale: nur „es klingelt“ bzw. „aufgelegt“ – der Raum selbst steht ausschließlich in der privaten Chat-Nachricht
     if (m.kind === 'msg') { const peer = P.peers.get(m.from); if (peer?.uid) bus.emit('chatsignal', { uid: peer.uid, name: peer.name, look: peer.look }); return; } // neue Chat-Nachricht (Inhalt nur in der Datenbank)
     if (m.kind === 'call' || m.kind === 'callend') { const peer = P.peers.get(m.from); if (peer?.uid) bus.emit('callsignal', { kind: m.kind, sid: m.from, uid: peer.uid, name: peer.name, look: peer.look }); return; }
     if (!['lobby', 'ride'].includes(m.kind)) return;
-    const inv = { kind: m.kind, from: m.from, name: txt(m.name, 30) || 'Fahrer', lobby: txt(m.lobby, 24), title: txt(m.title, 40), route: txt(m.route, 40), routeName: txt(m.routeName, 40), startAt: Number(m.startAt) || 0 };
+    const inv = { kind: m.kind, from: m.from, name: (r.name ?? txt(m.name, 30)) || 'Fahrer', uid: r.uid, lobby: txt(m.lobby, 24), title: txt(m.title, 40), route: txt(m.route, 40), routeName: txt(m.routeName, 40), startAt: Number(m.startAt) || 0 };
     const peer = P.peers.get(m.from); if (!peer) return; // nur von Spielern, die gerade online sind
     bus.emit('invite', { ...inv, look: peer.look });
   });
@@ -118,14 +137,14 @@ const reviveHard = async () => { if (P.ready || !P.ch || P.ch === 'pending' || !
 // Anwesenheit neu melden und nach 3 s notfalls den Kanal frisch aufbauen
 const wake = async () => { try { if (!loggedIn()) return; const sb = await client(); if (sb.realtime && !sb.realtime.isConnected?.()) sb.realtime.connect(); } catch (e) { } revive(); if (P.ready) push().catch(() => { }); };
 if (typeof document !== 'undefined') { document.addEventListener('visibilitychange', () => { if (!document.hidden) { wake(); setTimeout(reviveHard, 3000); } }); addEventListener('online', () => setTimeout(wake, 300)); addEventListener('pageshow', e => { if (e.persisted) wake(); }); }
-export async function leavePresence() { try { if (P.ch && P.ch !== 'pending' && P.ready) P.ch.send({ type: 'broadcast', event: 'meta', payload: { from: sid, meta: null } }); } catch (e) { } const c = P.ch; P.ch = null; if (c && c !== 'pending') { try { await c.untrack(); (await client()).removeChannel(c); } catch (e) { } } P.ready = false; P.peers.clear(); bus.emit('presence'); }
+export async function leavePresence() { if (P.ch && P.ch !== 'pending' && P.ready) await fastSend(null); const c = P.ch; P.ch = null; if (c && c !== 'pending') { try { await c.untrack(); (await client()).removeChannel(c); } catch (e) { } } P.ready = false; P.peers.clear(); bus.emit('presence'); }
 // Eigene Meldung senden; schlägt sie fehl (Zeitüberschreitung, Ratenlimit), bis zu 5-mal mit wachsender Pause wiederholen
 let pushTry = 0, pushTimer = null;
 const myMeta = () => ({ uid: online.user?.id, name: online.profile?.display_name || 'Fahrer', look: onlineLook(), ...P.me });
 async function push() {
   if (!P.ch || P.ch === 'pending' || !P.ready) return;
   clearTimeout(pushTimer);
-  let r; try { r = await P.ch.track(myMeta()); } catch (e) { r = 'error'; }
+  let r; try { r = await P.ch.track(await ID.seal(myMeta(), sid)); } catch (e) { r = 'error'; }
   if (r === 'ok') { pushTry = 0; return; }
   if (++pushTry <= 5) pushTimer = setTimeout(() => push().catch(() => { }), 500 * pushTry);
 }
@@ -143,17 +162,17 @@ const lastInv = new Map();
 // Anruf-Signal an alle Geräte eines Nutzers senden, die gerade online sind (ohne Rauminformation)
 export async function callSignal(uid, kind) {
   if (!P.ch || P.ch === 'pending' || !P.ready) return 0; let n = 0;
-  for (const [k, p] of P.peers) if (p.uid === uid) { try { await P.ch.send({ type: 'broadcast', event: 'invite', payload: { to: k, from: sid, kind } }); n++; } catch (e) { } }
+  for (const [k, p] of P.peers) if (p.uid === uid && p.verified) { try { await P.ch.send({ type: 'broadcast', event: 'invite', payload: await ID.seal({ to: k, kind }, sid) }); n++; } catch (e) { } }
   return n;
 }
-export const sidsOf = uid => [...P.peers.entries()].filter(([, p]) => p.uid === uid).map(([k]) => k);
+export const sidsOf = uid => [...P.peers.entries()].filter(([, p]) => p.uid === uid && p.verified).map(([k]) => k);
 export async function invite(toSid) {
   const o = inviteOffer(); if (!o) throw new Error('Leg zuerst eine Gruppenfahrt in der Lobby an oder starte eine Fahrt, dann kannst du einladen.');
   if (!P.ch || P.ch === 'pending' || !P.ready) throw new Error('Keine Verbindung zur Lobby');
   if (Date.now() - (lastInv.get(toSid) || 0) < 20e3) throw new Error('Gerade erst eingeladen, bitte kurz warten');
   lastInv.set(toSid, Date.now());
-  const r = await P.ch.send({ type: 'broadcast', event: 'invite', payload: { to: toSid, from: sid, name: online.profile?.display_name || 'Fahrer', ...o } });
-  const tu = P.peers.get(toSid)?.uid; if (tu) import('../push.js').then(Pu => Pu.pushTo(tu, 'invite', null, { k: o.kind, lobby: o.lobby, title: o.title, route: o.route, routeName: o.routeName })).catch(() => { }); // auch bei gesperrtem Handy
+  const r = await P.ch.send({ type: 'broadcast', event: 'invite', payload: await ID.seal({ to: toSid, ...o }, sid) });
+  const tu = P.peers.get(toSid)?.verified ? P.peers.get(toSid).uid : null; if (tu) import('../push.js').then(Pu => Pu.pushTo(tu, 'invite', null, { k: o.kind, lobby: o.lobby, title: o.title, route: o.route, routeName: o.routeName })).catch(() => { }); // auch bei gesperrtem Handy
   if (r !== 'ok') throw new Error('Einladung konnte nicht gesendet werden');
   return o;
 }

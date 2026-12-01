@@ -12,7 +12,11 @@ async function inbox() {
   const sb = await O.client(); if (inCh) { sb.removeChannel(inCh); inCh = null; } inUid = me; if (!me) return;
   await O.realtimeAuth?.().catch(() => { });
   inCh = sb.channel('chat:' + me, { config: { private: true } });
-  inCh.on('broadcast', { event: 'sig' }, ({ payload }) => { if (payload?.from && payload.from !== me) bus.emit('chatsignal', { uid: payload.from, name: payload.name }); }).subscribe();
+  // Absender nur mit gültiger Signatur; Konto und Name vom Server (siehe online/ident.js)
+  inCh.on('broadcast', { event: 'sig' }, async ({ payload }) => {
+    const ID = await import('./online/ident.js'), r = await ID.open(payload, { maxAge: 120e3 }); if (!r) return;
+    const uid = r.ok ? r.uid : ID.ID.mode === 'on' ? null : r.data.from; if (uid && uid !== me) bus.emit('chatsignal', { uid, name: r.ok ? r.name : r.data.name });
+  }).subscribe();
 }
 bus.on('online', () => inbox().catch(() => { })); inbox().catch(() => { });
 import('./support.js').then(S => S.watchAdmins()).catch(() => { });
@@ -21,7 +25,8 @@ const outs = new Map();
 export async function chatPing(to) {
   try {
     const sb = await O.client(), me = O.online.user?.id; if (!me || !to) return;
-    const payload = { from: me, name: O.online.profile?.display_name || '' };
+    const PR = await import('./online/presence.js'), ID = await import('./online/ident.js'); await PR.identReady();
+    const payload = await ID.seal({ from: me, name: O.online.profile?.display_name || '' }, PR.sid);
     let o = outs.get(to);
     if (!o) { await O.realtimeAuth?.().catch(() => { }); const ch = sb.channel('chat:' + to, { config: { private: true } });
       o = { ch, ready: new Promise(res => { const t = setTimeout(() => res(false), 5000); ch.subscribe(st => { if (st === 'SUBSCRIBED') { clearTimeout(t); res(true); } else if (st === 'CHANNEL_ERROR' || st === 'TIMED_OUT') { clearTimeout(t); res(false); } }); }) }; outs.set(to, o); }

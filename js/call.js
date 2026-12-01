@@ -136,7 +136,7 @@ export async function hangUp(notify = true, local = false) {
   if (local) notify = false;
   if (call.room && !local && call.isCaller && call.peer?.id) { const room = call.room, to = call.peer.id; callStates([room]).then(m => { const st = m.get(room); if (st && !st.answered_at && !st.declined) import('./push.js').then(P => P.pushTo(to, 'missed', room)); }).catch(() => { }); }
   clearInterval(call.devT); if (call.room && !local) { clearInterval(call.aliveT); const others = [...call.peers.values()].some(P => P.pc?.connectionState === 'connected'); if (!others || call.peers.size <= 1) callState(call.room, 'end'); } // letzter im Anruf (bzw. Zweiergespräch): Anruf ist vorbei
-  if (!local) try { call.ch?.send({ type: 'broadcast', event: 'sig', payload: { t: 'bye', from: O.online.user?.id, dev: myDev } }); } catch (e) { }
+  if (!local) { try { if (call.sendAll) await Promise.race([call.sendAll({ t: 'bye' }), new Promise(r => setTimeout(r, 1500))]); } catch (e) { } } // signiert, vor dem Schließen des Kanals
   else clearInterval(call.aliveT);
   for (const P of call.peers.values()) { try { P.pc.close(); } catch (e) { } }
   call.local?.getTracks().forEach(t => t.stop());
@@ -191,8 +191,11 @@ async function openWindow(room, peer, mode = 'av', take = false) {
   let relayOnly = false; try { relayOnly = localStorage.getItem('vvRelay') === '1' && iceServers.some(x => /^turns?:/.test([].concat(x.urls)[0] || '')); } catch (e) { }
   const me = O.online.user.id, myName = O.online.profile?.display_name || 'Fahrer';
   const sb = await O.client(); await O.realtimeAuth().catch(() => { });
+  // Signale signiert: Teilnehmer und Namen kommen vom Server, nicht aus der Nachricht (siehe online/ident.js)
+  const PR = await import('./online/presence.js'), ID = await import('./online/ident.js'); await PR.identReady(); if (call.room !== room) return;
   const ch = call.ch = sb.channel('call:' + room, { config: { private: true, broadcast: { self: false } } });
-  const send = (to, payload) => ch.send({ type: 'broadcast', event: 'sig', payload: { ...payload, from: me, to, dev: myDev } });
+  let outQ = Promise.resolve(); // Reihenfolge der Signale beim Signieren erhalten
+  const send = (to, payload) => (outQ = outQ.then(async () => ch.send({ type: 'broadcast', event: 'sig', payload: await ID.seal({ ...payload, from: me, to, dev: myDev }, PR.sid) })).catch(() => 'error'));
   const grid = w.querySelector('.cwgrid');
   const names = () => { const n = [...call.peers.values()].map(P => P.name); w.querySelector('.cwnames').textContent = n.length ? n.join(', ') : (peer?.name || 'Anruf'); w.classList.toggle('group', call.peers.size > 1); grid.dataset.n = call.peers.size; };
   const bitrate = () => { const k = call.peers.size > 1 ? 400000 : 600000; for (const P of call.peers.values()) if (!P.relay) capVideo(P.pc, k); }; // mehr Teilnehmer = je Verbindung weniger
@@ -248,7 +251,14 @@ async function openWindow(room, peer, mode = 'av', take = false) {
   };
   call.dropPeer = drop; call.sendAll = payload => send(null, payload);
   call.resume = () => { for (const P of call.peers.values()) if (!P.polite && P.pc.connectionState !== 'connected') { try { P.pc.restartIce(); } catch (e) { } } };
-  ch.on('broadcast', { event: 'sig' }, async ({ payload: m }) => {
+  // Prüfen in Eingangsreihenfolge (Beschreibung vor Kandidaten), dann wie bisher verarbeiten
+  let inQ = Promise.resolve();
+  ch.on('broadcast', { event: 'sig' }, ({ payload: env }) => { inQ = inQ.then(async () => {
+    const r = await ID.open(env, { maxAge: 120e3 }); if (!r) return null;
+    if (r.ok) return { ...r.data, from: r.uid, name: r.name };
+    return ID.ID.mode === 'on' ? null : r.data; // ohne Bestätigung nur, solange die Datenbank die Prüfung noch nicht kennt
+  }).then(m => m && onSig(m)).catch(e => console.warn('Anruf-Signal', e)); });
+  const onSig = async m => {
     if (m?.t === 'take' && m.from === me && m.dev !== myDev && call.room === room) return moved(); // eigenes anderes Gerät übernimmt
     if (!m?.from || m.from === me || call.room !== room) return;
     if (m.to && m.to !== me) return; // gilt einem anderen Teilnehmer
@@ -271,7 +281,7 @@ async function openWindow(room, peer, mode = 'av', take = false) {
         } else if (m.cand) { try { await P.pc.addIceCandidate(m.cand); } catch (e) { if (!P.ignoreOffer) console.warn('Kandidat', e.message); } }
       }).catch(e => console.warn('Anruf-Signal', e));
     } catch (e) { console.warn('Anruf-Signal', e); }
-  });
+  };
   ch.subscribe(stt => { if (stt === 'SUBSCRIBED') { if (take) send(null, { t: 'take' }); send(null, { t: 'hello', name: myName }); } else if (stt === 'CHANNEL_ERROR' || stt === 'TIMED_OUT') st('Signal gestört – Datenbankschema aktuell?'); });
 }
 // Freund dazuholen: Teilnehmer in der Datenbank eintragen, Einladung in seinen Chat, Klingeln
