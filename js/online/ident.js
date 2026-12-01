@@ -64,7 +64,7 @@ async function flush() {
   let rows = [];
   try { const { data, error } = await (await client()).rpc('live_who', { p_sids: sids }); if (!error) rows = data || []; } catch (e) { }
   for (const r of rows) {
-    try { who.set(r.sid, { uid: r.user_id, name: r.name, key: await crypto.subtle.importKey('spki', unb64(r.pubkey), ALG, false, ['verify']), at: Date.now() }); } catch (e) { }
+    try { who.set(r.sid, { uid: r.user_id, name: String(r.name ?? '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 30) || 'Fahrer', key: await crypto.subtle.importKey('spki', unb64(r.pubkey), ALG, false, ['verify']), at: Date.now() }); } catch (e) { }
   }
   for (const [s, rs] of batch) { if (!who.has(s) || who.get(s).none) who.set(s, { none: true, at: Date.now() }); const v = who.get(s); rs.forEach(f => f(v.none ? null : v)); }
   if (who.size > 400) for (const k of [...who.keys()].slice(0, 100)) who.delete(k);
