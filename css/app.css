@@ -2133,3 +2133,17 @@ details.rmtrim{display:block;text-align:center}details.rmtrim summary{cursor:poi
 .hbox.main.ringed::before{content:'';position:absolute;top:15%;left:14.2%;right:14.2%;height:2px;background:color-mix(in srgb,var(--hudacc,#ff6a3d) 55%,transparent);pointer-events:none;z-index:1}
 .ridewrap[data-hudstyle=clear] .hbox.main.ringed::before{display:none}
 .ridewrap[data-hudstyle=race] .hbox.main.ringed::before{background:#e10600;height:3px}
+/* Rand der Watt-Anzeige passend zum gewählten Stil (runder Teil und gerade Oberkante gleich) */
+.ridewrap{--ringline:color-mix(in srgb,var(--hudacc,#ff6a3d) 55%,transparent);--ringw:2px;--ringglow:0 0 0 transparent}
+.ridewrap[data-hudstyle=glass]{--ringline:rgba(255,255,255,.6)}
+.ridewrap[data-hudstyle=tint]{--ringline:color-mix(in srgb,var(--hudacc) 70%,transparent)}
+.ridewrap[data-hudstyle=neon]{--ringline:var(--hudacc);--ringglow:0 0 12px color-mix(in srgb,var(--hudacc) 70%,transparent)}
+.ridewrap[data-hudstyle=contrast]{--ringline:#ffe15a}
+.ridewrap[data-hudstyle=light]{--ringline:rgba(0,0,0,.18)}
+.ridewrap[data-hudstyle=clear]{--ringline:transparent;--ringw:0px}
+.ridewrap[data-hudstyle=retro]{--ringline:#2c3a20;--ringw:3px}
+.ridewrap[data-hudstyle=synth]{--ringline:#ff3fd8;--ringglow:0 0 14px rgba(255,63,216,.6)}
+.ridewrap[data-hudstyle=carbon]{--ringline:rgba(255,255,255,.22)}
+.ridewrap[data-hudstyle=race]{--ringline:#e10600;--ringw:3px}
+.ridewrap .hbox.main.ringed{box-shadow:inset 0 0 0 var(--ringw) var(--ringline),var(--ringglow)!important}
+.ridewrap .hbox.main.ringed::before{display:block;background:var(--ringline);height:var(--ringw);box-shadow:var(--ringglow)}
