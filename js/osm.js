@@ -26,10 +26,10 @@ export async function loadBuildings(raw, onProgress = () => { }) {
     const line = parts[i].map(p => `${p[0].toFixed(5)},${p[1].toFixed(5)}`).join(',');
     const q = `[out:json][timeout:90];way["building"](around:${CORR},${line});out tags geom qt;`;
     let res = null;
-    for (let tr = 0; tr < 3 && !res; tr++) {
+    for (let tr = 0; tr < 4 && !res; tr++) {
       try { const r = await fetch(API, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
-        if (r.status === 429 || r.status === 504) { onProgress('Server ausgelastet, kurz warten …'); await new Promise(f => setTimeout(f, 4000 * (tr + 1))); continue; }
-        if (!r.ok) throw new Error('Overpass antwortet mit ' + r.status); res = await r.json(); } catch (e) { if (tr === 2) throw e; await new Promise(f => setTimeout(f, 2500)); }
+        if ([429, 500, 502, 503, 504].includes(r.status)) { if (tr === 3) throw new Error('Overpass ist gerade ausgelastet (' + r.status + ')'); onProgress(`Server ausgelastet, neuer Versuch in ${5 * (tr + 1)} s …`); await new Promise(f => setTimeout(f, 5000 * (tr + 1))); continue; }
+        if (!r.ok) throw new Error('Overpass antwortet mit ' + r.status); res = await r.json(); } catch (e) { if (tr === 3) throw e; await new Promise(f => setTimeout(f, 3000)); }
     }
     for (const w of res?.elements || []) {
       if (w.type !== 'way' || seen.has(w.id) || !Array.isArray(w.geometry) || w.geometry.length < 4) continue; seen.add(w.id);
@@ -98,10 +98,10 @@ export async function loadLand(raw, onProgress = () => { }) {
     const line = parts[i].map(p => `${p[0].toFixed(5)},${p[1].toFixed(5)}`).join(','), A = `(around:500,${line})`;
     const q = `[out:json][timeout:120];(way["landuse"~"^(${LU})$"]${A};way["natural"~"^(${NA})$"]${A};way["waterway"="riverbank"]${A};relation["type"="multipolygon"]["landuse"~"^(${LU})$"]${A};relation["type"="multipolygon"]["natural"~"^(${NA})$"]${A};);out geom qt;`;
     let res = null;
-    for (let tr = 0; tr < 3 && !res; tr++) {
+    for (let tr = 0; tr < 4 && !res; tr++) {
       try { const r = await fetch(API, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
-        if (r.status === 429 || r.status === 504) { onProgress('Server ausgelastet, kurz warten …'); await new Promise(f => setTimeout(f, 4000 * (tr + 1))); continue; }
-        if (!r.ok) throw new Error('Overpass antwortet mit ' + r.status); res = await r.json(); } catch (e) { if (tr === 2) throw e; await new Promise(f => setTimeout(f, 2500)); }
+        if ([429, 500, 502, 503, 504].includes(r.status)) { if (tr === 3) throw new Error('Overpass ist gerade ausgelastet (' + r.status + ')'); onProgress(`Server ausgelastet, neuer Versuch in ${5 * (tr + 1)} s …`); await new Promise(f => setTimeout(f, 5000 * (tr + 1))); continue; }
+        if (!r.ok) throw new Error('Overpass antwortet mit ' + r.status); res = await r.json(); } catch (e) { if (tr === 3) throw e; await new Promise(f => setTimeout(f, 3000)); }
     }
     for (const el of res?.elements || []) {
       const k = el.type + el.id; if (seen.has(k)) continue; seen.add(k);

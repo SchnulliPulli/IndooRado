@@ -562,7 +562,9 @@ async function init() {
     navigator.serviceWorker.addEventListener('controllerchange', () => {
       if (!hadCtrl) return;
       const go = () => { toast('Neue Version geladen', 1500); setTimeout(() => location.reload(), 600); };
-      if (currentKey !== 'ride') go(); else bus.on('rideEnded', go);
+      if (currentKey === 'ride') bus.on('rideEnded', go);
+      else if (document.body.dataset.busy) bus.on('notBusy', go); // z. B. Routenplaner speichert gerade
+      else go();
     });
   }
 }

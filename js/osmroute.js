@@ -33,9 +33,9 @@ export async function routeLeg(a, b, profile = 'trekking') {
 }
 
 async function overpass(q, signal) {
-  for (let tr = 0; tr < 3; tr++) {
+  for (let tr = 0; tr < 4; tr++) {
     const r = await fetch(OVERPASS, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, signal });
-    if (r.status === 429 || r.status === 504) { await new Promise(f => setTimeout(f, 3000 * (tr + 1))); continue; }
+    if ([429, 500, 502, 503, 504].includes(r.status)) { await new Promise(f => setTimeout(f, 4000 * (tr + 1))); continue; }
     if (!r.ok) throw new Error('Overpass antwortet mit ' + r.status);
     return r.json();
   }

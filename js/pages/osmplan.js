@@ -1,7 +1,7 @@
 // Routenplaner auf echter OpenStreetMap-Karte: Wegpunkte antippen, BRouter berechnet die Radroute (mit Höhen),
 // Wegpunkte verschieben, Rundkurs schließen, als Strecke speichern (mit echtem Gelände, Gebäuden, Wald und Wasser).
 // Zweiter Reiter: offizielle Radrouten aus OpenStreetMap (Relationen) finden, Abschnitt wählen und übernehmen.
-import { $, esc, toast, fmtKm, clamp, download, fitCanvas } from '../util.js';
+import { $, esc, toast, fmtKm, clamp, download, fitCanvas, bus } from '../util.js';
 import { sel, saveSel } from '../state.js';
 import * as T from '../osmtiles.js';
 import * as OR from '../osmroute.js';
@@ -9,6 +9,7 @@ import * as OR from '../osmroute.js';
 const VIEW_KEY = 'vvPlanView';
 let M = null; // Kartenzustand der offenen Seite
 
+const clearState = () => { try { sessionStorage.removeItem('vvPlanState'); } catch (e) { } };
 export function leave() { M?.abort?.abort(); M = null; }
 
 export async function render(el) {
@@ -23,6 +24,7 @@ export async function render(el) {
     return;
   }
   let v0 = null; try { v0 = JSON.parse(localStorage.getItem(VIEW_KEY) || 'null'); } catch (e) { }
+  let st0 = null; try { st0 = JSON.parse(sessionStorage.getItem('vvPlanState') || 'null'); } catch (e) { }
   M = { lat: v0?.lat ?? 51.2, lon: v0?.lon ?? 10.4, z: v0?.z ?? 6, style: v0?.style || 'cyclosm', profile: v0?.profile || 'trekking', tab: 'plan',
     wps: [], legs: [], track: null, rel: null, relPart: 0, relFrom: 0, relTo: 0, results: [], busy: false };
   el.innerHTML = `<section class="pagehead"><h1>🗺️ Routenplaner</h1><span class="row"><a class="btn sm ghost" href="#/routes">← Strecken</a></span></section>
@@ -35,6 +37,7 @@ export async function render(el) {
     </div>
     <div class="card oppanel" id="opPanel"></div>
   </div>`;
+  if (st0?.wps?.length) { M.wps = st0.wps; M.legs = st0.wps.slice(1).map(() => null); if (st0.profile) M.profile = st0.profile; }
   const cv = $('#opMap', el);
   // ---------- Karte ----------
   const geo = () => { const { w, h, d } = fitCanvas(cv); return { w, h, d, cx: T.lon2x(M.lon, M.z) * 256, cy: T.lat2y(M.lat, M.z) * 256 }; };
@@ -123,8 +126,9 @@ export async function render(el) {
       catch (e) { M.legs[i] = { pts: [M.wps[i], M.wps[i + 1]], straight: true }; toast(e.message, 4000); }
       if (my !== rt) return; rebuildTrack(); draw();
     }
-    rebuildTrack(); M.busy = false; draw(); panel();
+    rebuildTrack(); M.busy = false; draw(); panel(); keepState();
   };
+  const keepState = () => { try { sessionStorage.setItem('vvPlanState', JSON.stringify({ wps: M.wps, profile: M.profile })); } catch (e) { } };
   const addWp = ll => { M.wps.push(ll); M.legs.length = Math.max(0, M.wps.length - 1); if (M.wps.length > 1) M.legs[M.wps.length - 2] = null; draw(); reroute(); };
   const stats = pts => { let d = 0, up = 0, hasE = false; for (let i = 1; i < (pts?.length || 0); i++) { d += OR.hav(pts[i - 1], pts[i]); const a = pts[i - 1][2], b = pts[i][2]; if (!isNaN(a) && !isNaN(b) && a != null && b != null) { hasE = true; if (b > a) up += b - a; } } return { d, up: hasE ? up : null }; };
   const relSection = () => { if (!M.rel) return null; const p = M.rel.parts[M.relPart]; return p ? OR.section(p.pts, M.relFrom, M.relTo) : null; };
@@ -155,10 +159,10 @@ export async function render(el) {
         ${M.track && st.d > 500 ? saveBox('Geplante Strecke ' + new Date().toLocaleDateString(document.documentElement.lang)) : '<p class="small muted">Mindestens zwei Wegpunkte und 500 m Strecke zum Speichern.</p>'}`;
       eleChart(M.track);
       $('#opProf', el).onclick = e => { const b = e.target.closest('[data-p]'); if (!b) return; M.profile = b.dataset.p; saveView(); M.legs = M.legs.map(() => null); reroute(); };
-      $('#opUndo', el).onclick = () => { M.wps.pop(); M.legs.length = Math.max(0, M.wps.length - 1); rebuildTrack(); draw(); panel(); };
+      $('#opUndo', el).onclick = () => { M.wps.pop(); M.legs.length = Math.max(0, M.wps.length - 1); rebuildTrack(); draw(); panel(); keepState(); };
       $('#opLoop', el).onclick = () => { M.wps.push([...M.wps[0]]); M.legs.push(null); reroute(); };
       $('#opRev', el).onclick = () => { M.wps.reverse(); M.legs = M.legs.reverse().map(l => l && { ...l, pts: [...l.pts].reverse() }); rebuildTrack(); draw(); panel(); };
-      $('#opClr', el).onclick = () => { M.wps = []; M.legs = []; M.track = null; draw(); panel(); };
+      $('#opClr', el).onclick = () => { M.wps = []; M.legs = []; M.track = null; draw(); panel(); clearState(); };
       bindSave(() => M.track, { planned: { wps: M.wps, profile: M.profile } });
     } else {
       const p = M.rel?.parts[M.relPart], sec = relSection(), st = stats(sec);
@@ -206,22 +210,28 @@ export async function render(el) {
     const b = $('#opSave', el); if (!b) return;
     if (needDem) { const d = $('#opDem', el); d.checked = true; d.disabled = true; d.closest('label').title = 'Die Route hat keine Höhen, sie kommen aus dem Gelände'; }
     b.onclick = async () => {
-      const pts = getPts(); if (!pts || pts.length < 2) return; b.disabled = true; const st = $('#opSt', el), say = t => { st.textContent = t; };
+      const pts = getPts(); if (!pts || pts.length < 2) return;
+      // Einstellungen jetzt lesen: während des Ladens kann die Seite neu aufgebaut oder verlassen werden
+      const q = id => $(id, el), opt = { name: (q('#opName')?.value || '').trim(), dem: !!q('#opDem')?.checked, bld: !!q('#opBld')?.checked, land: !!q('#opLand')?.checked };
+      document.body.dataset.busy = '1'; const done = () => { delete document.body.dataset.busy; bus.emit('notBusy'); };
+      b.disabled = true; const say = t => { const st = q('#opSt'); if (st) st.textContent = t; };
       try {
-        const R = await import('../routes.js'), raw = OR.toRaw(pts, $('#opName', el).value.trim(), extra);
-        if ($('#opDem', el).checked || raw.noEle) { say('⛰️ Echtes Gelände wird geladen …'); await R.loadDem(raw, f => say(`⛰️ Echtes Gelände … ${Math.round(f * 100)} %`)); }
+        const R = await import('../routes.js'), raw = OR.toRaw(pts, opt.name, extra);
+        if (opt.dem || raw.noEle) { say('⛰️ Echtes Gelände wird geladen …'); try { await R.loadDem(raw, f => say(`⛰️ Echtes Gelände … ${Math.round(f * 100)} %`)); } catch (e) { if (raw.noEle) throw e; toast('Gelände: ' + e.message, 4000); } }
         raw.stats = null; raw.stats = R.quickStats(raw);
-        const OS = await import('../osm.js');
-        if ($('#opBld', el).checked) { try { await OS.loadBuildings(raw, say); } catch (e) { toast('Gebäude: ' + e.message, 4000); } }
-        if ($('#opLand', el).checked) { try { await OS.loadLand(raw, say); } catch (e) { toast('Wald und Wasser: ' + e.message, 4000); } }
-        await R.saveRoute(raw); sel.routeId = raw.id; saveSel();
-        toast('🗺️ Strecke gespeichert: ' + raw.name, 3000); location.hash = '#/routes/' + raw.id;
-      } catch (e) { b.disabled = false; say(''); toast(e.message, 6000); }
+        await R.saveRoute(raw); // schon jetzt sichern, Gebäude und Flächen kommen danach dazu
+        const OS = await import('../osm.js'), miss = [];
+        if (opt.bld) { try { await OS.loadBuildings(raw, say); } catch (e) { miss.push('Gebäude'); } }
+        if (opt.land) { try { await OS.loadLand(raw, say); } catch (e) { miss.push('Wald und Wasser'); } }
+        await R.saveRoute(raw); sel.routeId = raw.id; saveSel(); clearState();
+        toast('🗺️ Strecke gespeichert: ' + raw.name + (miss.length ? ` · ${miss.join(' und ')} gerade nicht ladbar (Server ausgelastet) – später bei der Strecke nachladen` : ''), miss.length ? 7000 : 3000);
+        done(); location.hash = '#/routes/' + raw.id;
+      } catch (e) { done(); if (b.isConnected) b.disabled = false; say(''); toast('Speichern fehlgeschlagen: ' + e.message, 6000); }
     };
   };
   const tabs = () => { for (const b of el.querySelectorAll('#opTabs [data-t]')) b.setAttribute('aria-pressed', String(b.dataset.t === M.tab)); $('#opHint', el).textContent = M.tab === 'plan' ? 'Tippen: Wegpunkt · Punkt antippen: entfernen · ziehen: verschieben' : ''; };
   $('#opTabs', el).onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return; M.tab = b.dataset.t; tabs(); panel(); draw(); };
-  tabs(); panel(); draw();
+  tabs(); panel(); draw(); if (M.wps.length > 1) reroute();
   // Zoomstufe ändert, ob die Ausschnitt-Suche möglich ist
   let zLast = M.z; const zi = setInterval(() => { if (!M) return clearInterval(zi); if (M.tab === 'rel' && (zLast < 7) !== (M.z < 7)) panel(); zLast = M.z; }, 600);
 }
