@@ -21,10 +21,10 @@ export const y2lat = (y, z) => { const n = Math.PI - 2 * Math.PI * y / 2 ** z; r
 // Einwilligung (einmal); ohne Anmeldung keine Anfragen ins Internet
 export async function allowTiles(force = false) {
   try { const O = await import('./online/client.js'); if (!O.loggedIn()) return false; } catch (e) { return false; }
-  return consent('osmmap', 2, { force, title: 'Echte Karten (OpenStreetMap)', html: `<p>Für echte Karten, den Routenplaner und offizielle Radrouten ruft IndooRado Daten bei OpenStreetMap-Diensten ab:</p>
+  return consent('osmmap', 2, { force, title: 'Echte Karten (OpenStreetMap)', html: `<p>Für echte Karten und den Routenplaner ruft IndooRado Daten bei OpenStreetMap-Diensten ab:</p>
     <ul class="small"><li><b>Kartenkacheln</b>: tile.openstreetmap.org (OpenStreetMap Foundation, UK), tile-cyclosm.openstreetmap.fr (OpenStreetMap France) bzw. tile.opentopomap.org (OpenTopoMap, Deutschland)</li>
     <li><b>Ortssuche</b>: nominatim.openstreetmap.org (OpenStreetMap Foundation)</li>
-    <li><b>Routenberechnung</b>: brouter.de</li><li><b>Radrouten, Gebäude, Wald und Wasser</b>: overpass-api.de (FOSSGIS e.V., Deutschland), bei Überlastung die öffentlichen Spiegelserver overpass.private.coffee und overpass.kumi.systems</li></ul>
+    <li><b>Routenberechnung</b>: brouter.de</li><li><b>Gebäude, Wald und Wasser</b>: overpass-api.de (FOSSGIS e.V., Deutschland), bei Überlastung die öffentlichen Spiegelserver overpass.private.coffee und overpass.kumi.systems</li></ul>
     <p>Übertragen werden der <b>Kartenausschnitt</b> bzw. die <b>Wegpunkte</b> und – technisch bedingt – deine <b>IP-Adresse</b>. Keine Konto-, Fahrt- oder Gesundheitsdaten.</p>
     <p class="small muted">${OSM_COPY}. Abrufe nur, solange du eine Karte ansiehst oder planst.</p>` });
 }

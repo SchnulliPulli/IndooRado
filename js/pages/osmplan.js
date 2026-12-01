@@ -1,6 +1,5 @@
 // Routenplaner auf echter OpenStreetMap-Karte: Wegpunkte antippen, BRouter berechnet die Radroute (mit Höhen),
 // Wegpunkte verschieben, Rundkurs schließen, als Strecke speichern (mit echtem Gelände, Gebäuden, Wald und Wasser).
-// Zweiter Reiter: offizielle Radrouten aus OpenStreetMap (Relationen) finden, Abschnitt wählen und übernehmen.
 import { $, esc, toast, fmtKm, clamp, download, fitCanvas, bus } from '../util.js';
 import { sel, saveSel } from '../state.js';
 import * as T from '../osmtiles.js';
@@ -26,10 +25,9 @@ export async function render(el) {
   }
   let v0 = null; try { v0 = JSON.parse(localStorage.getItem(VIEW_KEY) || 'null'); } catch (e) { }
   let st0 = null; try { st0 = JSON.parse(sessionStorage.getItem('vvPlanState') || 'null'); } catch (e) { }
-  M = { lat: v0?.lat ?? 51.2, lon: v0?.lon ?? 10.4, z: v0?.z ?? 6, style: v0?.style || 'cyclosm', profile: v0?.profile || 'trekking', tab: 'plan',
-    wps: [], legs: [], track: null, rel: null, relPart: 0, relFrom: 0, relTo: 0, results: [], busy: false };
-  el.innerHTML = `<section class="pagehead"><h1>🗺️ Routenplaner</h1><span class="row"><a class="btn sm ghost" href="#/routes">← Strecken</a></span></section>
-  <div class="seg optabs" id="opTabs"><button data-t="plan" aria-pressed="true">✏️ Route planen</button><button data-t="rel" aria-pressed="false">🚲 Offizielle Radrouten</button></div>
+  M = { lat: v0?.lat ?? 51.2, lon: v0?.lon ?? 10.4, z: v0?.z ?? 6, style: v0?.style || 'cyclosm', profile: v0?.profile || 'trekking',
+    wps: [], legs: [], track: null, busy: false };
+  el.innerHTML = `<section class="pagehead"><h1>🗺️ Routenplaner</h1><span class="row"><a class="btn sm ghost" href="#/routes">Zu den Strecken</a></span></section>
   <div class="oplayout">
     <div class="opmapwrap"><canvas id="opMap" class="opmap" aria-label="Karte"></canvas>
       <div class="opsearch"><input class="inp sm" id="opQ" type="search" placeholder="🔍 Ort suchen …" enterkeyhint="search"><button class="btn sm" id="opGo">Suchen</button><select class="inp sm opstyle" id="opStyle">${Object.entries(T.STYLES).map(([k, s]) => `<option value="${k}" ${k === M.style ? 'selected' : ''}>${esc(s.n)}</option>`).join('')}</select><div class="opres" id="opRes" hidden></div></div>
@@ -67,12 +65,11 @@ export async function render(el) {
     const line = (pts, col, wd, dash) => { if (!pts?.length) return; c.strokeStyle = col; c.lineWidth = wd * G.d; c.setLineDash(dash ? dash.map(x => x * G.d) : []); c.beginPath(); pts.forEach((p, i) => { const [x, y] = toPx(p[0], p[1], G); i ? c.lineTo(x, y) : c.moveTo(x, y); }); c.stroke(); c.setLineDash([]); };
     c.lineJoin = c.lineCap = 'round';
     // offizielle Route (alle Teile), gewählter Abschnitt kräftig
-    if (M.rel) { for (const p of M.rel.parts) line(p.pts, 'rgba(120,60,200,.55)', 4); const sec = relSection(); line(sec, '#ffffff', 8); line(sec, '#7b3fe4', 5); }
-    if (M.track && M.tab === 'plan') { line(M.track, '#ffffff', 8); line(M.track, '#ff5a1f', 5); }
+    if (M.track) { line(M.track, '#ffffff', 8); line(M.track, '#ff5a1f', 5); }
     M.legs.forEach((l, i) => { if (l?.straight) line([M.wps[i], M.wps[i + 1]], '#ff5a1f', 3, [6, 5]); });
     // Wegpunkte
     M.wps.forEach((w, i) => { const [x, y] = toPx(w[0], w[1], G), r = 9 * G.d; c.fillStyle = i === 0 ? '#2fa866' : i === M.wps.length - 1 ? '#d93a3a' : '#ffffff'; c.strokeStyle = '#333'; c.lineWidth = 2 * G.d; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.stroke(); c.fillStyle = i === 0 || i === M.wps.length - 1 ? '#fff' : '#333'; c.font = `700 ${10 * G.d}px Barlow, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(i + 1, x, y + .5); });
-    $('#opAttr', el).textContent = T.STYLES[M.style].attr + (M.tab === 'plan' ? ' · Routing: BRouter' : ' · Overpass');
+    $('#opAttr', el).textContent = T.STYLES[M.style].attr + ' · Routing: BRouter';
   };
   const saveView = () => { try { localStorage.setItem(VIEW_KEY, JSON.stringify({ lat: M.lat, lon: M.lon, z: M.z, style: M.style, profile: M.profile })); } catch (e) { } };
   const zoomAt = (dz, px, py) => { const G = geo(), ll = toLL(px, py, G); M.z = clamp(M.z + dz, 2, T.STYLES[M.style].max); const G2 = geo(), [nx, ny] = toPx(ll[0], ll[1], G2); const [la, lo] = toLL(G2.w / 2 + (nx - px), G2.h / 2 + (ny - py), G2); M.lat = la; M.lon = lo; draw(); saveView(); };
@@ -84,7 +81,7 @@ export async function render(el) {
   cv.addEventListener('pointerdown', e => {
     cv.setPointerCapture(e.pointerId); const p = pos(e); ptrs.set(e.pointerId, p);
     if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; drag = { pinch: Math.hypot(a[0] - b[0], a[1] - b[1]), z0: M.z, mid: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] }; return; }
-    const G = geo(), wi = M.tab === 'plan' ? M.wps.findIndex(w => { const [x, y] = toPx(w[0], w[1], G); return Math.hypot(x - p[0], y - p[1]) < 16 * G.d; }) : -1;
+    const G = geo(), wi = M.wps.findIndex(w => { const [x, y] = toPx(w[0], w[1], G); return Math.hypot(x - p[0], y - p[1]) < 16 * G.d; });
     drag = { start: p, last: p, moved: 0, wp: wi, t: performance.now() };
   });
   cv.addEventListener('pointermove', e => {
@@ -101,7 +98,7 @@ export async function render(el) {
     if (dr.pinch) { saveView(); return; }
     if (dr.wpMoved) { const i = dr.wp; M.legs[i - 1] = null; M.legs[i] = null; reroute(); return; }
     if (dr.wp >= 0 && dr.moved < 8 * geo().d) { const i = dr.wp, old = M.legs; M.wps.splice(i, 1); M.legs = M.wps.slice(1).map((_, k) => k < i - 1 ? old[k] : k === i - 1 ? null : old[k + 1]); rebuildTrack(); draw(); reroute(); return; }
-    if (dr.moved < 8 * (geo().d) && performance.now() - dr.t < 500 && M.tab === 'plan') { const G = geo(); addWp(toLL(dr.start[0], dr.start[1], G)); return; }
+    if (dr.moved < 8 * (geo().d) && performance.now() - dr.t < 500) { const G = geo(); addWp(toLL(dr.start[0], dr.start[1], G)); return; }
     saveView();
   };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
@@ -137,7 +134,6 @@ export async function render(el) {
   const keepState = () => { try { sessionStorage.setItem('vvPlanState', JSON.stringify({ wps: M.wps, profile: M.profile })); } catch (e) { } };
   const addWp = ll => { M.wps.push(ll); M.legs.length = Math.max(0, M.wps.length - 1); if (M.wps.length > 1) M.legs[M.wps.length - 2] = null; draw(); reroute(); };
   const stats = pts => { let d = 0, up = 0, hasE = false; for (let i = 1; i < (pts?.length || 0); i++) { d += OR.hav(pts[i - 1], pts[i]); const a = pts[i - 1][2], b = pts[i][2]; if (!isNaN(a) && !isNaN(b) && a != null && b != null) { hasE = true; if (b > a) up += b - a; } } return { d, up: hasE ? up : null }; };
-  const relSection = () => { if (!M.rel) return null; const p = M.rel.parts[M.relPart]; return p ? OR.section(p.pts, M.relFrom, M.relTo) : null; };
   const eleChart = pts => {
     const cvs = $('#opEle', el); if (!cvs || !pts?.length || pts.every(p => p[2] == null || isNaN(p[2]))) { if (cvs) cvs.hidden = true; return; }
     cvs.hidden = false; const { w, h, d } = fitCanvas(cvs), c = cvs.getContext('2d'); c.clearRect(0, 0, w, h);
@@ -151,11 +147,11 @@ export async function render(el) {
   };
   const saveBox = (def) => `<label class="f">Name<input class="inp" id="opName" maxlength="60" value="${esc(def)}"></label>
       <label class="f">Karte bei der Fahrt (Minikarte und große Karte)<select class="inp sm" id="opMapSt">${MAPOPTS.map(([v, l]) => `<option value="${v}" ${v === (localStorage.getItem('vvPlanMap') ?? 'osm') ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
-      <div class="opchecks"><label class="check"><input type="checkbox" id="opDem" checked> ⛰️ Echtes Gelände (Höhenmodell)</label><label class="check"><input type="checkbox" id="opBld" checked> 🏙️ Echte Gebäude</label><label class="check"><input type="checkbox" id="opLand" checked> 🌲 Wald, Wasser und Felder aus OSM</label></div>
+      <div class="opchecks"><label class="check"><input type="checkbox" id="opDem" checked> ⛰️ Echtes Gelände (Höhenmodell)</label><label class="check"><input type="checkbox" id="opBld" checked> 🏙️ Echte Gebäude</label><label class="check"><input type="checkbox" id="opLand" checked> 🌲 Wald, Wasser und Felder aus OSM</label>${M.mlyOk ? '<label class="check"><input type="checkbox" id="opMly" checked> 📷 Straßenbilder (Mapillary) auswerten, wo Kartendaten fehlen</label>' : ''}</div>
       <div class="row"><button class="btn pri" id="opSave">💾 Speichern und fahren</button><button class="btn ghost" id="opGpx">⬇ GPX</button></div><div class="small" id="opSt"></div>`;
   const panel = () => {
     const P = $('#opPanel', el); if (!P || !M) return;
-    if (M.tab === 'plan') {
+    {
       const st = stats(M.track);
       P.innerHTML = `<h2>✏️ Route planen</h2>
         <p class="small muted">Tippe auf die Karte, um Wegpunkte zu setzen. Wegpunkte lassen sich verschieben. Die Route folgt Radwegen und ruhigen Straßen aus OpenStreetMap.</p>
@@ -171,44 +167,7 @@ export async function render(el) {
       $('#opRev', el).onclick = () => { M.wps.reverse(); M.legs = M.legs.reverse().map(l => l && { ...l, pts: [...l.pts].reverse() }); rebuildTrack(); draw(); panel(); };
       $('#opClr', el).onclick = () => { M.wps = []; M.legs = []; M.track = null; draw(); panel(); clearState(); };
       bindSave(() => M.track, { planned: { wps: M.wps, profile: M.profile } });
-    } else {
-      const p = M.rel?.parts[M.relPart], sec = relSection(), st = stats(sec);
-      P.innerHTML = `<h2>🚲 Offizielle Radrouten</h2>
-        <p class="small muted">Ausgeschilderte Rad- und MTB-Routen aus OpenStreetMap, z. B. Fernradwege und regionale Routen.</p>
-        <div class="row"><button class="btn sm pri" id="opFind" ${M.z < 7 ? 'disabled' : ''}>Im Kartenausschnitt suchen</button></div>
-        <div class="row"><input class="inp sm" id="opRN" placeholder="Name, z. B. Donauradweg"><button class="btn sm" id="opRNGo">Nach Name suchen</button></div>
-        ${M.z < 7 ? '<p class="small muted">Für die Suche im Ausschnitt weiter hineinzoomen.</p>' : ''}
-        <div class="oprels" id="opRels">${M.results.map((r, i) => { const [ic, nl] = OR.netInfo(r.tags); return `<button class="oprel ${M.rel?.id === r.id ? 'on' : ''}" data-r="${i}"><span>${ic}</span><span><b>${esc(r.name)}</b><small>${esc(nl)}${r.ref && r.ref !== r.name ? ' · ' + esc(r.ref) : ''}${r.dist ? ' · ' + r.dist + ' km' : ''}</small></span></button>`; }).join('') || (M.searched ? '<p class="small muted">Keine Radrouten gefunden.</p>' : '')}</div>
-        ${M.rel ? `<div class="opsec"><b>${esc(M.rel.name)}</b> <span class="small muted">${M.rel.parts.length > 1 ? M.rel.parts.length + ' Teile · ' : ''}${fmtKm(p.len)} km</span>
-          ${M.rel.parts.length > 1 ? `<label class="f">Teil<select class="inp sm" id="opPart">${M.rel.parts.map((q, i) => `<option value="${i}" ${i === M.relPart ? 'selected' : ''}>Teil ${i + 1} · ${fmtKm(q.len)} km</option>`).join('')}</select></label>` : ''}
-          <label class="f">Start: <b class="num" id="opFv">${fmtKm(M.relFrom)} km</b><input type="range" id="opFrom" min="0" max="${Math.round(p.len)}" step="100" value="${Math.round(M.relFrom)}"></label>
-          <label class="f">Ende: <b class="num" id="opTv">${fmtKm(M.relTo)} km</b><input type="range" id="opTo" min="0" max="${Math.round(p.len)}" step="100" value="${Math.round(M.relTo)}"></label>
-          <p class="small muted">Abschnitt: <b class="num">${fmtKm(st.d)} km</b> (höchstens 300 km). Höhen kommen beim Speichern aus dem echten Gelände.</p>
-          <button class="btn sm" id="opToPlan">✏️ In den Planer übernehmen</button></div>${sec?.length > 1 && st.d > 500 ? saveBox(M.rel.name + (M.relFrom > 0 || M.relTo < p.len - 1 ? ` (km ${Math.round(M.relFrom / 1000)}–${Math.round(M.relTo / 1000)})` : '')) : ''}` : ''}`;
-      const find = async name => {
-        const box = $('#opRels', el); box.innerHTML = '<p class="small muted"><span class="spinner sm"></span> Suche in OpenStreetMap …</p>';
-        const G = geo(), [n, w] = toLL(0, 0, G), [s, e] = toLL(G.w, G.h, G);
-        M.abort?.abort(); M.abort = new AbortController();
-        try { M.results = await OR.findRoutes(name ? { name, bbox: M.z >= 5 ? [s, w, n, e].map(x => +x.toFixed(4)) : null } : { bbox: [s, w, n, e].map(x => +x.toFixed(4)) }, M.abort.signal); M.searched = true; panel(); }
-        catch (er) { if (er.name !== 'AbortError') box.innerHTML = `<p class="small warn">${esc(er.message)}</p>`; }
-      };
-      $('#opFind', el).onclick = () => find(); $('#opRNGo', el).onclick = () => { const n = $('#opRN', el).value.trim(); if (n.length >= 3) find(n); else toast('Mindestens 3 Buchstaben'); };
-      $('#opRN', el).onkeydown = e => { if (e.key === 'Enter') $('#opRNGo', el).click(); };
-      $('#opRels', el).onclick = async e => {
-        const b = e.target.closest('[data-r]'); if (!b) return; const r = M.results[+b.dataset.r];
-        b.innerHTML += ' <span class="spinner sm"></span>';
-        try { M.rel = { id: r.id, ...(await OR.routeGeometry(r.id)) }; M.relPart = 0; M.relFrom = 0; M.relTo = Math.min(M.rel.parts[0].len, 300000); fit(relSection()); panel(); }
-        catch (er) { toast(er.message, 5000); panel(); }
-      };
-      if (M.rel) {
-        $('#opPart', el)?.addEventListener('change', e => { M.relPart = +e.target.value; M.relFrom = 0; M.relTo = Math.min(M.rel.parts[M.relPart].len, 300000); fit(relSection()); panel(); });
-        const rf = $('#opFrom', el), rto = $('#opTo', el);
-        const upd = which => { let f = +rf.value, t = +rto.value; if (which === 'f') { if (t < f + 1000) t = f + 1000; if (t - f > 300000) t = f + 300000; } else { if (f > t - 1000) f = t - 1000; if (t - f > 300000) f = t - 300000; }
-          f = Math.max(0, f); t = Math.min(p.len, t); rf.value = M.relFrom = f; rto.value = M.relTo = t; $('#opFv', el).textContent = fmtKm(f) + ' km'; $('#opTv', el).textContent = fmtKm(t) + ' km'; draw(); };
-        rf.oninput = () => upd('f'); rto.oninput = () => upd('t'); rf.onchange = rto.onchange = () => panel();
-        $('#opToPlan', el).onclick = () => { const s = relSection(); M.tab = 'plan'; tabs(); M.wps = [s[0], s.at(-1)]; M.legs = [{ pts: s }]; rebuildTrack(); fit(s); panel(); toast('Abschnitt im Planer: Wegpunkte setzen oder verschieben berechnet die Route neu', 3500); };
-        bindSave(() => relSection(), { osmRel: M.rel.id, src: 'osm-route' }, true);
-      }
+
     }
   };
   // Speichern: Strecke anlegen, dann Gelände, Gebäude, Wald/Wasser laden (jeweils optional), auswählen und zur Strecke
@@ -219,7 +178,7 @@ export async function render(el) {
     b.onclick = async () => {
       const pts = getPts(); if (!pts || pts.length < 2) return;
       // Einstellungen jetzt lesen: während des Ladens kann die Seite neu aufgebaut oder verlassen werden
-      const q = id => $(id, el), opt = { name: (q('#opName')?.value || '').trim(), dem: !!q('#opDem')?.checked, bld: !!q('#opBld')?.checked, land: !!q('#opLand')?.checked, map: q('#opMapSt')?.value ?? 'osm' };
+      const q = id => $(id, el), opt = { name: (q('#opName')?.value || '').trim(), dem: !!q('#opDem')?.checked, bld: !!q('#opBld')?.checked, land: !!q('#opLand')?.checked, mly: !!q('#opMly')?.checked, map: q('#opMapSt')?.value ?? 'osm' };
       try { localStorage.setItem('vvPlanMap', opt.map); } catch (e) { }
       document.body.dataset.busy = '1'; const done = () => { delete document.body.dataset.busy; bus.emit('notBusy'); };
       b.disabled = true; const say = t => { const st = q('#opSt'); if (st) st.textContent = t; };
@@ -231,15 +190,14 @@ export async function render(el) {
         const OS = await import('../osm.js'), miss = [];
         if (opt.bld) { try { await OS.loadBuildings(raw, say); } catch (e) { miss.push('Gebäude'); } }
         if (opt.land) { try { await OS.loadLand(raw, say); } catch (e) { miss.push('Wald und Wasser'); } }
+        if (opt.mly) { try { const SI = await import('../streetimg.js'); if (await SI.askConsent()) await SI.analyzeLand(raw, say); } catch (e) { miss.push('Straßenbilder'); } }
         await R.saveRoute(raw); sel.routeId = raw.id; saveSel(); clearState();
         toast('🗺️ Strecke gespeichert: ' + raw.name + (miss.length ? ` · ${miss.join(' und ')} gerade nicht ladbar (Server ausgelastet) – später bei der Strecke nachladen` : ''), miss.length ? 7000 : 3000);
         done(); location.hash = '#/routes/' + raw.id;
       } catch (e) { done(); if (b.isConnected) b.disabled = false; say(''); toast('Speichern fehlgeschlagen: ' + e.message, 6000); }
     };
   };
-  const tabs = () => { for (const b of el.querySelectorAll('#opTabs [data-t]')) b.setAttribute('aria-pressed', String(b.dataset.t === M.tab)); $('#opHint', el).textContent = M.tab === 'plan' ? 'Tippen: Wegpunkt · Punkt antippen: entfernen · ziehen: verschieben' : ''; };
-  $('#opTabs', el).onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return; M.tab = b.dataset.t; tabs(); panel(); draw(); };
-  tabs(); panel(); draw(); if (M.wps.length > 1) reroute();
-  // Zoomstufe ändert, ob die Ausschnitt-Suche möglich ist
-  let zLast = M.z; const zi = setInterval(() => { if (!M) return clearInterval(zi); if (M.tab === 'rel' && (zLast < 7) !== (M.z < 7)) panel(); zLast = M.z; }, 600);
+  $('#opHint', el).textContent = 'Tippen: Wegpunkt · Punkt antippen: entfernen · ziehen: verschieben';
+  import('../streetimg.js').then(async SI => { M.mlyOk = !!(await SI.token()); if (M.mlyOk) panel(); }).catch(() => { });
+  panel(); draw(); if (M.wps.length > 1) reroute();
 }

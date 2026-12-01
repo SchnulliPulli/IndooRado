@@ -1,5 +1,5 @@
-// Routenplaner-Logik: Ortssuche (Nominatim), Routenberechnung für Räder (BRouter) und offizielle Radrouten aus
-// OpenStreetMap (Overpass: Routen-Relationen route=bicycle/mtb). Alles nur auf Knopfdruck bzw. beim Setzen von Wegpunkten.
+// Routenplaner-Logik: Ortssuche (Nominatim) und Routenberechnung für Räder (BRouter).
+// Alles nur auf Knopfdruck bzw. beim Setzen von Wegpunkten.
 // Daten © OpenStreetMap-Mitwirkende (ODbL).
 const R2D = 180 / Math.PI;
 export const hav = (a, b) => { const dl = (b[0] - a[0]) / R2D, dn = (b[1] - a[1]) / R2D, x = Math.sin(dl / 2) ** 2 + Math.cos(a[0] / R2D) * Math.cos(b[0] / R2D) * Math.sin(dn / 2) ** 2; return 2 * 6371000 * Math.asin(Math.sqrt(x)); };
@@ -29,76 +29,6 @@ export async function routeLeg(a, b, profile = 'trekking') {
   if (!Array.isArray(co) || co.length < 2) throw new Error('Keine Route gefunden');
   const pts = co.map(c => [+c[1], +c[0], c[2] != null ? +c[2] : NaN]);
   legCache.set(k, pts); return pts;
-}
-
-const overpass = async (q, signal) => (await import('./overpass.js')).overpass(q, { signal });
-
-// Offizielle Radrouten (Relationen) im Kartenausschnitt oder nach Name
-const NET = { icn: ['🌍', 'International'], ncn: ['🇩🇪', 'National'], rcn: ['🗺️', 'Regional'], lcn: ['📍', 'Lokal'], imtb: ['⛰️', 'MTB'], nmtb: ['⛰️', 'MTB'], rmtb: ['⛰️', 'MTB'], lmtb: ['⛰️', 'MTB'] };
-const rank = t => ({ icn: 0, ncn: 1, rcn: 2, lcn: 3 }[t.network] ?? 4);
-export const netInfo = t => NET[t.network] || (t.route === 'mtb' ? ['⛰️', 'MTB'] : ['🚲', 'Radroute']);
-const reEsc = s => s.replace(/[.*+?^${}()|[\]\\"]/g, '\\$&');
-export async function findRoutes({ bbox, name }, signal) {
-  const flt = '["type"="route"]["route"~"^(bicycle|mtb)$"]';
-  const q = name
-    ? `[out:json][timeout:60];relation${flt}["name"~"${reEsc(name)}",i]${bbox ? `(${bbox.join(',')})` : ''};out tags 80;`
-    : `[out:json][timeout:40];relation${flt}(${bbox.join(',')});out tags 150;`;
-  const j = await overpass(q, signal);
-  return (j.elements || []).filter(e => e.tags?.name || e.tags?.ref).map(e => ({ id: e.id, name: e.tags.name || e.tags.ref, ref: e.tags.ref || '', net: e.tags.network || '', tags: e.tags, dist: parseFloat(String(e.tags.distance || '').replace(',', '.')) || null }))
-    .sort((a, b) => rank(a.tags) - rank(b.tags) || a.name.localeCompare(b.name));
-}
-
-// Geometrie einer Radroute: Wege in Mitglieder-Reihenfolge (auch über Unter-Relationen), zu Linien verkettet
-const SKIP_ROLE = /^(backward|alternative|excursion|approach|connection|link|platform|stop)$/;
-export async function routeGeometry(id, signal) {
-  const j = await overpass(`[out:json][timeout:120];relation(${id});(._;rel(r););out geom;`, signal);
-  const rels = new Map((j.elements || []).filter(e => e.type === 'relation').map(e => [e.id, e]));
-  const top = rels.get(id); if (!top) throw new Error('Route nicht gefunden');
-  const ways = [], seen = new Set();
-  const walk = (rel, depth) => {
-    for (const m of rel.members || []) {
-      if (SKIP_ROLE.test(m.role || '')) continue;
-      if (m.type === 'way' && Array.isArray(m.geometry) && m.geometry.length > 1) ways.push(m.geometry.filter(g => g && g.lat != null).map(g => [g.lat, g.lon]));
-      else if (m.type === 'relation' && depth < 3 && rels.has(m.ref) && !seen.has(m.ref)) { seen.add(m.ref); walk(rels.get(m.ref), depth + 1); }
-    }
-  };
-  seen.add(id); walk(top, 0);
-  if (!ways.length) throw new Error('Diese Route hat in OpenStreetMap keine Wege');
-  return { name: top.tags?.name || top.tags?.ref || 'Radroute', tags: top.tags || {}, parts: chain(ways) };
-}
-
-// Wegstücke zu möglichst langen Linien verbinden (Stücke können umgedreht und vorne oder hinten angehängt werden)
-export function chain(ways, tol = 60) {
-  const segs = []; let cur = null;
-  const near = (a, b) => hav(a, b) < tol;
-  for (const w0 of ways) {
-    if (!cur) { cur = [...w0]; continue; }
-    const s = cur[0], e = cur.at(-1), a = w0[0], b = w0.at(-1);
-    if (near(e, a)) cur.push(...w0.slice(1));
-    else if (near(e, b)) cur.push(...[...w0].reverse().slice(1));
-    else if (near(s, b)) cur = [...w0, ...cur.slice(1)];
-    else if (near(s, a)) cur = [...[...w0].reverse(), ...cur.slice(1)];
-    else { segs.push(cur); cur = [...w0]; }
-  }
-  if (cur) segs.push(cur);
-  // Teile mit kleinen Lücken (bis 400 m) zusammenfügen
-  let merged = true;
-  while (merged && segs.length > 1) {
-    merged = false;
-    outer: for (let i = 0; i < segs.length; i++) for (let k = 0; k < segs.length; k++) {
-      if (i === k) continue; const A = segs[i], B = segs[k];
-      const opts = [[A.at(-1), B[0], () => [...A, ...B]], [A.at(-1), B.at(-1), () => [...A, ...[...B].reverse()]], [A[0], B[0], () => [...[...A].reverse(), ...B]]];
-      for (const [p, q, f] of opts) if (hav(p, q) < 400) { const n = f(); segs.splice(Math.max(i, k), 1); segs.splice(Math.min(i, k), 1, n); merged = true; break outer; }
-    }
-  }
-  return segs.map(p => ({ pts: p, len: lenOf(p) })).sort((a, b) => b.len - a.len);
-}
-export const lenOf = p => { let d = 0; for (let i = 1; i < p.length; i++) d += hav(p[i - 1], p[i]); return d; };
-// Abschnitt from…to (Meter) einer Linie
-export function section(pts, from, to) {
-  const out = []; let d = 0;
-  for (let i = 0; i < pts.length; i++) { if (i) d += hav(pts[i - 1], pts[i]); if (d >= from && d <= to) out.push(pts[i]); if (d > to) break; }
-  return out;
 }
 
 // Linie (mit oder ohne Höhe) als neue IndooRado-Strecke: Punkte alle ≥ 8 m, Name, Rundkurs erkennen

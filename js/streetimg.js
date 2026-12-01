@@ -84,3 +84,49 @@ export function mount(box, si) {
   box.querySelector('.six').onclick = async () => { si.off = true; box.hidden = true; (await import('./util.js')).toast('Straßenbilder für diese Fahrt aus · dauerhaft unter ⚙️ Einstellungen › Fahransicht', 4500); };
   addEventListener('resize', clampPos);
 }
+
+/* ---------- Straßenbilder als Hilfe für die Landschaft ----------
+   Wo OpenStreetMap keine Flächen kennt, schaut die App kleine Vorschaubilder entlang der Strecke an (alle ~250 m) und
+   schätzt aus den Farben, was neben der Straße ist: Wald (viel Grün oben), Feld (Gelb/Braun unten), offen (viel Himmel)
+   oder Bebauung (Grau). Ergebnis an der Strecke: raw.mly = { s: [[Meter, Klasse], …] } mit Klassen wie bei loadLand. */
+const R2D = 180 / Math.PI, hav = (a, b) => { const dl = (b[0] - a[0]) / R2D, dn = (b[1] - a[1]) / R2D, x = Math.sin(dl / 2) ** 2 + Math.cos(a[0] / R2D) * Math.cos(b[0] / R2D) * Math.sin(dn / 2) ** 2; return 2 * 6371000 * Math.asin(Math.sqrt(x)); };
+function classify(img) {
+  const W = 64, H = 48, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d', { willReadFrequently: true });
+  g.drawImage(img, 0, 0, W, H); const d = g.getImageData(0, 0, W, H).data;
+  let veg = 0, sky = 0, gray = 0, field = 0, up = 0, lo = 0;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    if (x > W * .38 && x < W * .62 && y > H * .45) continue; // Straße in der Bildmitte unten auslassen
+    const o = (y * W + x) * 4, r = d[o] / 255, gg = d[o + 1] / 255, b = d[o + 2] / 255, mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), v = mx, s = mx ? (mx - mn) / mx : 0;
+    let h = 0; if (mx !== mn) h = mx === r ? 60 * (((gg - b) / (mx - mn)) % 6) : mx === gg ? 60 * ((b - r) / (mx - mn) + 2) : 60 * ((r - gg) / (mx - mn) + 4); if (h < 0) h += 360;
+    const isVeg = h > 60 && h < 170 && s > .16 && v > .1, isSky = (b >= r && b >= gg && v > .55 && s < .55) || (v > .86 && s < .12), isGray = s < .14 && v > .22 && v < .86, isField = h >= 28 && h <= 60 && s > .22 && v > .3;
+    if (y < H * .5) { up++; if (isVeg) veg++; else if (isSky) sky++; else if (isGray) gray++; }
+    else { lo++; if (isField) field++; if (isVeg) veg += .5; }
+  }
+  const V = veg / (up + lo * .5), S = sky / up, G = gray / up, F = field / lo;
+  return V > .42 ? 1 : G > .32 && V < .25 ? 7 : F > .28 ? 5 : S > .4 ? 6 : V > .25 ? 8 : 0;
+}
+export async function analyzeLand(raw, onProgress = () => { }) {
+  const tok = await token(); if (!tok) throw new Error('Kein Mapillary-Schlüssel');
+  const P = raw.pts, cum = [0]; for (let i = 1; i < P.length; i++) cum.push(cum[i - 1] + hav(P[i - 1], P[i]));
+  const total = cum.at(-1), SEG = 1500, want = [], out = [];
+  for (let d = 125; d < total; d += 250) want.push(d);
+  const at = d => { let i = cum.findIndex(c => c >= d); if (i < 0) i = P.length - 1; return P[i]; };
+  const nSeg = Math.ceil(total / SEG);
+  for (let k = 0; k < nSeg; k++) {
+    onProgress(`Straßenbilder werden ausgewertet … ${k + 1}/${nSeg}`);
+    const d0 = k * SEG, d1 = Math.min(total, d0 + SEG); let la0 = 90, la1 = -90, lo0 = 180, lo1 = -180;
+    for (let i = 0; i < P.length; i++) if (cum[i] >= d0 - 30 && cum[i] <= d1 + 30) { la0 = Math.min(la0, P[i][0]); la1 = Math.max(la1, P[i][0]); lo0 = Math.min(lo0, P[i][1]); lo1 = Math.max(lo1, P[i][1]); }
+    if (la0 > la1) continue;
+    const q = new URLSearchParams({ access_token: tok, fields: 'id,thumb_256_url,computed_geometry,is_pano,camera_type,captured_at', bbox: [lo0 - .0003, la0 - .0003, lo1 + .0003, la1 + .0003].map(v => v.toFixed(6)).join(','), limit: '200' });
+    let list = [];
+    try { const r = await fetch(API + '?' + q, { referrerPolicy: 'no-referrer' }); if (r.ok) list = ((await r.json()).data || []).filter(im => im.thumb_256_url && im.computed_geometry?.coordinates && !im.is_pano && !/spherical|equirect|fisheye/i.test(im.camera_type || '')); } catch (e) { }
+    for (const d of want.filter(x => x >= d0 && x < d1)) {
+      const p = at(d); let best = null, bd = 40;
+      for (const im of list) { const c = im.computed_geometry.coordinates, dd = hav(p, [c[1], c[0]]); if (dd < bd || (best && Math.abs(dd - bd) < 8 && (im.captured_at || 0) > (best.captured_at || 0))) { bd = Math.min(bd, dd); best = im; } }
+      if (!best) continue;
+      try { const r = await fetch(best.thumb_256_url, { referrerPolicy: 'no-referrer' }); if (!r.ok) continue; const bm = await createImageBitmap(await r.blob()); const cls = classify(bm); bm.close?.(); if (cls) out.push([Math.round(d), cls]); } catch (e) { }
+    }
+  }
+  raw.mly = { v: 1, at: new Date().toISOString(), s: out };
+  return out.length;
+}

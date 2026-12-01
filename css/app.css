@@ -2268,3 +2268,4 @@ details.rmtrim{display:block;text-align:center}details.rmtrim summary{cursor:poi
 @media (orientation:landscape) and (max-height:560px){
   .hud-top:not([data-user]){left:0!important;right:0!important;margin:0 auto;transform:none!important;width:min(400px,48vw);--tileh:50px;--tilefs:20px;--rsz:94px}
 }
+.opchecks input{flex:none}

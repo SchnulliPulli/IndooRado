@@ -393,6 +393,8 @@ export function prepare(raw) {
     }
     const cv = n && tunnels.length && n.dist < 90 ? cover(n.i * step) * smooth(90, 50, n.dist) : 0;
     if (n && n.dist < 40) h = lerp(lerp(n.ele - 0.7, h, smooth(RW + 1.3, RW * 7 + 9, n.dist)), h, cv);
+    // Echtes Gelände: Hang an der Straße abtragen bzw. aufschütten, damit er nicht über die Fahrbahn ragt
+    if (demAt && n && n.dist < 70 && !cv) { const e = Math.max(0, n.dist - RW - 1.6); h = Math.min(h, n.ele - .55 + e * .42); h = Math.max(h, n.ele - .9 - e * .9); }
     // Tunnel: Bergrücken über der Straße
     if (cv > 0) h = lerp(h, Math.max(h, n.ele + 13 + n.dist * .55 + hills * .5), cv);
     // Orte: Gelände flacher
@@ -443,6 +445,7 @@ export function prepare(raw) {
     latAt: d => lat0 - sample(z, d) / M_DEG, lonAt: d => lon0 + sample(x, d) / kx,
     heightAt, nearest, realTerrain: !!dem, dem, demAt,
     video: raw.video || null, vraw: raw.video ? { pts: raw.pts, tm: raw.tm } : null, // Videofahrt (Video bleibt auf dem Gerät)
-    osm: raw.osm?.b?.length ? raw.osm : null, geo: { lat0, lon0, kx }, realPlace: !raw.builtin && !raw.kit && (raw.src ? ['gpx', 'osm', 'osm-route', 'strava'].includes(raw.src) : /^[gp]-/.test(raw.id)), mapStyle: raw.mapStyle || null, land: raw.land?.p?.length ? raw.land : null, // echte Gebäude (OpenStreetMap) und Umrechnung Grad → Meter
+    osm: raw.osm?.b?.length ? raw.osm : null, geo: { lat0, lon0, kx }, mlyAt: raw.mly?.s?.length ? (S => d => { let lo = 0, hi = S.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (S[m][0] < d) lo = m + 1; else hi = m; } let b = S[lo]; if (lo && Math.abs(S[lo - 1][0] - d) < Math.abs(b[0] - d)) b = S[lo - 1]; return Math.abs(b[0] - d) < 200 ? b[1] : 0; })(raw.mly.s) : null, // Landschaft aus Straßenbildern
+    realPlace: !raw.builtin && !raw.kit && (raw.src ? ['gpx', 'osm', 'osm-route', 'strava'].includes(raw.src) : /^[gp]-/.test(raw.id)), mapStyle: raw.mapStyle || null, land: raw.land?.p?.length ? raw.land : null, // echte Gebäude (OpenStreetMap) und Umrechnung Grad → Meter
   };
 }

@@ -846,7 +846,7 @@ export class World {
   /* Geländekacheln */
   chunkKey(cx, cz) { return cx + ',' + cz; }
   buildChunk(cx, cz) {
-    const R = this.route, th = R.theme, res = this.Q.res, n = res + 1, s = CHUNK / res;
+    const R = this.route, th = R.theme, res = R.realTerrain ? Math.max(this.Q.res, 48) : this.Q.res, n = res + 1, s = CHUNK / res; // echtes Gelände: feineres Netz, damit Hänge die Straße nicht schneiden
     const pos = new Float32Array(n * n * 3), uv = new Float32Array(n * n * 2), colr = new Float32Array(n * n * 3);
     const x0 = cx * CHUNK, z0 = cz * CHUNK;
     const g0 = col(th.grass[0]), g1 = col(th.grass[1]), g2 = col(th.grass[2]), rockC = col(th.rock || '#7d7a74'), snowC = col('#f3f6f8'), sand = col('#d8c99a'), fields = th.fields?.map(f => f && col(f));
@@ -870,7 +870,7 @@ export class World {
       c.copy(g0).lerp(g1, nz).lerp(g2, smooth(.55, .9, nz2) * .6);
       // Flickenteppich aus Feldern (Lavendel, Weizen, Raps …) auf flachem Gelände
       if (fields && ny > .93) { const fx = Math.floor((x * .8 + z * .6) / 80), fz = Math.floor((-x * .6 + z * .8) / 50), fc = fields[(hash2(fx + 1000, fz + 2000) >>> 7) % fields.length]; if (fc) c.lerp(fc, .85); }
-      if (landAt) { const lc = landAt(x, z); if (lc) { const t = lc === 5 ? LC[5][(hash2(Math.floor((x * .8 + z * .6) / 70) + 1000, Math.floor((-x * .6 + z * .8) / 45) + 2000) >>> 7) % 5] : LC[lc]; if (t) c.lerp(t, lc === 4 ? .9 : .72); } }
+      { let lc = landAt ? landAt(x, z) : 0; if (!lc && R.mlyAt) { const q = R.nearest(x, z); if (q && q.dist < 140) lc = R.mlyAt(q.i * R.step); } if (lc) { const t = lc === 5 ? LC[5][(hash2(Math.floor((x * .8 + z * .6) / 70) + 1000, Math.floor((-x * .6 + z * .8) / 45) + 2000) >>> 7) % 5] : LC[lc]; if (t) c.lerp(t, lc === 4 ? .9 : .72); } }
       if (ny < .82) c.lerp(rockC, smooth(.82, .62, ny));
       if (R.water != null && y < R.water + 2.2) c.lerp(sand, smooth(R.water + 2.2, R.water + .3, y));
       if (y > th.snow + (nz - .5) * 120) c.lerp(snowC, smooth(th.snow, th.snow + 90, y + (nz - .5) * 120) * (ny > .6 ? 1 : .4));
@@ -882,7 +882,7 @@ export class World {
     const objs = { conifer: [], leafy: [], rock: [], tuft: [], house: [], palm: [], cactus: [] };
     const r = rng(hash2(cx + 5000, cz + 9000));
     const Q = this.Q.trees, treeline = th.snow - 220;
-    const tries = landAt ? Math.round(1100 * Q) : Math.round(420 * th.trees * Q);
+    const tries = landAt || R.mlyAt ? Math.round(1100 * Q) : Math.round(420 * th.trees * Q);
     for (let t = 0; t < tries; t++) {
       const x = x0 + r() * CHUNK, z = z0 + r() * CHUNK, nn = R.nearest(x, z), dist = nn ? nn.dist : 999;
       if (dist < 9) continue;
@@ -893,6 +893,8 @@ export class World {
       if (y > treeline) continue;
       // Echte Landnutzung: Bäume im Wald dicht, in Obstwiesen und Gebüsch locker, sonst nur einzelne
       let lc = landAt ? landAt(x, z) : -1; if (lc === 0 && dist > (R.land.r || 500) - 50) lc = -1; // außerhalb des geladenen Korridors: wie bisher
+      if (lc <= 0 && R.mlyAt && nn && dist < 160) { const m = R.mlyAt(nn.i * R.step); if (m) lc = m; } // sonst: was die Straßenbilder zeigen
+      if (lc < 0 && R.mlyAt && !landAt && r() > .38) continue; // ohne Kartendaten: weniger zufällige Bäume (es gibt ja mehr Versuche)
       if (lc >= 0) { if (lc === 4) continue; const keep = lc >= 1 && lc <= 3 ? 1 : lc === 8 ? .3 : lc === 9 ? .25 : lc === 7 ? .03 : .015; if (r() > keep) continue; }
       // Waldflächen: Rauschen bündelt Bäume
       else if (!th.cactus && fbm(x / 260, z / 260, 2, 13) < (th.trees > .8 ? -.35 : -.05) && dist > 30) continue;
