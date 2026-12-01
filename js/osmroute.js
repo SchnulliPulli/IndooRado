@@ -1,7 +1,6 @@
 // Routenplaner-Logik: Ortssuche (Nominatim), Routenberechnung für Räder (BRouter) und offizielle Radrouten aus
 // OpenStreetMap (Overpass: Routen-Relationen route=bicycle/mtb). Alles nur auf Knopfdruck bzw. beim Setzen von Wegpunkten.
 // Daten © OpenStreetMap-Mitwirkende (ODbL).
-const OVERPASS = 'https://overpass-api.de/api/interpreter';
 const R2D = 180 / Math.PI;
 export const hav = (a, b) => { const dl = (b[0] - a[0]) / R2D, dn = (b[1] - a[1]) / R2D, x = Math.sin(dl / 2) ** 2 + Math.cos(a[0] / R2D) * Math.cos(b[0] / R2D) * Math.sin(dn / 2) ** 2; return 2 * 6371000 * Math.asin(Math.sqrt(x)); };
 
@@ -32,15 +31,7 @@ export async function routeLeg(a, b, profile = 'trekking') {
   legCache.set(k, pts); return pts;
 }
 
-async function overpass(q, signal) {
-  for (let tr = 0; tr < 4; tr++) {
-    const r = await fetch(OVERPASS, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, signal });
-    if ([429, 500, 502, 503, 504].includes(r.status)) { await new Promise(f => setTimeout(f, 4000 * (tr + 1))); continue; }
-    if (!r.ok) throw new Error('Overpass antwortet mit ' + r.status);
-    return r.json();
-  }
-  throw new Error('Overpass ist gerade ausgelastet, bitte später erneut versuchen');
-}
+const overpass = async (q, signal) => (await import('./overpass.js')).overpass(q, { signal });
 
 // Offizielle Radrouten (Relationen) im Kartenausschnitt oder nach Name
 const NET = { icn: ['🌍', 'International'], ncn: ['🇩🇪', 'National'], rcn: ['🗺️', 'Regional'], lcn: ['📍', 'Lokal'], imtb: ['⛰️', 'MTB'], nmtb: ['⛰️', 'MTB'], rmtb: ['⛰️', 'MTB'], lmtb: ['⛰️', 'MTB'] };

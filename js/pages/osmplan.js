@@ -49,13 +49,18 @@ export async function render(el) {
     const G = geo(), c = cv.getContext('2d'), tz = clamp(Math.round(M.z), 1, T.STYLES[M.style].max), sc = 2 ** (M.z - tz), ts = 256 * sc * G.d;
     c.fillStyle = '#e9e5dd'; c.fillRect(0, 0, G.w, G.h);
     const fx = T.lon2x(M.lon, tz) - G.w / 2 / ts, fy = T.lat2y(M.lat, tz) - G.h / 2 / ts, n = 2 ** tz;
+    const sub = (st, tx, ty, X, Y) => {
+      for (let d = 1; d <= 6 && tz - d >= 0; d++) { const k = 2 ** d, nn = 2 ** (tz - d), px = Math.floor(tx / k), py = Math.floor(ty / k), b = T.ready(st, tz - d, ((px % nn) + nn) % nn, py); if (b) { const q = 256 / k; c.drawImage(b, (tx - px * k) * q, (ty - py * k) * q, q, q, X, Y, ts + .5, ts + .5); return true; } }
+      let any = false; const n2 = 2 * n;
+      for (const [a2, b2] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const ch = T.ready(st, tz + 1, (((2 * tx + a2) % n2) + n2) % n2, 2 * ty + b2); if (ch) { c.drawImage(ch, X + a2 * ts / 2, Y + b2 * ts / 2, ts / 2 + .5, ts / 2 + .5); any = true; } }
+      return any;
+    };
     for (let ty = Math.floor(fy); ty < fy + G.h / ts; ty++) for (let tx = Math.floor(fx); tx < fx + G.w / ts; tx++) {
       if (ty < 0 || ty >= n) continue;
       const X = (tx - fx) * ts, Y = (ty - fy) * ts, bm = T.ready(M.style, tz, ((tx % n) + n) % n, ty);
       if (bm) { c.drawImage(bm, X, Y, ts + .5, ts + .5); continue; }
-      // Ersatz aus der gröberen Kachel, bis die richtige da ist
-      const pb = T.ready(M.style, tz - 1, ((Math.floor(tx / 2) % (n / 2)) + n / 2) % (n / 2), Math.floor(ty / 2));
-      if (pb) c.drawImage(pb, (tx % 2) * 128, (ty % 2) * 128, 128, 128, X, Y, ts + .5, ts + .5);
+      // Ersatz, bis die richtige Kachel da ist: gröbere oder feinere Stufe, sonst der vorige Kartenstil
+      if (!sub(M.style, tx, ty, X, Y) && M.prevStyle) { const pb = T.ready(M.prevStyle, tz, ((tx % n) + n) % n, ty); if (pb) c.drawImage(pb, X, Y, ts + .5, ts + .5); else sub(M.prevStyle, tx, ty, X, Y); }
       T.tile(M.style, tz, tx, ty).then(b => b && draw());
     }
     const line = (pts, col, wd, dash) => { if (!pts?.length) return; c.strokeStyle = col; c.lineWidth = wd * G.d; c.setLineDash(dash ? dash.map(x => x * G.d) : []); c.beginPath(); pts.forEach((p, i) => { const [x, y] = toPx(p[0], p[1], G); i ? c.lineTo(x, y) : c.moveTo(x, y); }); c.stroke(); c.setLineDash([]); };
@@ -99,9 +104,9 @@ export async function render(el) {
     saveView();
   };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
-  cv.addEventListener('wheel', e => { e.preventDefault(); const p = pos(e); zoomAt(e.deltaY < 0 ? .5 : -.5, p[0], p[1]); }, { passive: false });
+  cv.addEventListener('wheel', e => { e.preventDefault(); const p = pos(e), dz = clamp(-e.deltaY * (e.deltaMode === 1 ? .08 : e.ctrlKey ? .01 : .0028), -.75, .75); if (dz) zoomAt(dz, p[0], p[1]); }, { passive: false });
   el.querySelector('.opzoom').onclick = e => { const b = e.target.closest('[data-zm]'); if (!b) return; const G = geo(); zoomAt(+b.dataset.zm, G.w / 2, G.h / 2); };
-  $('#opStyle', el).onchange = e => { M.style = e.target.value; M.z = Math.min(M.z, T.STYLES[M.style].max); saveView(); draw(); };
+  $('#opStyle', el).onchange = e => { M.prevStyle = M.style; M.style = e.target.value; M.z = Math.min(M.z, T.STYLES[M.style].max); saveView(); draw(); };
   const ro = new ResizeObserver(() => draw()); ro.observe(cv);
   // ---------- Ortssuche ----------
   const search = async () => {

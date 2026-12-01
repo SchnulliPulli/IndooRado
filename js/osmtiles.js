@@ -21,25 +21,26 @@ export const y2lat = (y, z) => { const n = Math.PI - 2 * Math.PI * y / 2 ** z; r
 // Einwilligung (einmal); ohne Anmeldung keine Anfragen ins Internet
 export async function allowTiles(force = false) {
   try { const O = await import('./online/client.js'); if (!O.loggedIn()) return false; } catch (e) { return false; }
-  return consent('osmmap', 1, { force, title: 'Echte Karten (OpenStreetMap)', html: `<p>Für echte Karten, den Routenplaner und offizielle Radrouten ruft IndooRado Daten bei OpenStreetMap-Diensten ab:</p>
+  return consent('osmmap', 2, { force, title: 'Echte Karten (OpenStreetMap)', html: `<p>Für echte Karten, den Routenplaner und offizielle Radrouten ruft IndooRado Daten bei OpenStreetMap-Diensten ab:</p>
     <ul class="small"><li><b>Kartenkacheln</b>: tile.openstreetmap.org (OpenStreetMap Foundation, UK), tile-cyclosm.openstreetmap.fr (OpenStreetMap France) bzw. tile.opentopomap.org (OpenTopoMap, Deutschland)</li>
     <li><b>Ortssuche</b>: nominatim.openstreetmap.org (OpenStreetMap Foundation)</li>
-    <li><b>Routenberechnung</b>: brouter.de</li><li><b>Radrouten, Wald und Wasser</b>: overpass-api.de (FOSSGIS e.V., Deutschland)</li></ul>
+    <li><b>Routenberechnung</b>: brouter.de</li><li><b>Radrouten, Gebäude, Wald und Wasser</b>: overpass-api.de (FOSSGIS e.V., Deutschland), bei Überlastung die öffentlichen Spiegelserver overpass.private.coffee und overpass.kumi.systems</li></ul>
     <p>Übertragen werden der <b>Kartenausschnitt</b> bzw. die <b>Wegpunkte</b> und – technisch bedingt – deine <b>IP-Adresse</b>. Keine Konto-, Fahrt- oder Gesundheitsdaten.</p>
     <p class="small muted">${OSM_COPY}. Abrufe nur, solange du eine Karte ansiehst oder planst.</p>` });
 }
 // Schon erlaubt? (ohne Nachfrage, z. B. für die Minikarte während der Fahrt)
-export const tilesAllowed = () => profile.consents?.osmmap === 1;
+export const tilesAllowed = () => profile.consents?.osmmap === 2;
 
 // Kachel-Zwischenspeicher (höchstens 600 Kacheln im Speicher), höchstens 6 Abrufe gleichzeitig
 const cache = new Map(), done = new Map(); let active = 0; const waitQ = [];
-const slot = () => active < 6 ? (active++, Promise.resolve()) : new Promise(r => waitQ.push(r));
-const free = () => { const n = waitQ.shift(); if (n) n(); else active--; };
+// Neueste Anfragen zuerst (beim Zoomen und Verschieben sind die alten meist nicht mehr zu sehen); zu alte verfallen
+const slot = () => active < 6 ? (active++, Promise.resolve(true)) : new Promise(r => { waitQ.push(r); if (waitQ.length > 150) waitQ.shift()(false); });
+const free = () => { const n = waitQ.pop(); if (n) n(true); else active--; };
 export function tile(style, z, x, y) {
   const S = STYLES[style] || STYLES.osm, n = 2 ** z; x = ((x % n) + n) % n; if (y < 0 || y >= n) return Promise.resolve(null);
   const k = style + '/' + z + '/' + x + '/' + y;
   if (cache.has(k)) { const v = cache.get(k); cache.delete(k); cache.set(k, v); return v; }
-  const p = (async () => { await slot(); try { const r = await fetch(S.url(z, x, y), { mode: 'cors', credentials: 'omit' }); if (!r.ok) throw new Error('HTTP ' + r.status); const bm = await createImageBitmap(await r.blob()); done.set(k, bm); if (done.size > 600) done.delete(done.keys().next().value); return bm; } catch (e) { cache.delete(k); return null; } finally { free(); } })();
+  const p = (async () => { if (!(await slot())) { cache.delete(k); return null; } try { const r = await fetch(S.url(z, x, y), { mode: 'cors', credentials: 'omit' }); if (!r.ok) throw new Error('HTTP ' + r.status); const bm = await createImageBitmap(await r.blob()); done.set(k, bm); if (done.size > 600) done.delete(done.keys().next().value); return bm; } catch (e) { cache.delete(k); return null; } finally { free(); } })();
   cache.set(k, p); if (cache.size > 600) cache.delete(cache.keys().next().value);
   return p;
 }

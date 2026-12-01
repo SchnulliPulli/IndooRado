@@ -1,7 +1,7 @@
 // Echte Gebäude aus OpenStreetMap entlang einer importierten Strecke (Overpass-API, Server der FOSSGIS e.V. in Deutschland).
 // Abgefragt wird nur ein Korridor von 150 m um die Strecke. Daten: © OpenStreetMap-Mitwirkende, Lizenz ODbL.
 // Gespeichert lokal an der Strecke (nicht im Abgleich, zu groß); auf anderen Geräten bei Bedarf neu laden.
-const API = 'https://overpass-api.de/api/interpreter', CORR = 150, MAXB = 20000;
+const CORR = 150, MAXB = 20000;
 export const OSM_ATTR = '© OpenStreetMap-Mitwirkende (ODbL)';
 const R2D = 180 / Math.PI, hav = (a, b) => { const dl = (b[0] - a[0]) / R2D, dn = (b[1] - a[1]) / R2D, x = Math.sin(dl / 2) ** 2 + Math.cos(a[0] / R2D) * Math.cos(b[0] / R2D) * Math.sin(dn / 2) ** 2; return 2 * 6371000 * Math.asin(Math.sqrt(x)); };
 // Strecken mit echter Lage (GPX, Strava). Eingebaute und Baukasten-Strecken liegen an erfundenen Orten.
@@ -17,22 +17,20 @@ function heightOf(tags) {
 function corridors(pts) {
   const s = [pts[0]]; let acc = 0;
   for (let i = 1; i < pts.length; i++) { acc += hav(pts[i - 1], pts[i]); if (acc >= 80) { s.push(pts[i]); acc = 0; } }
-  s.push(pts.at(-1)); const out = []; for (let i = 0; i < s.length; i += 140) out.push(s.slice(Math.max(0, i - 1), i + 140)); return out;
+  s.push(pts.at(-1)); const out = []; for (let i = 0; i < s.length; i += 40) out.push(s.slice(Math.max(0, i - 1), i + 40)); return out;
 }
+// Umrissbox (s,w,n,e) eines Abschnitts mit Rand in Metern – Box-Abfragen sind für Overpass viel leichter als „around“
+const bboxOf = (part, m) => { let s = 90, w = 180, n = -90, e = -180; for (const p of part) { s = Math.min(s, p[0]); n = Math.max(n, p[0]); w = Math.min(w, p[1]); e = Math.max(e, p[1]); }
+  const dl = m / 111320, dn = m / (111320 * Math.cos((s + n) / 2 / R2D)); return [s - dl, w - dn, n + dl, e + dn].map(v => v.toFixed(5)).join(','); };
 export async function loadBuildings(raw, onProgress = () => { }) {
   const parts = corridors(raw.pts), seen = new Set(), b = [];
   for (let i = 0; i < parts.length; i++) {
     onProgress(`Gebäude werden geladen … Abschnitt ${i + 1}/${parts.length}`);
-    const line = parts[i].map(p => `${p[0].toFixed(5)},${p[1].toFixed(5)}`).join(',');
-    const q = `[out:json][timeout:90];way["building"](around:${CORR},${line});out tags geom qt;`;
-    let res = null;
-    for (let tr = 0; tr < 4 && !res; tr++) {
-      try { const r = await fetch(API, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
-        if ([429, 500, 502, 503, 504].includes(r.status)) { if (tr === 3) throw new Error('Overpass ist gerade ausgelastet (' + r.status + ')'); onProgress(`Server ausgelastet, neuer Versuch in ${5 * (tr + 1)} s …`); await new Promise(f => setTimeout(f, 5000 * (tr + 1))); continue; }
-        if (!r.ok) throw new Error('Overpass antwortet mit ' + r.status); res = await r.json(); } catch (e) { if (tr === 3) throw e; await new Promise(f => setTimeout(f, 3000)); }
-    }
+    const q = `[out:json][timeout:60];way["building"](${bboxOf(parts[i], CORR)});out tags geom qt;`;
+    const { overpass } = await import('./overpass.js'), res = await overpass(q, { onProgress });
+    const near = (la, lo) => parts[i].some(p => hav(p, [la, lo]) < CORR + 60);
     for (const w of res?.elements || []) {
-      if (w.type !== 'way' || seen.has(w.id) || !Array.isArray(w.geometry) || w.geometry.length < 4) continue; seen.add(w.id);
+      if (w.type !== 'way' || seen.has(w.id) || !Array.isArray(w.geometry) || w.geometry.length < 4 || !near(w.geometry[0].lat, w.geometry[0].lon)) continue; seen.add(w.id);
       const g = w.geometry, tags = w.tags || {}, lat0 = Math.round(g[0].lat * 1e6), lon0 = Math.round(g[0].lon * 1e6), d = [];
       let pl = lat0, pn = lon0; for (let k = 1; k < g.length - 1; k++) { const la = Math.round(g[k].lat * 1e6), lo = Math.round(g[k].lon * 1e6); d.push(la - pl, lo - pn); pl = la; pn = lo; }
       const rs = tags['roof:shape'] || '', roof = rs === 'flat' ? 0 : /gabled|hipped|pyramidal|gambrel|mansard|half|saltbox|skillion|round|dome/.test(rs) ? 1 : -1;
@@ -40,7 +38,7 @@ export async function loadBuildings(raw, onProgress = () => { }) {
       if (b.length >= MAXB) break;
     }
     if (b.length >= MAXB) break;
-    if (i < parts.length - 1) await new Promise(f => setTimeout(f, 1200)); // fair zur kostenlosen Schnittstelle
+    if (i < parts.length - 1) await new Promise(f => setTimeout(f, 600)); // fair zur kostenlosen Schnittstelle
   }
   raw.osm = { v: 2, at: new Date().toISOString(), n: b.length, b };
   return b.length;
@@ -95,27 +93,22 @@ export async function loadLand(raw, onProgress = () => { }) {
   const NA = 'wood|water|scrub|heath|grassland|wetland';
   for (let i = 0; i < parts.length; i++) {
     onProgress(`Wald und Wasser werden geladen … Abschnitt ${i + 1}/${parts.length}`);
-    const line = parts[i].map(p => `${p[0].toFixed(5)},${p[1].toFixed(5)}`).join(','), A = `(around:500,${line})`;
-    const q = `[out:json][timeout:120];(way["landuse"~"^(${LU})$"]${A};way["natural"~"^(${NA})$"]${A};way["waterway"="riverbank"]${A};relation["type"="multipolygon"]["landuse"~"^(${LU})$"]${A};relation["type"="multipolygon"]["natural"~"^(${NA})$"]${A};);out geom qt;`;
-    let res = null;
-    for (let tr = 0; tr < 4 && !res; tr++) {
-      try { const r = await fetch(API, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
-        if ([429, 500, 502, 503, 504].includes(r.status)) { if (tr === 3) throw new Error('Overpass ist gerade ausgelastet (' + r.status + ')'); onProgress(`Server ausgelastet, neuer Versuch in ${5 * (tr + 1)} s …`); await new Promise(f => setTimeout(f, 5000 * (tr + 1))); continue; }
-        if (!r.ok) throw new Error('Overpass antwortet mit ' + r.status); res = await r.json(); } catch (e) { if (tr === 3) throw e; await new Promise(f => setTimeout(f, 3000)); }
-    }
+    const bb = bboxOf(parts[i], 500), A = `(${bb})`;
+    const q = `[out:json][timeout:90];(way["landuse"~"^(${LU})$"]${A};way["natural"~"^(${NA})$"]${A};way["waterway"="riverbank"]${A};relation["type"="multipolygon"]["landuse"~"^(${LU})$"]${A};relation["type"="multipolygon"]["natural"~"^(${NA})$"]${A};);out geom(${bb}) qt;`;
+    const { overpass } = await import('./overpass.js'), res = await overpass(q, { onProgress });
     for (const el of res?.elements || []) {
       const k = el.type + el.id; if (seen.has(k)) continue; seen.add(k);
       const cls = landClass(el.tags || {}); if (!cls) continue;
-      if (el.type === 'way' && Array.isArray(el.geometry)) { const p = pack(cls, el.geometry); if (p) { P.push(p); nPts += p[3].length / 2; } }
+      if (el.type === 'way' && Array.isArray(el.geometry)) { const p = pack(cls, el.geometry.filter(g => g && g.lat != null)); if (p) { P.push(p); nPts += p[3].length / 2; } }
       else if (el.type === 'relation') {
-        const mem = el.members || [], geo = role => mem.filter(m => m.type === 'way' && (m.role || 'outer') === role && Array.isArray(m.geometry) && m.geometry.length > 1).map(m => m.geometry);
+        const mem = el.members || [], geo = role => mem.filter(m => m.type === 'way' && (m.role || 'outer') === role && Array.isArray(m.geometry) && m.geometry.length > 1).map(m => m.geometry.filter(g => g && g.lat != null)).filter(g => g.length > 1);
         for (const r of rings(geo('outer'))) { const p = pack(cls, r); if (p) { P.push(p); nPts += p[3].length / 2; } }
         if (cls <= 4) for (const r of rings(geo('inner'))) { const p = pack(cls === 4 ? 6 : 10, r); if (p) { P.push(p); nPts += p[3].length / 2; } } // Inseln, Lichtungen
       }
       if (nPts > 400000) break;
     }
     if (nPts > 400000) break;
-    if (i < parts.length - 1) await new Promise(f => setTimeout(f, 1200));
+    if (i < parts.length - 1) await new Promise(f => setTimeout(f, 600));
   }
   raw.land = { v: 1, at: new Date().toISOString(), n: P.length, p: P };
   return P.length;
