@@ -249,12 +249,16 @@ const DAV = {
 };
 const saveTok = c => kv.set('sync', c);
 const EXT = () => isOAuth(sync.cfg.mode) ? backend(sync.cfg, saveTok) : sync.cfg.mode === 'dsm' ? DSM : DAV;
-const B = () => ON ? SBK : EXT();
+// Während eines Abgleichs kann die Online-Verbindung wegfallen (Konto wird gerade neu verbunden, Sitzung erneuert, abgemeldet).
+// Ohne eigenen Cloud-Speicher gibt es dann kein Ziel: Abgleich still abbrechen, der nächste läuft nach dem Verbinden.
+const gone = () => Object.assign(new Error('Abgleich abgebrochen: Verbindung zum Konto wurde gerade neu aufgebaut'), { aborted: true });
+const B = () => { if (ON) return SBK; if (!extConfigured()) throw gone(); return EXT(); };
 async function prep() {
   if (ON) return;
   await prepExt();
 }
 async function prepExt() {
+  if (!extConfigured()) throw gone();
   if (sync.cfg.mode === 'dsm') await ensureSid();
   else if (isOAuth(sync.cfg.mode)) { try { await fresh(sync.cfg, saveTok); } catch (e) { if (e.login) { sync.needLogin = true; bus.emit('sync'); } throw e; } }
 }
@@ -406,7 +410,8 @@ async function guarded(fn) {
   // Tresor-Zustand bei jedem Abgleich frisch lesen: ein anderes Gerät kann ihn inzwischen ein-, aus- oder neu eingeschaltet haben
   if (ON) { try { await loadVault(SBK); } catch (e) { } }
   try { const res = await fn(); await mark(); return res; }
-  catch (e) { if (e.login) sync.needLogin = true;
+  catch (e) { if (e.aborted) { sync.error = null; bus.emit('sync'); return null; } // kein Fehler, nur unterbrochen
+    if (e.login) sync.needLogin = true;
     // Gesperrt gemeldet, aber inzwischen entsperrt: nicht als gesperrt anzeigen, gleich noch einmal abgleichen
     if (e.locked && vault.status === 'on') { sync.locked = false; sync.error = null; setTimeout(() => pushNow().catch(() => { }), 300); return null; }
     sync.locked = !!e.locked; sync.error = e.message === 'Failed to fetch' ? (isOAuth(sync.cfg?.mode) ? providerName() + ' nicht erreichbar (Internetverbindung?)' : 'NAS nicht erreichbar oder Zugriff von dieser Adresse nicht freigegeben (siehe Einrichtung)') : e.message; bus.emit('sync'); throw e; }
