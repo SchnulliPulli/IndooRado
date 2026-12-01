@@ -2129,3 +2129,7 @@ details.rmtrim{display:block;text-align:center}details.rmtrim summary{cursor:poi
   .histleft .hcal{margin:0}.histleft .hcgrid,.histleft .hcal>.row.between,.histleft .hcal>p{max-width:none}
   .histright{min-width:0}
 }
+/* Rand der Watt-Anzeige oben an der geraden Kante weiterführen (Sehne bei 15 % Höhe: 14,3 % bis 85,7 % der Breite) */
+.hbox.main.ringed::before{content:'';position:absolute;top:15%;left:14.2%;right:14.2%;height:2px;background:color-mix(in srgb,var(--hudacc,#ff6a3d) 55%,transparent);pointer-events:none;z-index:1}
+.ridewrap[data-hudstyle=clear] .hbox.main.ringed::before{display:none}
+.ridewrap[data-hudstyle=race] .hbox.main.ringed::before{background:#e10600;height:3px}
