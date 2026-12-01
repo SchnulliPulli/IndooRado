@@ -47,6 +47,7 @@ export function joinRoute(routeId, me) {
       if (!known) api.onChange?.();
     });
     ch.on('presence', { event: 'leave' }, ({ key }) => { if (peers.delete(key)) api.onChange?.(); });
+    ch.on('presence', { event: 'join' }, ({ key }) => { if (key !== sid) setTimeout(() => api.sendNow?.(), 300); }); // neuer Mitfahrer sieht einen sofort
     ch.on('broadcast', { event: 'mp' }, ({ payload: m }) => {
       if (!m || (m.to !== sid && !(m.t === 'emo' && m.to === '*')) || typeof m.from !== 'string' || m.from.length > 40 || !['rideon', 'ch', 'emo', 'item'].includes(m.t)) return; // emo: Geste an alle auf der Strecke
       const kind = (m.t === 'item' ? ['banana', 'cloud', 'tire'] : ['chase', 'defend', 'sprint']).includes(m.kind) ? m.kind : null;
@@ -69,9 +70,11 @@ export function joinRoute(routeId, me) {
       if (st === 'SUBSCRIBED') {
         setSt('on'); clearInterval(timer); failed = false; import('./connlog.js').then(L => L.log('ok', 'Fahrt', 'Fahrt-Kanal verbunden'));
         try { await ch.track({ since: Date.now() }); } catch (e) { }
-        const tx = () => { const s = me(); if (s) { api.sent++; ch.send({ type: 'broadcast', event: 'pos', payload: { id: sid, name: online.profile?.display_name || 'Fahrer', ...s } }); } };
-        api.sendNow = tx; // z. B. direkt nach dem Beamen, damit die anderen einen sofort an der neuen Stelle sehen
-        tx(); timer = setInterval(tx, 1000);
+        // Allein auf der Strecke: nur alle 10 s senden (spart Echtzeit-Nachrichten), sobald jemand dazukommt: jede Sekunde
+        let n = 0; const others = () => { try { return Object.keys(ch.presenceState?.() || {}).some(k => k !== sid); } catch (e) { return true; } };
+        const tx = force => { const s = me(); if (!s) return; if (force !== true && !others() && (n++ % 10)) return; api.sent++; ch.send({ type: 'broadcast', event: 'pos', payload: { id: sid, name: online.profile?.display_name || 'Fahrer', ...s } }); };
+        api.sendNow = () => tx(true); // z. B. direkt nach dem Beamen, damit die anderen einen sofort an der neuen Stelle sehen
+        tx(true); timer = setInterval(tx, 1000);
       } else if ((st === 'CHANNEL_ERROR' || st === 'TIMED_OUT' || st === 'CLOSED') && !failed) {
         failed = true; clearInterval(timer); setSt('error'); import('./connlog.js').then(L => L.log('bad', 'Fahrt', 'Fahrt-Kanal: ' + st + (err ? ' – ' + err.message : ''))); if (err) console.warn('Live:', st, err.message);
         // Erst abwarten: meist verbindet die Bibliothek den Kanal selbst wieder. Nur einen weiterhin toten Kanal ersetzen.

@@ -132,7 +132,9 @@ export async function render(el, [rid]) {
   });
   $('#rOsmOff', el)?.addEventListener('click', async () => { delete cur.osm; await saveRoute(cur); render(el, [cur.id]); });
   $('#rDemOff', el)?.addEventListener('click', async () => { delete cur.dem; cur.realTerrain = false; await saveRoute(cur); render(el, [cur.id]); });
-  $('#rDel', el)?.addEventListener('click', async () => { if (await dialog({ title: 'Strecke löschen?', buttons: [{ label: 'Abbrechen', value: false }, { label: 'Löschen', value: true, cls: 'danger' }] })) { await deleteRoute(cur.id); if (sel.routeId === cur.id) { sel.routeId = 'b-hills'; saveSel(); } location.hash = '#/routes'; } });
+  $('#rDel', el)?.addEventListener('click', async () => { if (await dialog({ title: 'Strecke löschen?', buttons: [{ label: 'Abbrechen', value: false }, { label: 'Löschen', value: true, cls: 'danger' }] })) { await deleteRoute(cur.id); if (sel.routeId === cur.id) { sel.routeId = 'b-hills'; saveSel(); } toast('Strecke gelöscht', 1800);
+    // sofort neu zeichnen (bei gleicher Adresse löst das Ändern des Hashs kein Neuladen aus)
+    if (location.hash !== '#/routes') history.replaceState(null, '', location.pathname + location.search + '#/routes'); render(el, []); } });
 }
 
 /* ---------- Videofahrt anlegen: GPX + Video ---------- */

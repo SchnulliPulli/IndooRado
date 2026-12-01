@@ -31,17 +31,23 @@ const sbErr = e => e?.message && e.message !== '{}' ? e.message : (e?.status ?? 
 // Online-Speicher (Supabase). Ist der Tresor eingeschaltet, wird jede Datei vor dem Hochladen verschlüsselt und nach dem
 // Herunterladen entschlüsselt (siehe vault.js). Ohne Schlüssel auf diesem Gerät wird nichts unverschlüsselt hochgeladen.
 const typeOf = rel => /\.jpe?g$/.test(rel) ? 'image/jpeg' : /\.json$/.test(rel) ? 'application/json' : 'application/octet-stream';
+// Fahrten komprimiert ablegen (gzip, ~85 % kleiner); beim Lesen werden komprimierte und alte Dateien erkannt
+const canGz = typeof CompressionStream !== 'undefined';
+async function gz(body) { const b = body instanceof Blob ? body : new Blob([body]); return new Blob([await new Response(b.stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer()]); }
+async function ungz(blob, rel) { const h = new Uint8Array(await blob.slice(0, 2).arrayBuffer()); if (h[0] !== 0x1f || h[1] !== 0x8b || typeof DecompressionStream === 'undefined') return blob; return new Blob([await new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()], { type: typeOf(rel) }); }
 async function vaultReady() { if (vault.status === 'unknown') await loadVault(SBK); }
 const SBK = {
   p: rel => `${ON.uid}/sync/${rel}`.replace(/\/+$/, ''),
   async mkdir() { },
   async put(rel, body, type) {
     await vaultReady();
+    if (canGz && /^rides\/.+\.json$/.test(rel)) { body = await gz(body); type = 'application/octet-stream'; }
     if (vault.status === 'locked') { const e = new Error('Online-Daten sind verschlüsselt: bitte unter Konto › Tresor das Tresor-Passwort eingeben.'); e.locked = true; throw e; }
     if (vault.status === 'on') return SBK.putRaw(rel, new Blob([await encrypt(body instanceof Blob ? body : String(body))], { type: 'application/octet-stream' }), 'application/octet-stream');
     return SBK.putRaw(rel, body, type);
   },
-  async get(rel) {
+  async get(rel) { const b = await SBK.getPlain(rel); return b && /^rides\//.test(rel) ? ungz(b, rel) : b; },
+  async getPlain(rel) {
     await vaultReady();
     const b = await SBK.getRaw(rel); if (!b) return null;
     const u8 = new Uint8Array(await b.arrayBuffer());
