@@ -44,7 +44,7 @@ export async function connect(kind) {
   let device;
   try { device = await navigator.bluetooth.requestDevice(OPTS[kind]); }
   catch (e) { if (e.name !== 'NotFoundError') log('Auswahl: ' + e.message); else log('Auswahl abgebrochen.'); return; }
-  const map = await kv.get('devmap', {}); map[device.id] = kind; kv.set('devmap', map);
+  const map = await kv.get('devmap', {}); map[device.id] = { kind, name: device.name || '', at: Date.now() }; kv.set('devmap', map);
   attach(kind, device);
 }
 function attach(kind, device) {
@@ -90,13 +90,34 @@ async function readBattery(d, srv) {
   try { const s = await srv.getPrimaryService(U.batt); const c = await s.getCharacteristic(U.battL); d.battery = (await c.readValue()).getUint8(0); bus.emit('dev', { kind: d.kind, st: status[d.kind] }); } catch (e) { }
 }
 
-// Bereits erlaubte Geräte ohne Auswahldialog neu verbinden (wo der Browser das kann)
+// Zuletzt genutzte Geräte (Name je Art), für die Schnellauswahl
+export async function knownDevices() {
+  const map = await kv.get('devmap', {}), out = {};
+  for (const [id, v] of Object.entries(map)) { const e = typeof v === 'string' ? { kind: v, name: '' } : v; if (!e.name) continue; if (!out[e.kind] || (e.at || 0) > (out[e.kind].at || 0)) out[e.kind] = { ...e, id }; }
+  return out;
+}
+// Ein bekanntes Gerät mit einem Antippen wieder verbinden: Auswahlfenster zeigt nur noch dieses Gerät (geht in jedem
+// Browser mit Web Bluetooth, braucht aber wie jede Gerätewahl einen Klick)
+export async function reconnectByName(kind, name) {
+  const s = support(); if (!s.ok) { log(s.text); bus.emit('bt-unsupported', s); return false; }
+  let device;
+  try { device = await navigator.bluetooth.requestDevice({ filters: [{ name }], optionalServices: OPTS[kind].optionalServices }); }
+  catch (e) { log(e.name === 'NotFoundError' ? 'Auswahl abgebrochen oder ' + name + ' nicht gefunden (eingeschaltet und in der Nähe?).' : 'Auswahl: ' + e.message); return false; }
+  const map = await kv.get('devmap', {}); map[device.id] = { kind, name: device.name || name, at: Date.now() }; kv.set('devmap', map);
+  attach(kind, device); return true;
+}
+// Bereits erlaubte Geräte ohne Auswahldialog neu verbinden. Das geht nur, wenn der Browser der App ihre erlaubten
+// Geräte zurückgibt (navigator.bluetooth.getDevices). Chrome macht das bisher oft nur mit einer Zusatzeinstellung.
+// Ergebnis: { n: Anzahl gesuchter Geräte, why: Grund, falls keins gesucht wird }
 export async function reconnectKnown() {
-  if (!support().ok || !navigator.bluetooth.getDevices) return 0;
+  if (!support().ok) return { n: 0, why: 'nobt' };
+  if (!navigator.bluetooth.getDevices) return { n: 0, why: 'noapi' };
   const map = await kv.get('devmap', {});
-  let n = 0;
-  for (const device of await navigator.bluetooth.getDevices()) {
-    const kind = map[device.id]; if (!kind || devs[kind]) continue;
+  let n = 0, list = [];
+  try { list = await navigator.bluetooth.getDevices(); } catch (e) { return { n: 0, why: 'noapi' }; }
+  if (!list.length) return { n: 0, why: Object.keys(map).length ? 'empty' : 'none' };
+  for (const device of list) {
+    const v = map[device.id], kind = typeof v === 'string' ? v : v?.kind; if (!kind || devs[kind]) continue;
     n++;
     try {
       if (device.watchAdvertisements) {
@@ -108,7 +129,7 @@ export async function reconnectKnown() {
     } catch (e) { attach(kind, device); }
   }
   if (n) log(n + ' bekannte Geräte werden gesucht …');
-  return n;
+  return { n, why: n ? '' : 'connected' };
 }
 
 /* ---------------- FTMS ---------------- */

@@ -43,13 +43,15 @@ export async function render(el, params = []) {
       ${RNG('p', 'volFx', 'Effekte gesamt', 0, 1, .05, profile.volFx, FMT.volFx)}
       <h2 style="margin-top:14px">Musik</h2>
       ${SEL('p', 'music', 'Musik während der Fahrt', Object.entries(MUSIC), 'off')}
+      ${RNG('p', 'volMusic', 'Lautstärke Musik', 0, 1, .05, profile.volMusic ?? .35, FMT.volMusic)}
+      <details class="subfold"><summary>Weitere Musik-Optionen</summary><div class="subbody">
       ${SEL('p', 'musicFollow', 'Musik wird intensiver mit …', [['power', 'der Leistung (Anteil an der FTP)'], ['hr', 'dem Puls (zwischen Ruhe- und Maximalpuls)']], 'power')}
       ${SEL('p', 'musicTrack', 'Stück', [['auto', 'Automatisch wechseln (alle 32 Takte)'], ['0', 'Stück 1'], ['1', 'Stück 2'], ['2', 'Stück 3 (falls vorhanden)']], 'auto')}
       ${SEL('p', 'musicTempo', 'Tempo', [['style', 'Wie der Stil vorgibt'], ['cadence', 'Im Takt meiner Trittfrequenz'], ['fixed', 'Festes Tempo (Regler unten)']], 'style')}
       ${RNG('p', 'musicBpm', 'Festes Tempo', 60, 180, 2, profile.musicBpm ?? 120, FMT.musicBpm)}
       ${SW('p', 'musicDrums', 'Schlagzeug', 'Aus = nur Flächen und Bass')}
       ${SW('p', 'musicLead', 'Melodie und Arpeggios')}
-      ${RNG('p', 'volMusic', 'Lautstärke Musik', 0, 1, .05, profile.volMusic ?? .35, FMT.volMusic)}
+      </div></details>
       <p class="small muted">Die erzeugte Musik passt sich deiner Intensität an: Bei harten Intervallen kommen Hi-Hats und Arpeggios dazu, in Pausen wird sie leiser. „Eigene Musikdateien“ spielt deine Dateien in zufälliger Reihenfolge, sie bleiben nur in diesem Browser.</p>
       <div class="row"><button class="btn sm" id="rsMusTest">Musik probehören</button><label class="btn sm">Eigene Musik hinzufügen<input type="file" id="rsMusFiles" accept="audio/*" multiple hidden></label></div>
       <div class="small" id="rsMusList"></div>
@@ -78,6 +80,10 @@ export async function render(el, params = []) {
     <div class="card form"><h2>Anzeige</h2>
       ${SEL('p', 'hudStyle', 'Stil der Anzeige', Object.entries(STYLES), 'dark')}
       <div class="f">Akzentfarbe<div class="swatches" id="rsAcc">${ACCENTS.map(c => `<button style="background:${c}" data-c="${c}" aria-pressed="${(profile.hudAccent || '#ff6a3d') === c}" aria-label="Farbe ${c}"></button>`).join('')}<input type="color" id="rsAccC" value="${profile.hudAccent || '#ff6a3d'}" title="Eigene Farbe"></div></div>
+      ${SEL('p', 'mapStyle', 'Karte (Minikarte und große Karte) bei echten Strecken', [['terrain', 'Gelände (gezeichnet, offline)'], ['osm', 'OpenStreetMap'], ['cyclosm', 'Radkarte (CyclOSM)'], ['topo', 'Topografisch (OpenTopoMap)']], 'terrain')}
+      <p class="small muted">Echte Karten gibt es für importierte und geplante Strecken mit echtem Ort (GPX, Strava, Routenplaner). Strecken aus dem Routenplaner können eine eigene Einstellung haben (bei der Strecke änderbar). Nur mit Anmeldung und Einwilligung; die Kacheln kommen von OpenStreetMap-Servern.</p>
+      ${SW('p', 'living', 'Lebendige Welt', 'Wolkenschatten, Wind in Bäumen und Gras, Gegenlicht, Laub, Pollen und Staub, jubelnde Zuschauer am Gipfel, glänzende nasse Straße. Auf Grafik „Niedrig“ immer aus.')}
+      <details class="subfold"><summary>Weitere Anzeige-Optionen</summary><div class="subbody">
       ${RNG('p', 'hudOpacity', 'Deckkraft der Flächen', 0, 1, .05, hudOp, FMT.hudOpacity)}
       <div class="grid2 tight">
         <label class="f">Vorlage kleine Bildschirme<select class="inp" id="rsPreS"><option value="">– unverändert –</option>${Object.entries(PRESET_NAMES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></label>
@@ -85,17 +91,15 @@ export async function render(el, params = []) {
       </div>
       <label class="switch"><input type="checkbox" id="rsFit" ${profile.hudLayout?.large?.fit || profile.hudLayout?.small?.fit ? 'checked' : ''}><span></span> <div class="swt">Anzeigen an Fenstergröße anpassen<small class="muted">Werte, Workout und Fahrerliste wachsen und schrumpfen mit dem Fenster, z. B. am großen Fernseher</small></div></label>
       <div class="row"><button class="btn sm ghost danger" id="rsReset">Anordnung zurücksetzen</button></div>
-      ${SEL('p', 'mapStyle', 'Karte (Minikarte und große Karte) bei echten Strecken', [['terrain', 'Gelände (gezeichnet, offline)'], ['osm', 'OpenStreetMap'], ['cyclosm', 'Radkarte (CyclOSM)'], ['topo', 'Topografisch (OpenTopoMap)']], 'terrain')}
-      <p class="small muted">Echte Karten gibt es für importierte und geplante Strecken mit echtem Ort (GPX, Strava, Routenplaner). Strecken aus dem Routenplaner können eine eigene Einstellung haben (bei der Strecke änderbar). Nur mit Anmeldung und Einwilligung; die Kacheln kommen von OpenStreetMap-Servern.</p>
       ${SW('p', 'hudSub', 'Zweite Datenzeile', 'Ø Leistung, NP, kJ, kcal und XP unter den Hauptwerten (sonst nur in der Auswertung)', false)}
       ${SW('p', 'hudClock', 'Uhrzeit anzeigen', 'Kleines Uhr-Widget über Steigung und Höhenmetern')}
       ${SW('p', 'xpPops', 'XP-Einblendungen', 'Kurze „+XP“-Hinweise, z. B. beim Überholen')}
       ${SW('p', 'zoneEdge', 'Leuchtrand in Zonenfarbe', 'Bildschirmrand leuchtet in der Farbe deiner Leistungszone')}
       <div class="grid2 tight">${SEL('p', 'zoneEdgeStr', 'Leuchtrand: Stärke', [['soft', 'Dezent'], ['normal', 'Normal'], ['strong', 'Kräftig']], 'normal')}
       ${SEL('p', 'zoneEdgeFrom', 'Leuchtrand: ab', [['0', 'immer'], ['0.9', 'Zone 4 (Schwelle)'], ['1.05', 'Zone 5 (VO2max)'], ['1.2', 'Zone 6 (anaerob)']], '0')}</div>
-      ${SW('p', 'living', 'Lebendige Welt', 'Wolkenschatten, Wind in Bäumen und Gras, Gegenlicht, Laub, Pollen und Staub, jubelnde Zuschauer am Gipfel, glänzende nasse Straße. Auf Grafik „Niedrig“ immer aus.')}
       ${SW('p', 'fx', 'Tempo-Effekte', 'Sichtfeld weitet sich bei hohem Tempo, Tempolinien bei schnellen Abfahrten')}
       ${SW('p', 'roughShake', 'Ruckeln auf Kopfsteinpflaster und Schotter', 'Die Kamera rüttelt auf rauem Belag mit, je schneller, desto mehr')}
+      </div></details>
     </div>
     <div class="card form"><h2>Kamera</h2>
       ${SEL('p', 'camView', 'Standardansicht', [[0, 'Verfolger'], [1, 'Weit'], [2, 'Seite'], [3, 'Vogel'], [4, 'Fahrer (Ich-Perspektive)'], [6, 'Rückblick (nach hinten aufs Feld)']], 0)}

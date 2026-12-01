@@ -2269,3 +2269,23 @@ details.rmtrim{display:block;text-align:center}details.rmtrim summary{cursor:poi
   .hud-top:not([data-user]){left:0!important;right:0!important;margin:0 auto;transform:none!important;width:min(400px,48vw);--tileh:50px;--tilefs:20px;--rsz:94px}
 }
 .opchecks input{flex:none}
+
+/* ---- Aufklappbare Einstellungskarten ---- */
+.foldcard{padding-top:0;padding-bottom:0}
+.foldcard>details.fold>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:14px 0;user-select:none}
+.foldcard>details.fold>summary::-webkit-details-marker{display:none}
+.foldcard>details.fold>summary>*{flex:1;min-width:0;margin:0!important}
+.foldcard>details.fold>summary::after{content:'';flex:none;width:9px;height:9px;border-right:2px solid var(--soft);border-bottom:2px solid var(--soft);transform:rotate(45deg) translateY(-3px);transition:transform .2s}
+.foldcard>details.fold[open]>summary::after{transform:rotate(-135deg) translateY(-2px)}
+.foldcard>details.fold>summary:hover h2{color:var(--acc)}
+.foldcard>details.fold>.foldbody{padding-bottom:16px}
+.foldcard>details.fold:not([open])>summary h2::after{content:' ';}
+.foldcard.form{display:block}
+.foldcard.form>details.fold>.foldbody{display:flex;flex-direction:column;gap:12px}
+.foldcard.form>details.fold>.foldbody>h2,.foldcard.form>details.fold>.foldbody>h3{margin:10px 0 0}
+.foldcard.form>details.fold>.foldbody>p{margin:0}
+details.subfold{border-top:1px dashed var(--line);padding-top:8px}
+details.subfold>summary{cursor:pointer;color:var(--acc);font-weight:600;font-size:14px;list-style:none;padding:4px 0}
+details.subfold>summary::-webkit-details-marker{display:none}
+details.subfold>summary::before{content:'＋ '}details.subfold[open]>summary::before{content:'－ '}
+details.subfold>.subbody{display:flex;flex-direction:column;gap:12px;margin-top:10px}

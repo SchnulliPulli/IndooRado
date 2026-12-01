@@ -111,7 +111,8 @@ const T = [
 ];
 export async function render(el) {
   el.innerHTML = `
-  <section class="pagehead"><h1>Anleitung</h1><span class="small muted">Tippe auf ein Thema oder suche nach einem Stichwort</span></section>
+  <section class="pagehead"><h1>Anleitung</h1><span class="row"><button class="btn sm pri" id="hTour">🧭 Rundgang durch die App</button></span></section>
+  <p class="small muted">Tippe auf ein Thema oder suche nach einem Stichwort.</p>
   ${document.documentElement.lang !== 'de' ? '<p class="small muted">ℹ️ Die ausführliche Anleitung gibt es derzeit nur auf Deutsch. Einzelne Teile sind übersetzt.</p>' : ''}
   <div class="helpsearch"><input class="inp" id="hQ" type="search" placeholder="🔍 z. B. Geist, Tresor, Schalten, Musik …" aria-label="Anleitung durchsuchen"></div>
   <nav class="helptiles">${T.map(([id, i, t]) => `<a href="#" data-go="${id}"><span>${i}</span>${t}</a>`).join('')}</nav>
@@ -119,6 +120,7 @@ export async function render(el) {
   <section class="card"><h2>⚖️ Rechtliches</h2><p class="small"><a href="#/legal/impressum">Impressum</a> · <a href="#/legal/datenschutz">Datenschutzerklärung</a> · <a href="#/legal/nutzung">Nutzungsbedingungen</a> · <a href="#/legal/lizenzen">Lizenzen</a></p></section>
   <p class="small muted" id="hNone" hidden>Nichts gefunden. Probier ein anderes Wort.</p>`;
   el.querySelector('.helptiles').onclick = e => { const a = e.target.closest('[data-go]'); if (!a) return; e.preventDefault(); const d = el.querySelector('#h-' + a.dataset.go); d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+  el.querySelector('#hTour').onclick = () => { location.hash = '#/'; setTimeout(() => import('../tour.js').then(T => T.startAppTour()), 700); };
   // Suche: passende Abschnitte öffnen, andere ausblenden, Treffer markieren
   const q = el.querySelector('#hQ');
   q.oninput = () => {

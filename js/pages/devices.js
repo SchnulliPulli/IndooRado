@@ -29,7 +29,7 @@ export async function render(el) {
   </section>
   <section class="card form" id="devSet"></section>
   <section class="card" id="calCard"></section>
-  <section class="card form" id="snCard"></section>
+  <section class="card form"><h2>Weitere Sensoren</h2><div class="form" id="snCard"></div></section>
   <section class="card"><h2>Protokoll</h2><div class="log" id="log"></div></section>`;
   off.push(deviceCards($('#devs', el)));
   const devSet = () => {
@@ -75,8 +75,7 @@ export async function render(el) {
   const snCard = $('#snCard', el);
   const renderSn = () => {
     const open = new Set([...snCard.querySelectorAll('details[open]')].map(d => d.dataset.k));
-    snCard.innerHTML = `<h2>Weitere Sensoren</h2>
-      <p class="small muted">Was möchtest du verbinden? Die Auswahl zeigt dann nur passende Geräte. Standards werden automatisch gelesen; bei unbekannten Geräten ordnest du die Rohdaten selbst zu.</p>
+    snCard.innerHTML = `      <p class="small muted">Was möchtest du verbinden? Die Auswahl zeigt dann nur passende Geräte. Standards werden automatisch gelesen; bei unbekannten Geräten ordnest du die Rohdaten selbst zu.</p>
       <div class="snpresets">${SN.PRESETS.map(([k, l, d]) => `<button class="snpre" data-pre="${k}"><b>${l}</b><small>${d}</small></button>`).join('')}</div>
       <div class="grid2 tight"><label class="f">Leistung kommt von<select class="inp" id="snSrc"><option value="trainer" ${profile.powerSource !== 'meter' ? 'selected' : ''}>Trainer</option><option value="meter" ${profile.powerSource === 'meter' ? 'selected' : ''}>Powermeter (falls verbunden)</option></select></label>
       <label class="f">Lüfter folgt<select class="inp" id="snFan">${[['speed', 'dem Tempo'], ['hr', 'dem Puls'], ['fixed', 'fester Stufe'], ['off', 'aus']].map(([v, l]) => `<option value="${v}" ${(profile.fanMode || 'speed') === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>

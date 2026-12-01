@@ -1,6 +1,6 @@
 // Wiederverwendbare Bausteine der Oberfläche
 import { esc, bus, fmtKm, fmtDur, fmtDate, fmtT } from './util.js';
-import { KINDS, status, devs, connect, disconnect, support, demo, setDemo, reconnectKnown, click } from './ble.js';
+import { KINDS, status, devs, connect, disconnect, support, demo, setDemo, reconnectKnown, knownDevices, reconnectByName, click } from './ble.js';
 import { live, levelOf, progress } from './state.js';
 import { titleOf } from './game.js';
 
@@ -62,8 +62,11 @@ export function deviceCards(el) {
         <div class="devbtns"><button class="btn sm pri" data-act="conn">Verbinden</button><button class="btn sm ghost" data-act="disc">Trennen</button></div>
       </div>`).join('')}</div>
     <div class="row" style="margin-top:10px">
-      <button class="btn sm" data-act="known">Bekannte Geräte suchen</button>
+      <button class="btn sm" data-act="known" title="Verbindet zuletzt genutzte Geräte ohne Auswahlfenster, wenn der Browser das erlaubt">Bekannte Geräte suchen</button>
       <label class="switch"><input type="checkbox" data-act="demo" ${demo.on ? 'checked' : ''}><span></span> Demo-Geräte</label>
+    </div>
+    <div class="row wrap devquick" hidden><span class="small muted">Zuletzt genutzt:</span></div>
+    <div class="row">
       ${demo.on ? `<label class="small muted row" style="gap:6px">Demo-Kadenz <input type="range" min="0" max="120" value="${demo.cad}" data-act="dcad" style="width:110px"></label>` : ''}
     </div>`;
   const upd = () => {
@@ -82,12 +85,23 @@ export function deviceCards(el) {
     const k = b.closest('.devcard')?.dataset.kind;
     if (b.dataset.act === 'conn') connect(k);
     if (b.dataset.act === 'disc') disconnect(k);
-    if (b.dataset.act === 'known') reconnectKnown().then(n => { if (!n) bus.emit('toast', 'Keine bekannten Geräte gespeichert oder der Browser unterstützt das nicht.'); });
+    if (b.dataset.act === 'quick') reconnectByName(b.dataset.k, b.dataset.n);
+    if (b.dataset.act === 'known') reconnectKnown().then(async r => {
+      if (r.n) return;
+      const K = await knownDevices(), have = Object.keys(K).filter(k => !devs[k]);
+      const msg = { nobt: 'Bluetooth ist in diesem Browser nicht verfügbar.', connected: 'Alle bekannten Geräte sind schon verbunden.', none: 'Noch keine Geräte verbunden – einmal über „Verbinden“ auswählen, danach merkt sich die App sie.' }[r.why]
+        || (have.length ? 'Dein Browser gibt gespeicherte Geräte nicht ohne Auswahlfenster frei. Tippe auf den Gerätenamen unter „Zuletzt genutzt“ – dann erscheint nur noch dieses Gerät zur Auswahl.' : 'Dein Browser gibt gespeicherte Geräte nicht ohne Auswahlfenster frei. Verbinde sie einmal über „Verbinden“, danach erscheinen sie hier zum Schnellverbinden.');
+      bus.emit('toast', msg);
+    });
   };
   el.onchange = e => { if (e.target.dataset.act === 'demo') { setDemo(e.target.checked); deviceCards(el); } };
   el.oninput = e => { if (e.target.dataset.act === 'dcad') demo.cad = +e.target.value; };
+  // Zuletzt genutzte Geräte als Ein-Klick-Knöpfe (Auswahlfenster zeigt dann nur dieses Gerät)
+  const quick = async () => { const q = el.querySelector('.devquick'); if (!q || !sup.ok) return; const K = await knownDevices(), ks = Object.keys(K).filter(k => KINDS[k] && status[k] !== 'on' && status[k] !== 'busy');
+    q.hidden = !ks.length; q.innerHTML = '<span class="small muted">Zuletzt genutzt:</span>' + ks.map(k => `<button class="btn sm" data-act="quick" data-k="${k}" data-n="${esc(K[k].name)}">🔁 ${esc(K[k].name)} <small class="muted">${esc(KINDS[k].label)}</small></button>`).join(''); };
+  quick();
   upd();
-  const offs = [bus.on('dev', upd)];
+  const offs = [bus.on('dev', () => { upd(); quick(); })];
   let t = setInterval(upd, 500);
   return () => { offs.forEach(f => f()); clearInterval(t); };
 }

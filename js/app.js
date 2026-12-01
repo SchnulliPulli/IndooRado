@@ -208,6 +208,11 @@ async function route() {
     current = mod; currentKey = k;
     el.innerHTML = '';
     await mod.render(el, params.map(decodeURIComponent), query);
+    // Einstellungen: Karten aufklappbar, seltene Bereiche anfangs eingeklappt
+    if (['profile', 'ridesettings', 'notify', 'appsettings', 'devices'].includes(k)) import('./fold.js').then(F => {
+      const page = k === 'ridesettings' && jump ? 'sound' : k, run = () => { if (currentKey !== k) return; if (k === 'ridesettings') { F.foldCards(el.children[0] || el, 'ridesettings'); F.foldCards(el.children[1] || el, 'sound'); } else if (k === 'appsettings') { F.foldCards(el.children[0] || el, 'appsettings'); F.foldCards(el.children[1] || el, 'connect'); } else F.foldCards(el, page); };
+      run(); setTimeout(run, 700); setTimeout(run, 2000); // später nachgeladene Karten auch
+    }).catch(() => { });
     if (jump) requestAnimationFrame(() => (el.querySelector('.lbright') || el.children[jump])?.scrollIntoView({ block: 'start' }));
     if ((grp?.k === 'profile' && k !== 'help' && k !== 'legal')) import('./setsearch.js').then(m => m.attach(el, k, PAGES, mod)).catch(e => console.warn(e)); // Suche in den Einstellungen (nicht unter Geräte; Treffer dort findet sie trotzdem)
     else if (k === 'devices' && sessionStorage.getItem('setFind')) import('./setsearch.js').then(m => { let f = null; try { f = JSON.parse(sessionStorage.getItem('setFind')); sessionStorage.removeItem('setFind'); } catch (e) { } if (f) setTimeout(() => m.highlight(el, f.t, f.nth), 250); }); // Suchtreffer auf der Geräteseite hervorheben
@@ -471,6 +476,16 @@ async function init() {
   if (!/^#\/(watch\/|tv\b)/.test(location.hash)) import('./onboard.js').then(m => m.onboarding()).catch(e => console.error(e)); // Zuschauer sehen keine Einführung
   import('./eggs.js').then(m => m.initEggs()).catch(e => console.error(e));
   setTimeout(() => import('./ridesnap.js').then(m => m.offerResume()).catch(e => console.warn(e)), 1200); // unterbrochene Fahrt?
+  // Nach der Einrichtung einmal den Rundgang durch das Menü zeigen (nur auf der Startseite, wenn nichts anderes offen ist)
+  if (!/^#\/(watch\/|tv\b)/.test(location.hash)) (async () => {
+    const T = await import('./tour.js'); if (!T.appTourWanted()) return;
+    for (let i = 0; i < 200; i++) {
+      await new Promise(r => setTimeout(r, 1500));
+      if (!T.appTourWanted()) return;
+      if (document.hidden || document.querySelector('.modal.on, .modal, .tour, .dlg') || !['', 'companion'].includes(currentKey) || !(await kv.get('onboarded', false))) continue;
+      return T.startAppTour();
+    }
+  })().catch(() => { });
   // Nach der Einrichtung einmal nach Benachrichtigungen fragen (wartet, bis kein anderes Fenster offen ist)
   if (!/^#\/(watch\/|tv\b)/.test(location.hash)) (async () => {
     const { kv } = await import('./db.js');
