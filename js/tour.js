@@ -44,7 +44,7 @@ export const tourWanted = () => !profile.tourDone;
 // Rundgang durch das App-Menü (einmal nach der Einrichtung, später über Hilfe oder Einstellungen wiederholbar)
 const APP_STEPS = [
   { s: '#nav a[data-k=""]', t: 'Start', x: 'Deine Übersicht: Empfehlung für heute, Tagesherausforderung, Trainingsplan, Wochenmissionen und deine Strecke.' },
-  { s: '#nav a[data-k="plans"]', t: 'Training', x: 'Trainingspläne, einzelne Workouts und alle Strecken – mit Routenplaner für echte Strecken und Baukasten für eigene.' },
+  { s: '#nav a[data-k="workouts"]', t: 'Training', x: 'Einzelne Workouts, Trainingspläne und alle Strecken – mit Routenplaner für echte Strecken und Baukasten für eigene.' },
   { s: '#nav a[data-k="history"]', t: 'Fahrten', x: 'Alle Fahrten mit Kalender und Auswertung, dazu Fortschritt, Bestwerte und die Saison.' },
   { s: '#nav a[data-k="devices"]', t: 'Geräte', x: 'Smart-Trainer, Puls- und Trittfrequenzsensor sowie Lenkertasten verbinden. Ohne Geräte probierst du alles im Demo-Modus.' },
   { s: '#nav a[data-k="lobby"]', t: 'Online', x: 'Gemeinsam fahren, Freunde, Events und Teams. Dafür brauchst du ein Konto – ohne Konto bleibt alles auf diesem Gerät.' },

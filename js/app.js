@@ -51,7 +51,7 @@ const ALIAS = { sound: ['ridesettings', 1], connect: ['appsettings', 1], players
 // Hauptmenü: am Computer sechs Bereiche links, am Handy fünf unten (Geräte und Einstellungen stecken dort unter „Mehr“)
 const NAV = [
   { k: '', l: 'Start', i: 'home', also: ['companion', 'live'] },
-  { k: 'plans', l: 'Training', i: 'workout', tabs: [['plans', 'Trainingspläne'], ['workouts', 'Workouts'], ['routes', 'Strecken']], also: ['editor', 'planner', 'builder', 'osmplan'] },
+  { k: 'workouts', l: 'Training', i: 'workout', tabs: [['workouts', 'Workouts'], ['plans', 'Trainingspläne'], ['routes', 'Strecken']], also: ['editor', 'planner', 'builder', 'osmplan'] },
   { k: 'history', l: 'Fahrten', i: 'history', tabs: [['history', 'Verlauf'], ['progress', 'Fortschritt & Saison']], also: ['summary', 'season', 'report'] },
   { k: 'devices', l: 'Geräte', i: 'devices', desk: true },
   { k: 'lobby', l: 'Online', i: 'online', tabs: [['lobby', 'Lobby'], ['friends', 'Freunde'], ['community', 'Events & Teams'], ['admin', 'Admin']], also: ['players', 'events', 'clubs'] },
