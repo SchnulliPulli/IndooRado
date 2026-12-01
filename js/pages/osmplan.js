@@ -7,6 +7,7 @@ import * as T from '../osmtiles.js';
 import * as OR from '../osmroute.js';
 
 const VIEW_KEY = 'vvPlanView';
+const MAPOPTS = [['osm', 'Echte Karte (OpenStreetMap)'], ['cyclosm', 'Echte Radkarte (CyclOSM)'], ['topo', 'Echte Topo-Karte (OpenTopoMap)'], ['terrain', 'Gezeichnet, passend zur 3D-Landschaft'], ['', 'Wie in den Fahrt-Einstellungen']];
 let M = null; // Kartenzustand der offenen Seite
 
 const clearState = () => { try { sessionStorage.removeItem('vvPlanState'); } catch (e) { } };
@@ -149,6 +150,7 @@ export async function render(el) {
     c.fillStyle = getComputedStyle(el).color; c.font = `${10 * d}px Barlow, sans-serif`; c.fillText(Math.round(hi) + ' m', 4 * d, 11 * d); c.fillText(Math.round(lo) + ' m', 4 * d, h - 6 * d);
   };
   const saveBox = (def) => `<label class="f">Name<input class="inp" id="opName" maxlength="60" value="${esc(def)}"></label>
+      <label class="f">Karte bei der Fahrt (Minikarte und große Karte)<select class="inp sm" id="opMapSt">${MAPOPTS.map(([v, l]) => `<option value="${v}" ${v === (localStorage.getItem('vvPlanMap') ?? 'osm') ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
       <div class="opchecks"><label class="check"><input type="checkbox" id="opDem" checked> ⛰️ Echtes Gelände (Höhenmodell)</label><label class="check"><input type="checkbox" id="opBld" checked> 🏙️ Echte Gebäude</label><label class="check"><input type="checkbox" id="opLand" checked> 🌲 Wald, Wasser und Felder aus OSM</label></div>
       <div class="row"><button class="btn pri" id="opSave">💾 Speichern und fahren</button><button class="btn ghost" id="opGpx">⬇ GPX</button></div><div class="small" id="opSt"></div>`;
   const panel = () => {
@@ -217,11 +219,12 @@ export async function render(el) {
     b.onclick = async () => {
       const pts = getPts(); if (!pts || pts.length < 2) return;
       // Einstellungen jetzt lesen: während des Ladens kann die Seite neu aufgebaut oder verlassen werden
-      const q = id => $(id, el), opt = { name: (q('#opName')?.value || '').trim(), dem: !!q('#opDem')?.checked, bld: !!q('#opBld')?.checked, land: !!q('#opLand')?.checked };
+      const q = id => $(id, el), opt = { name: (q('#opName')?.value || '').trim(), dem: !!q('#opDem')?.checked, bld: !!q('#opBld')?.checked, land: !!q('#opLand')?.checked, map: q('#opMapSt')?.value ?? 'osm' };
+      try { localStorage.setItem('vvPlanMap', opt.map); } catch (e) { }
       document.body.dataset.busy = '1'; const done = () => { delete document.body.dataset.busy; bus.emit('notBusy'); };
       b.disabled = true; const say = t => { const st = q('#opSt'); if (st) st.textContent = t; };
       try {
-        const R = await import('../routes.js'), raw = OR.toRaw(pts, opt.name, extra);
+        const R = await import('../routes.js'), raw = OR.toRaw(pts, opt.name, extra); if (opt.map) raw.mapStyle = opt.map;
         if (opt.dem || raw.noEle) { say('⛰️ Echtes Gelände wird geladen …'); try { await R.loadDem(raw, f => say(`⛰️ Echtes Gelände … ${Math.round(f * 100)} %`)); } catch (e) { if (raw.noEle) throw e; toast('Gelände: ' + e.message, 4000); } }
         raw.stats = null; raw.stats = R.quickStats(raw);
         await R.saveRoute(raw); // schon jetzt sichern, Gebäude und Flächen kommen danach dazu

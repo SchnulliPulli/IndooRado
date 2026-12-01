@@ -51,7 +51,8 @@ export function* footprints(osm) {
   }
 }
 
-// ---------- Landnutzung: Wald, Wasser, Felder, Wiesen, Siedlungen (Korridor 500 m) ----------
+// ---------- Landnutzung: Wald, Wasser, Felder, Wiesen, Siedlungen (Streifen 1,2 km, auch für den Hintergrund) ----------
+export const LAND_R = 1200;
 // Klassen: 1 Laubwald, 2 Nadelwald, 3 Mischwald, 4 Wasser, 5 Acker, 6 Wiese, 7 Siedlung, 8 Obst/Wein, 9 Gebüsch/Heide, 10 Lichtung (Loch im Wald)
 export const LAND_N = { 1: 'Wald', 2: 'Wald', 3: 'Wald', 4: 'Wasser', 5: 'Acker', 6: 'Wiese', 7: 'Siedlung', 8: 'Obst/Wein', 9: 'Gebüsch' };
 const LAND_PRIO = [6, 5, 9, 8, 1, 3, 2, 7, 10, 4]; // später gezeichnet = wichtiger
@@ -93,7 +94,7 @@ export async function loadLand(raw, onProgress = () => { }) {
   const NA = 'wood|water|scrub|heath|grassland|wetland';
   for (let i = 0; i < parts.length; i++) {
     onProgress(`Wald und Wasser werden geladen … Abschnitt ${i + 1}/${parts.length}`);
-    const bb = bboxOf(parts[i], 500), A = `(${bb})`;
+    const bb = bboxOf(parts[i], LAND_R), A = `(${bb})`;
     const q = `[out:json][timeout:90];(way["landuse"~"^(${LU})$"]${A};way["natural"~"^(${NA})$"]${A};way["waterway"="riverbank"]${A};relation["type"="multipolygon"]["landuse"~"^(${LU})$"]${A};relation["type"="multipolygon"]["natural"~"^(${NA})$"]${A};);out geom(${bb}) qt;`;
     const { overpass } = await import('./overpass.js'), res = await overpass(q, { onProgress });
     for (const el of res?.elements || []) {
@@ -110,7 +111,8 @@ export async function loadLand(raw, onProgress = () => { }) {
     if (nPts > 400000) break;
     if (i < parts.length - 1) await new Promise(f => setTimeout(f, 600));
   }
-  raw.land = { v: 1, at: new Date().toISOString(), n: P.length, p: P };
+  raw.land = { v: 2, r: LAND_R, at: new Date().toISOString(), n: P.length, p: P };
+  raw.land.mix = landMix(raw);
   return P.length;
 }
 // In lokale Meter umrechnen (einmal je Strecke), mit Umrissbox
@@ -140,4 +142,21 @@ export function landGrid(polys, x0, z0, size, n) {
   const d = c.getImageData(0, 0, n, n).data;
   for (let i = 0; i < n * n; i++) { const a = d[i * 4 + 3]; if (a < 128) continue; const v = Math.round(d[i * 4] / (a / 255) / 20); out[i] = v === 10 ? 0 : v; }
   return out;
+}
+
+// Anteile der Landnutzung entlang der Strecke (auf und 80 m neben der Straße, alle 100 m) – für die Wahl der Landschaft
+export function landMix(raw) {
+  const P = raw.pts, lat0 = P[0][0], lon0 = P[0][1], kx = 111320 * Math.cos(lat0 / R2D), polys = landPolys(raw.land, { lat0, lon0, kx });
+  const inPoly = (x, z, p) => { let c = false; const X = p.xs, Z = p.zs; for (let i = 0, j = X.length - 1; i < X.length; j = i++) if ((Z[i] > z) !== (Z[j] > z) && x < (X[j] - X[i]) * (z - Z[i]) / (Z[j] - Z[i]) + X[i]) c = !c; return c; };
+  const cnt = { forest: 0, water: 0, field: 0, built: 0, open: 0, none: 0 }; let n = 0, acc = 100;
+  for (let i = 1; i < P.length; i++) {
+    acc += hav(P[i - 1], P[i]); if (acc < 100) continue; acc = 0;
+    const x = (P[i][1] - lon0) * kx, z = -(P[i][0] - lat0) * 111320, dx = (P[i][1] - P[i - 1][1]) * kx, dz = -(P[i][0] - P[i - 1][0]) * 111320, L = Math.hypot(dx, dz) || 1;
+    for (const o of [-80, 0, 80]) {
+      const px = x - dz / L * o, pz = z + dx / L * o; let cls = 0;
+      for (const p of polys) if (px >= p.bb[0] && px <= p.bb[1] && pz >= p.bb[2] && pz <= p.bb[3] && inPoly(px, pz, p)) cls = p.cls === 10 ? 0 : p.cls; // höchste Priorität zuletzt
+      cnt[cls >= 1 && cls <= 3 ? 'forest' : cls === 4 ? 'water' : cls === 5 ? 'field' : cls === 7 ? 'built' : cls ? 'open' : 'none']++; n++;
+    }
+  }
+  const out = {}; for (const k in cnt) out[k] = n ? +(cnt[k] / n).toFixed(3) : 0; return out;
 }

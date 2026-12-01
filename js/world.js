@@ -818,10 +818,15 @@ export class World {
     const nx = Math.floor((D.nx - 1) / step) + 1, nz = Math.floor((D.nz - 1) / step) + 1;
     const pos = new Float32Array(nx * nz * 3), colr = new Float32Array(nx * nz * 3), c = new THREE.Color();
     const g0 = col(R.theme.grass[0]), g1 = col('#4f7a3c'), rock = col('#8a8780'), snow = col('#f3f6f8'), sky = col(R.theme.sky[1]);
+    // Echte Landnutzung (Wald, Seen, Felder, Orte) auch auf dem fernen Gelände
+    let FG = null; const FN = 512, FS = Math.max((D.nx - 1) * D.cell, (D.nz - 1) * D.cell);
+    if (R.land) { try { this.landP ||= landPolys(R.land, R.geo); FG = landGrid(this.landP, D.x0, D.z0, FS, FN); } catch (e) { FG = null; } }
+    const FC = { 1: col('#3f6a34'), 2: col('#355c33'), 3: col('#3b6334'), 4: col('#3f6f94'), 5: col('#b8ac6a'), 6: col('#86b25c'), 7: col('#9c978c'), 8: col('#8fae5a'), 9: col('#7c8d55') };
     for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
       const k = j * nx + i, gi = Math.min(D.nx - 1, i * step), gj = Math.min(D.nz - 1, j * step), y = D.data[gj * D.nx + gi] * D.scale;
       pos.set([D.x0 + gi * D.cell, y - 14, D.z0 + gj * D.cell], k * 3);
       c.copy(g0).lerp(g1, smooth(R.minE, R.minE + 600, y)).lerp(rock, smooth(1700, 2300, y)).lerp(snow, smooth(2500, 2900, y));
+      if (FG) { const gx = Math.floor((gi * D.cell) / FS * FN), gz = Math.floor((gj * D.cell) / FS * FN); const lc = gx < FN && gz < FN ? FG[gz * FN + gx] : 0; if (lc && FC[lc]) c.lerp(FC[lc], lc === 4 ? .85 : .6); }
       colr.set([c.r, c.g, c.b], k * 3);
     }
     const idx = []; for (let j = 0; j < nz - 1; j++) for (let i = 0; i < nx - 1; i++) { const a = j * nx + i, b = a + 1, cc = a + nx, d = cc + 1; idx.push(a, cc, b, b, cc, d); }
@@ -887,7 +892,7 @@ export class World {
       if (R.water != null && y < R.water + 1.5) continue;
       if (y > treeline) continue;
       // Echte Landnutzung: Bäume im Wald dicht, in Obstwiesen und Gebüsch locker, sonst nur einzelne
-      let lc = landAt ? landAt(x, z) : -1; if (lc === 0 && dist > 450) lc = -1; // außerhalb des geladenen Korridors: wie bisher
+      let lc = landAt ? landAt(x, z) : -1; if (lc === 0 && dist > (R.land.r || 500) - 50) lc = -1; // außerhalb des geladenen Korridors: wie bisher
       if (lc >= 0) { if (lc === 4) continue; const keep = lc >= 1 && lc <= 3 ? 1 : lc === 8 ? .3 : lc === 9 ? .25 : lc === 7 ? .03 : .015; if (r() > keep) continue; }
       // Waldflächen: Rauschen bündelt Bäume
       else if (!th.cactus && fbm(x / 260, z / 260, 2, 13) < (th.trees > .8 ? -.35 : -.05) && dist > 30) continue;

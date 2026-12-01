@@ -771,7 +771,7 @@ function drawStatic(R, G, c, d, big) {
   if (S.terrain === undefined && S.bounds) { S.terrain = null; const me = S, idle = window.requestIdleCallback || (f => setTimeout(f, 400));
     idle(() => { if (S !== me) return; try { S.terrain = TERR.terrainImage(R, S.bounds, 420); } catch (e) { console.warn('Karte', e); } S.miniCache = null; if (!$('#bigMap', S.el)?.hidden) drawBigMap(); }, { timeout: 2500 }); }
   // Echte Karte (OpenStreetMap-Kacheln) bei Strecken mit echtem Ort, wenn gewählt und erlaubt; sonst gezeichnetes Gelände
-  const ms = profile.mapStyle || 'terrain';
+  const ms = R.mapStyle || profile.mapStyle || 'terrain'; // Einstellung der Strecke (Routenplaner) vor der allgemeinen
   if (ms !== 'terrain' && S.osmMap === undefined && S.bounds && R.geo && R.realPlace) { S.osmMap = null; const me = S;
     import('../osmtiles.js').then(T => T.tilesAllowed() ? T.routeMapImage(R.geo, S.bounds, ms, 2048) : null).then(m => { if (S !== me) return; S.osmMap = m || false; S.miniCache = null; if (!$('#bigMap', S.el)?.hidden) drawBigMap(); }).catch(e => { console.warn('OSM-Karte', e); if (S === me) S.osmMap = false; }); }
   const OM = S.osmMap && S.osmMap.style === ms ? S.osmMap : null;

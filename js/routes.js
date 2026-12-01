@@ -200,7 +200,7 @@ export function parseGpx(text, fname) {
   if (pts.length < 3) throw new Error('Strecke ist zu kurz');
   const nm = (doc.getElementsByTagName('name')[0]?.textContent || fname || 'Eigene Strecke').trim().slice(0, 60);
   const loop = hav(pts[0], pts[pts.length - 1]) < 150;
-  const r = { id: 'g-' + Date.now().toString(36), name: nm, theme: 'auto', loop, builtin: false, created: new Date().toISOString(), pts: pts.map(p => [+p[0].toFixed(6), +p[1].toFixed(6), +p[2].toFixed(1)]), noEle: !hasEle };
+  const r = { id: 'g-' + Date.now().toString(36), src: 'gpx', name: nm, theme: 'auto', loop, builtin: false, created: new Date().toISOString(), pts: pts.map(p => [+p[0].toFixed(6), +p[1].toFixed(6), +p[2].toFixed(1)]), noEle: !hasEle };
   if (hasTime) { r.t0 = new Date(pts[0][3]).toISOString(); r.tm = pts.map(p => Math.round((p[3] - pts[0][3]) / 100) / 10); } // Sekunden ab Start
   r.stats = quickStats(r);
   if (r.stats.dist < 500) throw new Error('Strecke ist kürzer als 500 m');
@@ -292,6 +292,8 @@ export function prepare(raw) {
 
   // Themenwahl für GPX: Höhe entscheidet
   let themeKey = raw.theme;
+  const LM = raw.land?.mix; // Anteile der echten Landnutzung entlang der Strecke
+  if (themeKey === 'auto' && LM && maxE <= 1300) themeKey = LM.forest > .45 ? 'forest' : LM.water > .12 ? 'lake' : LM.field > .4 ? 'farm' : LM.open > .45 ? 'meadow' : 'auto';
   if (themeKey === 'auto') themeKey = maxE > 1300 ? 'alpine' : (maxE - minE > 250 ? 'meadow' : (asc / total * 1000 < 5 ? 'plains' : 'forest'));
   const theme = THEMES[themeKey] || THEMES.meadow;
   // Echtes Höhenmodell (nur importierte Strecken, wenn geladen)
@@ -441,6 +443,6 @@ export function prepare(raw) {
     latAt: d => lat0 - sample(z, d) / M_DEG, lonAt: d => lon0 + sample(x, d) / kx,
     heightAt, nearest, realTerrain: !!dem, dem, demAt,
     video: raw.video || null, vraw: raw.video ? { pts: raw.pts, tm: raw.tm } : null, // Videofahrt (Video bleibt auf dem Gerät)
-    osm: raw.osm?.b?.length ? raw.osm : null, geo: { lat0, lon0, kx }, realPlace: !raw.builtin && !raw.kit, land: raw.land?.p?.length ? raw.land : null, // echte Gebäude (OpenStreetMap) und Umrechnung Grad → Meter
+    osm: raw.osm?.b?.length ? raw.osm : null, geo: { lat0, lon0, kx }, realPlace: !raw.builtin && !raw.kit && (raw.src ? ['gpx', 'osm', 'osm-route', 'strava'].includes(raw.src) : /^[gp]-/.test(raw.id)), mapStyle: raw.mapStyle || null, land: raw.land?.p?.length ? raw.land : null, // echte Gebäude (OpenStreetMap) und Umrechnung Grad → Meter
   };
 }

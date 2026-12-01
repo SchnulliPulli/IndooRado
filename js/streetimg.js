@@ -10,7 +10,7 @@ export async function token() { const O = await import('./online/client.js'); re
 export async function possible(route) {
   if (!route?.vraw && !route?.geo) return false;
   const O = await import('./online/client.js');
-  return !route.builtin && !route.kit && O.loggedIn() && !!(await token()) && profile.streetImgs !== false;
+  return !!route.realPlace && O.loggedIn() && !!(await token()) && profile.streetImgs !== false;
 }
 export async function askConsent(force = false) {
   const { consent } = await import('./consent.js');
