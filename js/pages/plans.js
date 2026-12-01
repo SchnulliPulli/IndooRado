@@ -30,7 +30,8 @@ export async function render(el) {
       <div class="row"><button class="btn sm" id="cpTextCheck">Prüfen</button><button class="btn sm pri" id="cpTextGo">Plan anlegen</button><span class="small muted" id="cpTextInfo"></span></div>
     </details>
   </section>
-  ${ONLINE_P.length ? `<details class="card libfold" ${localStorage.getItem('vvLibOpenP') === '0' ? '' : 'open'} id="libP"><summary><b>📚 Deine Bibliothek</b> <span class="small muted">${ONLINE_P.length} Trainingspläne · vom Admin für dich freigeschaltet</span></summary>
+  ${await extLibCard()}
+  ${ONLINE_P.length ? `<details class="card libfold" ${localStorage.getItem('vvLibOpenP') === '0' ? '' : 'open'} id="libP"><summary><b>📚 Deine Bibliothek</b> <span class="small muted">${ONLINE_P.length} Trainingspläne${ONLINE_P.some(p => p.src === 'online') ? ' · vom Admin für dich freigeschaltet' : ''}${ONLINE_P.some(p => p.src === 'ext') ? ' · 💾 aus deinem Speicher' : ''}</span></summary>
     ${Object.entries(ONLINE_P.reduce((m, p) => ((m[p.collection || String(p.level || '').replace(/^📚\s*/, '') || 'Bibliothek'] ||= []).push(p), m), {})).map(([c, l]) => `<details class="libsub" open><summary>${esc(c)} <span class="small muted">(${l.length})</span></summary><section class="pgrid">${l.map(pcard).join('')}</section></details>`).join('')}</details>` : ''}
   <section class="pgrid">${[...PLANS, ...CUSTOM].map(pcard).join('')}</section>`;
 
@@ -53,6 +54,7 @@ export async function render(el) {
     if (!plan.active && await dialog({ title: 'Plan gleich starten?', buttons: [{ label: 'Später', value: false }, { label: 'Starten', value: true, cls: 'pri' }] })) startPlan(id);
     render(el);
   };
+  wireExtLib(el);
   $('#cpDir', el).onchange = e => $('#cpFiles', el).onchange(e); // Ordner: gleiche Verarbeitung, Aufteilung nach Unterordnern
   $('#cpFiles', el).onchange = async e => {
     const files = [...e.target.files].sort((a, b) => a.name.localeCompare(b.name, 'de', { numeric: true }));
@@ -141,4 +143,32 @@ async function goalDialog(el) {
       toast(`Plan „${p.name}“ erstellt: ${p.weeks} Wochen bis zum Ziel`, 4000); render(el);
     }
   });
+}
+
+// ---------- 💾 Bibliothek im eigenen Speicher (NAS / Cloud), siehe extlib.js ----------
+async function extLibCard() {
+  const S = await import('../sync.js'), E = await import('../extlib.js'), ok = S.extReady();
+  const where = S.sync.cfg?.mode === 'dsm' ? `${esc(S.sync.cfg.folder)}/${E.DIR}` : S.sync.cfg?.mode === 'webdav' ? `…/${E.DIR}` : `IndooRado/${E.DIR}`;
+  return `<details class="card" id="extLib" ${localStorage.getItem('vvExtLibOpen') === '1' ? 'open' : ''}><summary><b>💾 Bibliothek im eigenen Speicher</b> <span class="small muted">${ok ? (E.extLib.plans ? `${E.extLib.plans} Pläne · ${E.extLib.workouts} Workouts` : 'noch leer') + ` · ${esc(S.providerName(S.sync.cfg?.mode))}` : 'kein NAS/Cloud-Speicher verbunden'}</span></summary>
+    ${ok ? `<p class="small muted">Workout-Dateien liegen nur in deinem Speicher im Ordner <code>${where}</code> – nicht bei IndooRado Online, nicht bei anderen Nutzern. Jeder Unterordner wird ein Plan, Ordner wie „Week_01“ werden Wochen; .zwo wird gegenüber .mrc bevorzugt.</p>
+      <div class="row wrap"><label class="btn pri">📁 Ordner in meinen Speicher hochladen<input type="file" id="xlDir" webkitdirectory multiple hidden></label><button class="btn" id="xlScan">↻ Neu einlesen</button></div>
+      <p class="small muted">Du kannst die Dateien auch direkt auf dem NAS bzw. in der Cloud in diesen Ordner kopieren und dann „Neu einlesen“ tippen. Am Handy gibt es meist keine Ordner-Auswahl – dort einfach „Neu einlesen“.</p>
+      <div class="small" id="xlSt">${E.extLib.busy ? 'Wird gerade eingelesen …' : E.extLib.at ? 'Zuletzt eingelesen: ' + new Date(E.extLib.at).toLocaleString() : ''}</div>`
+    : `<p class="small muted">Verbinde zuerst unter <a href="#/connect">Einstellungen › Verbindungen</a> dein NAS oder deinen Cloud-Speicher (OneDrive, Google Drive, Dropbox, WebDAV). Dann liegen deine Workout-Sammlungen dort und nur dort.</p>`}
+  </details>`;
+}
+function wireExtLib(el) {
+  const box = $('#extLib', el); if (!box) return;
+  box.addEventListener('toggle', () => { try { localStorage.setItem('vvExtLibOpen', box.open ? '1' : '0'); } catch (e) { } });
+  const st = t => { const x = $('#xlSt', el); if (x) x.textContent = t; };
+  const run = async fn => { const E = await import('../extlib.js'); try { await fn(E); } catch (e) { st('⚠ ' + e.message); toast(e.message, 6000); } };
+  $('#xlScan', el)?.addEventListener('click', () => run(async E => { const r = await E.refreshExtLib({ force: true, onStatus: st }); st(r.msg); toast('💾 ' + r.msg, 4000); render(el); }));
+  $('#xlDir', el)?.addEventListener('change', e => run(async E => {
+    const files = [...e.target.files]; if (!files.length) return;
+    if (!files.some(f => (f.webkitRelativePath || '').includes('/'))) toast('Dein Browser liefert keine Ordnerstruktur – die Dateien landen direkt im Bibliotheksordner', 5000);
+    st(`${files.length} Dateien gewählt …`);
+    const u = await E.uploadFolder(files, st);
+    st(`${u.uploaded} Dateien hochgeladen${u.failed ? `, ${u.failed} fehlgeschlagen` : ''}. Lese ein …`);
+    const r = await E.refreshExtLib({ force: true, onStatus: st }); toast(`💾 ${u.uploaded} Dateien in deinem Speicher · ${r.msg}`, 6000); render(el);
+  }));
 }

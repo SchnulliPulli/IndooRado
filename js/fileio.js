@@ -65,7 +65,7 @@ function fromText(name, text, ftp) {
 // - liegt dasselbe Workout mehrfach vor (.zwo und .mrc), zählt nur eine Datei (.zwo bevorzugt)
 // - Übersichten (.md/.html/.txt/.csv) werden ignoriert, wenn der Ordner echte Workout-Dateien enthält
 const WEEK = /^(?:week|woche|wk)[ _-]?(\d+)/i, WO_EXT = /\.(zwo|xml|json|erg|mrc)$/i, PREF = { zwo: 0, xml: 1, json: 2, erg: 3, mrc: 4 };
-function treeGroups(entries, fallbackName) {
+export function treeGroups(entries, fallbackName) {
   const groups = new Map();
   for (const e of entries) {
     const parts = e.name.split('/').filter(Boolean), file = parts.pop();
@@ -76,7 +76,7 @@ function treeGroups(entries, fallbackName) {
   }
   return [...groups.values()];
 }
-function groupWorkouts(g, ftp, res) {
+export function groupWorkouts(g, ftp, res) {
   const hasWo = g.files.some(f => WO_EXT.test(f.file));
   const best = new Map(); // gleicher Name ohne Endung -> beste Datei
   for (const f of g.files) {

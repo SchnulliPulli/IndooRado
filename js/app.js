@@ -474,6 +474,7 @@ async function init() {
   if (new URLSearchParams(location.search).has('code') && O.expectingReturn()) await onlineP;
   // Rückkehr von OneDrive/Google/Dropbox-Anmeldung zuerst auswerten (sonst hält Strava den Code für seinen)
   await loadSync();
+  import('./extlib.js').then(m => m.initExtLib()).catch(() => { }); // private Bibliothek im eigenen Speicher (NAS/Cloud)
   try { const who = await handleCloudRedirect(); if (who) toast('Verbunden mit ' + who, 4000); } catch (e) { toast(e.message, 7000); }
   await loadStrava(); window.__cloudUpd?.();
   try { const who = await handleRedirect(); if (who) toast('Mit Strava verbunden' + (typeof who === 'string' && who ? ': ' + who : '')); }

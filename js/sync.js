@@ -263,6 +263,11 @@ async function prepExt() {
   else if (isOAuth(sync.cfg.mode)) { try { await fresh(sync.cfg, saveTok); } catch (e) { if (e.login) { sync.needLogin = true; bus.emit('sync'); } throw e; } }
 }
 
+// Zugriff auf den eigenen Speicher (NAS, WebDAV, OneDrive, Google Drive, Dropbox) – auch wenn der Abgleich übers
+// Online-Konto läuft. Für die private Bibliothek (siehe extlib.js). null, wenn kein eigener Speicher eingerichtet ist.
+export async function extStore() { if (!extConfigured()) return null; await prepExt(); return EXT(); }
+export const extReady = () => extConfigured() && !(sync.cfg.mode === 'dsm' && !sync.cfg.sid && !sync.cfg.pass);
+
 // Verbindung prüfen: Ordner anlegen, Testdatei schreiben, lesen, löschen
 export async function testConnection() {
   await prep();

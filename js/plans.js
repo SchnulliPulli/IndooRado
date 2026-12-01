@@ -186,7 +186,12 @@ export const PLANS = PLAN_DEF.map(p => {
 export const CUSTOM = [];
 // Pläne aus der privaten Online-Bibliothek (nur im Speicher)
 export const ONLINE_P = [];
-export function setOnlinePlans(list) { ONLINE_P.length = 0; for (const c of list) { const p = registerCustom(c); ONLINE_P.push({ ...p, custom: false, online: true, level: '📚 ' + (c.collection || 'Bibliothek'), color: '#3fd0e0', desc: c.desc || p.desc.replace('importierte', '') }); } bus.emit('plan'); }
+// Bibliotheks-Pläne aus mehreren Quellen: 'online' (vom Admin freigeschaltet) und 'ext' (eigener NAS-/Cloud-Speicher)
+const LIB_SRC = { online: [], ext: [] };
+export function setOnlinePlans(list, src = 'online') {
+  LIB_SRC[src] = list.map(c => { const p = registerCustom(c); return { ...p, custom: false, online: true, src, level: (src === 'ext' ? '💾 ' : '📚 ') + (c.collection || 'Bibliothek'), color: src === 'ext' ? '#7bd389' : '#3fd0e0', desc: c.desc || p.desc.replace('importierte', '') }; });
+  ONLINE_P.length = 0; ONLINE_P.push(...LIB_SRC.online, ...LIB_SRC.ext); bus.emit('plan');
+}
 function registerCustom(c) {
   const weeks = [];
   // Wochenaufteilung: feste Anzahl pro Woche oder (Plan-Editor) eigene Anzahl je Woche
