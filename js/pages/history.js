@@ -15,12 +15,12 @@ export async function render(el, params = []) {
     <span class="row histbtns"><button class="btn sm ghost" id="selMode">☑ Auswählen</button><span class="importwrap"><button class="btn sm" id="impBtn" aria-expanded="false">⬇ Importieren ▾</button>
       <div class="impmenu" id="impMenu" hidden><label class="impitem">📄 FIT-Dateien<small>.fit, .fit.gz oder ZIP (z. B. Strava-Kontoexport)</small><input type="file" id="fitIn" accept=".fit,.gz,.zip" multiple hidden></label><button class="impitem" id="ghostIn">👻 Geist eines Freundes<small>.vvghost-Datei oder Code, dann gegen ihn fahren</small></button><button class="impitem" id="stravaIn">🟠 Aus Strava übernehmen<small>braucht eine Strava-Verbindung</small></button>
       <p class="small muted">Übernommene Fahrten zählen für Fitness, Form, Leistungskurve und Summen, bringen aber keine XP.</p></div></span></span></section>
-  <section class="card hcal" id="hCal"></section>
+  <div class="histcols"><aside class="histleft"><section class="card hcal" id="hCal"></section></aside><div class="histright">
   <div class="histsearch"><input class="inp" id="q" type="search" placeholder="🔍 Suchen nach Strecke, Workout oder Datum"></div>
   ${rides.length ? [...months].map(([m, list]) => {
     const d = list.reduce((a, r) => a + r.sum.dist, 0), t = list.reduce((a, r) => a + r.sum.dur, 0), tss = list.reduce((a, r) => a + r.sum.tss, 0);
     return `<section class="card month"><div class="row between"><h2>${new Date(m + '-15').toLocaleDateString(document.documentElement.lang, { month: 'long', year: 'numeric' })}</h2><span class="small muted num">${list.length} Fahrten · ${fmtKm(d)} km · ${fmtDur(t)} · ${tss} TSS</span></div>${list.map(rideRow).join('')}</section>`;
-  }).join('') : '<div class="card"><p class="muted">Noch keine Fahrten. Starte auf der Startseite deine erste Fahrt.</p><a class="btn pri" href="#/">Zur Startseite</a></div>'}`;
+  }).join('') : '<div class="card"><p class="muted">Noch keine Fahrten. Starte auf der Startseite deine erste Fahrt.</p><a class="btn pri" href="#/">Zur Startseite</a></div>'}</div></div>`;
   calendar($('#hCal', el), rides); if (params[0] === 'cal') requestAnimationFrame(() => $('#hCal', el)?.scrollIntoView({ block: 'start' }));
   // Import-Menü
   const im = $('#impMenu', el), ib = $('#impBtn', el);

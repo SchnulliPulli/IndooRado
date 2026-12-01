@@ -30,7 +30,8 @@ export async function render(el) {
     <div class="card"><h2>🏆 Pokale</h2>${trophies().length ? `<div class="chips-row">${trophies().map(t => `<span class="prtag">🏆 ${esc(t.replace(/(\d+)-Q(\d)/, (m, y, q) => ['Winter', 'Frühling', 'Sommer', 'Herbst'][q - 1] + ' ' + y))}</span>`).join('')}</div>` : '<p class="muted small">Erreiche Stufe 25 für den Saison-Pokal und den Gold-Lack.</p>'}</div>
     <div class="card"><h2>🏷️ Titel</h2>${seasonTitles().length ? `<label class="f">Titel neben deinem Namen<select class="inp" id="titleSel"><option value="">Kein Titel</option>${seasonTitles().map(t => `<option ${profile.title === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>` : '<p class="muted small">Titel gibt es auf den Stufen 8, 14, 20 und 23.</p>'}</div>
   </section>`;
-  $('#spath', el).querySelector('.next')?.scrollIntoView({ inline: 'center', block: 'nearest' });
+  // nur den Belohnungspfad waagerecht zur nächsten Stufe scrollen (scrollIntoView hätte auch die Seite nach unten gezogen)
+  { const sp = $('#spath', el), nx = sp?.querySelector('.next'); if (sp && nx) sp.scrollLeft = nx.offsetLeft - sp.offsetLeft - sp.clientWidth / 2 + nx.offsetWidth / 2; }
   el.onclick = e => {
     const b = e.target.closest('[data-buy]'); if (b) { if (buyPart(b.dataset.buy)) { toast('🔧 Eingebaut!'); render(el); } return; }
     if (e.target.closest('#upReset')) { resetParts(); toast('Teile zurückgegeben – Gutscheine wieder frei'); render(el); }

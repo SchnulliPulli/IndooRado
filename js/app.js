@@ -640,13 +640,13 @@ init();
         view.style.transition = ''; view.style.transform = `translateX(${-dir * 40}px)`; // neue Seite kommt von der anderen Seite herein
         location.hash = '#/' + s0.T.tabs[j][0];
         requestAnimationFrame(() => requestAnimationFrame(reset));
-        document.querySelector('#subnav a.on')?.scrollIntoView({ inline: 'center', block: 'nearest' });
+        { const a = document.querySelector('#subnav a.on'), n = a?.parentElement; if (a && n) n.scrollLeft = a.offsetLeft - n.offsetLeft - n.clientWidth / 2 + a.offsetWidth / 2; }
       }, 140);
     } else reset();
   };
   view.addEventListener('touchend', end, { passive: true }); view.addEventListener('touchcancel', end, { passive: true });
   // Aktiven Reiter in der Leiste sichtbar halten
-  addEventListener('hashchange', () => setTimeout(() => document.querySelector('#subnav a.on')?.scrollIntoView({ inline: 'center', block: 'nearest' }), 50));
+  addEventListener('hashchange', () => setTimeout(() => { const a = document.querySelector('#subnav a.on'), n = a?.parentElement; if (a && n) n.scrollLeft = a.offsetLeft - n.offsetLeft - n.clientWidth / 2 + a.offsetWidth / 2; }, 50));
 }
 
 // Strecke doppelt antippen/anklicken (Streckenliste, Startseite): sofort mit dieser Strecke losfahren.

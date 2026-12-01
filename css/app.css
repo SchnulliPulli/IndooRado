@@ -2121,3 +2121,11 @@ details.rmtrim{display:block;text-align:center}details.rmtrim summary{cursor:poi
 .hcpick{display:flex;gap:6px;margin-top:6px}.hcpick .inp{width:auto}
 @media(max-width:600px){.hcd{height:34px}}
 .hcal>.row.between,.hcal>p{max-width:460px}
+/* Verlauf: links Kalender (mitlaufend), rechts die Fahrten */
+.histcols{display:block}
+@media (min-width:1000px){
+  .histcols{display:grid;grid-template-columns:minmax(300px,400px) 1fr;gap:16px;align-items:start}
+  .histleft{position:sticky;top:12px}
+  .histleft .hcal{margin:0}.histleft .hcgrid,.histleft .hcal>.row.between,.histleft .hcal>p{max-width:none}
+  .histright{min-width:0}
+}
