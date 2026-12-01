@@ -2268,9 +2268,14 @@ details.rmtrim{display:block;text-align:center}details.rmtrim summary{cursor:poi
   .ridewrap:has(.hud-top:not([data-user]) .ringed) .toprt{top:calc(max(10px,env(safe-area-inset-top)) + 118px)!important}
 }
 @media (orientation:landscape) and (max-height:560px){
-  .hud-top{--tileh:50px;--tilefs:20px;--rsz:94px}
-  .hud-top:not([data-user]){left:0!important;right:0!important;margin:0 auto;transform:none!important;width:min(400px,48vw)}
-  .hud-top[data-user]{width:min(400px,48vw)}
+  .hud-top{--tileh:50px;--tilefs:20px;--rsz:96px}
+  .hud-top:not([data-user]){left:0!important;right:0!important;margin:0 auto;transform:none!important;width:min(520px,62vw)}
+  .hud-top[data-user]{width:min(520px,62vw)}
+  /* quer: eine Reihe wie auf dem Tablet – Puls, Tritt | Ring | Tempo, Strecke, Zeit */
+  .hud-top .hud-row:has(.ringed){grid-template-columns:1fr 1fr var(--rsz) 1fr 1fr 1fr;padding-bottom:0}
+  .hud-top .hud-row:has(.ringed)>.hbox:nth-child(6){position:static;transform:none;grid-column:6;grid-row:1;height:var(--tileh);flex-direction:column;gap:0;padding:4px 2px 3px;border-radius:14px;align-items:center;justify-content:center}
+  .hud-top .hud-row:has(.ringed)>.hbox:nth-child(6) b{font-size:var(--tilefs)}
+  .ridewrap[data-hudstyle=race] .hud-top .hud-row:has(.ringed)>.hbox:nth-child(6){transform:skewX(-6deg)}
 }
 .opchecks input{flex:none}
 
