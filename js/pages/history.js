@@ -73,6 +73,8 @@ function calendar(box, rides) {
   if (!box) return;
   const byDay = new Map(); for (const r of rides) { const k = (r.date || '').slice(0, 10); if (!byDay.has(k)) byDay.set(k, []); byDay.get(k).push(r); }
   const today = new Date(); calMonth ??= new Date(today.getFullYear(), today.getMonth(), 1);
+  // Jahre zur Auswahl: von der ältesten Fahrt bis heute (mindestens das laufende und das vorige Jahr)
+  const y0 = Math.min(today.getFullYear() - 1, ...rides.map(r => +String(r.date || '').slice(0, 4)).filter(Boolean)), years = []; for (let yy = today.getFullYear(); yy >= y0; yy--) years.push(yy);
   const draw = () => {
     const y = calMonth.getFullYear(), m = calMonth.getMonth(), first = new Date(y, m, 1), start = (first.getDay() + 6) % 7, days = new Date(y, m + 1, 0).getDate();
     const key = d => `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
@@ -84,12 +86,15 @@ function calendar(box, rides) {
       const lvl = !l.length ? 0 : tss < 40 ? 1 : tss < 80 ? 2 : tss < 130 ? 3 : 4;
       cells.push(`<button class="hcd${l.length ? ' has l' + lvl : ''}${isT ? ' today' : ''}" ${l.length ? `data-day="${key(d)}" title="${l.map(r => esc(r.title || r.routeName || 'Fahrt')).join(' · ')}"` : 'disabled'}><b>${d}</b>${l.length ? `<small>${l.length > 1 ? l.length + '× ' : ''}${Math.round(l.reduce((a, r) => a + (r.sum?.dur || 0), 0) / 60)}′</small>` : ''}</button>`);
     }
-    box.innerHTML = `<div class="row between"><h2>📅 Kalender</h2><span class="row"><button class="btn sm ghost" data-cm="-1" aria-label="Vorheriger Monat">‹</button><b class="hcm">${first.toLocaleDateString(document.documentElement.lang, { month: 'long', year: 'numeric' })}</b><button class="btn sm ghost" data-cm="1" aria-label="Nächster Monat">›</button><button class="btn sm ghost" data-cm="0">Heute</button></span></div>
+    box.innerHTML = `<div class="row between"><h2>📅 Kalender</h2><span class="row"><button class="btn sm ghost" data-cm="-1" aria-label="Vorheriger Monat">‹</button><button class="btn sm ghost hcm" data-pick title="Monat und Jahr wählen">${first.toLocaleDateString(document.documentElement.lang, { month: 'long', year: 'numeric' })} ▾</button><button class="btn sm ghost" data-cm="1" aria-label="Nächster Monat">›</button><button class="btn sm ghost" data-cm="0">Heute</button></span></div>
+      <div class="hcpick" id="hcPick" hidden><select class="inp sm" id="hcM">${Array.from({ length: 12 }, (_, i) => `<option value="${i}" ${i === m ? 'selected' : ''}>${new Date(2000, i, 1).toLocaleDateString(document.documentElement.lang, { month: 'long' })}</option>`).join('')}</select><select class="inp sm" id="hcY">${years.map(yy => `<option ${yy === y ? 'selected' : ''}>${yy}</option>`).join('')}</select></div>
       <div class="hcgrid">${['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map(x => `<div class="hcw">${x}</div>`).join('')}${cells.join('')}</div>
       <p class="small muted num">${n} Fahrten · ${fmtKm(km)} km · ${fmtDur(h)} in diesem Monat · Farbe = Belastung (TSS)</p><div id="hcDay"></div>`;
   };
   draw();
+  box.onchange = e => { if (e.target.id === 'hcM' || e.target.id === 'hcY') { calMonth = new Date(+$('#hcY', box).value, +$('#hcM', box).value, 1); draw(); } };
   box.onclick = e => {
+    if (e.target.closest('[data-pick]')) { const p = $('#hcPick', box); p.hidden = !p.hidden; return; }
     const c = e.target.closest('[data-cm]'); if (c) { const v = +c.dataset.cm; calMonth = v ? new Date(calMonth.getFullYear(), calMonth.getMonth() + v, 1) : new Date(today.getFullYear(), today.getMonth(), 1); draw(); return; }
     const d = e.target.closest('[data-day]'); if (!d) return; const l = byDay.get(d.dataset.day) || [];
     if (l.length === 1) { location.hash = '#/summary/' + l[0].id; return; }

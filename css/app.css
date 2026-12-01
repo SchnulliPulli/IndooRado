@@ -2114,3 +2114,10 @@ details.rmtrim{display:block;text-align:center}details.rmtrim summary{cursor:poi
 .hcday{display:flex;flex-direction:column;gap:4px;margin-top:8px}.hcday a{padding:8px 10px;border-radius:10px;background:var(--panel2);text-decoration:none;color:inherit}
 .hcgrid{max-width:720px}.hcd{aspect-ratio:auto;height:48px;min-height:0}@media(max-width:600px){.hcd{height:42px}}
 .accsaved{margin-bottom:12px}.accsaved h2{font-size:17px;margin:0 0 4px}
+/* Kalender kompakter, Monat/Jahr wählbar */
+.hcal{padding:12px 14px}.hcal h2{font-size:17px;margin:0}
+.hcgrid{max-width:460px;gap:3px;margin-top:6px}.hcd{height:36px;border-radius:8px}.hcd b{font-size:12px}.hcd small{font-size:9px}
+.hcal .hcm{min-width:0;text-transform:capitalize;font-weight:700}
+.hcpick{display:flex;gap:6px;margin-top:6px}.hcpick .inp{width:auto}
+@media(max-width:600px){.hcd{height:34px}}
+.hcal>.row.between,.hcal>p{max-width:460px}
