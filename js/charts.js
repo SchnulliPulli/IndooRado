@@ -69,8 +69,9 @@ export function trackMap(canvas, pts, opt = {}) {
   const k = Math.cos(a * Math.PI / 180), sx = (f - e) * k || 1e-6, sy = (b - a) || 1e-6, pad = (opt.pad ?? 14) * d;
   const s = Math.min((w - 2 * pad) / sx, (h - 2 * pad) / sy), ox = (w - sx * s) / 2, oy = (h - sy * s) / 2;
   const P = p => [ox + (p[1] - e) * k * s, h - oy - (p[0] - a) * s];
+  if (opt.bg) { try { opt.bg(c, P, { w, h, d, mpp: 1 / (s / 111320) }); } catch (er) { console.warn('Kartenhintergrund', er); } } // Kartenbild unter der Spur
   c.lineJoin = c.lineCap = 'round';
-  c.strokeStyle = opt.base || 'rgba(255,255,255,.18)'; c.lineWidth = (opt.width || 6) * d; c.beginPath(); ok.forEach((p, i) => { const [x, y] = P(p); i ? c.lineTo(x, y) : c.moveTo(x, y); }); c.stroke();
+  c.strokeStyle = opt.base || (opt.bg ? 'rgba(20,20,24,.55)' : 'rgba(255,255,255,.18)'); c.lineWidth = (opt.width || 6) * d; c.beginPath(); ok.forEach((p, i) => { const [x, y] = P(p); i ? c.lineTo(x, y) : c.moveTo(x, y); }); c.stroke();
   c.lineWidth = (opt.width ? opt.width - 2 : 3.5) * d;
   for (let i = 1; i < ok.length; i++) {
     const [x0, y0] = P(ok[i - 1]), [x1, y1] = P(ok[i]);

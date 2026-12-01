@@ -1010,6 +1010,8 @@ function zoneCoach() {
   Z.at = S.t; Z.w = Z.c = 0; flash(m[0], 3800); say(m[1], 'coach'); sound.warn?.();
 }
 
+// Pfeil „von … bis“ gezeichnet statt als Schriftzeichen (fehlt in der App-Schrift, Ersatzschriften stellen ihn verschieden dar)
+const arrowHtml = t => esc(t).replace(' → ', '<i class="warr" aria-label="bis"></i>');
 // Nächstes Intervall ankündigen: Watt, Trittfrequenz, Dauer und Anweisung
 function segInfo(g) {
   const k = 1 + S.wOff / 100, ftp = profile.ftp, cr = cadRange(g);
@@ -1055,6 +1057,19 @@ const CHEER = {
   low: ['Ein bisschen mehr Druck – du kannst das!', 'Komm, noch ein paar Watt drauf!'],
   late: ['Mehr als die Hälfte des Workouts ist geschafft!', 'Du bist schon weit gekommen – zieh es durch!'],
 };
+// Noch mehr (und verrücktere) Sprüche – werden an die Listen oben angehängt
+CHEER.hard.push('Deine Oberschenkel schreiben gerade Geschichte!', 'Jetzt kocht das Laktat – und du bist der Koch! 👨‍🍳', 'Die Kurbel hat Angst vor dir.', 'Schmerz ist nur Schwäche, die den Körper verlässt – lass sie raus!', 'Irgendwo zittert gerade ein Profi, weil du so trittst.', 'Wattmonster aktiviert! 🦖', 'Deine Beine: Raketentriebwerk. Dein Kopf: Startknopf. GO!', 'Das Sofa ruft – ignorier es!', 'Du bist eine Watt-Kanone – feuer!', 'Heute ist kein Ruhetag – heute ist Heldentag!', 'Stell dir vor, hinter dir fährt ein Bär. Ein schneller Bär. 🐻', 'Die Schwerkraft hat heute frei – zieh!', 'Jeder Tritt ein Stück Legende.', 'Mehr Druck! Die Pedale können das ab.', 'Wenn es brennt, wächst du gerade.');
+CHEER.thr.push('Wie ein Uhrwerk – tick, tack, Watt!', 'Du schwebst an der Schwelle wie ein Profi.', 'Gleichmäßig wie ein Metronom auf Koffein.', 'Hier wird Ausdauer geschmiedet – hammern!', 'Schwelle heißt: Du bestimmst, wo die Grenze ist.', 'Cool bleiben – du bist der Chef im Sattel.');
+CHEER.tempo.push('Fühlt sich an wie Rückenwind, oder? 🌬️', 'Kilometerfresser-Modus: aktiv.', 'Du rollst wie geschmiert!', 'Das ist dein Flow – genieß ihn.', 'Lässig und schnell – die perfekte Mischung.', 'Deine Kette singt gerade vor Freude.');
+CHEER.easy.push('Kurz ausrollen wie ein Tourprofi nach der Etappe.', 'Erholen ist Training mit Sofa-Gefühl.', 'Beine schütteln, Kopf frei – gleich geht es wieder ab!', 'Durchschnaufen – die nächste Attacke wird legendär.', 'Lächeln nicht vergessen – du bist auf dem Rad! 😄');
+CHEER.low.push('Hallo Beine, hier spricht der Kopf: MEHR! 📣', 'Ein paar Watt fehlen noch – hol sie dir!', 'Komm, gib der Kurbel einen Grund zum Schwitzen!', 'Noch ein Gang Mut drauf!');
+CHEER.ontarget.push('Präzisionsarbeit – Watt auf den Punkt! 🎯', 'Wie mit dem Lineal gezogen!', 'Treffer! Du fährst wie ein Rechenmeister.');
+CHEER.late.push('Der Rest ist nur noch Formsache!', 'Mehr als die Hälfte – ab jetzt geht es bergab (gefühlt)!');
+FINAL.push('Alles was du hast – JETZT! 🚀', 'Finale furioso! 🎻', 'Countdown läuft – zünde den Turbo!', 'Die letzten Sekunden gehören dir!', 'Zieh, als gäbe es Kuchen im Ziel! 🍰', 'Vollgas bis zum Schluss – keine Gefangenen!', 'Jetzt oder nie – Attacke!');
+MOT.hard.push('Anschnallen – jetzt wird es wild! 🎢', 'Zeit für die Watt-Party!', 'Monster-Intervall voraus – du bist das größere Monster!', 'Jetzt zeigt sich, wer die Kurbel beherrscht!');
+MOT.last.push('Großes Finale – lass es krachen! 🎆', 'Das Letzte – und das Beste. Hol es dir!');
+MOT.easy.push('Pause verdient – du Maschine!', 'Ausrollen, Krone richten, weiter geht es. 👑');
+MOT.thr.push('Schwellen-Zauber: ruhig, stark, unaufhaltsam.');
 function cheerTick(wi) {
   if (profile.cheers === false) return;
   S.nextCheer ??= S.t + 50 + Math.random() * 40;
@@ -1085,7 +1100,7 @@ function showPreview(wi) {
   const b = $('#woPrev', S.el); if (!b) return; const nx = wi.next, f = segInfo(nx), cur = wi.g.a == null ? null : (wi.g.a + wi.g.b) / 2, nf = nx.a == null ? null : (nx.a + nx.b) / 2;
   const dir = cur == null || nf == null ? 'Gleich' : nf > cur + .03 ? 'Gleich ⬆️ härter' : nf < cur - .03 ? 'Gleich ⬇️ leichter' : 'Gleich ↔️ weiter so';
   const mot = motivate(nx, wi);
-  b.innerHTML = `<small>${esc(dir)}</small><b>${esc(f.w)}</b><span>⏱ ${esc(f.dur)}${f.cad ? ' · ' + esc(f.cad) : ''}</span><em>${esc(mot)}</em>`;
+  b.innerHTML = `<small>${esc(dir)}</small><b>${arrowHtml(f.w)}</b><span>⏱ ${esc(f.dur)}${f.cad ? ' · ' + esc(f.cad) : ''}</span><em>${esc(mot)}</em>`;
   b.hidden = false; requestAnimationFrame(() => b.classList.add('show'));
   say(`${mot} ${f.w.replace(' → ', ' bis ')} für ${f.dur}`, 'workout');
 }
@@ -1526,7 +1541,7 @@ function woList(el, wo, wi, ftp, k) {
     wo.segs.forEach((g, i) => { if (i < cur && avg[i] == null) { const ps = S.samples.filter(x => x.wt != null && x.wt >= st && x.wt < st + g.dur && x.p != null); avg[i] = ps.length ? Math.round(ps.reduce((a, x) => a + x.p, 0) / ps.length) : null; ok[i] = segCheck(g, i, st); } st += g.dur; });
     // immer 7 Einträge: die zwei zuletzt abgeschlossenen, das aktuelle, danach die folgenden (am Anfang/Ende entsprechend verschoben)
     const N = Math.min(7, wo.segs.length), from = Math.max(0, Math.min(cur - 2, wo.segs.length - N)), to = Math.min(wo.segs.length, from + N);
-    const W = g => g.a == null ? 'frei' : Math.abs(g.b - g.a) > .03 ? Math.round(g.a * ftp * k) + '→' + Math.round(g.b * ftp * k) : String(Math.round((g.a + g.b) / 2 * ftp * k));
+    const W = g => g.a == null ? 'frei' : Math.abs(g.b - g.a) > .03 ? Math.round(g.a * ftp * k) + '<i class="warr" aria-label="bis"></i>' + Math.round(g.b * ftp * k) : String(Math.round((g.a + g.b) / 2 * ftp * k));
     const zn = f => f == null ? '–' : 'Z' + (Math.max(0, ZONES.findIndex(z => f < z.max)) + 1);
     let h = '';
     for (let i = from; i < to; i++) {
@@ -1669,13 +1684,15 @@ async function endRide(auto = false, forced = null) {
   }
   if (v !== 'save') { resume(); return; }
   // Großes Fazit sofort zeigen (vorläufige Zahlen aus der Fahrt), Erfolge und XP kommen nach dem Speichern dazu
-  const { rideDoneHtml } = await import('../ridedone.js');
+  const { rideDoneHtml, drawRideDone } = await import('../ridedone.js');
   const ap = Math.round(avg), pre = { pending: true, routeName: S.route.name, workoutName: S.wo?.name, sum: { dist: S.odo, dur: S.t, avgP: ap, asc: Math.round(S.asc), np: '–', wkg: (ap / profile.kg).toFixed(1), maxP: S.samples.reduce((m, x) => Math.max(m, x.p || 0), 0), tss: '–', kcal: Math.round(S.kj / .24 / 4.184) } };
+  pre.samples = S.samples; pre.ftpUsed = profile.ftp;
   sound.fanfare();
   const dp = dialog({ title: '🏁 Fahrt gespeichert', html: rideDoneHtml(pre), buttons: [{ label: 'Weiter zur Auswertung ›', value: true, cls: 'pri big' }], cls: 'rddlg' });
   const dl = [...document.querySelectorAll('.dlg.rddlg')].at(-1), btn = dl?.querySelector('[data-i="0"]'); if (btn) { btn.disabled = true; btn.textContent = 'Wird gespeichert …'; }
+  requestAnimationFrame(() => drawRideDone(dl, pre));
   let id = null;
-  try { id = await saveRide(S); const r = await db.get('rides', id); if (r && dl?.isConnected) dl.querySelector('.dlg-body').innerHTML = rideDoneHtml(r); }
+  try { id = await saveRide(S); const r = await db.get('rides', id); if (r && dl?.isConnected) { dl.querySelector('.dlg-body').innerHTML = rideDoneHtml(r); requestAnimationFrame(() => drawRideDone(dl, r)); } }
   catch (e) { console.warn('Speichern/Fazit', e); toast('Speichern fehlgeschlagen: ' + e.message, 6000); }
   if (btn) { btn.disabled = false; btn.textContent = 'Weiter zur Auswertung ›'; }
   await dp;

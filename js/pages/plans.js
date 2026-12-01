@@ -7,6 +7,15 @@ import { stats, drawWorkout, parseZwo } from '../workouts.js';
 
 export async function render(el) {
   const pr = planProgress();
+  const pcard = p => `
+    <article class="pcard ${pr?.p.id === p.id ? 'on' : ''}" style="--pc:${p.color}">
+      <div class="row between"><span class="tag">${esc(p.level)}</span><span class="small muted num">${p.weeks.length} Wochen · ${p.perWeek}× pro Woche</span></div>
+      <h3>${esc(p.name)}</h3>
+      <p class="small muted">${esc(p.desc)}</p>
+      <div class="pweeks">${p.weeks.map((w, i) => `<i style="height:${Math.round(18 + 42 * w.reduce((s, x) => s + stats(x).tss, 0) / Math.max(...p.weeks.map(ww => ww.reduce((s, x) => s + stats(x).tss, 0))))}px" title="Woche ${i + 1}"></i>`).join('')}</div>
+      <div class="row between small muted num"><span>${fmtDur(p.dur)} gesamt</span><span>${p.all.length} Einheiten · TSS ${p.tss}</span></div>
+      <div class="row end">${p.online ? '<span class="small muted">📚 nur online</span>' : `<a class="btn sm ghost" href="#/planner/${p.id}">${p.custom ? 'Bearbeiten' : 'Anpassen'}</a><button class="btn sm ghost" data-expplan="${p.id}" title="Plan als Datei speichern">Export</button>`}${plan.active?.id === p.id ? `<button class="btn sm ghost" data-ics="${p.id}" title="Einheiten als Termine in deinen Kalender (Google, Apple, Outlook)">📅 Kalender</button>` : ``}${p.custom ? `<button class="btn sm ghost danger" data-delplan="${p.id}">Löschen</button>` : ''}${pr?.p.id === p.id ? '<span class="small" style="color:var(--ok)">Aktiv</span>' : `<button class="btn sm pri" data-start="${p.id}">Plan starten</button>`}</div>
+    </article>`;
   el.innerHTML = `
   <section class="pagehead"><h1>Trainingspläne</h1><span class="row"><label class="btn">Plan-Datei importieren<input type="file" id="cpPlanFile" accept=".json,.zip,.txt,.html,.htm,.xml,.md" multiple hidden></label><button class="btn pri" id="pbGoal">🎯 Plan für mein Ziel</button><a class="btn" href="#/planner">+ Neuer Plan</a></span></section>
   <p class="muted">Jeder Plan ist eine Folge von Workouts, Woche für Woche. Alle Ziele hängen an deiner FTP (${profile.ftp} W) und passen sich automatisch an, wenn sie sich ändert. Eine Einheit zählt als erledigt, wenn du mindestens 90 % davon fährst.</p>
@@ -21,15 +30,9 @@ export async function render(el) {
       <div class="row"><button class="btn sm" id="cpTextCheck">Prüfen</button><button class="btn sm pri" id="cpTextGo">Plan anlegen</button><span class="small muted" id="cpTextInfo"></span></div>
     </details>
   </section>
-  <section class="pgrid">${[...PLANS, ...ONLINE_P, ...CUSTOM].map(p => `
-    <article class="pcard ${pr?.p.id === p.id ? 'on' : ''}" style="--pc:${p.color}">
-      <div class="row between"><span class="tag">${esc(p.level)}</span><span class="small muted num">${p.weeks.length} Wochen · ${p.perWeek}× pro Woche</span></div>
-      <h3>${esc(p.name)}</h3>
-      <p class="small muted">${esc(p.desc)}</p>
-      <div class="pweeks">${p.weeks.map((w, i) => `<i style="height:${Math.round(18 + 42 * w.reduce((s, x) => s + stats(x).tss, 0) / Math.max(...p.weeks.map(ww => ww.reduce((s, x) => s + stats(x).tss, 0))))}px" title="Woche ${i + 1}"></i>`).join('')}</div>
-      <div class="row between small muted num"><span>${fmtDur(p.dur)} gesamt</span><span>${p.all.length} Einheiten · TSS ${p.tss}</span></div>
-      <div class="row end">${p.online ? '<span class="small muted">📚 nur online</span>' : `<a class="btn sm ghost" href="#/planner/${p.id}">${p.custom ? 'Bearbeiten' : 'Anpassen'}</a><button class="btn sm ghost" data-expplan="${p.id}" title="Plan als Datei speichern">Export</button>`}${plan.active?.id === p.id ? `<button class="btn sm ghost" data-ics="${p.id}" title="Einheiten als Termine in deinen Kalender (Google, Apple, Outlook)">📅 Kalender</button>` : ``}${p.custom ? `<button class="btn sm ghost danger" data-delplan="${p.id}">Löschen</button>` : ''}${pr?.p.id === p.id ? '<span class="small" style="color:var(--ok)">Aktiv</span>' : `<button class="btn sm pri" data-start="${p.id}">Plan starten</button>`}</div>
-    </article>`).join('')}</section>`;
+  ${ONLINE_P.length ? `<details class="card libfold" ${localStorage.getItem('vvLibOpenP') === '0' ? '' : 'open'} id="libP"><summary><b>📚 Deine Bibliothek</b> <span class="small muted">${ONLINE_P.length} Trainingspläne · vom Admin für dich freigeschaltet</span></summary>
+    ${Object.entries(ONLINE_P.reduce((m, p) => ((m[p.collection || String(p.level || '').replace(/^📚\s*/, '') || 'Bibliothek'] ||= []).push(p), m), {})).map(([c, l]) => `<details class="libsub" open><summary>${esc(c)} <span class="small muted">(${l.length})</span></summary><section class="pgrid">${l.map(pcard).join('')}</section></details>`).join('')}</details>` : ''}
+  <section class="pgrid">${[...PLANS, ...CUSTOM].map(pcard).join('')}</section>`;
 
   const fromText = () => { const t = $('#cpText', el).value; if (!t.trim()) throw new Error('Bitte zuerst Text einfügen'); return parsePlanText(t); };
   $('#cpTextCheck', el).onclick = () => { try { const p = fromText(), dur = p.wos.reduce((a, w) => a + w.segs.reduce((x, g) => x + g.dur, 0), 0); $('#cpTextInfo', el).textContent = `„${p.name}“: ${p.weeksLayout.length} Wochen, ${p.wos.length} Workouts, ${fmtDur(dur)} gesamt`; } catch (err) { $('#cpTextInfo', el).textContent = '⚠ ' + err.message; } };

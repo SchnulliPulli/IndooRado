@@ -442,6 +442,7 @@ export async function pushOpen(href) {
   (await import('./call.js')).joinCall(m[1], peer);
 }
 async function init() {
+  import('./tips.js').then(m => m.watchLoaders()).catch(() => { }); // Tipps unter Ladeanzeigen
   // Einladung: Freundescode aus dem Link merken; Rückkehr aus der Einladungs-Mail (#access_token=…) vor dem Router abfangen
   try { if (/[#&]access_token=/.test(location.hash)) { sessionStorage.setItem('vvHashTok', location.hash.slice(1)); history.replaceState(null, '', location.pathname + location.search + '#/account'); } } catch (e) { }
   (await import('./invite.js')).captureRef();

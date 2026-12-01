@@ -14,6 +14,36 @@ import { stravaTitle, stravaText, overviewImage, bestShot, factsImage, socialIma
 import { strava, connected as stravaConnected, uploadRide, activityUrl } from '../strava.js';
 
 let urls = [];
+// Bestwert-Kurven aller anderen Fahrten: einmal aus den Fahrten gelesen, dann im Zwischenspeicher (spart das Laden aller Messwerte)
+async function otherCurves(id) {
+  const keys = (await db.keys('rides')).filter(k => k !== id), cache = await kv.get('curveCache', {});
+  const miss = keys.filter(k => !cache[k]);
+  if (miss.length > 30) { for (const r of await db.all('rides')) cache[r.id] = { id: r.id, date: r.date, sum: { curve: r.sum?.curve || {} } }; }
+  else for (const k of miss) { const r = await db.get('rides', k); if (r) cache[k] = { id: r.id, date: r.date, sum: { curve: r.sum?.curve || {} } }; }
+  const ks = new Set(keys); let gone = false; for (const k in cache) if (!ks.has(k) && k !== id) { delete cache[k]; gone = true; }
+  if (miss.length || gone) kv.set('curveCache', cache).catch(() => { });
+  return keys.map(k => cache[k]).filter(Boolean);
+}
+// Karte der Fahrt mit Hintergrund: echte Karte (OpenStreetMap) bei echten Strecken, sonst das gezeichnete Gelände wie in der Fahrt
+async function fancyMap(cv, ride, pts) {
+  if (!cv || !ride.routeId || pts.filter(p => p[0] != null).length < 2) return;
+  const RT = await import('../routes.js'), raw = await RT.getRaw(ride.routeId); if (!raw) return;
+  const R = RT.prepare(raw); if (!R.geo) return;
+  let a = Infinity, b = -Infinity, c = Infinity, e = -Infinity; for (let i = 0; i <= R.N; i += 4) { a = Math.min(a, R.x[i]); b = Math.max(b, R.x[i]); c = Math.min(c, R.z[i]); e = Math.max(e, R.z[i]); }
+  const bounds = [a, b, c, e], ms = R.mapStyle || profile.mapStyle || 'terrain';
+  let img = null, terr = null;
+  if (R.realPlace && ms !== 'terrain') { try { const T = await import('../osmtiles.js'); if (T.tilesAllowed()) img = await T.routeMapImage(R.geo, bounds, ms, 1600); } catch (er) { img = null; } }
+  if (!img) { const TERR = await import('../mapterrain.js'); terr = { T: TERR.terrainImage(R, bounds, 520), TERR }; }
+  if (!cv.isConnected) return;
+  const M = 111320, g = R.geo;
+  trackMap(cv, pts, { ftp: ride.ftpUsed, width: 6, pad: 18, bg: (ctx, P, { w, h, d, mpp }) => {
+    const X = x => P([g.lat0, g.lon0 + x / g.kx])[0], Y = z => P([g.lat0 - z / M, g.lon0])[1];
+    ctx.save(); ctx.fillStyle = '#d9d4c7'; ctx.fillRect(0, 0, w, h);
+    if (img) { ctx.imageSmoothingQuality = 'high'; ctx.drawImage(img.cv, X(img.x0), Y(img.z0), X(img.x1) - X(img.x0), Y(img.z1) - Y(img.z0)); ctx.font = `${10 * d}px Barlow, sans-serif`; const t = img.attr, tw = ctx.measureText(t).width; ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.fillRect(w - tw - 10 * d, h - 15 * d, tw + 10 * d, 15 * d); ctx.fillStyle = '#333'; ctx.fillText(t, w - tw - 5 * d, h - 4 * d); }
+    else { const G = { w, h, d, s: d / mpp, X, Y }; terr.TERR.drawTerrain(terr.T, G, ctx); try { terr.TERR.drawMarks(R, terr.T, G, ctx, d, false); } catch (er) { } }
+    ctx.restore();
+  } });
+}
 export async function render(el, [id], query) {
   const ride = await db.get('rides', id);
   // Bewertung „Wie hart war's?“ zusätzlich separat merken (eine spätere Kopie der Fahrt aus dem Abgleich kann sie sonst überschreiben)
@@ -23,7 +53,7 @@ export async function render(el, [id], query) {
   // Fehlende Fotos (z. B. auf dem Handy) im Hintergrund vom NAS nachladen und die Seite neu aufbauen
   if (!sync.cfg) await loadSync();
   if (shots.length < (ride.shots || 0) && syncReady() && el.dataset.fetched !== id) { el.dataset.fetched = id; fetchShots(id, ride.shots).then(n => { if (n && location.hash.includes(id)) render(el, [id], query); }).catch(() => { }); }
-  const all = await db.all('rides'), others = all.filter(r => r.id !== id);
+  const others = await otherCurves(id); // nur Bestwert-Kurven der anderen Fahrten (Zwischenspeicher, nicht alle Messwerte laden)
   const best = bestCurve(others), s = ride.sum, isNew = query === 'neu';
   urls = shots.map(x => URL.createObjectURL(x.blob));
   const L = levelOf(progress.xp);
@@ -80,7 +110,7 @@ export async function render(el, [id], query) {
   </section>
   ${ride.test ? `<section class="card testbox"><h2>${esc(ride.test.type)}: neue FTP ${ride.test.ftp} W</h2><p class="muted">${esc(ride.test.basis)}. Aktuell eingetragen: ${profile.ftp} W.</p>${ride.test.ftp !== profile.ftp ? '<button class="btn pri" id="ftpApply">FTP übernehmen</button>' : '<p>Bereits übernommen.</p>'}</section>` : ''}
   <section class="grid2">
-    <div class="card"><h2>Bestleistungen</h2><div class="efforts">${[[5, 'Sprint 5 s'], [60, '1 Minute'], [300, '5 Minuten'], [1200, '20 Minuten'], [3600, '60 Minuten']].filter(([k]) => s.curve?.[k]).map(([k, l]) => { const rk = rankOf(s.curve[k], all, k); return `<div class="effort ${rk === 1 ? 'gold' : rk === 2 ? 'silver' : rk === 3 ? 'bronze' : ''}"><span class="medal">${rk === 1 ? '🏆' : rk <= 3 ? '🏅' : '·'}</span><span>${l}</span><b class="num">${s.curve[k]} W</b><small class="muted">${fmtNum(s.curve[k] / (s.kg || profile.kg), 1)} W/kg · ${rk === 1 ? 'Bestwert' : rk + '. bester Wert'}</small></div>`; }).join('') || '<p class="muted">Zu kurz für Bestleistungen.</p>'}</div></div>
+    <div class="card"><h2>Bestleistungen</h2><div class="efforts">${[[5, 'Sprint 5 s'], [60, '1 Minute'], [300, '5 Minuten'], [1200, '20 Minuten'], [3600, '60 Minuten']].filter(([k]) => s.curve?.[k]).map(([k, l]) => { const rk = rankOf(s.curve[k], others, k); return `<div class="effort ${rk === 1 ? 'gold' : rk === 2 ? 'silver' : rk === 3 ? 'bronze' : ''}"><span class="medal">${rk === 1 ? '🏆' : rk <= 3 ? '🏅' : '·'}</span><span>${l}</span><b class="num">${s.curve[k]} W</b><small class="muted">${fmtNum(s.curve[k] / (s.kg || profile.kg), 1)} W/kg · ${rk === 1 ? 'Bestwert' : rk + '. bester Wert'}</small></div>`; }).join('') || '<p class="muted">Zu kurz für Bestleistungen.</p>'}</div></div>
     <div class="card"><h2>Abschnitte <span class="small muted">je ${sp.step / 1000} km</span></h2><div class="scroll"><table class="tbl small"><tr><th>km</th><th class="n">Zeit</th><th class="n">km/h</th><th class="n">Watt</th><th class="n">Puls</th><th class="n">Höhe</th></tr>${sp.rows.map(r => `<tr><td>${fmtKm(r.k * sp.step)}</td><td class="n">${fmtT(r.time)}</td><td class="n ${r.v >= fastest ? 'pr' : ''}">${fmtNum(r.v, 1)}</td><td class="n">${r.p}</td><td class="n">${r.hr ?? '–'}</td><td class="n">${r.de > 0 ? '+' : ''}${r.de} m</td></tr>`).join('')}</table></div></div>
   </section>
   <section class="card" id="galCard"><div class="row between"><h2>Bilder der Fahrt</h2><span class="row">${isConfigured() && shots.length ? `<span class="small muted">☁ mit der Fahrt in ${esc(providerName())} gespeichert</span>` : ''}<button class="btn sm" id="dlAll">⬇ Alle Bilder</button></span></div>
@@ -119,7 +149,8 @@ export async function render(el, [id], query) {
     ],
     onHover: i => { $('#hov', el).textContent = i == null ? 'Fahre mit dem Finger über das Diagramm' : `${fmtKm(S[i].d)} km · ${fmtT(i)} · ${S[i].p} W · ${S[i].hr ?? '–'} bpm · ${S[i].cad ?? '–'} U/min · ${(S[i].v * 3.6).toFixed(1).replace('.', ',')} km/h · ${Math.round(S[i].e)} m`; },
   });
-  trackMap($('#map', el), S.map(p => [p.la, p.lo, p.p]), { ftp: ride.ftpUsed, width: 6, pad: 18 });
+  const tpts = S.map(p => [p.la, p.lo, p.p]); trackMap($('#map', el), tpts, { ftp: ride.ftpUsed, width: 6, pad: 18 });
+  fancyMap($('#map', el), ride, tpts).catch(e => console.warn('Karte', e)); // danach mit Gelände- bzw. echter Karte darunter
   const bestData = {}; for (const k in best) bestData[k] = best[k].w;
   curveChart($('#curve', el), [{ data: bestData, color: '#94a1ad', dash: true }, { data: s.curve, color: '#ff6a3d' }], curveLabel);
   if (ride.workout) drawWorkout($('#woC', el), ride.workout, { actual: S.filter(p => p.wt != null).map(p => [p.wt, p.p]), ftp: ride.ftpUsed });

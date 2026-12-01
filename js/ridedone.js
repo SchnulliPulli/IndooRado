@@ -1,6 +1,6 @@
 // Fahrt-Fazit direkt nach dem Speichern, noch über der Fahrt: die wichtigsten Zahlen, Fakten und Erfolge auf einen Blick.
 // „Weiter zur Auswertung“ öffnet danach die ausführliche Auswertung.
-import { esc, fmtT, fmtKm } from './util.js';
+import { esc, fmtT, fmtKm, fitCanvas, zoneColor } from './util.js';
 import { BADGES } from './analysis.js';
 
 export function rideDoneHtml(r) {
@@ -38,9 +38,27 @@ export function rideDoneHtml(r) {
     <div class="rdhero"><div class="rdtitle">${esc(r.routeName || '')}${r.workoutName ? ' · ' + esc(r.workoutName) : ''}</div>
       <div class="rdxp"><b class="num">${r.pending ? '…' : '+' + (r.xp || 0)}</b><span>XP</span></div></div>
     <div class="rdbig">${big.map(([i, v, l]) => `<div><span>${i}</span><b class="num">${esc(String(v))}</b><small>${l}</small></div>`).join('')}</div>
-    <div class="rdsmall">${small.map(([l, v]) => `<div><b class="num">${esc(String(v ?? '–'))}</b><small>${l}</small></div>`).join('')}</div></div><div class="rdcol">
+    <div class="rdsmall">${small.map(([l, v]) => `<div><b class="num">${esc(String(v ?? '–'))}</b><small>${l}</small></div>`).join('')}</div>
+    ${(r.samples?.length || 0) > 20 ? '<div class="rdchart"><canvas></canvas><small>⚡ Leistung (Farbe = Zone) · ⛰️ Höhe</small></div>' : ''}</div><div class="rdcol rdscroll">
     ${r.pending ? '<div class="rdwait"><div class="spinner"></div><span>Erfolge, Bestwerte und XP werden berechnet …</span></div>' : ''}
     ${ach.length ? `<h3>🏆 Erfolge</h3><div class="rdlist ach">${ach.map(row).join('')}</div>` : ''}
     ${facts.length ? `<h3>📋 Fakten</h3><div class="rdlist">${facts.map(row).join('')}</div>` : ''}
   </div></div>`;
+}
+
+// Leistung (in Zonenfarben, geglättet) und Höhenprofil der Fahrt als kleines Diagramm im Fazit
+export function drawRideDone(root, r) {
+  const cv = root?.querySelector('.rdchart canvas'), S = r.samples || []; if (!cv || S.length < 20) return;
+  const { w, h, d } = fitCanvas(cv), c = cv.getContext('2d'); c.clearRect(0, 0, w, h);
+  const n = S.length, step = Math.max(1, Math.floor(n / Math.min(n, w / d / 1.5))), pts = [];
+  for (let i = 0; i < n; i += step) { let sp = 0, k = 0; for (let j = Math.max(0, i - 5); j < Math.min(n, i + 5); j++) if (S[j].p != null) { sp += S[j].p; k++; } pts.push({ p: k ? sp / k : 0, e: S[i].e ?? 0 }); }
+  const maxP = Math.max(50, ...pts.map(x => x.p)) * 1.08, eMin = Math.min(...pts.map(x => x.e)), eMax = Math.max(eMin + 20, ...pts.map(x => x.e)), X = i => i / (pts.length - 1) * w;
+  // Höhe als graue Fläche im Hintergrund
+  c.beginPath(); c.moveTo(0, h); pts.forEach((q, i) => c.lineTo(X(i), h - (q.e - eMin) / (eMax - eMin) * h * .55)); c.lineTo(w, h); c.closePath(); c.fillStyle = 'rgba(160,170,180,.18)'; c.fill();
+  // Leistung als Säulen in Zonenfarben
+  const bw = Math.max(1, w / pts.length + .5), ftp = r.ftpUsed || 200;
+  pts.forEach((q, i) => { const y = h - q.p / maxP * h; c.fillStyle = zoneColor(q.p / ftp); c.globalAlpha = .9; c.fillRect(X(i) - bw / 2, y, bw, h - y); });
+  c.globalAlpha = 1;
+  // FTP-Linie
+  const fy = h - ftp / maxP * h; if (fy > 4) { c.strokeStyle = 'rgba(255,255,255,.5)'; c.setLineDash([4 * d, 4 * d]); c.lineWidth = d; c.beginPath(); c.moveTo(0, fy); c.lineTo(w, fy); c.stroke(); c.setLineDash([]); c.fillStyle = 'rgba(255,255,255,.75)'; c.font = `${10 * d}px Barlow, sans-serif`; c.fillText('FTP ' + ftp + ' W', 4 * d, fy - 3 * d); }
 }

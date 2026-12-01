@@ -14,7 +14,16 @@ async function terrain(r) {
   finally { box.remove(); }
 }
 export const THEME_N = { medieval: 'Mittelalter', rome: 'Altes Rom', viking: 'Wikinger', pirate: 'Piraten', jungle: 'Dschungel', egypt: 'Ägypten', clouds: 'Wolken', lava: 'Lava-Insel', mushroom: 'Riesenpilze', autumn: 'Herbstwald', winter: 'Winter', lavender: 'Lavendelfelder', sakura: 'Kirschblüte', savanna: 'Savanne', space: 'Weltall', deepsea: 'Tiefsee', dino: 'Urzeit (Dinos)', candy: 'Zuckerland', meadow: 'Hügel und Wiesen', lake: 'Bergsee', alpine: 'Hochgebirge', coast: 'Küste', forest: 'Wald', plains: 'Flachland', tropical: 'Tropen', himalaya: 'Himalaya', desert: 'Wüste', fjord: 'Fjord', tuscany: 'Toskana', ridge: 'Gipfelgrat', farm: 'Bauernhof', moon: 'Mond', wonders: 'Weltwunder', peaks: 'Berühmte Berge', auto: 'Automatisch' };
-export async function render(el, [rid]) {
+// Gleiche Strecke neu zeichnen (z. B. nach „Gelände laden“): Scrollposition behalten, statt nach oben zu springen
+let lastRid = null;
+export async function render(el, params = []) {
+  const rid = params[0], same = rid && rid === lastRid, y = scrollY, ly = el.querySelector('.rlist')?.scrollTop;
+  lastRid = rid;
+  if (same) el.style.minHeight = el.offsetHeight + 'px'; // während des Neuaufbaus nicht zusammenfallen
+  try { await renderPage(el, params); }
+  finally { if (same) { const l = el.querySelector('.rlist'); if (l && ly != null) l.scrollTop = ly; requestAnimationFrame(() => { scrollTo(0, y); el.style.minHeight = ''; }); } }
+}
+async function renderPage(el, [rid]) {
   const routes = await listRoutes();
   const cur = routes.find(r => r.id === (rid || sel.routeId)) || routes[0];
   // Kommt man von der Workout-Auswahl: Hinweis oben, „Mit Workout fahren“ bei der Strecke
