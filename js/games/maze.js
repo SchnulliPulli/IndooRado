@@ -30,7 +30,7 @@ function genMaze(n, seed) {
 
 export async function playMaze(host, onEnd, opts = {}) {
   const n = { easy: 7, normal: 9, hard: 12 }[opts.diff] || 9, compass = opts.compass !== false;
-  const M = genMaze(n, (Date.now() % 100000) + 3), { g, W } = M, size = W * T, ox = -size / 2, oz = -size / 2;
+  const M = genMaze(n, opts.seed || (Date.now() % 100000) + 3), { g, W } = M, size = W * T, ox = -size / 2, oz = -size / 2;
   // Mini-Strecke nur für Himmel, Licht und Avatar der 3D-Welt (liegt weit weg, wird nicht befahren)
   const P = buildPath({ len: 400, heading: d => d / 60, ele: () => 0, lat0: 48.1, lon0: 11.6 });
   const R = prepare({ id: 'g-maze', name: 'Labyrinth', theme: 'meadow', loop: false, pts: P.pts, climbNames: [], towns: [] });

@@ -33,6 +33,7 @@ export async function playDuel(host, onEnd, opts = {}) {
   const tap = () => {
     if (S.over) return;
     if (S.phase === 'ready') { S.pen += .5; ctl.buzz(120); fx.flash('rgba(239,68,88,.4)'); fx.shake(host, .8); ctl.beep(160, 200, .07, 'sawtooth'); msg('Frühstart! +0,5 s', 900); return; }
+    if (S.react0 == null) { S.react0 = S.t; if (S.t < .35) { S.v += 2.5; S.bonus = 150; fx.big(`⚡ Blitzstart! ${S.t.toFixed(2).replace('.', ',')} s`, '#ffd23f', 1200); ctl.beep(1400, 90); } else fx.pop(`Reaktion ${S.t.toFixed(2).replace('.', ',')} s`, 50, 30, '#fff', 20); }
     S.taps.push(performance.now()); ctl.buzz(6); if (S.taps.length % 3 === 0) fx.pop('⚡', 30 + Math.random() * 40, 55 + Math.random() * 20, '#ffd23f', 22);
   };
   const ctl = controls(host, { opts, keys: { ' ': tap, ArrowUp: tap, Enter: tap, ArrowLeft: tap, ArrowRight: tap } });
@@ -40,7 +41,7 @@ export async function playDuel(host, onEnd, opts = {}) {
   const trainerOn = () => opts.speed !== 'auto' && live.fresh && live.power > 0;
   let raf = 0, last = performance.now(), t0 = performance.now();
   const lights = [...host.querySelectorAll('#gLights i')];
-  const finish = (won, quit) => { cancelAnimationFrame(raf); cleanup(); const time = +(S.t + S.pen).toFixed(2); onEnd({ kind: 'duel', quit, won, sec: time, dist: Math.round(S.d - START), coins: 0, rival: rv.name, score: won ? Math.max(100, Math.round(2000 - time * 50)) : Math.round((S.d - START) * 2) }); };
+  const finish = (won, quit) => { cancelAnimationFrame(raf); cleanup(); const time = +(S.t + S.pen).toFixed(2); onEnd({ kind: 'duel', quit, won, sec: time, dist: Math.round(S.d - START), coins: 0, rival: rv.name, score: (won ? Math.max(100, Math.round(2000 - time * 50)) : Math.round((S.d - START) * 2)) + (S.bonus || 0), react: S.react0 }); };
   const cleanup = () => { ctl.off(); try { world.dispose(); } catch (e) { } };
   const frame = now => {
     raf = requestAnimationFrame(frame);
@@ -57,7 +58,10 @@ export async function playDuel(host, onEnd, opts = {}) {
       // Rivale: reagiert, beschleunigt, im Finale etwas müde oder mit Endspurt
       if (S.t > S.react) { const fin = (S.rd - START) / LEN, tgt = S.top * (fin > .75 ? (Math.random() < .5 ? .96 : 1.03) : 1); S.rvv += (tgt - S.rvv) * Math.min(1, dt * 1.1); }
       S.rd += S.rvv * dt; S.rcrank += S.rvv / 2.1 * Math.PI * 2 * dt;
-      $('#gTap').classList.toggle('on', !tr && S.t < 3); fx.speed(S.v / 17);
+      const lead = Math.sign(S.d - S.rd); if (S.t > 1 && lead && lead !== S.lead) { if (S.lead != null) { if (lead > 0) { fx.big('💨 Vorbei!', '#4fd18b', 900); ctl.beep(1100, 80); ctl.buzz(20); } else { msg(`${rv.name} zieht vorbei!`, 900); ctl.beep(300, 120, .05, 'sawtooth'); } } S.lead = lead; }
+      if (draft > 1 && !S.drafting) { S.drafting = true; fx.pop('🌀 Windschatten', 50, 40, '#3fa7f5', 22); } else if (draft === 1) S.drafting = false;
+      if (!tr && S.t > 3 && LEN - (S.d - START) < 60 && !S.finalCall) { S.finalCall = true; fx.big('🔥 ENDSPURT!', '#ff6a3d', 1000); $('#gTap').classList.add('on'); setTimeout(() => $('#gTap')?.classList.remove('on'), 1500); }
+      $('#gTap').classList.toggle('on', !tr && (S.t < 3 || (S.finalCall && LEN - (S.d - START) < 60))); fx.speed(S.v / 17);
       const left = Math.max(0, LEN - (S.d - START));
       $('#gDist').textContent = Math.ceil(left); $('#gT').textContent = (S.t + S.pen).toFixed(2); $('#gV').textContent = Math.round(S.v * 3.6);
       $('#gMe').style.left = Math.min(100, (S.d - START) / LEN * 100) + '%'; $('#gRv').style.left = Math.min(100, (S.rd - START) / LEN * 100) + '%';

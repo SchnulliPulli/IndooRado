@@ -10,7 +10,7 @@ import { fxLayer } from './fx.js';
 
 const rnd0 = s => () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
 export async function playClimb(host, onEnd, opts = {}) {
-  const D = DIFF[opts.diff] || DIFF.normal, r = rnd0((Date.now() % 100000) + 11), len = 6000, START = 15;
+  const D = DIFF[opts.diff] || DIFF.normal, r = rnd0(opts.seed || (Date.now() % 100000) + 11), len = 6000, START = 15;
   // Steigung: wird stetig steiler, mit Buckeln, kurzen Abfahrten und Rampen
   const ph = [r() * 6, r() * 6, r() * 6];
   const grade = d => d < 60 ? 2 : Math.max(-14, Math.min(32, (3 + d / 140) * D.n + 9 * Math.sin(d / 45 + ph[0]) + 5 * Math.sin(d / 17 + ph[1]) - 8 * Math.max(0, Math.sin(d / 230 + ph[2]) - .6) * 5));
