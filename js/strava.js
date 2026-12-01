@@ -25,16 +25,23 @@ export async function disconnect() {
 export function authorize() {
   const c = strava.cfg; if (!c?.clientId) throw new Error('Client-ID fehlt');
   sessionStorage.setItem('stravaReturn', location.hash || '#/connect');
+  // Zufälliger state gegen untergeschobene Anmeldungen (OAuth-CSRF): nur die Rückkehr aus genau dieser Anmeldung wird angenommen
+  const state = 'st-' + [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('');
+  sessionStorage.setItem('stravaState', state);
   const u = new URL('https://www.strava.com/oauth/authorize');
-  u.search = new URLSearchParams({ client_id: c.clientId, redirect_uri: redirectUri(), response_type: 'code', approval_prompt: 'auto', scope: 'activity:write,activity:read_all,read_all' });
+  u.search = new URLSearchParams({ client_id: c.clientId, redirect_uri: redirectUri(), response_type: 'code', approval_prompt: 'auto', scope: 'activity:write,activity:read_all,read_all', state });
   location.href = u.toString();
 }
 // Schritt 2: nach der Rückkehr den Code gegen Tokens tauschen (beim App-Start aufrufen)
 export async function handleRedirect() {
   const q = new URLSearchParams(location.search);
   if (!q.has('code') && !q.has('error')) return null;
+  const want = sessionStorage.getItem('stravaState'), st = q.get('state') || '';
+  if (!want || !st.startsWith('st-')) return null; // nicht unsere Strava-Anmeldung (z. B. Cloud-Anmeldung oder fremder Link)
+  sessionStorage.removeItem('stravaState');
   const back = sessionStorage.getItem('stravaReturn') || '#/connect'; sessionStorage.removeItem('stravaReturn');
   history.replaceState(null, '', location.pathname + back);
+  if (st !== want) throw new Error('Strava-Anmeldung nicht gültig (Sitzung abgelaufen oder fremder Link), bitte erneut verbinden');
   if (q.has('error')) throw new Error('Strava-Anmeldung abgebrochen');
   if (!/activity:write/.test(q.get('scope') || '')) throw new Error('Bitte bei Strava das Hochladen von Aktivitäten erlauben');
   await loadStrava();

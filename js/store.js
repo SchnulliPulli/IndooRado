@@ -70,7 +70,8 @@ export async function importData(text, { askPass } = {}) {
   if (schema > SCHEMA) throw new Error('Die Sicherung stammt aus einer neueren App-Version, bitte die App aktualisieren');
   for (const k in d.kv || {}) if (!LOCAL_ONLY.includes(k) && !SECRET_KEYS.includes(k) && k !== 'schemaVersion') await db.put('kv', d.kv[k], k);
   for (const s of STORES) for (const v of d[s] || []) await db.put(s, v);
-  for (const s of d.shots || []) await db.put('shots', { ...s, blob: await (await fetch(s.blob)).blob() });
+  // Fotos liegen in der Sicherung als data:-Adresse; alles andere (z. B. eine präparierte Datei mit Web-Adresse) wird übersprungen
+  for (const s of d.shots || []) { if (typeof s?.blob !== 'string' || !/^data:image\/(jpeg|png|webp);base64,/.test(s.blob)) continue; await db.put('shots', { ...s, blob: await (await fetch(s.blob)).blob() }); }
   let logins = false;
   if (secrets && askPass) {
     const pass = await askPass(); if (pass) { const sec = await unseal(secrets, pass); for (const k of SECRET_KEYS) if (sec[k] != null) await kv.set(k, sec[k]); logins = true; }
