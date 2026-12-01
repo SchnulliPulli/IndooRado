@@ -35,8 +35,8 @@ function stravaCard(box) {
   });
 }
 
-// Cloud-Speicher: Synology-Anmeldung (DSM-Konto mit 2FA), WebDAV/Nextcloud, OneDrive, Google Drive, Dropbox
-const MODES = [['dsm', 'Synology'], ['webdav', 'WebDAV / Nextcloud'], ['onedrive', 'OneDrive'], ['gdrive', 'Google Drive'], ['dropbox', 'Dropbox']];
+// Cloud-Speicher: NAS-Anmeldung (mit 2FA), WebDAV/Nextcloud, OneDrive, Google Drive, Dropbox
+const MODES = [['dsm', 'NAS'], ['webdav', 'WebDAV / Nextcloud'], ['onedrive', 'OneDrive'], ['gdrive', 'Google Drive'], ['dropbox', 'Dropbox']];
 // Anleitung zur App-Registrierung je Dienst
 function oauthHelp(mode) {
   const ru = esc(redirectUri()), og = esc(location.origin);
@@ -89,27 +89,17 @@ async function nasCard(box) {
       <p>Angemeldet als <b>${esc(c.user)}</b> auf <b>${esc(c.host)}</b><br><span class="small muted">Ordner: ${esc(c.folder)}${c.pass ? ' · bleibt angemeldet' : ''}${c.did ? ' · Gerät für 2FA gemerkt' : ''}</span></p>
       <label class="switch"><input type="checkbox" id="nAuto" ${c.auto ? 'checked' : ''}><span></span> Automatisch abgleichen (beim Start und nach jeder Änderung)</label>
       <div class="row"><button class="btn sm" id="nPush">Jetzt abgleichen</button><button class="btn sm" id="nPull">Alles vom NAS übernehmen</button><button class="btn sm ghost" id="nLogout">Abmelden</button></div>`
-    : `<p class="small muted">Anmeldung wie in DSM, Synology Drive oder Photos, mit deinem DSM-Konto und, falls aktiviert, dem 2FA-Code aus der Authenticator-App.</p>
+    : `<p class="small muted">Anmeldung mit deinem NAS-Konto und, falls aktiviert, dem 2FA-Code aus der Authenticator-App.</p>
       <div class="row"><button class="btn pri sm" id="nLogin">${c.host ? 'Neu anmelden' : 'Beim NAS anmelden'}</button>${c.host ? '<button class="btn sm ghost danger" id="nOff">Trennen</button>' : ''}</div>`)
-    : `<label class="f">WebDAV-Adresse des Ordners<input class="inp" id="nUrl" type="url" placeholder="https://dav.deine-domain.de/home/indoorado" value="${esc(c.url || '')}"></label>
+    : `<label class="f">WebDAV-Adresse des Ordners<input class="inp" id="nUrl" type="url" placeholder="https://…" value="${esc(c.url || '')}"></label>
       <div class="grid2 tight"><label class="f">Benutzer<input class="inp" id="nUser" autocomplete="username" value="${esc(c.user || '')}"></label><label class="f">Passwort<input class="inp" id="nPass" type="password" autocomplete="current-password" value="${esc(c.pass || '')}"></label></div>
       <label class="switch"><input type="checkbox" id="nAuto" ${c.auto !== false ? 'checked' : ''}><span></span> Automatisch abgleichen</label>
-      <p class="small muted">WebDAV kennt keine 2FA, das Passwort bleibt dafür in diesem Browser. Für Synology besser die Synology-Anmeldung nutzen. <b>Nextcloud/ownCloud</b>: Adresse <code>https://cloud.example.de/remote.php/dav/files/BENUTZER/IndooRado</code>, dazu ein App-Passwort (Einstellungen → Sicherheit) und eine CORS-Freigabe für ${esc(location.origin)} auf dem Server.</p>
+      <p class="small muted">WebDAV kennt keine 2FA, das Passwort bleibt dafür in diesem Browser. <b>Nextcloud/ownCloud</b>: Adresse <code>https://cloud.example.de/remote.php/dav/files/BENUTZER/IndooRado</code>, dazu ein App-Passwort (Einstellungen → Sicherheit) und eine CORS-Freigabe für ${esc(location.origin)} auf dem Server.</p>
       <div class="row"><button class="btn sm" id="nSave">Speichern und testen</button><button class="btn sm" id="nPush">Jetzt abgleichen</button><button class="btn sm" id="nPull">Alles vom NAS übernehmen</button>${c.url ? '<button class="btn sm ghost danger" id="nOff">Trennen</button>' : ''}</div>`}
     <div class="small" id="nStat">${status()}</div>
     ${on && sync.device ? `<div class="devlist small"><label class="f">Name dieses Geräts<input class="inp" id="nDev" value="${esc(sync.device.name)}" maxlength="40"></label>
       ${Object.keys(sync.devices || {}).length ? `<div class="muted">Mit diesem NAS-Ordner verbunden:</div><ul class="tips">${Object.entries(sync.devices).sort((a, b) => b[1].last.localeCompare(a[1].last)).map(([id, d]) => `<li><b>${esc(d.name)}</b>${id === sync.device.id ? ' (dieses Gerät)' : ''} · zuletzt ${fmtDate(d.last)}${id === sync.device.id ? '' : ` <button class="btn xs ghost danger" data-devrm="${esc(id)}" data-devname="${esc(d.name)}" title="Aus der Liste entfernen">✕</button>`}</li>`).join('')}</ul><div class="muted">Stand Nr. ${sync.rev ?? '–'}</div>` : ''}</div>` : ''}
-    ${isOAuth(mode) ? '' : `<details class="small muted"><summary>Einrichtung auf der Synology</summary>
-      <p>Der Browser darf das NAS von <b>${esc(location.origin)}</b> aus nur ansprechen, wenn das NAS das erlaubt. Die DSM-Anmeldeseite selbst lässt sich aus Sicherheitsgründen nicht in fremde Seiten einbetten, darum meldet sich die App direkt über die DSM-Schnittstelle an, mit denselben Zugangsdaten und 2FA.</p>
-      <ol class="tips">
-        <li>Das NAS braucht HTTPS mit gültigem Zertifikat (Systemsteuerung → Sicherheit → Zertifikat, z. B. Let’s Encrypt für deine Domain).</li>
-        <li>Systemsteuerung → Anmeldeportal → Erweitert → <b>Reverse Proxy</b> → Erstellen. Quelle: HTTPS, z. B. <code>nas-api.deine-domain.de</code>, Port 443. Ziel: HTTPS, <code>localhost</code>, Port <b>5001</b> (für WebDAV: 5006).</li>
-        <li>Im selben Eintrag unter „Benutzerdefinierte Kopfzeile“ hinzufügen:<br><code>Access-Control-Allow-Origin</code> = <code>${esc(location.origin)}</code>${mode === 'webdav' ? '<br><code>Access-Control-Allow-Methods</code> = <code>GET, PUT, DELETE, MKCOL, PROPFIND, OPTIONS</code><br><code>Access-Control-Allow-Headers</code> = <code>Authorization, Content-Type, Depth</code>' : ''}</li>
-        <li>${mode === 'dsm' ? 'Als NAS-Adresse dann <code>https://nas-api.deine-domain.de</code> eintragen. Als Ordner z. B. <code>/home/Drive/IndooRado</code> (erscheint in Synology Drive unter „Meine Dateien“) oder einen freigegebenen Ordner wie <code>/Sport/IndooRado</code>.' : 'Das Paket „WebDAV Server“ installieren und die Ordner-Adresse über den Reverse Proxy eintragen.'}</li>
-        <li>Am besten ein eigenes DSM-Konto nur mit Zugriff auf diesen Ordner und auf File Station verwenden.</li>
-        <li><b>NAS hinter einem eigenen Server (VPS, Tunnel)</b>: Die Kopfzeile dann im Proxy auf dem VPS setzen statt in DSM, die NAS-Adresse ist die öffentliche Subdomain (Port 443).<br>nginx: <code>add_header Access-Control-Allow-Origin "${esc(location.origin)}" always;</code>${mode === 'webdav' ? ' <code>add_header Access-Control-Allow-Methods "GET, PUT, DELETE, MKCOL, PROPFIND, OPTIONS" always; add_header Access-Control-Allow-Headers "Authorization, Content-Type, Depth" always;</code>' : ''}<br>Caddy: <code>header Access-Control-Allow-Origin "${esc(location.origin)}"</code><br>Weiterleiten muss der Proxy dabei mindestens den Pfad <code>/webapi/</code> an DSM (Port 5001).</li>
-      </ol>
-    </details>`}`;
+    `;
   const stat = () => { const s = box.querySelector('#nStat'); if (s) s.innerHTML = status(); };
   const off = bus.on('sync', stat); const mo = new MutationObserver(() => { if (!box.isConnected) { off(); mo.disconnect(); } }); mo.observe(document.body, { childList: true, subtree: true });
   // Reiter wechseln zeigt nur die Einrichtung; der aktive Speicher bleibt, bis ein anderer verbunden wird
@@ -149,15 +139,15 @@ async function connectSync(box) {
   } catch (e) { }
 }
 
-// Anmeldedialog wie bei den Synology-Apps: Adresse, Konto, Passwort, bei Bedarf 2FA-Code
+// NAS-Anmeldedialog: Adresse, Konto, Passwort, bei Bedarf 2FA-Code
 function loginDialog() {
   const c = sync.cfg || {};
   return new Promise(res => {
     const w = document.createElement('div'); w.className = 'modal on';
     w.innerHTML = `<form class="card dlg form syno" autocomplete="on">
-      <div class="syno-head"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="7" rx="1.5"/><rect x="3" y="13" width="18" height="7" rx="1.5"/><circle cx="7" cy="7.5" r="1"/><circle cx="7" cy="16.5" r="1"/></svg><div><h2 style="margin:0">Beim NAS anmelden</h2><div class="small muted">Synology DSM-Konto</div></div></div>
-      <label class="f">NAS-Adresse (HTTPS, Port 443)<input class="inp" name="host" type="text" inputmode="url" required placeholder="nas.deine-domain.de" value="${esc(c.host || '')}"></label>
-      <label class="f">Ordner für IndooRado<input class="inp" name="folder" required placeholder="/home/Drive/IndooRado" value="${esc(c.folder || '/home/Drive/IndooRado')}"></label>
+      <div class="syno-head"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="7" rx="1.5"/><rect x="3" y="13" width="18" height="7" rx="1.5"/><circle cx="7" cy="7.5" r="1"/><circle cx="7" cy="16.5" r="1"/></svg><div><h2 style="margin:0">Beim NAS anmelden</h2></div></div>
+      <label class="f">NAS-Adresse<input class="inp" name="host" type="text" inputmode="url" required placeholder="https://…" value="${esc(c.host || '')}"></label>
+      <label class="f">Ordner für IndooRado<input class="inp" name="folder" required placeholder="/IndooRado" value="${esc(c.folder || '')}"></label>
       <label class="f">Benutzername<input class="inp" name="user" required autocomplete="username" value="${esc(c.user || '')}"></label>
       <label class="f">Passwort<input class="inp" name="pass" type="password" required autocomplete="current-password"></label>
       <label class="f" id="otpBox" hidden>Bestätigungscode (2FA)<input class="inp" name="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="6-stelliger Code aus der Authenticator-App"></label>

@@ -138,7 +138,7 @@ const extConfigured = () => !!(sync.cfg && (isOAuth(sync.cfg.mode) ? sync.cfg.re
 const configured = () => !!ON || extConfigured();
 export const isConfigured = configured;
 // Anzeigename des Speichers: Synology, WebDAV, OneDrive, Google Drive, Dropbox
-export const providerName = (m = ON ? 'online' : sync.cfg?.mode) => m === 'online' ? 'IndooRado Online' : PROVIDERS[m]?.name || (m === 'webdav' ? 'WebDAV' : m === 'dsm' ? 'Synology' : 'Cloud');
+export const providerName = (m = ON ? 'online' : sync.cfg?.mode) => m === 'online' ? 'IndooRado Online' : PROVIDERS[m]?.name || (m === 'webdav' ? 'WebDAV' : m === 'dsm' ? 'NAS' : 'Cloud');
 // Rückkehr von der Anmeldung bei OneDrive, Google oder Dropbox
 export async function handleCloudRedirect() {
   const cfg = await finishOAuth(); if (!cfg) return null;

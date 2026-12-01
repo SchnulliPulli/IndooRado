@@ -903,28 +903,15 @@ Mit IndooRado-Konto angemeldet: Fahrten und Einstellungen gleicht das Konto ab, 
 Fotos der Fahrten	ride photos
 (die werden nie im Konto gespeichert). Die App zeigt beides zusammen an.	end up here (they are never stored in the account). The app shows both together.
 Ein neu verbundenes Gerät holt zuerst den Stand aus dem Speicher und überschreibt dort nichts. Danach gewinnt bei jeder Einstellung die zuletzt geänderte Seite; Fahrten, Fotos und eigene Pläne werden nur ergänzt, gelöschte Fahrten, Workouts, Strecken und Pläne verschwinden überall.	A newly connected device first fetches the state from the storage and overwrites nothing there. After that, for each setting the most recently changed side wins; rides, photos and your own plans are only added, deleted rides, workouts, routes and plans disappear everywhere.
-Anmeldung wie in DSM, Synology Drive oder Photos, mit deinem DSM-Konto und, falls aktiviert, dem #FA-Code aus der Authenticator-App.	Sign in as in DSM, Synology Drive or Photos, with your DSM account and, if enabled, the #FA code from the authenticator app.
 Beim NAS anmelden	Sign in to NAS
 Nicht eingerichtet	Not set up
-Einrichtung auf der Synology	Setup on the Synology
-Der Browser darf das NAS von	The browser may only contact the NAS from
-aus nur ansprechen, wenn das NAS das erlaubt. Die DSM-Anmeldeseite selbst lässt sich aus Sicherheitsgründen nicht in fremde Seiten einbetten, darum meldet sich die App direkt über die DSM-Schnittstelle an, mit denselben Zugangsdaten und #FA.	if the NAS allows it. For security reasons the DSM sign-in page itself can't be embedded in other pages, so the app signs in directly via the DSM interface, with the same credentials and #FA.
-Das NAS braucht HTTPS mit gültigem Zertifikat (Systemsteuerung → Sicherheit → Zertifikat, z. B. Let’s Encrypt für deine Domain).	The NAS needs HTTPS with a valid certificate (Control Panel → Security → Certificate, e.g. Let's Encrypt for your domain).
-Systemsteuerung → Anmeldeportal → Erweitert	Control Panel → Login Portal → Advanced
 Erstellen. Quelle: HTTPS, z. B.	Create. Source: HTTPS, e.g.
-nas-api.deine-domain.de	nas-api.your-domain.com
 Port #. Ziel: HTTPS	Port #. Destination: HTTPS
 (für WebDAV: #).	(for WebDAV: #).
-Im selben Eintrag unter „Benutzerdefinierte Kopfzeile“ hinzufügen	In the same entry under “Custom Header” add
 Als NAS-Adresse dann	Then enter as NAS address
-https://nas-api.deine-domain.de	https://nas-api.your-domain.com
 eintragen. Als Ordner z. B.	. As folder e.g.
-(erscheint in Synology Drive unter „Meine Dateien“) oder einen freigegebenen Ordner wie	(appears in Synology Drive under “My Files”) or a shared folder like
-Am besten ein eigenes DSM-Konto nur mit Zugriff auf diesen Ordner und auf File Station verwenden.	Ideally use a separate DSM account with access only to this folder and to File Station.
 NAS hinter einem eigenen Server (VPS, Tunnel)	NAS behind your own server (VPS, tunnel)
-Die Kopfzeile dann im Proxy auf dem VPS setzen statt in DSM, die NAS-Adresse ist die öffentliche Subdomain (Port #).	Then set the header in the proxy on the VPS instead of in DSM; the NAS address is the public subdomain (port #).
 Weiterleiten muss der Proxy dabei mindestens den Pfad	The proxy must forward at least the path
-an DSM (Port #).	to DSM (port #).
 Farbe #b#cf#	Colour #b#cf#
 Zwischengespeicherte App-Dateien verwerfen und neu laden, Daten bleiben erhalten	Discard cached app files and reload; data is kept
 Übersicht	Overview
@@ -1190,7 +1177,6 @@ Plan später unter „Pläne“ wählen	Choose a plan later under “Plans”
 Daten und Verbindungen	Data and connections
 Alles wird in diesem Browser gespeichert. Zusätzlich kannst du unter	Everything is stored in this browser. In addition, under
 dich mit deiner	you can sign in with your
-anmelden (mit #FA), dann liegen alle Daten auch auf dem NAS, z. B. in Synology Drive	(with #FA), then all data also lives on the NAS, e.g. in Synology Drive
 jederzeit eine	download a
 erklärt alle Funktionen und Tasten.	explains all features and keys.
 Viel Spaß mit IndooRado!	Have fun with IndooRado!
@@ -1540,9 +1526,7 @@ Anmeldung abgelaufen, bitte neu anmelden (für die Fotos)	Sign-in expired, pleas
 Speichert die Fotos deiner Fahrten (Fahrten und Einstellungen laufen über dein IndooRado-Konto)	Stores your ride photos (rides and settings go through your IndooRado account)
 Abgleich läuft …	Syncing …
 Gerät für #FA gemerkt	Device remembered for #FA
-https://dav.deine-domain.de/home/indoorado	https://dav.your-domain.com/home/indoorado
 (dieses Gerät)	(this device)
-Das Paket „WebDAV Server“ installieren und die Ordner-Adresse über den Reverse Proxy eintragen.	Install the “WebDAV Server” package and enter the folder address via the reverse proxy.
 Der Abgleich mit # wird beendet. Die Daten dort und im Browser bleiben. # wird beim ersten Verbinden zuerst nur gelesen.	Sync with # will be ended. The data there and in the browser stays. # is only read at first on the first connection.
 Alles vom NAS übernehmen?	Take over everything from the NAS?
 Einstellungen, Profil, Fortschritt und Pläne werden durch den Stand auf dem NAS ersetzt. Fahrten und Fotos auf diesem Gerät bleiben und werden ergänzt.	Settings, profile, progress and plans are replaced by the state on the NAS. Rides and photos on this device stay and are added to.
@@ -3096,3 +3080,6 @@ Weitere Musik-Optionen	More music options
 Zuletzt genutzt:	Recently used:
 Handy und Tablet: Vollbild beim ersten Antippen nach dem Öffnen. Der Browser zeigt dabei jedes Mal seinen Hinweis zum Beenden	Phone and tablet: full screen on the first tap after opening. The browser shows its exit hint every time
 Deine installierte App läuft im Fenstermodus. Für Vollbild ohne Browser-Hinweis: App vom Startbildschirm entfernen und über den Browser neu installieren – dann öffnet sie das System direkt im Vollbild.	Your installed app runs in window mode. For full screen without the browser hint: remove the app from the home screen and reinstall it from the browser – the system will then open it in full screen directly.
+Anmeldung mit deinem NAS-Konto und, falls aktiviert, dem #FA-Code aus der Authenticator-App.	Sign in with your NAS account and, if enabled, the #FA code from your authenticator app.
+dich bei deinem	sign in to your
+anmelden (mit #FA), dann liegen alle Daten auch dort,	(with #FA), then all data is also stored there,

@@ -52,7 +52,7 @@ const steps = [
     ${PLANS.map(p => `<label class="obplan" style="--pc:${p.color}"><input type="radio" name="obp" value="${p.id}" ${plan.active?.id === p.id ? 'checked' : ''}><span><b>${esc(p.name)}</b><small>${esc(p.level)} · ${p.weeks.length} Wochen · ${p.perWeek}× pro Woche</small></span></label>`).join('')}</div>` },
   { t: 'Daten und Verbindungen', h: () => `
     <p>Alles wird in diesem Browser gespeichert. Zusätzlich kannst du unter <b>Profil</b>:</p>
-    <ul class="tips"><li>dich mit deiner <b>Synology</b> anmelden (mit 2FA), dann liegen alle Daten auch auf dem NAS, z. B. in Synology Drive,</li><li><b>Strava</b> verbinden, dann gehen Fahrten automatisch hoch,</li><li>jederzeit eine <b>Sicherungsdatei</b> herunterladen.</li></ul>
+    <ul class="tips"><li>dich bei deinem <b>NAS</b> anmelden (mit 2FA), dann liegen alle Daten auch dort,</li><li><b>Strava</b> verbinden, dann gehen Fahrten automatisch hoch,</li><li>jederzeit eine <b>Sicherungsdatei</b> herunterladen.</li></ul>
     <p class="small muted">Die <a href="#/help">Anleitung</a> erklärt alle Funktionen und Tasten.</p>` },
 ];
 

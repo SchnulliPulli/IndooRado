@@ -731,20 +731,13 @@ Cloud-Speicher	Almacenamiento en la nube
 Fotos der Fahrten	fotos de las salidas
 Beim NAS anmelden	Entrar en el NAS
 Nicht eingerichtet	No configurado
-Einrichtung auf der Synology	Configuración en el Synology
-Der Browser darf das NAS von	El navegador solo puede contactar el NAS desde
-Systemsteuerung → Anmeldeportal → Erweitert	Panel de control → Portal de inicio de sesión → Avanzado
-Reverse Proxy	Proxy inverso
 Erstellen. Quelle: HTTPS, z. B.	Crear. Origen: HTTPS, p. ej.
-nas-api.deine-domain.de	nas-api.tu-dominio.com
 Port #. Ziel: HTTPS	Puerto #. Destino: HTTPS
 Port	Puerto
 (für WebDAV: #).	(para WebDAV: #).
 Als NAS-Adresse dann	Luego introduce como dirección del NAS
-https://nas-api.deine-domain.de	https://nas-api.tu-dominio.com
 eintragen. Als Ordner z. B.	. Como carpeta p. ej.
 NAS hinter einem eigenen Server (VPS, Tunnel)	NAS detrás de tu propio servidor (VPS, túnel)
-an DSM (Port #).	a DSM (puerto #).
 Übersicht	Resumen
 Level # · Neuling · FTP # W	Nivel # · Novato · FTP # W
 Abgleichen	Sincronizar
@@ -972,7 +965,6 @@ Rechtliche Texte gelten in der deutschen Fassung.	Los textos legales son válido
 # min	# min
 (die werden nie im Konto gespeichert). Die App zeigt beides zusammen an.	acaban aquí (nunca se guardan en la cuenta). La app muestra ambos juntos.
 (dieses Gerät)	(este dispositivo)
-(erscheint in Synology Drive unter „Meine Dateien“) oder einen freigegebenen Ordner wie	(aparece en Synology Drive en «Mis archivos») o una carpeta compartida como
 (immer sichtbar)	(siempre visible)
 (z. B. kopierte Wochenübersicht einer Workout-Sammlung)	(p. ej. una vista semanal copiada de una colección de entrenamientos)
 , Port	, puerto
@@ -989,10 +981,8 @@ Alles, was du während der Fahrt siehst und wie sie sich anfühlt. Änderungen g
 Als Datei speichern: .fit für Garmin/Wahoo oder .zwo	Guardar como archivo: .fit para Garmin/Wahoo o .zwo
 Als PDF / Drucken	PDF / Imprimir
 Am Ende	Al final
-Am besten ein eigenes DSM-Konto nur mit Zugriff auf diesen Ordner und auf File Station verwenden.	Lo ideal es una cuenta DSM aparte con acceso solo a esta carpeta y a File Station.
 Andere Trainings-Apps schließen – viele Trainer nehmen nur eine Verbindung gleichzeitig an.	Cierra otras apps de entrenamiento: muchos rodillos solo aceptan una conexión a la vez.
 Anderes Gerät	Otro dispositivo
-Anmeldung wie in DSM, Synology Drive oder Photos, mit deinem DSM-Konto und, falls aktiviert, dem #FA-Code aus der Authenticator-App.	Inicia sesión como en DSM, Synology Drive o Photos, con tu cuenta DSM y, si está activado, el código #FA de la app de autenticación.
 Antippen hängt den Baustein ans Ende (oder hinter den gewählten).	Toca para añadir la pieza al final (o tras la seleccionada).
 Auch bei geschlossener App (Push)	También con la app cerrada (push)
 Auf Android braucht Chrome die Berechtigung „Geräte in der Nähe“.	En Android, Chrome necesita el permiso «Dispositivos cercanos».
@@ -1014,7 +1004,6 @@ Brustgurte senden oft erst, wenn sie leicht angefeuchtet anliegen.	Las bandas de
 Client-ID und Client-Secret hier eintragen und „Mit Strava verbinden“ tippen.	Introduce aquí el client ID y el client secret y toca «Conectar con Strava».
 Code per E-Mail	Código por correo
 Danach jede gespeicherte Fahrt automatisch hochladen	Después subir automáticamente cada salida guardada
-Das NAS braucht HTTPS mit gültigem Zertifikat (Systemsteuerung → Sicherheit → Zertifikat, z. B. Let’s Encrypt für deine Domain).	El NAS necesita HTTPS con un certificado válido (Panel de control → Seguridad → Certificado, p. ej. Let's Encrypt para tu dominio).
 Datenschutzerklärung	Política de privacidad
 Datum	Fecha
 Deine Leistung	Tu rendimiento
@@ -1024,7 +1013,6 @@ Demo-Steuerung	Controles demo
 Der Browser zeigt nur Dienste, die vorher genannt wurden. Alle Standard-Dienste sind schon dabei. Fehlt etwas, die UUID aus der Herstellerdoku oder einer App wie nRF Connect eintragen.	El navegador solo muestra servicios indicados previamente. Todos los servicios estándar ya están incluidos. Si falta algo, introduce el UUID de la documentación del fabricante o de una app como nRF Connect.
 Der Klassiker: drei Mal zehn Minuten bei # bis # % FTP.	El clásico: tres veces diez minutos al # a # % del FTP.
 Die Einrichtung dauert etwa zwei Minuten. Alles lässt sich später unter Einstellungen ändern.	La configuración dura unos dos minutos. Puedes cambiarlo todo después en Ajustes.
-Die Kopfzeile dann im Proxy auf dem VPS setzen statt in DSM, die NAS-Adresse ist die öffentliche Subdomain (Port #).	Luego configura la cabecera en el proxy del VPS en lugar de en DSM; la dirección del NAS es el subdominio público (puerto #).
 Die erzeugte Musik passt sich deiner Intensität an: Bei harten Intervallen kommen Hi-Hats und Arpeggios dazu, in Pausen wird sie leiser. „Eigene Musikdateien“ spielt deine Dateien in zufälliger Reihenfolge, sie bleiben nur in diesem Browser.	La música generada se adapta a tu intensidad: los intervalos duros añaden hi-hats y arpegios, en las pausas baja. «Tus propios archivos de música» reproduce tus archivos en orden aleatorio; solo se quedan en este navegador.
 Die kompakte Ansicht zeigt nächste Fahrt, Woche, Missionen und eine laufende Fahrt, gut lesbar auf dem Handy. Dieses Gerät wird gerade als	La vista compacta muestra la próxima salida, la semana, las misiones y una salida en curso, fácil de leer en el móvil. Este dispositivo se detecta ahora como
 Dienst-UUIDs (mehrere mit Komma)	UUID de servicio (varios separados por comas)
@@ -1104,7 +1092,6 @@ Hochschalten (schwerer)	Subir marcha (más duro)
 Häkchen: anzeigen. Pfeile: Reihenfolge. Begrüßung und wichtige Hinweise bleiben immer oben.	Marca: mostrar. Flechas: orden. El saludo y los avisos importantes siempre quedan arriba.
 Häufig	Frecuentes
 Häuser	Casas
-Im selben Eintrag unter „Benutzerdefinierte Kopfzeile“ hinzufügen	En la misma entrada, en «Custom Header», añade
 In der Fahrt	Durante la salida
 In der Zusammenfassung lädt „Zu Strava“ die FIT-Datei und die Bilder herunter, kopiert Titel und Beschreibung und öffnet die Upload-Seite von Strava. Die direkte Verbindung braucht eine eigene Strava-API-App; Strava bietet das inzwischen nur noch mit Abo an.	En el resumen, «A Strava» descarga el archivo FIT y las imágenes, copia título y descripción y abre la página de subida de Strava. Una conexión directa necesita tu propia app de la API de Strava; Strava ya solo la ofrece con suscripción.
 In diesem Zeitraum gibt es keine Fahrten.	No hay salidas en este periodo.
@@ -1291,7 +1278,6 @@ alle Geräte in der Nähe, Werte selbst zuordnen	todos los dispositivos cercanos
 auch ohne Konto	incluso sin cuenta
 auch während der Fahrt	también durante la salida
 aus	desactivado
-aus nur ansprechen, wenn das NAS das erlaubt. Die DSM-Anmeldeseite selbst lässt sich aus Sicherheitsgründen nicht in fremde Seiten einbetten, darum meldet sich die App direkt über die DSM-Schnittstelle an, mit denselben Zugangsdaten und #FA.	si el NAS lo permite. Por seguridad, la página de inicio de sesión de DSM no se puede incrustar en otras páginas, así que la app inicia sesión directamente por la interfaz de DSM, con los mismos datos y #FA.
 aus.	desactivado.
 beamen	teletransportarse
 bleiben im Browser, auf Wunsch auch auf deinem NAS oder in OneDrive, Google Drive oder Dropbox, Fahrten gehen auf Wunsch zu Strava.	se queda en tu navegador, opcionalmente también en tu NAS o en OneDrive, Google Drive o Dropbox; las salidas pueden ir a Strava si quieres.
@@ -1835,3 +1821,6 @@ Weitere Musik-Optionen	Más opciones de música
 Zuletzt genutzt:	Usados recientemente:
 Handy und Tablet: Vollbild beim ersten Antippen nach dem Öffnen. Der Browser zeigt dabei jedes Mal seinen Hinweis zum Beenden	Móvil y tableta: pantalla completa al primer toque tras abrir. El navegador muestra cada vez su aviso para salir
 Deine installierte App läuft im Fenstermodus. Für Vollbild ohne Browser-Hinweis: App vom Startbildschirm entfernen und über den Browser neu installieren – dann öffnet sie das System direkt im Vollbild.	Tu app instalada se ejecuta en modo ventana. Para pantalla completa sin aviso del navegador: quita la app de la pantalla de inicio y vuelve a instalarla desde el navegador; así el sistema la abrirá directamente en pantalla completa.
+Anmeldung mit deinem NAS-Konto und, falls aktiviert, dem #FA-Code aus der Authenticator-App.	Inicia sesión con tu cuenta del NAS y, si está activado, el código #FA de la app de autenticación.
+dich bei deinem	iniciar sesión en tu
+anmelden (mit #FA), dann liegen alle Daten auch dort,	(con #FA); así todos los datos también se guardan allí,
