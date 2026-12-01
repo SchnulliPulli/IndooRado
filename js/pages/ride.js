@@ -1011,7 +1011,7 @@ function zoneCoach() {
 }
 
 // Pfeil „von … bis“ gezeichnet statt als Schriftzeichen (fehlt in der App-Schrift, Ersatzschriften stellen ihn verschieden dar)
-const arrowHtml = t => esc(t).replace(' → ', '<i class="warr" aria-label="bis"></i>');
+const arrowHtml = t => esc(t).replace(' → ', '<span class="warr" aria-label="bis"></span>');
 // Nächstes Intervall ankündigen: Watt, Trittfrequenz, Dauer und Anweisung
 function segInfo(g) {
   const k = 1 + S.wOff / 100, ftp = profile.ftp, cr = cadRange(g);
@@ -1541,7 +1541,7 @@ function woList(el, wo, wi, ftp, k) {
     wo.segs.forEach((g, i) => { if (i < cur && avg[i] == null) { const ps = S.samples.filter(x => x.wt != null && x.wt >= st && x.wt < st + g.dur && x.p != null); avg[i] = ps.length ? Math.round(ps.reduce((a, x) => a + x.p, 0) / ps.length) : null; ok[i] = segCheck(g, i, st); } st += g.dur; });
     // immer 7 Einträge: die zwei zuletzt abgeschlossenen, das aktuelle, danach die folgenden (am Anfang/Ende entsprechend verschoben)
     const N = Math.min(7, wo.segs.length), from = Math.max(0, Math.min(cur - 2, wo.segs.length - N)), to = Math.min(wo.segs.length, from + N);
-    const W = g => g.a == null ? 'frei' : Math.abs(g.b - g.a) > .03 ? Math.round(g.a * ftp * k) + '<i class="warr" aria-label="bis"></i>' + Math.round(g.b * ftp * k) : String(Math.round((g.a + g.b) / 2 * ftp * k));
+    const W = g => g.a == null ? 'frei' : Math.abs(g.b - g.a) > .03 ? Math.round(g.a * ftp * k) + '<span class="warr" aria-label="bis"></span>' + Math.round(g.b * ftp * k) : String(Math.round((g.a + g.b) / 2 * ftp * k));
     const zn = f => f == null ? '–' : 'Z' + (Math.max(0, ZONES.findIndex(z => f < z.max)) + 1);
     let h = '';
     for (let i = from; i < to; i++) {

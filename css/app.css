@@ -2302,7 +2302,7 @@ details.subfold>.subbody{display:flex;flex-direction:column;gap:12px;margin-top:
 
 .hbox.main.ringed{flex:none;aspect-ratio:1;max-width:none}
 /* gezeichneter Pfeil „von … bis“ (Watt-Rampen) */
-.warr{display:inline-block;position:relative;width:.62em;height:max(2px,.09em);background:currentColor;vertical-align:.3em;margin:0 .32em 0 .14em;border-radius:1px}
+.warr{display:inline-block!important;position:relative;color:inherit;padding:0!important;border:0!important;width:.62em;height:max(2px,.09em);background:currentColor;vertical-align:.3em;margin:0 .32em 0 .14em;border-radius:1px}
 .warr::after{content:'';position:absolute;right:-.02em;top:50%;width:.28em;height:.28em;border-top:max(2px,.09em) solid currentColor;border-right:max(2px,.09em) solid currentColor;transform:translateY(-50%) rotate(45deg);border-radius:1px}
 /* Tipps unter Ladeanzeigen */
 .loadtip{max-width:440px;margin:14px auto 0;padding:0 16px;text-align:center;font-size:14px;line-height:1.45;color:var(--soft);transition:opacity .3s}
@@ -2327,3 +2327,23 @@ details.subfold>.subbody{display:flex;flex-direction:column;gap:12px;margin-top:
   .rdscroll h3{position:sticky;top:0;background:var(--panel);padding:4px 0;z-index:1}
 }
 @media (min-width:820px) and (max-height:820px){.rdchart canvas{height:clamp(90px,20dvh,180px)}.rdbig span{font-size:18px}.rdbig b{font-size:24px}.rdsmall b{font-size:17px}}
+/* Hilfslinien beim Einrasten im Anordnen-Modus */
+.snapg{position:fixed;z-index:60;pointer-events:none;background:var(--hudacc,#ff6a3d);box-shadow:0 0 6px var(--hudacc,#ff6a3d);opacity:.9}
+.snapg.x{top:0;bottom:0;width:2px;margin-left:-1px}
+.snapg.y{left:0;right:0;height:2px;margin-top:-1px}
+.snapg[hidden]{display:none}
+.snapg::after{content:attr(data-t);position:absolute;font:600 11px/1 Barlow,sans-serif;color:#fff;background:var(--hudacc,#ff6a3d);padding:3px 6px;border-radius:6px;white-space:nowrap}
+.snapg.x::after{top:50%;left:6px}.snapg.y::after{left:50%;top:6px}
+
+/* ---- Handy hochkant: aufgeräumtes Standard-Layout ----
+   oben Cockpit · darunter Workout über die ganze Breite · unten: Karte links und Steigung/Uhr rechts auf einer Höhe,
+   darunter das Höhenprofil über die ganze Breite, ganz unten die Knopfleiste. Fernseher-Knopf über „Mehr“. */
+@media (max-width:600px) and (orientation:portrait){
+  .ridewrap .toprt .castbtn{display:none}
+  .hud-left:has(> .hud-wo:not([data-user])){top:calc(max(10px,env(safe-area-inset-top)) + 132px)!important;bottom:auto!important;left:8px!important;right:8px!important;width:auto!important}
+  .hud-left > .hud-wo:not([data-user]){width:100%!important;max-width:none;scale:none!important}
+  .hud-bottom{flex-direction:column;align-items:flex-start;gap:8px;left:12px;right:12px;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 56px)!important}
+  .hud-bottom > .elevwrap:not([data-user]){width:100%!important;max-width:none;flex:none;height:56px!important}
+  .hud-bottom > .miniwrap:not([data-user]){flex:none}
+  .hud-right:not([data-user]){top:auto!important;transform:none!important;right:12px!important;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 56px + 56px + 8px)!important;gap:8px}
+}

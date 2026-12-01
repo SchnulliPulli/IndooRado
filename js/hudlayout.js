@@ -85,6 +85,8 @@ let AUTO = null;
 const baseFactor = () => { const [bw, bh] = cls() === 'small' ? [430, 860] : cls() === 'land' ? [900, 430] : [1600, 900]; return clampN(Math.min(innerWidth / bw, innerHeight / bh), .5, 1.8); };
 function autoSizes(root) {
   const W = innerWidth, H = innerHeight, small = cls() !== 'large', m = root.querySelector('[data-drag="mini"]'), e = root.querySelector('[data-drag="elev"]');
+  // Handy hochkant: Höhenprofil über die ganze Breite, Karte darüber links (siehe CSS „Handy hochkant“)
+  if (cls() === 'small' && H > W) { const ms = Math.round(clampN(W * .27, 84, 120)); if (m) m.style.width = m.style.height = ms + 'px'; if (e) { e.style.width = Math.round(W - 24) + 'px'; e.style.height = '56px'; } return; }
   const ms = Math.round(clampN(Math.min(W, H) * (small ? .24 : .19), 84, 230));
   if (m) { m.style.width = m.style.height = ms + 'px'; }
   if (e) { e.style.width = Math.round(clampN(small ? W - ms - 120 : W * .44 - ms - 30, 140, 900)) + 'px'; e.style.height = Math.round(clampN(H * (small ? .06 : .075), 42, 80)) + 'px'; }
@@ -282,14 +284,14 @@ export function editMode(root, on, onDone) {
       return;
     }
     if (e.target.classList.contains('rh')) g = { ...base, mode: 'edge', h: e.target.dataset.h, px: e.clientX, py: e.clientY };
-    else g = { el, mode: 'move', ox: e.clientX - r.left, oy: e.clientY - r.top };
+    else g = { el, mode: 'move', ox: e.clientX - r.left, oy: e.clientY - r.top, w: r.width, h: r.height, snaps: snapTargets(root, el, r.width, r.height) };
     el.classList.add('grab');
   };
   root.onpointermove = e => {
     if (!g || !touches.has(e.pointerId)) return;
     touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
     const el = g.el;
-    if (g.mode === 'move') { place(el, e.clientX - g.ox, e.clientY - g.oy); return; }
+    if (g.mode === 'move') { const x = e.clientX - g.ox, y = e.clientY - g.oy, sx = e.shiftKey ? null : nearest(g.snaps.x, x), sy = e.shiftKey ? null : nearest(g.snaps.y, y); place(el, sx ? sx.v : x, sy ? sy.v : y); guides(root, sx, sy, g); return; }
     if (g.mode === 'edge') {
       // Gegenüberliegende Kante bleibt stehen
       const h = g.h, dx = e.clientX - g.px, dy = e.clientY - g.py, R = g.r0;
@@ -317,9 +319,39 @@ export function editMode(root, on, onDone) {
     touches.delete(e.pointerId);
     if (!g) return;
     if (g.mode === 'pinch' && touches.size === 1) { const [p] = touches.values(), r = g.el.getBoundingClientRect(); g = { el: g.el, mode: 'move', ox: p.x - r.left, oy: p.y - r.top }; return; }
-    if (touches.size === 0) { g.el.classList.remove('grab'); save(g.el); if (g.mode !== 'move') root.dispatchEvent(new Event('hudresize')); g = null; showZoom(); }
+    if (touches.size === 0) { guides(root, null, null); g.el.classList.remove('grab'); save(g.el); if (g.mode !== 'move') root.dispatchEvent(new Event('hudresize')); g = null; showZoom(); }
   };
   root.onpointerup = end; root.onpointercancel = end;
+}
+
+// Einrasten beim Verschieben: aufgeräumte, möglichst symmetrische Positionen für die aktuelle Fenstergröße und die
+// anderen Widgets – Ränder, Mitte, bündig mit anderen Widgets, direkt daneben/darunter und gespiegelt zu einem Widget
+// auf der anderen Seite. Eingerastet wird nur in direkter Nähe (sonst frei); Umschalttaste hält das Einrasten aus.
+const SNAP = 16, GAP = 10, EDGE = 10;
+function snapTargets(root, el, w, h) {
+  const W = innerWidth, H = innerHeight, X = [], Y = [];
+  const add = (A, v, why, line) => { if (v > -1 && v < (A === X ? W : H)) A.push({ v, why, line }); };
+  add(X, EDGE, 'Rand', EDGE); add(X, W - w - EDGE, 'Rand', W - EDGE); add(X, (W - w) / 2, 'Mitte', W / 2);
+  add(Y, Math.max(EDGE, 0), 'Rand', EDGE); add(Y, H - h - EDGE, 'Rand', H - EDGE); add(Y, (H - h) / 2, 'Mitte', H / 2);
+  const others = [...root.querySelectorAll('[data-drag]'), root.querySelector('.toolbar')].filter(o => o && o !== el && !o.hidden && !o.classList.contains('w-hidden') && o.getClientRects().length).map(o => o.getBoundingClientRect()).filter(r => r.width > 4 && r.height > 4);
+  for (const o of others) {
+    add(X, o.left, 'bündig', o.left); add(X, o.right - w, 'bündig', o.right); add(X, o.left + o.width / 2 - w / 2, 'Mitte', o.left + o.width / 2);
+    add(X, o.right + GAP, 'daneben', o.right + GAP / 2); add(X, o.left - w - GAP, 'daneben', o.left - GAP / 2);
+    add(X, W - o.right, 'gespiegelt', W - o.right); add(X, W - o.left - w, 'gespiegelt', W - o.left); // symmetrisch zum anderen Widget
+    add(Y, o.top, 'bündig', o.top); add(Y, o.bottom - h, 'bündig', o.bottom); add(Y, o.top + o.height / 2 - h / 2, 'Mitte', o.top + o.height / 2);
+    add(Y, o.bottom + GAP, 'darunter', o.bottom + GAP / 2); add(Y, o.top - h - GAP, 'darüber', o.top - GAP / 2);
+  }
+  return { x: X, y: Y };
+}
+function nearest(list, v) { let b = null; for (const c of list) { const d = Math.abs(c.v - v); if (d <= SNAP && (!b || d < b.d)) b = { ...c, d }; } return b; }
+function guides(root, sx, sy) {
+  let gx = root.querySelector('.snapg.x'), gy = root.querySelector('.snapg.y');
+  if (!sx && !sy) { gx?.remove(); gy?.remove(); return; }
+  if (!gx) { gx = document.createElement('div'); gx.className = 'snapg x'; root.appendChild(gx); }
+  if (!gy) { gy = document.createElement('div'); gy.className = 'snapg y'; root.appendChild(gy); }
+  gx.hidden = !sx; gy.hidden = !sy;
+  if (sx) { gx.style.left = Math.round(sx.line) + 'px'; gx.dataset.t = sx.why; }
+  if (sy) { gy.style.top = Math.round(sy.line) + 'px'; gy.dataset.t = sy.why; }
 }
 
 // Alle Widgets ins Fenster holen: zu große verkleinern, überstehende hereinschieben, Positionen speichern
@@ -374,6 +406,7 @@ function panel(root, bar, onDone) {
           <li><b>Größe:</b> an einer Kante oder Ecke ziehen, mit zwei Fingern auf dem Widget oder mit dem Mausrad.</li>
           <li><b>Antippen:</b> zeigt − / + zum Zoomen und ⟲ für die ursprüngliche Größe.</li>
           <li><b>Dieses Fenster:</b> an der Kopfzeile verschieben oder mit ▾ einklappen.</li>
+          <li>Beim Ziehen rasten Widgets in der Nähe aufgeräumter Positionen ein: an Rändern und der Mitte, bündig mit anderen Widgets, direkt daneben und gespiegelt zu einem Widget auf der anderen Seite. Mit gedrückter Umschalttaste frei schieben.</li>
           <li>Die Anordnung gilt für ${{ small: 'Handys hochkant', land: 'Handys quer', large: 'große Bildschirme' }[cls()]}. Auf Geräten mit anderem Seitenverhältnis ordnen sich die Widgets automatisch.</li>
         </ul>
       </section>
