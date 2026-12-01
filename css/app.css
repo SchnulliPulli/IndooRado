@@ -2113,3 +2113,4 @@ details.rmtrim{display:block;text-align:center}details.rmtrim summary{cursor:poi
 .hcd.today{outline:2px solid var(--ok);outline-offset:-2px}.hcd.has:hover{filter:brightness(1.15)}
 .hcday{display:flex;flex-direction:column;gap:4px;margin-top:8px}.hcday a{padding:8px 10px;border-radius:10px;background:var(--panel2);text-decoration:none;color:inherit}
 .hcgrid{max-width:720px}.hcd{aspect-ratio:auto;height:48px;min-height:0}@media(max-width:600px){.hcd{height:42px}}
+.accsaved{margin-bottom:12px}.accsaved h2{font-size:17px;margin:0 0 4px}

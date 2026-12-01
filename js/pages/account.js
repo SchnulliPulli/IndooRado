@@ -87,6 +87,8 @@ function renderAuth(el, mode = 'in') {
   const provs = (O.config().providers || []).filter(p => PROV[p]);
   el.innerHTML = `
   <section class="pagehead"><h1>Konto</h1></section>
+  ${O.accounts().length ? `<section class="card accsaved"><h2>Auf diesem Gerät angemeldet</h2><p class="small muted">Diese Konten bleiben angemeldet. Antippen wechselt zurück – oder unten ein weiteres Konto anmelden.</p>
+    <div class="umacc">${O.accounts().map(a => `<button class="umsw" data-back-acc="${esc(a.uid)}">${avatarSvg({ ...(a.look || {}), jersey: a.look?.jersey || '#ff6a3d' }, 30)}<span>${esc(a.name || a.email || 'Konto')}</span></button>`).join('')}</div></section>` : ''}
   <section class="authwrap">
     <div class="card form authcard">
       <div class="tabs2" id="aTabs"><button class="${mode === 'in' ? 'on' : ''}" data-t="in">Anmelden</button><button class="${mode === 'up' ? 'on' : ''}" data-t="up">Registrieren</button></div>
@@ -100,6 +102,7 @@ function renderAuth(el, mode = 'in') {
       <p class="small muted">Ohne Konto bleibt alles wie bisher lokal in diesem Browser.</p>
       <details class="small"><summary>Hinweis zu Datenschutz und Nutzung</summary>${NOTICE}</details></div>
   </section>`;
+  el.querySelectorAll('[data-back-acc]').forEach(b => b.onclick = () => { O.switchAccount(b.dataset.backAcc); });
   $('#aTabs', el).onclick = e => { const b = e.target.closest('[data-t]'); if (b) renderAuth(el, b.dataset.t); };
   const body = $('#aBody', el), oauthHtml = provs.length ? `<div class="oauth">${provs.map(p => `<button class="btn" data-oauth="${p}">Mit ${PROV[p]}</button>`).join('')}</div><div class="orline"><span>oder mit E-Mail</span></div>` : '';
   const keepHtml = `<label class="switch"><input type="checkbox" id="aKeep" ${O.remember() ? 'checked' : ''}><span></span> <div class="swt">Angemeldet bleiben<small class="muted">Auf diesem Gerät gespeichert, bis du dich abmeldest. Ohne Haken endet die Anmeldung beim Schließen des Browsers.</small></div></label>`;

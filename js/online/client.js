@@ -55,9 +55,11 @@ const trackedFetch = (...a) => { net.busy++; bus.emit('netbusy', net.busy); retu
    eines Kontos in ein anderes wandern. Das erste Konto behält die bisherige Datenbank. Wechseln = Sitzung tauschen und neu laden.
    Gespeichert werden die Sitzungen wie die normale Anmeldung (localStorage bei „Angemeldet bleiben“, sonst nur für diesen Tab). */
 const ACC = 'vv-accounts', DBMAP = 'vvAcctDb';
-const accStore = () => remember() ? localStorage : sessionStorage;
-export function accounts() { try { return JSON.parse(accStore().getItem(ACC) || '[]'); } catch (e) { return []; } }
-const setAccounts = a => { try { accStore().setItem(ACC, JSON.stringify(a.slice(0, 6))); } catch (e) { } };
+// Gelesen wird immer aus beiden Speichern: wer beim Hinzufügen eines Kontos „Angemeldet bleiben“ abwählt, verliert sonst die
+// Liste der übrigen Konten (sie lag im anderen Speicher) und wirkt von allen abgemeldet.
+const readAcc = st => { try { return JSON.parse(st.getItem(ACC) || '[]'); } catch (e) { return []; } };
+export function accounts() { const a = readAcc(localStorage), b = readAcc(sessionStorage); return [...b.filter(x => !a.some(y => y.uid === x.uid)), ...a]; }
+const setAccounts = a => { try { const keep = a.filter(x => x.keep !== false).slice(0, 6), tab = a.filter(x => x.keep === false).slice(0, 6); localStorage.setItem(ACC, JSON.stringify(keep)); if (tab.length) sessionStorage.setItem(ACC, JSON.stringify(tab)); else sessionStorage.removeItem(ACC); } catch (e) { } };
 export const currentDb = () => localStorage.getItem('vvDb') || 'trittwerk';
 export function dbFor(uid) {
   let m = {}; try { m = JSON.parse(localStorage.getItem(DBMAP) || '{}'); } catch (e) { }
@@ -75,7 +77,7 @@ export function rememberAccount() {
   setTimeout(acctCache, 0);
   dbFor(s.user.id); // aktuelles Konto behält die Datenbank, in der es gerade läuft
   const list = accounts(), old = list.find(x => x.uid === s.user.id) || {};
-  setAccounts([{ ...old, uid: s.user.id, email: s.user.email, name: online.profile?.display_name || old.name || s.user.email, look: online.profile?.avatar || old.look || null, session: s }, ...list.filter(x => x.uid !== s.user.id)]);
+  setAccounts([{ ...old, uid: s.user.id, email: s.user.email, name: online.profile?.display_name || old.name || s.user.email, look: online.profile?.avatar || old.look || null, session: s, keep: remember() }, ...list.filter(x => x.uid !== s.user.id)]);
 }
 export function switchAccount(uid) {
   rememberAccount();
