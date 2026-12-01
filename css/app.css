@@ -2243,30 +2243,34 @@ details.rmtrim{display:block;text-align:center}details.rmtrim summary{cursor:poi
    Links Puls und Trittfrequenz, Mitte Watt-Ring, rechts Tempo und Strecke, Zeit als Kapsel unter dem Ring. */
 @media (max-width:600px) and (orientation:portrait), (orientation:landscape) and (max-height:560px){
   .hud-top:not([data-user]){transform-origin:top center!important}
-  .hud-top:not([data-user]) .hbox.main.ringed{--rsz:inherit}
-  .hud-top:not([data-user]) .hbox.main.ringed .prz{display:none}
-  .hud-top:not([data-user]) .hud-row:has(.ringed){width:100%;display:grid;grid-template-columns:1fr 1fr var(--rsz) 1fr 1fr;column-gap:4px;align-items:start;position:relative;flex-wrap:nowrap;padding-bottom:26px}
-  .hud-top:not([data-user]) .hud-row:has(.ringed)>.hbox:not(.main){min-width:0;width:auto;height:var(--tileh);padding:4px 2px 3px;margin:0;display:flex;flex-direction:column;justify-content:center;align-items:center;border-radius:14px}
-  .hud-top:not([data-user]) .hud-row:has(.ringed)>.hbox:not(.main) b{font-size:var(--tilefs);line-height:1.05}
-  .hud-top:not([data-user]) .hud-row:has(.ringed)>.hbox:not(.main) span{font-size:10px;white-space:nowrap}
-  .hud-top:not([data-user]) .hud-row:has(.ringed)>.hbox:nth-child(1){grid-column:1;grid-row:1}
-  .hud-top:not([data-user]) .hud-row:has(.ringed)>.hbox:nth-child(2){grid-column:2;grid-row:1}
-  .hud-top:not([data-user]) .hud-row:has(.ringed)>.hbox.main{grid-column:3;grid-row:1;justify-self:center;order:0;flex-basis:auto;max-width:none;width:var(--rsz);height:var(--rsz)}
-  .hud-top:not([data-user]) .hud-row:has(.ringed)>.hbox:nth-child(4){grid-column:4;grid-row:1}
-  .hud-top:not([data-user]) .hud-row:has(.ringed)>.hbox:nth-child(5){grid-column:5;grid-row:1}
+  .hud-top .hbox.main.ringed{--rsz:inherit;flex:none!important;max-width:none!important;aspect-ratio:1}
+  .hud-top .hbox.main.ringed .prz{display:none}
+  .hud-top .hud-row:has(.ringed){width:100%;display:grid;grid-template-columns:1fr 1fr var(--rsz) 1fr 1fr;column-gap:4px;align-items:start;position:relative;flex-wrap:nowrap;padding-bottom:26px}
+  .hud-top .hud-row:has(.ringed)>.hbox:not(.main){min-width:0;width:auto;height:var(--tileh);padding:4px 2px 3px;margin:0;display:flex;flex-direction:column;justify-content:center;align-items:center;border-radius:14px}
+  .hud-top .hud-row:has(.ringed)>.hbox:not(.main) b{font-size:var(--tilefs);line-height:1.05}
+  .hud-top .hud-row:has(.ringed)>.hbox:not(.main) span{font-size:10px;white-space:nowrap}
+  .hud-top .hud-row:has(.ringed)>.hbox:nth-child(1){grid-column:1;grid-row:1}
+  .hud-top .hud-row:has(.ringed)>.hbox:nth-child(2){grid-column:2;grid-row:1}
+  .hud-top .hud-row:has(.ringed)>.hbox.main{grid-column:3;grid-row:1;justify-self:center;order:0;flex-basis:auto;max-width:none;width:var(--rsz);height:var(--rsz)}
+  .hud-top .hud-row:has(.ringed)>.hbox:nth-child(4){grid-column:4;grid-row:1}
+  .hud-top .hud-row:has(.ringed)>.hbox:nth-child(5){grid-column:5;grid-row:1}
   /* Zeit: kleine Kapsel mittig unter dem Ring */
-  .hud-top:not([data-user]) .hud-row:has(.ringed)>.hbox:nth-child(6){position:absolute;left:50%;top:calc(var(--rsz) * .85 + 3px);transform:translateX(-50%);height:auto;flex-direction:row;gap:5px;padding:2px 11px;border-radius:999px;align-items:baseline}
-  .hud-top:not([data-user]) .hud-row:has(.ringed)>.hbox:nth-child(6) b{font-size:15px}
-  .ridewrap[data-hudstyle=race] .hud-top:not([data-user]) .hud-row:has(.ringed)>.hbox:nth-child(6){transform:translateX(-50%) skewX(-6deg)}
-  .hud-top:not([data-user]) .hud-sub{display:none}
+  .hud-top .hud-row:has(.ringed)>.hbox:nth-child(6){position:absolute;left:50%;top:calc(var(--rsz) * .85 + 3px);transform:translateX(-50%);height:auto;flex-direction:row;gap:5px;padding:2px 11px;border-radius:999px;align-items:baseline}
+  .hud-top .hud-row:has(.ringed)>.hbox:nth-child(6) b{font-size:15px}
+  .ridewrap[data-hudstyle=race] .hud-top .hud-row:has(.ringed)>.hbox:nth-child(6){transform:translateX(-50%) skewX(-6deg)}
+  .hud-top .hud-sub{display:none}
 }
 @media (max-width:600px) and (orientation:portrait){
-  .hud-top:not([data-user]){left:6px;right:6px;transform:none;--tileh:58px;--tilefs:clamp(18px,5.8vw,24px);--rsz:min(108px,27vw)}
+  .hud-top{--tileh:58px;--tilefs:clamp(18px,5.8vw,24px);--rsz:min(108px,27vw)}
+  .hud-top:not([data-user]){left:6px;right:6px;transform:none}
+  .hud-top[data-user]{width:min(420px,calc(100vw - 12px))}
   /* Fernseher-Knopf unter die Leiste, damit die Leiste die ganze Breite nutzen kann */
   .ridewrap:has(.hud-top:not([data-user]) .ringed) .toprt{top:calc(max(10px,env(safe-area-inset-top)) + 118px)!important}
 }
 @media (orientation:landscape) and (max-height:560px){
-  .hud-top:not([data-user]){left:0!important;right:0!important;margin:0 auto;transform:none!important;width:min(400px,48vw);--tileh:50px;--tilefs:20px;--rsz:94px}
+  .hud-top{--tileh:50px;--tilefs:20px;--rsz:94px}
+  .hud-top:not([data-user]){left:0!important;right:0!important;margin:0 auto;transform:none!important;width:min(400px,48vw)}
+  .hud-top[data-user]{width:min(400px,48vw)}
 }
 .opchecks input{flex:none}
 
@@ -2290,3 +2294,5 @@ details.subfold>summary::-webkit-details-marker{display:none}
 details.subfold>summary::before{content:'＋ '}details.subfold[open]>summary::before{content:'－ '}
 details.subfold>.subbody{display:flex;flex-direction:column;gap:12px;margin-top:10px}
 .osmbox .btn{white-space:normal;max-width:100%;text-align:left}.osmprog{flex-basis:100%}
+
+.hbox.main.ringed{flex:none;aspect-ratio:1;max-width:none}
