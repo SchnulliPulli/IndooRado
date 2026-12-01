@@ -709,7 +709,7 @@ export class World {
   // Welche Baumarten eingefärbt werden (Herbstlaub, Blüten, Korallen …)
   tintOn(k) { const th = this.route.theme; return !!th.tints && (!th.tintKinds || th.tintKinds.includes(k)); }
   buildInstances() {
-    const cap = Math.round(18000 * this.Q.trees);
+    const cap = Math.round((this.route.land || this.route.mlyAt ? 46000 : 18000) * this.Q.trees); // echte Wälder brauchen viel mehr Bäume
     const mk = (geo, mat, n, shadow = true) => { const im = new THREE.InstancedMesh(geo, mat, n); im.count = 0; im.castShadow = shadow; im.receiveShadow = false; im.frustumCulled = false; this.scene.add(im); return im; };
     this.inst = {
       conifer: mk(coniferGeo(this.tintOn('conifer'), !!this.route.theme.candy), this.vegMat || this.vcMat, cap), leafy: mk(leafyGeo(this.tintOn('leafy'), !!this.route.theme.candy), this.vegMat || this.vcMat, cap),
@@ -882,7 +882,24 @@ export class World {
     const objs = { conifer: [], leafy: [], rock: [], tuft: [], house: [], palm: [], cactus: [] };
     const r = rng(hash2(cx + 5000, cz + 9000));
     const Q = this.Q.trees, treeline = th.snow - 220;
-    const tries = landAt || R.mlyAt ? Math.round(1100 * Q) : Math.round(420 * th.trees * Q);
+    // Echte Wälder (OpenStreetMap bzw. Straßenbilder): Bäume in einem dichten, versetzten Raster – große Wälder und
+    // kleine Wäldchen erscheinen lückenlos bewaldet. Der Rest (Einzelbäume, Obstwiesen, Gebüsch) bleibt zufällig.
+    if (landAt || R.mlyAt) {
+      const sp = { ultra: 5.2, high: 6, medium: 7, low: 9.5 }[this.qKey] || 7;
+      for (let gz = sp / 2; gz < CHUNK; gz += sp) for (let gx = sp / 2; gx < CHUNK; gx += sp) {
+        const x = x0 + gx + (r() - .5) * sp * .9, z = z0 + gz + (r() - .5) * sp * .9;
+        let lc = landAt ? landAt(x, z) : 0; let nn = null;
+        if (!lc && R.mlyAt) { nn = R.nearest(x, z); if (nn && nn.dist < 160) lc = R.mlyAt(nn.i * R.step); }
+        if (lc < 1 || lc > 3) continue;
+        nn ||= R.nearest(x, z); const dist = nn ? nn.dist : 999;
+        if (dist < 7.5 || (nn && dist < 60 && R.townAt(nn.i * R.step))) continue;
+        if (this.clearings?.some(c => (x - c.x) ** 2 + (z - c.z) ** 2 < c.r2)) continue;
+        const y = R.heightAt(x, z); if (y > treeline || (R.water != null && y < R.water + 1.5)) continue;
+        const kind = lc === 2 ? (r() < .9 ? 'conifer' : 'leafy') : lc === 1 ? (r() < .12 ? 'conifer' : 'leafy') : (r() < .5 ? 'conifer' : 'leafy');
+        objs[kind].push([x, y - .2, z, .85 + r() * .85, r() * 6.28, .78 + r() * .35]);
+      }
+    }
+    const tries = landAt || R.mlyAt ? Math.round(600 * Q) : Math.round(420 * th.trees * Q);
     for (let t = 0; t < tries; t++) {
       const x = x0 + r() * CHUNK, z = z0 + r() * CHUNK, nn = R.nearest(x, z), dist = nn ? nn.dist : 999;
       if (dist < 9) continue;
@@ -895,6 +912,7 @@ export class World {
       let lc = landAt ? landAt(x, z) : -1; if (lc === 0 && dist > (R.land.r || 500) - 50) lc = -1; // außerhalb des geladenen Korridors: wie bisher
       if (lc <= 0 && R.mlyAt && nn && dist < 160) { const m = R.mlyAt(nn.i * R.step); if (m) lc = m; } // sonst: was die Straßenbilder zeigen
       if (lc < 0 && R.mlyAt && !landAt && r() > .38) continue; // ohne Kartendaten: weniger zufällige Bäume (es gibt ja mehr Versuche)
+      if (lc >= 1 && lc <= 3) continue; // Wald: schon im Raster gesetzt
       if (lc >= 0) { if (lc === 4) continue; const keep = lc >= 1 && lc <= 3 ? 1 : lc === 8 ? .3 : lc === 9 ? .25 : lc === 7 ? .03 : .015; if (r() > keep) continue; }
       // Waldflächen: Rauschen bündelt Bäume
       else if (!th.cactus && fbm(x / 260, z / 260, 2, 13) < (th.trees > .8 ? -.35 : -.05) && dist > 30) continue;
@@ -941,6 +959,7 @@ export class World {
   }
   updateChunks(px, pz, budgetMs = 6) {
     const rad = this.Q.radius, cx = Math.floor(px / CHUNK), cz = Math.floor(pz / CHUNK);
+    if (!this.lastChunk || this.lastChunk[0] !== cx || this.lastChunk[1] !== cz) { this.lastChunk = [cx, cz]; this.instDirty = true; }
     const want = new Set();
     for (let a = -rad; a <= rad; a++) for (let b = -rad; b <= rad; b++) if (a * a + b * b <= rad * rad + 1) want.add(this.chunkKey(cx + a, cz + b));
     for (const [k, c] of this.chunks) if (!want.has(k)) {
@@ -959,12 +978,13 @@ export class World {
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
     const cnt = { conifer: 0, leafy: 0, rock: 0, tuft: 0, wall: 0, roof: 0, palm: 0, cactus: 0, hPlinth: 0, hDoor: 0, hChim: 0, hShut: 0, hBalc: 0 }, chalet = !!TOWN_STYLE[this.route.themeKey]?.chalet, T = new THREE.Matrix4(), L = new THREE.Matrix4();
     const th = this.route.theme, tints = th.tints?.map(col), pad4 = a => a && [0, 1, 2, 3].map(i => a[i % a.length]), wallCols = (th.walls || pad4(TOWN_STYLE[this.route.themeKey]?.walls) || ['#f4efe6', '#efe2c4', '#e8d3b0', '#f6f6f2']).map(col), roofCols = (th.roofs || pad4(TOWN_STYLE[this.route.themeKey]?.roofs) || ['#a8442f', '#8b3a2b', '#5e5650', '#b5562c']).map(col);
-    for (const ch of this.chunks.values()) {
+    const pc = this.lastChunk || [0, 0], order = [...this.chunks.entries()].map(([k, ch]) => { const [a, b] = k.split(',').map(Number); return [(a - pc[0]) ** 2 + (b - pc[1]) ** 2, ch]; }).sort((u, v) => u[0] - v[0]).map(x => x[1]); // nahe Kacheln zuerst (bei voller Obergrenze fehlen dann ferne Bäume)
+    for (const ch of order) {
       for (const k of ['conifer', 'leafy', 'rock', 'tuft', 'palm', 'cactus']) {
         const im = this.inst[k];
         for (const o of ch.objs[k]) {
           if (cnt[k] >= im.instanceMatrix.count) break;
-          q.setFromAxisAngle(up, o[4]); const cyp = k === 'conifer' && th.cypress ? .4 : 1; s.set(o[3] * cyp * (k === 'leafy' && th.flatTrees ? 1.5 : 1), o[3] * (cyp < 1 ? 1.25 : 1) * (k === 'rock' ? .8 : k === 'leafy' && th.flatTrees ? .55 : 1), o[3] * cyp * (k === 'leafy' && th.flatTrees ? 1.5 : 1)); // Zypressen: schlank und hoch p.set(o[0], o[1], o[2]);
+          q.setFromAxisAngle(up, o[4]); const cyp = k === 'conifer' && th.cypress ? .4 : 1; s.set(o[3] * cyp * (k === 'leafy' && th.flatTrees ? 1.5 : 1), o[3] * (cyp < 1 ? 1.25 : 1) * (k === 'rock' ? .8 : k === 'leafy' && th.flatTrees ? .55 : 1), o[3] * cyp * (k === 'leafy' && th.flatTrees ? 1.5 : 1)); /* Zypressen: schlank und hoch */ p.set(o[0], o[1], o[2]);
           m.compose(p, q, s); im.setMatrixAt(cnt[k], m);
           if (k === 'conifer' || k === 'leafy' || k === 'palm' || k === 'cactus') { if (tints && this.tintOn(k)) c.copy(tints[Math.abs(Math.floor(o[0] * 7 + o[2] * 13)) % tints.length]).multiplyScalar(o[5]); else c.setRGB(o[5] * .95, o[5], o[5] * .9); im.setColorAt(cnt[k], c); }
           cnt[k]++;
