@@ -1,6 +1,6 @@
 import { GEAR_RANGES } from '../physics.js';
 // Einstellungen der Fahransicht: Anzeige, Kamera, Mitfahrer, Workout und Spiel, Umgebung, Ton, Fahrgefühl
-import { $, esc, toast, bus } from '../util.js';
+import { $, esc, toast, bus, isPWA, appFullscreen } from '../util.js';
 import { profile, sel, saveProfile, saveSel } from '../state.js';
 import { STYLES, ACCENTS, PRESET_NAMES } from '../hudlayout.js';
 import { sound, music, SOUNDS, MUSIC } from '../sound.js';
@@ -107,7 +107,8 @@ export async function render(el, params = []) {
       ${SW('p', 'sprintCam', 'Kameraschwenk beim Sprint', 'Zu Beginn einer Sprintwertung kurz von vorn')}
       ${SW('p', 'steerTilt', 'Lenken durch Neigen (Tablet)', 'Gerät nach links oder rechts kippen wechselt die Spur, z. B. in den Windschatten. Am Computer: Pfeiltasten ← →', false)}
       ${SW('p', 'fsOnRide', 'Beim Fahrtstart ins Vollbild', 'Im Browser. Die installierte App bleibt mit der Einstellung darunter ohnehin im Vollbild', false)}
-      ${SW('p', 'fsAlways', 'Installierte App immer im Vollbild', 'Handy und Tablet: Vollbild schon beim ersten Antippen nach dem Öffnen, nicht erst bei der Fahrt. Neu laden durch Herunterziehen ganz oben')}
+      ${SW('p', 'fsAlways', 'Installierte App immer im Vollbild', 'Handy und Tablet: Vollbild beim ersten Antippen nach dem Öffnen. Der Browser zeigt dabei jedes Mal seinen Hinweis zum Beenden', false)}
+      ${isPWA() && !appFullscreen() && matchMedia('(pointer: coarse)').matches ? `<p class="small muted" style="margin:-4px 0 10px">Deine installierte App läuft im Fenstermodus. Für Vollbild ohne Browser-Hinweis: App vom Startbildschirm entfernen und über den Browser neu installieren – dann öffnet sie das System direkt im Vollbild.</p>` : ''}
       <h2 style="margin-top:14px">Umgebung</h2>
       ${SEL('s', 'time', 'Tageszeit', [['auto', 'Automatisch (beginnt nach Uhrzeit, wechselt alle 10 bis 15 min)'], ['morning', 'Morgen'], ['day', 'Tag'], ['evening', 'Abend'], ['night', 'Nacht']], 'auto')}
       ${SEL('s', 'weather', 'Wetter', [['auto', 'Automatisch (wechselt alle 10 bis 15 min)'], ['clear', 'Klar'], ['cloudy', 'Wolken'], ['rain', 'Regen'], ['storm', 'Gewitter'], ['snow', 'Schnee'], ['fog', 'Nebel']], 'auto')}

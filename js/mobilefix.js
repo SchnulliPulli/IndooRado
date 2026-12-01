@@ -40,9 +40,10 @@ addEventListener('touchmove', e => {
 addEventListener('touchend', () => { if (y0 == null) return; y0 = null; if (dy >= 110 && scrollY <= 0) { ind?.classList.add('spin'); location.reload(); return; } if (ind) { ind.style.opacity = 0; } });
 if (needPtr() || isPWA()) root.classList.add('noptr'); // eingebautes Neuladen des Browsers abschalten, sonst doppelt
 
-// (3) Installierte App dauerhaft im Vollbild: einmal pro Start beim ersten Antippen (der Browser verlangt eine Berührung
-// und zeigt dabei einmal seinen Hinweis). Öffnet das System die App schon im Vollbild, passiert nichts.
+// (3) Installierte App dauerhaft im Vollbild – nur auf Wunsch: Vollbild über die Browser-Schnittstelle zeigt bei jedem Start
+// den nicht abschaltbaren Hinweis „Zum Beenden … wischen“. Ohne Hinweis geht es nur, wenn das System die App selbst im
+// Vollbild öffnet (Manifest „fullscreen“, nach Neuinstallation); dann passiert hier nichts.
 let asked = false;
-const wantFs = () => profile.fsAlways !== false && isPWA() && touch && !appFullscreen() && !fsNow() && !asked;
+const wantFs = () => profile.fsAlways === true && isPWA() && touch && !appFullscreen() && !fsNow() && !asked;
 document.addEventListener('pointerup', () => { if (!wantFs()) return; asked = true; toggleFullscreen(); }, true);
-export const fsHandled = () => profile.fsAlways !== false && isPWA() && touch;
+export const fsHandled = () => profile.fsAlways === true && isPWA() && touch;

@@ -1,6 +1,6 @@
 // Spiele (nur am Handy): kleine Arcade-Spiele mit der IndooRado-Welt und dem eigenen Rad-Avatar als Spielfigur.
 // Steuerung per Neigen, Wischen, Tippen oder Knöpfen; Tempo vom Trainer (Watt) oder automatisch. Bestwerte lokal.
-import { esc, toast } from '../util.js';
+import { esc, toast, isPWA } from '../util.js';
 import { kv } from '../db.js';
 import { live } from '../state.js';
 import { askTilt } from '../games/ctl.js';
@@ -117,7 +117,7 @@ async function start(k, el, o) {
   stopGame();
   host = document.createElement('div'); host.className = 'gamehost'; document.body.appendChild(host); document.body.classList.add('gaming');
   host.innerHTML = '<div class="pageload"><div class="spinner"></div><div class="small muted">Welt wird gebaut …</div></div>';
-  if (!document.fullscreenElement) document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).catch?.(() => { });
+  if (!document.fullscreenElement && !isPWA()) document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).catch?.(() => { });
   try { wake = await navigator.wakeLock?.request('screen'); } catch (e) { }
   const opts = { diff: o.diff, tilt: o.tilt, tiltSens: o.tiltSens, haptic: o.haptic, sound: o.sound, pad: o.pad, speed: o.speed, time: o.time, weather: o.weather,
     seed: o.seed, daily: !!o.daily, helm: !!o.helm, magnetStart: !!o.magnetStart, revive: (c, chk) => META.spend(c, chk),
