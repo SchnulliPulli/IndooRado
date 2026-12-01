@@ -31,7 +31,7 @@ export const callRoom = body => (MARK.exec(body || '') || [])[1] || null;
 // Anrufverlauf (Tabelle calls): laufend = noch nicht beendet und in der letzten Minute aktiv bzw. frisch angerufen
 // Dieses Gerät (ein Konto kann auf mehreren Geräten angemeldet sein: angenommen wird nur auf einem)
 export const myDev = (() => { try { let d = localStorage.getItem('vvDev'); if (!d) { d = Math.random().toString(36).slice(2, 12); localStorage.setItem('vvDev', d); } return d; } catch (e) { return 'x' + Math.random().toString(36).slice(2, 10); } })();
-export const callState = (room, ev) => O.client().then(async sb => { const r = await sb.rpc('call_state', { p_room: room, p_ev: ev, p_dev: myDev }); if (r.error && /function|schema cache/i.test(r.error.message)) return sb.rpc('call_state', { p_room: room, p_ev: ev }); return r; }).catch(() => { });
+export const callState = (room, ev) => O.client().then(async sb => { const r = await sb.rpc('call_state', { p_room: room, p_ev: ev, p_dev: myDev }); if (r.error && (/function|schema cache/i.test(r.error.message) && !/permission denied/i.test(r.error.message))) return sb.rpc('call_state', { p_room: room, p_ev: ev }); return r; }).catch(() => { });
 export async function callStates(rooms) {
   const m = new Map(); rooms = [...new Set(rooms.filter(Boolean))].slice(0, 100); if (!rooms.length) return m;
   try { const { data } = await (await O.client()).from('calls').select('*').in('room', rooms); for (const c of data || []) m.set(c.room, c); } catch (e) { }
@@ -296,7 +296,7 @@ async function addToCall() {
   const v = await dialog({ title: '➕ Freund dazuholen', html: `<p class="small muted">Bis zu 4 Personen. Bei mehreren Teilnehmern geht jede Verbindung direkt von Gerät zu Gerät, das braucht etwas mehr Upload.</p><div class="addlist">${list.map(f => `<label class="switch"><input type="radio" name="addf" value="${esc(f.id)}"><span></span> <div class="swt">${esc(f.display_name)}${PR.sidsOf(f.id).length ? ' <small class="muted">● online</small>' : ''}</div></label>`).join('')}</div>`, buttons: [{ label: 'Abbrechen', value: null }, { label: 'Anrufen', value: 'ok', cls: 'pri' }] });
   const id = window.__addPick; window.__addPick = null; if (v !== 'ok' || !id) return;
   const f = list.find(x => x.id === id); if (!f) return;
-  const r = await sb.rpc('call_add', { p_room: call.room, p_friend: f.id }); if (r.error) return toast(/function|schema cache/i.test(r.error.message) ? 'Gruppenanrufe fehlen in der Datenbank: schema.sql neu ausführen' : r.error.message, 6000);
+  const r = await sb.rpc('call_add', { p_room: call.room, p_friend: f.id }); if (r.error) return toast((/function|schema cache/i.test(r.error.message) && !/permission denied/i.test(r.error.message)) ? 'Gruppenanrufe fehlen in der Datenbank: schema.sql neu ausführen' : r.error.message, 6000);
   const ins = await sb.from('chat_messages').insert({ recipient: f.id, body: `[[call:${call.room}]]` }); if (ins.error) return toast(ins.error.message, 4000); import('./push.js').then(P => P.pushTo(f.id, 'call', call.room)).catch(() => { });
   const n = await PR.callSignal(f.id, 'call');
   toast(n ? `📞 Es klingelt bei ${f.display_name} …` : `${f.display_name} ist gerade nicht online – die Einladung liegt im Chat`, 4000);

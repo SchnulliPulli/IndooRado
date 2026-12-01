@@ -46,7 +46,7 @@ export async function leagueCard(box) {
   const O = await import('./online/client.js');
   if (!O.configured()) { box.remove(); return; }
   if (!O.loggedIn()) { box.innerHTML = `<h2>🏆 Wochenliga</h2><p class="small muted">Jede Woche 20 Fahrer auf deinem Niveau: die besten 5 steigen auf. Punkte sind deine Erfahrungspunkte. Dafür brauchst du ein <a href="#/account">IndooRado-Konto</a>.</p>`; return; }
-  let m; try { m = await leagueMe(); } catch (e) { box.innerHTML = `<h2>🏆 Wochenliga</h2><p class="small muted">${/function|schema cache/i.test(e.message) ? 'Ligen fehlen in der Datenbank (Datenbankschema erneut ausführen).' : esc(e.message)}</p>`; return; }
+  let m; try { m = await leagueMe(); } catch (e) { box.innerHTML = `<h2>🏆 Wochenliga</h2><p class="small muted">${(/function|schema cache/i.test(e.message) && !/permission denied/i.test(e.message)) ? 'Ligen fehlen in der Datenbank (Datenbankschema erneut ausführen).' : esc(e.message)}</p>`; return; }
   if (!m) { box.innerHTML = '<h2>🏆 Wochenliga</h2><p class="small muted">Für Ligen muss dein Konto freigeschaltet sein.</p>'; return; }
   if (!m.joined) {
     progress.leagueOn = false; saveProgress();
