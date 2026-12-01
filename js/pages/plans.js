@@ -2,33 +2,33 @@
 import { $, esc, fmtDur, dialog, toast, download } from '../util.js';
 import { readFiles, planToJson, parsePlanText, toFitWorkout, zipStore } from '../fileio.js';
 import { profile, sel, saveSel, progress } from '../state.js';
-import { PLANS, CUSTOM, getPlan, plan, startPlan, stopPlan, planProgress, skip, unskip, addCustomPlan, deleteCustomPlan } from '../plans.js';
+import { PLANS, CUSTOM, ONLINE_P, getPlan, plan, startPlan, stopPlan, planProgress, skip, unskip, addCustomPlan, deleteCustomPlan } from '../plans.js';
 import { stats, drawWorkout, parseZwo } from '../workouts.js';
 
 export async function render(el) {
   const pr = planProgress();
   el.innerHTML = `
-  <section class="pagehead"><h1>Trainingspläne</h1><span class="row"><label class="btn">Plan-Datei importieren<input type="file" id="cpPlanFile" accept=".json,.zip,.txt" multiple hidden></label><button class="btn pri" id="pbGoal">🎯 Plan für mein Ziel</button><a class="btn" href="#/planner">+ Neuer Plan</a></span></section>
+  <section class="pagehead"><h1>Trainingspläne</h1><span class="row"><label class="btn">Plan-Datei importieren<input type="file" id="cpPlanFile" accept=".json,.zip,.txt,.html,.htm,.xml,.md" multiple hidden></label><button class="btn pri" id="pbGoal">🎯 Plan für mein Ziel</button><a class="btn" href="#/planner">+ Neuer Plan</a></span></section>
   <p class="muted">Jeder Plan ist eine Folge von Workouts, Woche für Woche. Alle Ziele hängen an deiner FTP (${profile.ftp} W) und passen sich automatisch an, wenn sie sich ändert. Eine Einheit zählt als erledigt, wenn du mindestens 90 % davon fährst.</p>
   ${pr ? active(pr) : ''}
   <section class="card form"><h2>Plan importieren</h2>
     <p class="small muted">Mehrere Workout-Dateien (.zwo, .erg, .mrc) oder ein ZIP-Archiv damit wählen: daraus wird ein Plan, Reihenfolge nach Dateiname (am besten nummeriert: 01_…, 02_…). Plan-Dateien (IndooRado-Plan <code>.json</code>, z. B. <code>…indoorado-plan.json</code>, oder eine Textdatei mit kopierter Plan-Übersicht) werden direkt als Plan übernommen, auch oben über „Plan-Datei importieren“. Die Ziele werden aus deiner FTP berechnet. <a href="#/help">Anleitung</a></p>
     <div class="grid2 tight"><label class="f">Name des Plans<input class="inp" id="cpName" placeholder="z. B. Mein Gran Fondo"></label><label class="f">Einheiten pro Woche<input class="inp" id="cpPer" type="number" min="1" max="7" value="3"></label></div>
-    <div class="row"><label class="btn pri">Dateien wählen und Plan anlegen<input type="file" id="cpFiles" accept=".zwo,.erg,.mrc,.json,.zip,.xml" multiple hidden></label></div>
+    <div class="row"><label class="btn pri">Dateien wählen und Plan anlegen<input type="file" id="cpFiles" accept=".zwo,.erg,.mrc,.json,.zip,.xml,.txt,.html,.htm" multiple hidden></label></div>
     <details class="f"><summary><b>Plan aus Text einfügen</b> <span class="small muted">(z. B. kopierte Wochenübersicht einer Workout-Sammlung)</span></summary>
       <p class="small muted">Markiere auf der Seite des Plans alle Wochen samt Workouts, kopiere sie und füge sie hier ein. Erkannt werden Wochen, Workout-Namen und Schritte wie „5min @ 196W“, „10min from 76 to 196W“, „3min @ 55rpm, 257W“, „2min free ride“ und Wiederholungen wie „10x 3min @ 271W,“. Watt werden über die angegebene FTP in Prozent umgerechnet, damit sich alles an deine FTP anpasst. Der Plan bleibt nur in deinem Browser.</p>
       <textarea class="inp" id="cpText" rows="6" placeholder="Text hier einfügen …"></textarea>
       <div class="row"><button class="btn sm" id="cpTextCheck">Prüfen</button><button class="btn sm pri" id="cpTextGo">Plan anlegen</button><span class="small muted" id="cpTextInfo"></span></div>
     </details>
   </section>
-  <section class="pgrid">${[...PLANS, ...CUSTOM].map(p => `
+  <section class="pgrid">${[...PLANS, ...ONLINE_P, ...CUSTOM].map(p => `
     <article class="pcard ${pr?.p.id === p.id ? 'on' : ''}" style="--pc:${p.color}">
       <div class="row between"><span class="tag">${esc(p.level)}</span><span class="small muted num">${p.weeks.length} Wochen · ${p.perWeek}× pro Woche</span></div>
       <h3>${esc(p.name)}</h3>
       <p class="small muted">${esc(p.desc)}</p>
       <div class="pweeks">${p.weeks.map((w, i) => `<i style="height:${Math.round(18 + 42 * w.reduce((s, x) => s + stats(x).tss, 0) / Math.max(...p.weeks.map(ww => ww.reduce((s, x) => s + stats(x).tss, 0))))}px" title="Woche ${i + 1}"></i>`).join('')}</div>
       <div class="row between small muted num"><span>${fmtDur(p.dur)} gesamt</span><span>${p.all.length} Einheiten · TSS ${p.tss}</span></div>
-      <div class="row end"><a class="btn sm ghost" href="#/planner/${p.id}">${p.custom ? 'Bearbeiten' : 'Anpassen'}</a><button class="btn sm ghost" data-expplan="${p.id}" title="Plan als Datei speichern">Export</button>${plan.active?.id === p.id ? `<button class="btn sm ghost" data-ics="${p.id}" title="Einheiten als Termine in deinen Kalender (Google, Apple, Outlook)">📅 Kalender</button>` : ``}${p.custom ? `<button class="btn sm ghost danger" data-delplan="${p.id}">Löschen</button>` : ''}${pr?.p.id === p.id ? '<span class="small" style="color:var(--ok)">Aktiv</span>' : `<button class="btn sm pri" data-start="${p.id}">Plan starten</button>`}</div>
+      <div class="row end">${p.online ? '<span class="small muted">📚 nur online</span>' : `<a class="btn sm ghost" href="#/planner/${p.id}">${p.custom ? 'Bearbeiten' : 'Anpassen'}</a><button class="btn sm ghost" data-expplan="${p.id}" title="Plan als Datei speichern">Export</button>`}${plan.active?.id === p.id ? `<button class="btn sm ghost" data-ics="${p.id}" title="Einheiten als Termine in deinen Kalender (Google, Apple, Outlook)">📅 Kalender</button>` : ``}${p.custom ? `<button class="btn sm ghost danger" data-delplan="${p.id}">Löschen</button>` : ''}${pr?.p.id === p.id ? '<span class="small" style="color:var(--ok)">Aktiv</span>' : `<button class="btn sm pri" data-start="${p.id}">Plan starten</button>`}</div>
     </article>`).join('')}</section>`;
 
   const fromText = () => { const t = $('#cpText', el).value; if (!t.trim()) throw new Error('Bitte zuerst Text einfügen'); return parsePlanText(t); };

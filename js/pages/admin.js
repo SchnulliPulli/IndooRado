@@ -2,6 +2,7 @@
 // Die Datenbank prüft selbst: nur Rolle "admin" mit bestätigter 2FA (aal2) darf hier lesen und schreiben.
 import { $, esc, toast, dialog, fmtDate } from '../util.js';
 import * as O from '../online/client.js';
+import { libAdmin } from '../libadmin.js';
 
 export async function render(el) {
   const tok = window.__routeTok, gone = () => tok !== window.__routeTok;
@@ -24,6 +25,7 @@ export async function render(el) {
       <div class="row"><button class="btn pri" id="anGo">Veröffentlichen</button></div></div>
     <div class="card"><h2>Ankündigungen</h2><div id="anList" class="small"></div></div>
   </section>
+  <section class="card form" id="libAdm"></section>
   <section class="card form"><h2>🛡️ Chat-Filter</h2>
     <p class="small muted">Gilt für alle außer Admins: Diese Wörter werden im Chat durch Sternchen ersetzt (ganze Wörter, Groß- und Kleinschreibung egal). Links, E-Mail-Adressen und Telefonnummern werden immer abgelehnt. Ein Wort pro Zeile.</p>
     <textarea class="inp" id="cfWords" rows="8" spellcheck="false" placeholder="Wird geladen …"></textarea>
@@ -59,7 +61,7 @@ export async function render(el) {
   <section class="card"><h2>Massenaktionen und Export</h2><div class="row">
     <button class="btn sm" data-bulk="approve_pending">✅ Alle Wartenden freischalten</button><button class="btn sm" data-bulk="extend_trials">⏳ Testphasen aller Wartenden +7 Tage</button><button class="btn sm" data-bulk="purge_old_events">🧹 Events älter als 30 Tage löschen</button><button class="btn sm ghost" id="adCsv">⬇ Nutzerliste als CSV</button></div>
     <p class="small muted">Die Liste enthält Name, Rolle, Status, Level und Daten – keine E-Mail-Adressen (die liegen nur bei Supabase Auth).</p></section>`;
-  let users = [];
+  let users = [], LA = null;
   import('../support.js').then(M => M.adminSection($('#supAdm', el))).catch(e => console.warn('Support', e));
   const kpis = async () => {
     const { data, error } = await sb.rpc('admin_stats'); if (error) return toast(error.message, 5000);
@@ -78,7 +80,7 @@ export async function render(el) {
       <td class="n">${u.level}</td><td>${u.last_seen ? fmtDate(u.last_seen) : '–'}</td><td>${fmtDate(u.created_at)}</td>
       <td class="actcell"><div class="row" style="flex-wrap:nowrap;justify-content:flex-end">${u.role === 'user' ? (u.approved ? `<button class="btn xs ghost" data-appr="0" ${me ? 'disabled' : ''}>Freischaltung entziehen</button>` : `<button class="btn xs pri" data-appr="1">Freischalten</button><button class="btn xs ghost" data-trial>+7 Tage Test</button>`) : ''}${u.role !== 'admin' ? `<button class="btn xs ghost" data-mfa title="Zwei-Faktor-Schutz entfernen, z. B. bei verlorenem Handy">2FA zurücksetzen</button>` : ''}<button class="btn xs ghost danger" data-wipe ${me ? 'disabled' : ''}>Daten löschen</button><button class="btn xs danger" data-delacc ${me ? 'disabled title="Eigenes Konto unter Konto löschen"' : ''}>Konto löschen</button></div></td></tr>`; }).join('');
   };
-  const loadUsers = async () => { const { data, error } = await sb.from('profiles').select('*').order('created_at', { ascending: false }).limit(500); if (error) return toast(error.message, 5000); users = data; list(); };
+  const loadUsers = async () => { const { data, error } = await sb.from('profiles').select('*').order('created_at', { ascending: false }).limit(500); if (error) return toast(error.message, 5000); users = data; list(); LA?.redraw(); };
   const anns = async () => {
     const { data } = await sb.from('announcements').select('*').order('created_at', { ascending: false }).limit(30);
     $('#anList', el).innerHTML = (data || []).map(a => `<div class="row between anrow"><span><b>${esc(a.title)}</b> <span class="muted">${{ info: 'Info', event: 'Event', warn: 'Warnung' }[a.level]} · ${fmtDate(a.created_at)}${a.visible_until ? ' bis ' + fmtDate(a.visible_until) : ''}</span></span><button class="btn xs ghost danger" data-and="${a.id}">✕</button></div>`).join('') || '<span class="muted">Keine</span>';
@@ -203,5 +205,6 @@ export async function render(el) {
       const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv' })); a.download = `indoorado-nutzer-${new Date().toISOString().slice(0, 10)}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
     }
   });
+  LA = libAdmin($('#libAdm', el), sb, () => users);
   kpis(); loadUsers(); anns(); activity(); evAdm(); clAdm();
 }

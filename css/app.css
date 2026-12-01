@@ -2082,3 +2082,10 @@ body.gaming{overflow:hidden}
 @media(max-width:700px){.hbox.main.ringed b#hPw{font-size:34px}}
 @media (min-width:1600px){.hbox.main.ringed b#hPw{font-size:76px}}
 .ridewrap[data-hudstyle=clear] .hbox.main.ringed{box-shadow:none!important}
+/* Wattzahl immer mittig im Ring und passend zur Ringgröße (Containerbreite) */
+.hbox.main.ringed{container-type:inline-size}
+.hbox.main.ringed b#hPw{font-size:31cqw!important;width:100%;text-align:center;margin:4cqw 0 0;line-height:1;letter-spacing:-.01em}
+.hbox.main.ringed>span{font-size:max(9px,7cqw)}.hbox.main.ringed .prz{font-size:max(8px,6.2cqw)}
+.lbcol{border-top:1px solid var(--line);padding:6px 0}.lbcol summary{cursor:pointer;display:flex;gap:8px;align-items:center;flex-wrap:wrap}.lbcol summary .btn{margin-left:auto}
+.lblist{max-height:240px;overflow:auto;display:flex;flex-direction:column;gap:2px;margin:6px 0 0 12px;font-size:13px}
+.lbusers{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:4px 12px;max-height:260px;overflow:auto;margin-top:8px}.lbusers .check{display:flex;gap:6px;align-items:center}

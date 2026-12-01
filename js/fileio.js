@@ -24,15 +24,34 @@ export async function unzip(blob) {
 }
 
 // Eine Textdatei in Workouts oder einen Plan umwandeln
+// HTML in lesbaren Text umwandeln (Absätze, Listen, Tabellenzeilen werden zu Zeilen)
+export function htmlToText(html) {
+  try {
+    const d = new DOMParser().parseFromString(html, 'text/html');
+    d.querySelectorAll('script,style,noscript,svg,nav,footer,header').forEach(e => e.remove());
+    d.querySelectorAll('br').forEach(e => e.replaceWith('\n'));
+    d.querySelectorAll('p,div,li,tr,h1,h2,h3,h4,h5,h6,section,article,dt,dd').forEach(e => e.append('\n'));
+    d.querySelectorAll('td,th').forEach(e => e.append(' '));
+    return (d.body?.textContent || '').replace(/[ \t]+/g, ' ').replace(/\n\s*\n+/g, '\n').trim();
+  } catch (e) { return html.replace(/<[^>]+>/g, ' '); }
+}
 function fromText(name, text, ftp) {
   const base = name.split('/').pop();
+  // HTML-Seite (z. B. gespeicherte Übersicht): enthaltenes Workout-XML direkt, sonst den Text als Plan bzw. Workout lesen
+  if (/\.html?$/i.test(base) || /^\s*(<!doctype html|<html)/i.test(text)) {
+    if (/<workout_file/i.test(text)) return { workout: parseZwo(text.slice(text.search(/<workout_file/i)), base.replace(/\.\w+$/, '')) };
+    const t = htmlToText(text), p = parsePlanText(t);
+    if (p?.wos?.length > 1) return { plan: { ...p, name: p.name && p.name !== 'Plan' ? p.name : base.replace(/\.\w+$/, '') } };
+    if (p?.wos?.length === 1) { const w = p.wos[0]; return { workout: { id: 'u-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name: w.name || base.replace(/\.\w+$/, ''), cat: 'Eigene', desc: w.desc || '', segs: w.segs, builtin: false, created: new Date().toISOString() } }; }
+    return null;
+  }
   if (/\.json$/i.test(base) || /^\s*[{[]/.test(text)) {
     const j = JSON.parse(text);
     if ((j.indoorado || j.veloverse) === 'plan' || (j.wos && j.perWeek)) return { plan: { name: j.name || base.replace(/\.\w+$/, ''), perWeek: j.perWeek || 3, wos: j.wos, weeksLayout: j.weeksLayout } };
     if ((j.indoorado || j.veloverse) === 'workout' || j.segs) return { workout: { ...j, id: 'u-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), cat: j.cat && !/^Plan:/.test(j.cat) ? j.cat : 'Eigene', builtin: false, created: new Date().toISOString() } };
     throw new Error('Unbekanntes JSON-Format');
   }
-  if (/\.zwo$/i.test(base) || /<workout/i.test(text.slice(0, 4000))) return { workout: parseZwo(text, base.replace(/\.\w+$/, '')) };
+  if (/\.(zwo|xml)$/i.test(base) && /<workout/i.test(text) || /<workout/i.test(text.slice(0, 4000))) return { workout: parseZwo(text, base.replace(/\.\w+$/, '')) };
   if (/\.(erg|mrc)$/i.test(base) || /\[COURSE DATA\]/i.test(text)) return { workout: parseErg(text, base, ftp) };
   // Textdatei mit einer kopierten Plan-Übersicht (Wochen, Workouts, Schritte wie „5min @ 196W“)
   if (/\.(txt|md|text)$/i.test(base) || /\d+\s*(min|sec).*@\s*\d+\s*W/i.test(text.slice(0, 4000))) {
@@ -47,7 +66,7 @@ export async function readFiles(files, ftp) {
   for (const f of files) {
     try {
       if (/\.zip$/i.test(f.name)) {
-        const entries = (await unzip(f)).filter(e => /\.(zwo|erg|mrc|json|xml|txt)$/i.test(e.name)).sort((a, b) => a.name.localeCompare(b.name, 'de', { numeric: true }));
+        const entries = (await unzip(f)).filter(e => /\.(zwo|erg|mrc|json|xml|txt|html?|md)$/i.test(e.name)).sort((a, b) => a.name.localeCompare(b.name, 'de', { numeric: true }));
         const wos = [];
         for (const e of entries) { try { const r = fromText(e.name, e.text, ftp); if (r?.workout) wos.push(r.workout); if (r?.plan) res.plans.push(r.plan); } catch (err) { res.errors.push(e.name + ': ' + err.message); } }
         if (wos.length) res.zips.push({ name: f.name.replace(/\.zip$/i, ''), wos });

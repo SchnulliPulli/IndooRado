@@ -457,7 +457,7 @@ async function init() {
   // IndooRado Online läuft im Hintergrund an, die Startseite wartet nicht darauf.
   // Nur bei Rückkehr vom Login (?code=…) erst die Anmeldung abschließen, damit niemand sonst den Code nimmt.
   const O = await import('./online/client.js');
-  const onlineP = O.loadSiteConfig().then(() => { window.__loginUpd?.(); if (O.configured()) return O.initOnline().then(() => window.__loginUpd?.()); }).catch(e => console.warn('Online:', e.message));
+  const onlineP = O.loadSiteConfig().then(() => { window.__loginUpd?.(); if (O.configured()) return O.initOnline().then(() => { window.__loginUpd?.(); import('./online/library.js').then(L => L.loadLibrary()).catch(() => { }); bus.on('library', () => { if (['workouts', 'plans'].includes(currentKey)) route(); }); }); }).catch(e => console.warn('Online:', e.message));
   if (new URLSearchParams(location.search).has('code') && O.expectingReturn()) await onlineP;
   // Rückkehr von OneDrive/Google/Dropbox-Anmeldung zuerst auswerten (sonst hält Strava den Code für seinen)
   await loadSync();

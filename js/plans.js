@@ -184,6 +184,9 @@ export const PLANS = PLAN_DEF.map(p => {
 });
 // Eigene Pläne aus importierten .zwo-Dateien: { id, name, perWeek, created, wos: [{ name, desc, segs }] }
 export const CUSTOM = [];
+// Pläne aus der privaten Online-Bibliothek (nur im Speicher)
+export const ONLINE_P = [];
+export function setOnlinePlans(list) { ONLINE_P.length = 0; for (const c of list) { const p = registerCustom(c); ONLINE_P.push({ ...p, custom: false, online: true, level: '📚 ' + (c.collection || 'Bibliothek'), color: '#3fd0e0', desc: c.desc || p.desc.replace('importierte', '') }); } bus.emit('plan'); }
 function registerCustom(c) {
   const weeks = [];
   // Wochenaufteilung: feste Anzahl pro Woche oder (Plan-Editor) eigene Anzahl je Woche
@@ -219,14 +222,14 @@ export async function deleteCustomPlan(id) {
   const i = CUSTOM.findIndex(p => p.id === id); if (i >= 0) CUSTOM.splice(i, 1);
   if (plan.active?.id === id) stopPlan();
 }
-export const getPlan = id => PLANS.find(p => p.id === id) || CUSTOM.find(p => p.id === id);
+export const getPlan = id => PLANS.find(p => p.id === id) || CUSTOM.find(p => p.id === id) || ONLINE_P.find(p => p.id === id);
 
 // Aktiver Plan: { id, start, done: { workoutId: { rideId, date, skipped? } } }
 export const plan = { active: null };
 export async function loadPlan() {
   CUSTOM.length = 0; for (const c of await kv.get('customPlans', [])) CUSTOM.push(registerCustom(c));
   plan.active = await kv.get('plan', null);
-  if (plan.active && !getPlan(plan.active.id)) plan.active = null;
+  if (plan.active && !getPlan(plan.active.id) && !String(plan.active.id).startsWith('ol')) plan.active = null; // Bibliotheks-Pläne kommen erst nach der Anmeldung
 }
 const savePlan = () => { kv.set('plan', plan.active ? JSON.parse(JSON.stringify(plan.active)) : null); bus.emit('plan'); };
 

@@ -11,6 +11,8 @@ const rep = (n, ...segs) => Array.from({ length: n }, () => segs).flat();
 export const WB = { ss, ramp, free, rep };
 // Workouts aus Trainingsplänen (plans.js trägt sie hier ein)
 export const EXTRA_W = new Map();
+// Private Online-Bibliothek (nur im Speicher, nie lokal abgelegt; siehe online/library.js)
+export const ONLINE_W = [];
 const W =(id, name, cat, desc, segs, extra = {}) => ({ id, name, cat, desc, segs, builtin: true, ...extra });
 
 export const BUILTIN_W = [
@@ -34,13 +36,13 @@ BUILTIN_W.push(...LIB_W); // eigene Bibliothek nach Trainingsprinzipien
 
 export async function listWorkouts() {
   const own = (await db.all('workouts')).sort((a, b) => (b.created || '').localeCompare(a.created || ''));
-  return [...BUILTIN_W, ...own];
+  return [...BUILTIN_W, ...ONLINE_W, ...own];
 }
 export async function getWorkout(id) {
   if (!id) return null;
   const m = /^fit:(.+):(\d+)$/.exec(id); // an verfügbare Zeit angepasst (siehe fitToTime)
   if (m) { const base = await getWorkout(m[1]); return base ? { ...fitToTime(base, +m[2] * 60), id } : null; }
-  return BUILTIN_W.find(w => w.id === id) || EXTRA_W.get(id) || await db.get('workouts', id);
+  return BUILTIN_W.find(w => w.id === id) || ONLINE_W.find(w => w.id === id) || EXTRA_W.get(id) || await db.get('workouts', id);
 }
 export const saveWorkout = w => db.put('workouts', w);
 export const deleteWorkout = async id => { await tomb('deletedWorkouts', id); await db.del('workouts', id); };
