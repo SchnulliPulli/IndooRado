@@ -136,7 +136,7 @@ export async function render(el) {
     </div>
     <div class="row end" style="margin-top:14px"><a class="btn pri big" href="#/ride">${ICON.ride} Fahrt starten</a></div>
   </section></div>
-    <div class="hblk half" data-blk="week"><div class="card"><div class="row between"><h2>Diese Woche</h2><a href="#/progress" class="small">Fortschritt</a></div>
+    <div class="hblk half" data-blk="week"><div class="card"><div class="row between"><h2>Diese Woche</h2><span class="row small"><a href="#/history/cal">📅 Kalender</a><a href="#/progress">Fortschritt</a></span></div>
       ${weekCal(rides)}
       ${statTiles([[fmtKm(wkSum.d), 'km'], [fmtDur(wkSum.t), 'Fahrzeit'], [wkSum.tss, 'TSS'], [week.length, 'Fahrten'], [t.streak, 'Tage am Stück'], [Object.keys(progress.badges).length, 'Abzeichen']])}
     </div></div>

@@ -37,7 +37,7 @@ export async function render(el) {
         <div class="rmhead"><span class="small muted" id="rmSt">Steuert die Fahrt auf deinem anderen Gerät</span><button class="btn sm rmx" id="rmFull">⛶ Vollbild</button></div>
         <button class="btn rmpause" data-rm="pause" id="rmPause"><b>⏯️</b> Pause / Weiter</button>
         <div class="rmgrid rmmain" id="rmMain">${rmLayout({ gear: false, wo: false })}</div>
-        <div class="rmtrim" id="rmTrim" hidden><span>🎚️ Rolle nachtrimmen</span><button class="btn sm" data-rm="trim-">−1 %</button><button class="btn sm" data-rm="trim+">+1 %</button></div>
+        <details class="rmtrim" id="rmTrim" hidden><summary>🎚️ Rolle nachtrimmen</summary><div class="row"><button class="btn sm" data-rm="trim-">−1 %</button><button class="btn sm" data-rm="trim+">+1 %</button></div></details>
         <div id="rmWo"><div class="rmsub">🏋️ Workout</div><div class="rmgrid three">${[['prev', '⏮️', 'Zurück'], ['restart', '↺', 'Neu'], ['next', '⏭️', 'Weiter']].map(([c, i, l]) => `<button class="btn rmb" data-rm="${c}"><b>${i}</b><span>${l}</span></button>`).join('')}</div></div>
         <div id="rmDemo" hidden><div class="rmsub">🧪 Demo-Steuerung</div>
           <div class="demorm">

@@ -61,8 +61,9 @@ export async function plusInit(S) {
   const ring = $('.hbox.main', el); ring.classList.add('ringed');
   ring.insertAdjacentHTML('afterbegin', `<svg class="prsvg" viewBox="0 0 120 120"><g id="prZones"></g><path id="prVal" fill="none" stroke-width="10" stroke-linecap="round"/><line id="prTgt" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>`);
   ring.insertAdjacentHTML('beforeend', `<small class="num prz" id="prZ"></small>`);
-  const ARC = 270, a0 = 135, maxF = 1.6, P = f => { const a = (a0 + clamp(f / maxF, 0, 1) * ARC) * Math.PI / 180; return [60 + Math.cos(a) * 48, 60 + Math.sin(a) * 48]; };
-  const arc = (f1, f2) => { const [x1, y1] = P(f1), [x2, y2] = P(f2), big = (f2 - f1) / maxF * ARC > 180 ? 1 : 0; return `M${x1.toFixed(1)},${y1.toFixed(1)} A48,48 0 ${big} 1 ${x2.toFixed(1)},${y2.toFixed(1)}`; };
+  // Ring beginnt links oben, läuft unten herum nach rechts oben (oben offen, dort ist das Widget gerade abgeschnitten)
+  const ARC = 270, a0 = 225, maxF = 1.6, P = f => { const a = (a0 - clamp(f / maxF, 0, 1) * ARC) * Math.PI / 180; return [60 + Math.cos(a) * 48, 60 + Math.sin(a) * 48]; };
+  const arc = (f1, f2) => { const [x1, y1] = P(f1), [x2, y2] = P(f2), big = (f2 - f1) / maxF * ARC > 180 ? 1 : 0; return `M${x1.toFixed(1)},${y1.toFixed(1)} A48,48 0 ${big} 0 ${x2.toFixed(1)},${y2.toFixed(1)}`; };
   const Z = [0, .55, .75, .9, 1.05, 1.2, maxF];
   $('#prZones', ring).innerHTML = Z.slice(0, -1).map((z, i) => `<path d="${arc(z + .005, Z[i + 1] - .005)}" stroke="${zoneColor((z + Z[i + 1]) / 2)}" stroke-width="10" fill="none" opacity=".28"/>`).join('');
   S.ringArc = arc; S.ringPt = P;

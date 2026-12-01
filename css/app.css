@@ -2069,12 +2069,12 @@ body.gaming{overflow:hidden}
 .ridewrap:is([data-hudstyle=glass],[data-hudstyle=clear]) .hbox b.hr{color:#ff9aa6}.ridewrap:is([data-hudstyle=glass],[data-hudstyle=clear]) .hbox b.cad{color:#8fd0ff}
 /* Durchsichtig: wirklich ohne Hintergrund, Lesbarkeit nur über kräftige Schatten */
 .ridewrap[data-hudstyle=clear]{--hudop:0%;--hudblur:0px;--hudline:transparent}
-.ridewrap[data-hudstyle=clear] :is(.hbox,.gradebox,.gearval,.gbtn,.hud-wo,.riders,.tbtn,.elevwrap,.xgraph){background:transparent!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.ridewrap[data-hudstyle=clear] :is(.hbox,.gradebox,.gearval,.gbtn:not(:active),.hud-wo,.riders,.tbtn:not(.stop):not(.on):not(:active),.elevwrap,.xgraph){background:transparent!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 .ridewrap[data-hudstyle=clear] :is(.hbox,.gradebox,.gearval,.hud-wo,.riders,.wl,.tbtn,.elevtxt) *{text-shadow:0 1px 2px #000,0 0 6px rgba(0,0,0,.95),0 0 12px rgba(0,0,0,.6)}
 .ridewrap[data-hudstyle=clear] .hud-wo .wl{background:rgba(0,0,0,.22)}
 /* Glas: helles Milchglas mit leichter dunkler Unterlage, damit weiße Schrift auf hellem Himmel lesbar bleibt */
 .ridewrap[data-hudstyle=glass]{--hudline:rgba(255,255,255,.55)}
-.ridewrap[data-hudstyle=glass] :is(.hbox,.gradebox,.gearval,.gbtn,.hud-wo,.riders,.tbtn,.elevwrap,.miniwrap,.xgraph){background:linear-gradient(160deg,rgba(255,255,255,.26),rgba(255,255,255,.06) 55%),rgba(14,20,28,.4)!important;backdrop-filter:blur(18px) saturate(1.3)!important;-webkit-backdrop-filter:blur(18px) saturate(1.3)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.6),inset 0 0 0 1px rgba(255,255,255,.35),0 6px 18px rgba(0,0,0,.18)!important}
+.ridewrap[data-hudstyle=glass] :is(.hbox,.gradebox,.gearval,.gbtn:not(:active),.hud-wo,.riders,.tbtn:not(.stop):not(.on):not(:active),.elevwrap,.miniwrap,.xgraph){background:linear-gradient(160deg,rgba(255,255,255,.26),rgba(255,255,255,.06) 55%),rgba(14,20,28,.4)!important;backdrop-filter:blur(18px) saturate(1.3)!important;-webkit-backdrop-filter:blur(18px) saturate(1.3)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.6),inset 0 0 0 1px rgba(255,255,255,.35),0 6px 18px rgba(0,0,0,.18)!important}
 /* Die große Wattzahl oben in der Mitte immer etwas stärker betonen */
 .hbox.main.ringed b#hPw{font-weight:800;font-size:60px;letter-spacing:-.02em;text-shadow:0 2px 10px rgba(0,0,0,.55),0 0 22px color-mix(in srgb,currentColor 45%,transparent)}
 .hbox.main.ringed{box-shadow:0 0 0 2px color-mix(in srgb,var(--hudacc,#ff6a3d) 55%,transparent),0 6px 22px rgba(0,0,0,.35)}
@@ -2089,3 +2089,27 @@ body.gaming{overflow:hidden}
 .lbcol{border-top:1px solid var(--line);padding:6px 0}.lbcol summary{cursor:pointer;display:flex;gap:8px;align-items:center;flex-wrap:wrap}.lbcol summary .btn{margin-left:auto}
 .lblist{max-height:240px;overflow:auto;display:flex;flex-direction:column;gap:2px;margin:6px 0 0 12px;font-size:13px}
 .lbusers{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:4px 12px;max-height:260px;overflow:auto;margin-top:8px}.lbusers .check{display:flex;gap:6px;align-items:center}
+details.rmtrim{display:block;text-align:center}details.rmtrim summary{cursor:pointer;font-size:13px;color:var(--soft);list-style:none}details.rmtrim summary::after{content:' ▸'}details.rmtrim[open] summary::after{content:' ▾'}details.rmtrim .row{justify-content:center;gap:8px;margin-top:6px}
+/* Watt-Ring: rund, oben gerade abgeschnitten (dort ist der Ring offen) */
+.hbox.main.ringed{border-radius:50%;clip-path:inset(15% 0 0 0);margin-top:calc(var(--rsz,168px) * -.15)}
+.hbox.main.ringed b#hPw{margin-top:8cqw}
+.hbox.main.ringed{--rsz:168px}@media(max-width:1100px){.hbox.main.ringed{--rsz:140px}}@media(max-width:700px){.hbox.main.ringed{--rsz:98px}}@media (min-width:1600px){.hbox.main.ringed{--rsz:200px}}
+.hbox.main.ringed{box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--hudacc,#ff6a3d) 55%,transparent)}
+.ridewrap[data-hudstyle=clear] .hbox.main.ringed{box-shadow:none!important}
+.hud-row:has(.ringed){align-items:flex-start}
+
+/* Glas/Durchsichtig: aktive und farbige Knöpfe behalten ihre Farbe, Klicks sichtbar */
+.ridewrap:is([data-hudstyle=glass],[data-hudstyle=clear]) .tbtn.on{background:color-mix(in srgb,var(--hudacc,#ff6a3d) 45%,rgba(14,20,28,.5))!important;box-shadow:inset 0 0 0 2px var(--hudacc,#ff6a3d)!important}
+.ridewrap:is([data-hudstyle=glass],[data-hudstyle=clear]) :is(.tbtn,.gbtn):active{background:var(--hudacc,#ff6a3d)!important;transform:scale(.95)}
+.ridewrap:is([data-hudstyle=glass],[data-hudstyle=clear]) :is(.tbtn,.gbtn){transition:transform .08s,background .12s}
+.gearbox[hidden]{display:none!important}
+/* Kalender im Verlauf */
+.hcal .hcm{min-width:150px;text-align:center;text-transform:capitalize}
+.hcgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:8px}
+.hcw{font-size:11px;color:var(--soft);text-align:center}
+.hcd{aspect-ratio:1.25;border-radius:10px;border:0;background:var(--panel2);color:var(--soft);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font:inherit;padding:2px;min-height:38px}
+.hcd.empty{background:none}.hcd b{font-size:14px;font-weight:600}.hcd small{font-size:10px;opacity:.9}
+.hcd.has{cursor:pointer;color:#fff}.hcd.l1{background:color-mix(in srgb,var(--acc) 30%,var(--panel2))}.hcd.l2{background:color-mix(in srgb,var(--acc) 50%,var(--panel2))}.hcd.l3{background:color-mix(in srgb,var(--acc) 72%,var(--panel2))}.hcd.l4{background:var(--acc)}
+.hcd.today{outline:2px solid var(--ok);outline-offset:-2px}.hcd.has:hover{filter:brightness(1.15)}
+.hcday{display:flex;flex-direction:column;gap:4px;margin-top:8px}.hcday a{padding:8px 10px;border-radius:10px;background:var(--panel2);text-decoration:none;color:inherit}
+.hcgrid{max-width:720px}.hcd{aspect-ratio:auto;height:48px;min-height:0}@media(max-width:600px){.hcd{height:42px}}

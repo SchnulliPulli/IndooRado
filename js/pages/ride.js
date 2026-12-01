@@ -702,7 +702,10 @@ function followEnv() {
 const WCYCLE = [['day', 'clear'], ['day', 'cloudy'], ['day', 'rain'], ['morning', 'fog'], ['day', 'snow'], ['evening', 'clear'], ['night', 'clear']];
 function cycleWeather() {
   if (S.group && !S.group.isHost) { flash('In der Gruppenfahrt bestimmt der Gastgeber das Wetter', 2000); return; }
-  const i = WCYCLE.findIndex(([t, w]) => t === S.env.time && w === S.env.weather), [time, weather] = WCYCLE[(i + 1) % WCYCLE.length];
+  // Reihenfolge: Auto → feste Einstellungen … → wieder Auto
+  const isAuto = (sel.time || 'auto') === 'auto' && (sel.weather || 'auto') === 'auto', i = isAuto ? -1 : WCYCLE.findIndex(([t, w]) => t === S.env.time && w === S.env.weather);
+  if (!isAuto && i === WCYCLE.length - 1) { sel.time = 'auto'; sel.weather = 'auto'; saveSel(); S.env = resolveEnv(); S.envNextAt = null; S.world.setEnv(S.env); updEnvPanel(); if (S.group?.isHost) S.live?.sendEnv(S.group.id, S.env); flash('🌦️ Auto: Wetter und Tageszeit wechseln von selbst', 2000); return; }
+  const [time, weather] = WCYCLE[i + 1];
   S.env = { time, weather }; sel.time = time; sel.weather = weather; saveSel(); S.world.setEnv(S.env); updEnvPanel(); if (S.group?.isHost) S.live?.sendEnv(S.group.id, S.env);
   flash('🌦️ ' + ENV_L[time] + ', ' + ENV_L[weather], 1600);
 }
@@ -1194,7 +1197,9 @@ function step(dt, first) {
     if (first && live.fresh && (cad || 0) > 60 && target > 150 && live.power < target * .8) S.gearWeak = (S.gearWeak || 0) + dt; else S.gearWeak = Math.max(0, (S.gearWeak || 0) - dt);
     if (S.gearWeak > 15 && !S.gearWeakHint) { S.gearWeakHint = true; flash(`Der Trainer erreicht ${Math.round(target)} W gerade nicht (nur ${Math.round(live.power)} W). Etwas höhere Trittfrequenz hilft – oder unter Geräte › „Rolle trimmen“ nachschärfen.`, 6000); }
   }
-  S.target = target; S.wi = wi; S.gearActive = gearMode; if (target != null) S.lastTarget = target;
+  S.target = target; S.wi = wi; S.gearActive = gearMode;
+  // Workout mit Zielwatt: die Intensität stellt man im Workout-Widget ein → Gang-Teil im Steigungs-Widget ausblenden (sonst doppelt)
+  { const hideG = !!(wi && !wi.done && wi.target != null && !S.ergOff); if (S.gearHidden !== hideG) { S.gearHidden = hideG; const gb = S.el.querySelector('.gearbox'); if (gb) gb.hidden = hideG; } } if (target != null) S.lastTarget = target;
   // an Trainer senden (oder Demo)
   if (first && now - S.lastSend > 500 && S.state !== 'paused') {
     S.lastSend = now;

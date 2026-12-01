@@ -48,7 +48,13 @@ export const saveWorkout = w => db.put('workouts', w);
 export const deleteWorkout = async id => { await tomb('deletedWorkouts', id); await db.del('workouts', id); };
 
 export const total = w => w.segs.reduce((s, x) => s + x.dur, 0);
+// Kennzahlen zwischenspeichern (die Berechnung läuft Sekunde für Sekunde und war auf der Plan-Seite der Bremsklotz)
+const STATS = new WeakMap();
 export function stats(w) {
+  const c = STATS.get(w); if (c && c.segs === w.segs && c.n === w.segs.length) return c.r;
+  const r = stats_(w); STATS.set(w, { segs: w.segs, n: w.segs.length, r }); return r;
+}
+function stats_(w) {
   // IF und TSS über 30-s-gleitende Mittel (frei = 0,7)
   let t = 0, sum4 = 0, n = 0, buf = [], bs = 0;
   for (const g of w.segs) for (let s = 0; s < g.dur; s++) {

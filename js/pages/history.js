@@ -6,7 +6,7 @@ import { toast, dialog } from '../util.js';
 import { importFitFiles, rideFromStrava } from '../importer.js';
 import { connected as stravaConnected, listActivities, activityStreams } from '../strava.js';
 
-export async function render(el) {
+export async function render(el, params = []) {
   const rides = (await db.all('rides')).sort((a, b) => b.date.localeCompare(a.date));
   const months = new Map();
   for (const r of rides) { const k = r.date.slice(0, 7); if (!months.has(k)) months.set(k, []); months.get(k).push(r); }
@@ -15,11 +15,13 @@ export async function render(el) {
     <span class="row histbtns"><button class="btn sm ghost" id="selMode">☑ Auswählen</button><span class="importwrap"><button class="btn sm" id="impBtn" aria-expanded="false">⬇ Importieren ▾</button>
       <div class="impmenu" id="impMenu" hidden><label class="impitem">📄 FIT-Dateien<small>.fit, .fit.gz oder ZIP (z. B. Strava-Kontoexport)</small><input type="file" id="fitIn" accept=".fit,.gz,.zip" multiple hidden></label><button class="impitem" id="ghostIn">👻 Geist eines Freundes<small>.vvghost-Datei oder Code, dann gegen ihn fahren</small></button><button class="impitem" id="stravaIn">🟠 Aus Strava übernehmen<small>braucht eine Strava-Verbindung</small></button>
       <p class="small muted">Übernommene Fahrten zählen für Fitness, Form, Leistungskurve und Summen, bringen aber keine XP.</p></div></span></span></section>
+  <section class="card hcal" id="hCal"></section>
   <div class="histsearch"><input class="inp" id="q" type="search" placeholder="🔍 Suchen nach Strecke, Workout oder Datum"></div>
   ${rides.length ? [...months].map(([m, list]) => {
     const d = list.reduce((a, r) => a + r.sum.dist, 0), t = list.reduce((a, r) => a + r.sum.dur, 0), tss = list.reduce((a, r) => a + r.sum.tss, 0);
     return `<section class="card month"><div class="row between"><h2>${new Date(m + '-15').toLocaleDateString(document.documentElement.lang, { month: 'long', year: 'numeric' })}</h2><span class="small muted num">${list.length} Fahrten · ${fmtKm(d)} km · ${fmtDur(t)} · ${tss} TSS</span></div>${list.map(rideRow).join('')}</section>`;
   }).join('') : '<div class="card"><p class="muted">Noch keine Fahrten. Starte auf der Startseite deine erste Fahrt.</p><a class="btn pri" href="#/">Zur Startseite</a></div>'}`;
+  calendar($('#hCal', el), rides); if (params[0] === 'cal') requestAnimationFrame(() => $('#hCal', el)?.scrollIntoView({ block: 'start' }));
   // Import-Menü
   const im = $('#impMenu', el), ib = $('#impBtn', el);
   ib.onclick = e => { e.stopPropagation(); im.hidden = !im.hidden; ib.setAttribute('aria-expanded', String(!im.hidden)); };
@@ -63,4 +65,34 @@ export async function render(el) {
     toast(ids.length + ' Fahrten gelöscht'); render(el);
   };
   $('#q', el).oninput = e => { const q = e.target.value.toLowerCase(); el.querySelectorAll('.riderow').forEach(a => a.hidden = q && !a.textContent.toLowerCase().includes(q)); };
+}
+
+// Kalender aller Fahrten: Monat für Monat blättern, Tage mit Fahrten markiert (Farbe nach Belastung), Antippen öffnet die Fahrt
+let calMonth = null;
+function calendar(box, rides) {
+  if (!box) return;
+  const byDay = new Map(); for (const r of rides) { const k = (r.date || '').slice(0, 10); if (!byDay.has(k)) byDay.set(k, []); byDay.get(k).push(r); }
+  const today = new Date(); calMonth ??= new Date(today.getFullYear(), today.getMonth(), 1);
+  const draw = () => {
+    const y = calMonth.getFullYear(), m = calMonth.getMonth(), first = new Date(y, m, 1), start = (first.getDay() + 6) % 7, days = new Date(y, m + 1, 0).getDate();
+    const key = d => `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    let n = 0, km = 0, h = 0;
+    const cells = []; for (let i = 0; i < start; i++) cells.push('<div class="hcd empty"></div>');
+    for (let d = 1; d <= days; d++) {
+      const l = byDay.get(key(d)) || [], tss = l.reduce((a, r) => a + (r.sum?.tss || 0), 0), isT = d === today.getDate() && m === today.getMonth() && y === today.getFullYear();
+      n += l.length; km += l.reduce((a, r) => a + (r.sum?.dist || 0), 0); h += l.reduce((a, r) => a + (r.sum?.dur || 0), 0);
+      const lvl = !l.length ? 0 : tss < 40 ? 1 : tss < 80 ? 2 : tss < 130 ? 3 : 4;
+      cells.push(`<button class="hcd${l.length ? ' has l' + lvl : ''}${isT ? ' today' : ''}" ${l.length ? `data-day="${key(d)}" title="${l.map(r => esc(r.title || r.routeName || 'Fahrt')).join(' · ')}"` : 'disabled'}><b>${d}</b>${l.length ? `<small>${l.length > 1 ? l.length + '× ' : ''}${Math.round(l.reduce((a, r) => a + (r.sum?.dur || 0), 0) / 60)}′</small>` : ''}</button>`);
+    }
+    box.innerHTML = `<div class="row between"><h2>📅 Kalender</h2><span class="row"><button class="btn sm ghost" data-cm="-1" aria-label="Vorheriger Monat">‹</button><b class="hcm">${first.toLocaleDateString(document.documentElement.lang, { month: 'long', year: 'numeric' })}</b><button class="btn sm ghost" data-cm="1" aria-label="Nächster Monat">›</button><button class="btn sm ghost" data-cm="0">Heute</button></span></div>
+      <div class="hcgrid">${['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map(x => `<div class="hcw">${x}</div>`).join('')}${cells.join('')}</div>
+      <p class="small muted num">${n} Fahrten · ${fmtKm(km)} km · ${fmtDur(h)} in diesem Monat · Farbe = Belastung (TSS)</p><div id="hcDay"></div>`;
+  };
+  draw();
+  box.onclick = e => {
+    const c = e.target.closest('[data-cm]'); if (c) { const v = +c.dataset.cm; calMonth = v ? new Date(calMonth.getFullYear(), calMonth.getMonth() + v, 1) : new Date(today.getFullYear(), today.getMonth(), 1); draw(); return; }
+    const d = e.target.closest('[data-day]'); if (!d) return; const l = byDay.get(d.dataset.day) || [];
+    if (l.length === 1) { location.hash = '#/summary/' + l[0].id; return; }
+    $('#hcDay', box).innerHTML = `<div class="hcday">${l.map(r => `<a href="#/summary/${esc(r.id)}" class="row between"><span>${esc(r.title || r.routeName || 'Fahrt')}</span><span class="small muted num">${fmtKm(r.sum?.dist || 0)} km · ${fmtDur(r.sum?.dur || 0)}</span></a>`).join('')}</div>`;
+  };
 }
