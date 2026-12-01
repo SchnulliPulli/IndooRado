@@ -16,6 +16,7 @@ let timer = null;
 let offSync = null;
 export async function render(el) {
   // Kommt die Online-/Cloud-Verbindung erst nach dem Aufbau der Seite zustande: Seite einmal neu zeichnen
+  { const offO = bus.on('online', () => { const c = $('#cSync', el); if (!el.isConnected) return offO(); if (c && !isConfigured() && OC.hasStoredSession()) c.innerHTML = onlineState(); }); }
   offSync?.(); const was = isConfigured(); offSync = bus.on('sync', () => { if (isConfigured() !== was && el.isConnected) { offSync?.(); offSync = null; render(el); } });
   if (!sync.cfg) await loadSync(); // beim direkten Öffnen ist der NAS-Zugang evtl. noch nicht geladen
   const rides = (await db.all('rides')).sort((a, b) => b.date.localeCompare(a.date));
@@ -28,7 +29,7 @@ export async function render(el) {
   <section class="comp">
     <div class="comphead"><div><div class="small muted">Übersicht</div><h1>Hallo ${esc(profile.name)}</h1><div class="small muted">Level ${L.lv} · ${titleOf(L.lv)} · FTP ${profile.ftp} W</div></div>
       <button class="btn sm" id="cRefresh" ${nas ? '' : 'disabled'}>↻ Abgleichen</button></div>
-    <div class="small ${nas || OC.hasStoredSession() ? 'muted' : 'warn'}" id="cSync">${nas ? syncText() : OC.hasStoredSession() ? '🔄 Online-Konto wird verbunden …' : 'Ohne Cloud-Abgleich siehst du hier nur die Daten dieses Geräts. Unter Einstellungen › Verbindungen einen Cloud-Speicher verbinden (NAS, OneDrive, Google Drive, Dropbox), dann zeigt das Handy deine Fahrten, Pläne und die laufende Fahrt vom PC.'}</div>
+    <div class="small ${nas || OC.hasStoredSession() ? 'muted' : 'warn'}" id="cSync">${nas ? syncText() : OC.hasStoredSession() ? onlineState() : 'Ohne Cloud-Abgleich siehst du hier nur die Daten dieses Geräts. Unter Einstellungen › Verbindungen einen Cloud-Speicher verbinden (NAS, OneDrive, Google Drive, Dropbox), dann zeigt das Handy deine Fahrten, Pläne und die laufende Fahrt vom PC.'}</div>
 
     <div class="card live livewrap" id="cLiveWrap" hidden>
       ${OC.loggedIn() ? `<div class="seg lvtabs" id="lvTabs" role="tablist"><button data-lt="live" aria-pressed="${!sessionStorage.getItem('vvLvTab') || sessionStorage.getItem('vvLvTab') === 'live'}">📊 Live</button><button data-lt="remote" aria-pressed="${sessionStorage.getItem('vvLvTab') === 'remote'}">🎮 Fernbedienung</button></div>` : ''}
@@ -104,6 +105,17 @@ export async function render(el) {
   // Nicht sofort aufgeben, falls Anmeldung bzw. Cloud-Speicher nach dem Öffnen erst noch verbunden werden.
   (async () => { const T = await import('../tv.js'); if (!(await T.whenReady()) || !el.isConnected) return; const poll = () => liveTick(el); poll(); clearInterval(timer); timer = setInterval(poll, 5000);
     const off = bus.on('liveRt', () => { if (!el.isConnected) return off?.(); liveTick(el); }); })();
+}
+// Warum läuft der Online-Abgleich (noch) nicht? Statt dauerhaft „wird verbunden“ den echten Grund zeigen
+function onlineState() {
+  if (!OC.online.ready) return '🔄 Online-Konto wird verbunden …';
+  if (!OC.loggedIn()) return '🔑 Online-Anmeldung abgelaufen – <a href="#/account">unter Konto neu anmelden</a>';
+  const a = OC.access();
+  if (a.mfa) return '🔐 Bitte den 2FA-Code bestätigen – <a href="#/account">zum Konto</a>';
+  if (a.banned) return '⛔ Dieses Konto ist gesperrt';
+  if (a.noProfile) return `⚠ Profil konnte nicht geladen werden${OC.online.profileError ? ' (' + esc(OC.online.profileError) + ')' : ''} – <a href="#/account">Konto › Verbindung prüfen</a>`;
+  if (a.trial && !a.ok) return '⏳ Testphase abgelaufen – wartet auf Freischaltung durch die Admins';
+  return '🔄 Online-Konto wird verbunden …';
 }
 function syncText() { return sync.needLogin ? '🔑 Anmeldung beim Cloud-Speicher abgelaufen, unter Einstellungen › Verbindungen neu anmelden' : sync.error ? '⚠ ' + sync.error : sync.last ? 'Abgeglichen: ' + fmtDate(sync.last, { dateStyle: 'short', timeStyle: 'short' }) : 'Noch nicht abgeglichen'; }
 
