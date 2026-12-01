@@ -110,16 +110,18 @@ export async function render(el, [rid]) {
   $('#rTheme', el)?.addEventListener('change', async e => { cur.theme = e.target.value; await saveRoute(cur); toast('Landschaft geändert'); });
   $('#rMapSt', el)?.addEventListener('change', async e => { const v = e.target.value; if (v && v !== 'terrain') { const T = await import('../osmtiles.js'); if (!(await T.allowTiles())) { e.target.value = cur.mapStyle || ''; return toast('Echte Karten nur mit Anmeldung und Einwilligung', 3000); } } if (v) cur.mapStyle = v; else delete cur.mapStyle; await saveRoute(cur); toast('Karte für diese Strecke gespeichert', 1800); });
   $('#rDem', el)?.addEventListener('click', async () => { try { await terrain(cur); await saveRoute(cur); toast('Echtes Gelände geladen'); render(el, [cur.id]); } catch (e) { toast('Gelände: ' + e.message, 6000); } });
+  // Fortschritt als eigene kleine Zeile unter dem Knopf (lange Meldungen passen nicht in den Knopf)
+  const progOf = b => { b.textContent = '⏳ Lädt …'; let st = b.parentElement.querySelector('.osmprog'); if (!st) { st = document.createElement('div'); st.className = 'small muted osmprog'; b.parentElement.append(st); } return t => { st.textContent = t; }; };
   $('#rLand', el)?.addEventListener('click', async e => {
     const T = await import('../osmtiles.js'); if (!(await T.allowTiles())) return;
     const b = e.target; b.disabled = true; const old = b.textContent;
-    try { const { loadLand } = await import('../osm.js'); const n = await loadLand(cur, t => { b.textContent = t; }); await saveRoute(cur); toast(n ? `🌲 ${n.toLocaleString(document.documentElement.lang)} Flächen geladen` : 'Entlang dieser Strecke sind keine Flächen eingetragen'); render(el, [cur.id]); }
+    try { const { loadLand } = await import('../osm.js'); const n = await loadLand(cur, progOf(b)); await saveRoute(cur); toast(n ? `🌲 ${n.toLocaleString(document.documentElement.lang)} Flächen geladen` : 'Entlang dieser Strecke sind keine Flächen eingetragen'); render(el, [cur.id]); }
     catch (er) { b.disabled = false; b.textContent = old; toast('Wald und Wasser: ' + er.message, 6000); }
   });
   $('#rMly', el)?.addEventListener('click', async e => {
     const SI = await import('../streetimg.js'); if (!(await SI.askConsent(true))) return;
     const b = e.target; b.disabled = true; const old = b.textContent;
-    try { const n = await SI.analyzeLand(cur, t => { b.textContent = t; }); await saveRoute(cur); toast(n ? `📷 ${n} Stellen aus Straßenbildern erkannt` : 'Entlang der Strecke gibt es keine passenden Straßenbilder'); render(el, [cur.id]); }
+    try { const n = await SI.analyzeLand(cur, progOf(b)); await saveRoute(cur); toast(n ? `📷 ${n} Stellen aus Straßenbildern erkannt` : 'Entlang der Strecke gibt es keine passenden Straßenbilder'); render(el, [cur.id]); }
     catch (er) { b.disabled = false; b.textContent = old; toast('Straßenbilder: ' + er.message, 6000); }
   });
   $('#rLandOff', el)?.addEventListener('click', async () => { delete cur.land; await saveRoute(cur); render(el, [cur.id]); });
@@ -127,7 +129,7 @@ export async function render(el, [rid]) {
     const { consent } = await import('../consent.js');
     if (!(await consent('osm', 2, { title: 'Echte Gebäude laden', html: `<p>Für die Gebäude fragt IndooRado die <b>Overpass-API</b> von OpenStreetMap ab (Server der FOSSGIS e.V., Deutschland; bei Überlastung die öffentlichen Spiegelserver overpass.private.coffee und overpass.kumi.systems). Dabei werden der <b>Verlauf dieser Strecke</b> (Korridor von 150 m) und – technisch bedingt – deine <b>IP-Adresse</b> übertragen. Keine Konto-, Fahrt- oder Gesundheitsdaten.</p><p class="small muted">Die Gebäude werden nur auf diesem Gerät an der Strecke gespeichert. Kartendaten © OpenStreetMap-Mitwirkende, Lizenz ODbL.</p>` }))) return;
     const b = e.target; b.disabled = true; const old = b.textContent;
-    try { const { loadBuildings } = await import('../osm.js'); const n = await loadBuildings(cur, t => { b.textContent = t; }); await saveRoute(cur); toast(n ? `🏙️ ${n.toLocaleString(document.documentElement.lang)} Gebäude geladen` : 'Entlang dieser Strecke sind in OpenStreetMap keine Gebäude eingetragen'); render(el, [cur.id]); }
+    try { const { loadBuildings } = await import('../osm.js'); const n = await loadBuildings(cur, progOf(b)); await saveRoute(cur); toast(n ? `🏙️ ${n.toLocaleString(document.documentElement.lang)} Gebäude geladen` : 'Entlang dieser Strecke sind in OpenStreetMap keine Gebäude eingetragen'); render(el, [cur.id]); }
     catch (er) { b.disabled = false; b.textContent = old; toast('Gebäude: ' + er.message, 6000); }
   });
   $('#rOsmOff', el)?.addEventListener('click', async () => { delete cur.osm; await saveRoute(cur); render(el, [cur.id]); });

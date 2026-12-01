@@ -2289,3 +2289,4 @@ details.subfold>summary{cursor:pointer;color:var(--acc);font-weight:600;font-siz
 details.subfold>summary::-webkit-details-marker{display:none}
 details.subfold>summary::before{content:'＋ '}details.subfold[open]>summary::before{content:'－ '}
 details.subfold>.subbody{display:flex;flex-direction:column;gap:12px;margin-top:10px}
+.osmbox .btn{white-space:normal;max-width:100%;text-align:left}.osmprog{flex-basis:100%}
