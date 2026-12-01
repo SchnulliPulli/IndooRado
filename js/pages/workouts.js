@@ -57,9 +57,11 @@ export async function render(el) {
     for (const w of r.workouts) await saveWorkout(w);
     let plans = 0;
     for (const p of r.plans) { await addCustomPlan(p.name, p.perWeek, p.wos, p.weeksLayout); plans++; }
+    let all = null; // mehrere Ordner/Pläne: einmal für alle fragen
+    if (r.zips.length > 1) all = await dialog({ title: `${r.zips.length} Sammlungen mit zusammen ${r.zips.reduce((a, z) => a + z.wos.length, 0)} Workouts`, html: '<p>Jede Sammlung als eigenen Trainingsplan anlegen (Wochen aus Ordnern wie „Week_01“) oder alle Workouts einzeln übernehmen?</p>', buttons: [{ label: 'Einzeln', value: false }, { label: 'Als Pläne', value: true, cls: 'pri' }] });
     for (const z of r.zips) {
-      const asPlan = await dialog({ title: `${z.name}: ${z.wos.length} Workouts`, html: '<p>Als Trainingsplan anlegen (Reihenfolge nach Dateiname, 3 pro Woche) oder einzeln in die Bibliothek übernehmen?</p>', buttons: [{ label: 'Einzeln', value: false }, { label: 'Als Plan', value: true, cls: 'pri' }] });
-      if (asPlan) { await addCustomPlan(z.name, 3, z.wos); plans++; } else for (const w of z.wos) { await saveWorkout(w); r.workouts.push(w); }
+      const asPlan = all != null ? all : await dialog({ title: `${z.name}: ${z.wos.length} Workouts`, html: '<p>Als Trainingsplan anlegen (Reihenfolge nach Dateiname, 3 pro Woche) oder einzeln in die Bibliothek übernehmen?</p>', buttons: [{ label: 'Einzeln', value: false }, { label: 'Als Plan', value: true, cls: 'pri' }] });
+      if (asPlan) { await addCustomPlan(z.name, z.perWeek || 3, z.wos, z.weeksLayout); plans++; } else for (const w of z.wos) { await saveWorkout(w); r.workouts.push(w); }
     }
     for (const m of r.errors) toast(m, 5000);
     if (r.workouts.length || plans) { toast(`${r.workouts.length} Workout${r.workouts.length === 1 ? '' : 's'}${plans ? ` und ${plans} Plan${plans > 1 ? 'pläne' : ''}` : ''} importiert`); render(el); }

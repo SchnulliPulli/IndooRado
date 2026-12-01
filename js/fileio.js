@@ -60,16 +60,56 @@ function fromText(name, text, ftp) {
   return null;
 }
 
+// Ordnerstruktur (aus einer .zip oder einem gewählten Ordner) in Pläne aufteilen:
+// - je Plan ein Ordner; Unterordner wie „Week_01“ / „Woche 2“ werden zu Wochen (weeksLayout)
+// - liegt dasselbe Workout mehrfach vor (.zwo und .mrc), zählt nur eine Datei (.zwo bevorzugt)
+// - Übersichten (.md/.html/.txt/.csv) werden ignoriert, wenn der Ordner echte Workout-Dateien enthält
+const WEEK = /^(?:week|woche|wk)[ _-]?(\d+)/i, WO_EXT = /\.(zwo|xml|json|erg|mrc)$/i, PREF = { zwo: 0, xml: 1, json: 2, erg: 3, mrc: 4 };
+function treeGroups(entries, fallbackName) {
+  const groups = new Map();
+  for (const e of entries) {
+    const parts = e.name.split('/').filter(Boolean), file = parts.pop();
+    const wi = parts.findIndex(x => WEEK.test(x)), root = wi >= 0 ? parts.slice(0, wi) : parts, week = wi >= 0 ? +parts[wi].match(WEEK)[1] : null;
+    const key = root.join('/');
+    if (!groups.has(key)) groups.set(key, { name: (root.at(-1) || fallbackName).replace(/_/g, ' ').trim() || fallbackName, files: [] });
+    groups.get(key).files.push({ ...e, file, week });
+  }
+  return [...groups.values()];
+}
+function groupWorkouts(g, ftp, res) {
+  const hasWo = g.files.some(f => WO_EXT.test(f.file));
+  const best = new Map(); // gleicher Name ohne Endung -> beste Datei
+  for (const f of g.files) {
+    if (hasWo && !WO_EXT.test(f.file)) continue;
+    const ext = (f.file.match(/\.(\w+)$/) || [])[1]?.toLowerCase(), k = (f.week ?? '') + '/' + f.file.replace(/\.\w+$/, '');
+    const cur = best.get(k); if (!cur || (PREF[ext] ?? 9) < (PREF[cur.ext] ?? 9)) best.set(k, { ...f, ext });
+  }
+  const list = [...best.values()].sort((a, b) => (a.week ?? 0) - (b.week ?? 0) || a.file.localeCompare(b.file, 'de', { numeric: true }));
+  const wos = [], perWeek = new Map();
+  for (const f of list) {
+    try { const r = fromText(f.file, f.text, ftp); if (r?.workout) { wos.push(r.workout); if (f.week != null) perWeek.set(f.week, (perWeek.get(f.week) || 0) + 1); } if (r?.plan) res.plans.push(r.plan); }
+    catch (err) { res.errors.push(f.name + ': ' + err.message); }
+  }
+  if (!wos.length) return null;
+  const weeksLayout = perWeek.size && [...perWeek.values()].reduce((a, b) => a + b, 0) === wos.length ? [...perWeek.keys()].sort((a, b) => a - b).map(k => perWeek.get(k)) : undefined;
+  return { name: g.name.slice(0, 60), wos, weeksLayout, perWeek: weeksLayout ? Math.max(...weeksLayout) : 3 };
+}
 // Dateien einlesen: liefert gefundene Workouts, Pläne und Fehler
 export async function readFiles(files, ftp) {
   const res = { workouts: [], plans: [], errors: [], zips: [] };
+  // Gewählter Ordner (Ordner-Auswahl): Dateien mit Pfad wie eine .zip behandeln
+  const inDir = [...files].filter(f => (f.webkitRelativePath || '').includes('/'));
+  if (inDir.length) {
+    const entries = [];
+    for (const f of inDir) if (/\.(zwo|erg|mrc|json|xml|txt|html?|md)$/i.test(f.name) && f.size < 2e6) entries.push({ name: f.webkitRelativePath, text: await f.text() });
+    for (const g of treeGroups(entries, 'Import')) { const z = groupWorkouts(g, ftp, res); if (z) res.zips.push(z); }
+    files = [...files].filter(f => !inDir.includes(f));
+  }
   for (const f of files) {
     try {
       if (/\.zip$/i.test(f.name)) {
-        const entries = (await unzip(f)).filter(e => /\.(zwo|erg|mrc|json|xml|txt|html?|md)$/i.test(e.name)).sort((a, b) => a.name.localeCompare(b.name, 'de', { numeric: true }));
-        const wos = [];
-        for (const e of entries) { try { const r = fromText(e.name, e.text, ftp); if (r?.workout) wos.push(r.workout); if (r?.plan) res.plans.push(r.plan); } catch (err) { res.errors.push(e.name + ': ' + err.message); } }
-        if (wos.length) res.zips.push({ name: f.name.replace(/\.zip$/i, ''), wos });
+        const entries = (await unzip(f)).filter(e => /\.(zwo|erg|mrc|json|xml|txt|html?|md)$/i.test(e.name));
+        for (const g of treeGroups(entries, f.name.replace(/\.zip$/i, ''))) { const z = groupWorkouts(g, ftp, res); if (z) res.zips.push(z); }
       } else {
         const r = fromText(f.name, await f.text(), ftp);
         if (!r) res.errors.push(f.name + ': Format nicht erkannt'); else { if (r.workout) res.workouts.push(r.workout); if (r.plan) res.plans.push(r.plan); }

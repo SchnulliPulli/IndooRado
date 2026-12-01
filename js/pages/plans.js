@@ -23,7 +23,7 @@ export async function render(el) {
   <section class="card form"><h2>Plan importieren</h2>
     <p class="small muted">Mehrere Workout-Dateien (.zwo, .erg, .mrc) oder ein ZIP-Archiv damit wählen: daraus wird ein Plan, Reihenfolge nach Dateiname (am besten nummeriert: 01_…, 02_…). Plan-Dateien (IndooRado-Plan <code>.json</code>, z. B. <code>…indoorado-plan.json</code>, oder eine Textdatei mit kopierter Plan-Übersicht) werden direkt als Plan übernommen, auch oben über „Plan-Datei importieren“. Die Ziele werden aus deiner FTP berechnet. <a href="#/help">Anleitung</a></p>
     <div class="grid2 tight"><label class="f">Name des Plans<input class="inp" id="cpName" placeholder="z. B. Mein Gran Fondo"></label><label class="f">Einheiten pro Woche<input class="inp" id="cpPer" type="number" min="1" max="7" value="3"></label></div>
-    <div class="row"><label class="btn pri">Dateien wählen und Plan anlegen<input type="file" id="cpFiles" accept=".zwo,.erg,.mrc,.json,.zip,.xml,.txt,.html,.htm" multiple hidden></label></div>
+    <div class="row"><label class="btn pri">Dateien wählen und Plan anlegen<input type="file" id="cpFiles" accept=".zwo,.erg,.mrc,.json,.zip,.xml,.txt,.html,.htm" multiple hidden></label><label class="btn" title="Ordner mit Workout-Dateien wählen: jeder Unterordner wird ein Plan, Ordner wie „Week_01“ werden Wochen">📁 Ordner importieren<input type="file" id="cpDir" webkitdirectory multiple hidden></label></div>
     <details class="f"><summary><b>Plan aus Text einfügen</b> <span class="small muted">(z. B. kopierte Wochenübersicht einer Workout-Sammlung)</span></summary>
       <p class="small muted">Markiere auf der Seite des Plans alle Wochen samt Workouts, kopiere sie und füge sie hier ein. Erkannt werden Wochen, Workout-Namen und Schritte wie „5min @ 196W“, „10min from 76 to 196W“, „3min @ 55rpm, 257W“, „2min free ride“ und Wiederholungen wie „10x 3min @ 271W,“. Watt werden über die angegebene FTP in Prozent umgerechnet, damit sich alles an deine FTP anpasst. Der Plan bleibt nur in deinem Browser.</p>
       <textarea class="inp" id="cpText" rows="6" placeholder="Text hier einfügen …"></textarea>
@@ -53,13 +53,14 @@ export async function render(el) {
     if (!plan.active && await dialog({ title: 'Plan gleich starten?', buttons: [{ label: 'Später', value: false }, { label: 'Starten', value: true, cls: 'pri' }] })) startPlan(id);
     render(el);
   };
+  $('#cpDir', el).onchange = e => $('#cpFiles', el).onchange(e); // Ordner: gleiche Verarbeitung, Aufteilung nach Unterordnern
   $('#cpFiles', el).onchange = async e => {
     const files = [...e.target.files].sort((a, b) => a.name.localeCompare(b.name, 'de', { numeric: true }));
     const r = await readFiles(files, profile.ftp); r.errors.forEach(m => toast(m, 5000));
     const per = +$('#cpPer', el).value || 3, nm = $('#cpName', el).value.trim();
     let id = null, n = 0;
     for (const p of r.plans) { id = await addCustomPlan(nm || p.name, p.perWeek, p.wos, p.weeksLayout); n++; }
-    for (const z of r.zips) { id = await addCustomPlan(nm || z.name, per, z.wos); n++; }
+    for (const z of r.zips) { id = await addCustomPlan(r.zips.length > 1 ? z.name : nm || z.name, z.weeksLayout ? z.perWeek : per, z.wos, z.weeksLayout); n++; }
     if (r.workouts.length) { id = await addCustomPlan(nm || 'Eigener Plan', per, r.workouts); n++; }
     if (!id) return;
     toast(n > 1 ? `${n} Pläne angelegt` : 'Plan angelegt');
