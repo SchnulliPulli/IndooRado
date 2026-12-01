@@ -116,7 +116,7 @@ function nav() {
   const mc = document.createElement('button'); mc.className = 'chip msgchip'; mc.dataset.inbox = ''; mc.hidden = true; mc.title = 'Nachrichten'; mc.setAttribute('aria-label', 'Nachrichten'); lb.before(mc);
   // Wie viele andere sind online? (nur angemeldet)
   const oc = document.createElement('a'); oc.className = 'chip onlinechip'; oc.href = '#/players'; oc.hidden = true; lb.before(oc);
-  bus.on('presence', async () => { const PR = await import('./online/presence.js'); const n = PR.P.peers.size; oc.hidden = !PR.P.ready; oc.innerHTML = `<i class="odot"></i><b>${n}</b>`; oc.title = n === 1 ? '1 anderer Spieler online' : n + ' andere Spieler online'; });
+  bus.on('presence', async () => { const PR = await import('./online/presence.js'); const n = PR.uniquePeers().size; oc.hidden = !PR.P.ready; oc.innerHTML = `<i class="odot"></i><b>${n}</b>`; oc.title = n === 1 ? '1 anderer Spieler online' : n + ' andere Spieler online'; });
   // Angemeldet: Klick auf den Avatar öffnet ein kleines Menü
   const um = document.createElement('div'); um.className = 'usermenu'; um.hidden = true; document.body.appendChild(um);
   lb.addEventListener('click', e => {
@@ -281,8 +281,8 @@ async function newsBar(el) {
       out.push({ key: 'e' + e.id, ...slide('nb-event', '📅', `Event${e.me ? ' · du bist angemeldet' : ''} · ${now ? 'läuft jetzt' : min(ms).replace('startet ', '')}`, esc(e.title), `👥 ${e.riders} angemeldet`, `<a class="btn sm ${now ? 'pri' : ''}" href="#/events">${now ? 'Beitreten' : 'Ansehen'}</a>`) }); }
     if (PR && live) {
       for (const l of PR.lobbies()) out.push({ key: 'l' + l.id, ...slide('nb-lobby', '👥', `${l.race ? 'Rennen' : 'Gruppenfahrt'} · ${min(l.startAt - Date.now())}`, esc(l.title) + (l.mine ? ' <em>(deine)</em>' : ''), `${esc(l.routeName)} · von ${esc(l.hostName)} · ${l.members.length} dabei`, '<a class="btn sm pri" href="#/lobby">Zur Lobby</a>') });
-      for (const [k, p] of PR.P.peers) if (p.where === 'ride' && p.route) out.push({ key: 'r' + k, ...slide('nb-ride', avatarSvg(p.look || {}, 40), 'Fährt gerade', esc(p.name), esc(p.routeName || ''), `<button class="btn sm" data-sid="${esc(k)}" data-route="${esc(p.route)}" data-name="${esc(p.name)}">Mitfahren</button>`) });
-      const ps = [...PR.P.peers.values()];
+      for (const [k, p] of PR.uniquePeers()) if (p.where === 'ride' && p.route) out.push({ key: 'r' + k, ...slide('nb-ride', avatarSvg(p.look || {}, 40), 'Fährt gerade', esc(p.name), esc(p.routeName || ''), `<button class="btn sm" data-sid="${esc(k)}" data-route="${esc(p.route)}" data-name="${esc(p.name)}">Mitfahren</button>`) });
+      const ps = [...PR.uniquePeers().values()];
       if (ps.length && !out.some(x => x.kind === 'nb-ride')) out.push({ key: 'online', ...slide('nb-online', '🟢', 'Gerade online', ps.slice(0, 3).map(p => esc(p.name)).join(', ') + (ps.length > 3 ? ` und ${ps.length - 3} weitere` : ''), 'Leg eine Gruppenfahrt an, alle sehen sie sofort.', '<a class="btn sm" href="#/lobby">Lobby</a>') });
     }
     return out;

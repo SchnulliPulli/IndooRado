@@ -170,6 +170,19 @@ export async function callSignal(uid, kind) {
   for (const [k, p] of P.peers) if (p.uid === uid && p.verified) { try { await P.ch.send({ type: 'broadcast', event: 'invite', payload: await ID.seal({ to: k, kind }, sid) }); n++; } catch (e) { } }
   return n;
 }
+// Für Anzeigen (Wer ist online, Zähler, Hinweise): je Konto nur ein Eintrag, das eigene Konto auf anderen Geräten gar nicht.
+// Ist ein Konto auf mehreren Geräten angemeldet, gilt das „aktivste“: Gastgeber einer Gruppenfahrt > beigetreten > fährt > Menü.
+const rank = m => m.host ? 3 : m.joined ? 2 : m.where === 'ride' ? 1 : 0;
+export function uniquePeers() {
+  const me = online.user?.id, best = new Map(), out = new Map();
+  for (const [k, m] of P.peers) {
+    if (!m.uid) { out.set(k, m); continue; } // unbestätigt: ohne Konto, einzeln
+    if (m.uid === me) continue; // eigenes Konto auf einem anderen Gerät
+    const c = best.get(m.uid); if (!c || rank(m) > rank(c[1])) best.set(m.uid, [k, m]);
+  }
+  for (const [k, m] of best.values()) out.set(k, m);
+  return out;
+}
 export const sidsOf = uid => [...P.peers.entries()].filter(([, p]) => p.uid === uid && p.verified).map(([k]) => k);
 export async function invite(toSid) {
   const o = inviteOffer(); if (!o) throw new Error('Leg zuerst eine Gruppenfahrt in der Lobby an oder starte eine Fahrt, dann kannst du einladen.');
@@ -184,9 +197,9 @@ export async function invite(toSid) {
 
 /* ---------- Lobby ---------- */
 export const lobbies = () => {
-  const all = [...P.peers.entries()].filter(([, m]) => m.host).map(([k, m]) => ({ ...m.host, hostSid: k, hostName: m.name, hostLook: m.look }));
+  const all = [...P.peers.entries()].filter(([, m]) => m.host && !(P.me.host && m.uid && m.uid === online.user?.id && m.host.id === P.me.host.id)).map(([k, m]) => ({ ...m.host, hostSid: k, hostName: m.name, hostLook: m.look }));
   if (P.me.host) all.unshift({ ...P.me.host, hostSid: sid, hostName: online.profile?.display_name || 'Du', hostLook: onlineLook(), mine: true });
-  return all.filter(l => l.startAt > Date.now() - 60e3).map(l => ({ ...l, members: [...(l.mine || P.me.joined === l.id ? [{ name: online.profile?.display_name || 'Du', look: onlineLook(), me: true }] : []), ...[...P.peers.entries()].filter(([k, m]) => m.joined === l.id || (k === l.hostSid && !l.mine)).map(([, m]) => ({ name: m.name, look: m.look }))] }));
+  return all.filter(l => l.startAt > Date.now() - 60e3).map(l => ({ ...l, members: [...(l.mine || P.me.joined === l.id ? [{ name: online.profile?.display_name || 'Du', look: onlineLook(), me: true }] : []), ...[...P.peers.entries()].filter(([k, m]) => (m.joined === l.id || (k === l.hostSid && !l.mine)) && !(l.mine || P.me.joined === l.id ? m.uid && m.uid === online.user?.id : false)).filter(([, m], i, arr) => !m.uid || arr.findIndex(([, x]) => x.uid === m.uid) === i).map(([, m]) => ({ name: m.name, look: m.look }))] }));
 };
 export function createLobby({ title, route, routeName, minutes, race, settings, kit }) { const id = Math.random().toString(36).slice(2, 10); setStatus({ host: { id, title, route, routeName, startAt: Date.now() + minutes * 60e3, race, settings: cleanSettings(settings), kit: kit || undefined }, joined: id }); return id; }
 export function joinLobby(id) { setStatus({ joined: id }); }

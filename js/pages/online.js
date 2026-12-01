@@ -76,7 +76,7 @@ async function lobby(el) {
   const woSet = v => { if (!v) return { workout: '' }; if (v === 'plan') return { workout: 'plan' }; const w = wos.find(x => x.id === v); return w ? { workout: w.id, woName: w.name, ...(w.builtin ? {} : { woSegs: w.segs.slice(0, 120) }) } : { workout: '' }; };
   const draw = () => {
     const L = PR.lobbies(), mine = PR.P.me.joined;
-    $('#lbOnline', el).textContent = `🟢 ${PR.P.peers.size + 1} online`;
+    $('#lbOnline', el).textContent = `🟢 ${PR.uniquePeers().size + 1} online`;
     $('#lbList', el).innerHTML = L.length ? L.map(l => { const ms = l.startAt - Date.now(), inIt = mine === l.id; return `<div class="lobby ${inIt ? 'in' : ''}" data-id="${esc(l.id)}">
       <div class="row between"><div><b>${esc(l.title)}</b> <span class="prtag">${l.race ? '🏁 Rennen' : '🚴 Gruppenfahrt'}</span><div class="small muted">${esc(l.routeName)} · Start <b class="num">${cd(ms)}</b></div><div class="small muted">${setTxt(l.settings)}</div></div>
       <span class="row">${l.mine || inIt ? `<button class="btn sm ghost" data-invpick>📨 Einladen</button>` : ''}${l.mine ? `<button class="btn sm" data-now>Jetzt starten</button><button class="btn sm ghost danger" data-cancel>Absagen</button>` : inIt ? `<button class="btn sm ghost" data-leave>Verlassen</button>` : `<button class="btn sm pri" data-join>Beitreten</button>`}</span></div>
@@ -101,7 +101,7 @@ async function sendInvite(sidTo, name) {
 }
 // Auswahl, wen man in die Lobby einlädt: alle Online-Spieler, die noch nicht dabei sind
 async function pickInvite(lobbyId) {
-  const cand = [...PR.P.peers.entries()].filter(([, m]) => m.joined !== lobbyId && m.host?.id !== lobbyId);
+  const cand = [...PR.uniquePeers().entries()].filter(([, m]) => m.joined !== lobbyId && m.host?.id !== lobbyId);
   // Freunde, die gerade nicht online sind: Einladung per Push aufs Handy
   let off = []; try { const on = new Set([...PR.P.peers.values()].map(m => m.uid)); const { data } = await (await O.client()).rpc('friend_list'); off = (data || []).filter(f => f.status === 'accepted' && !on.has(f.id)); } catch (e) { }
   if (!cand.length && !off.length) return toast('Gerade ist niemand online, den du einladen könntest – und du hast noch keine Freunde für eine Einladung per Push');
@@ -121,12 +121,12 @@ async function players(el) {
   <section class="kpis" id="plKpi"></section>
   <section class="plstack"><div class="card plcard"><h2>Spieler</h2><div id="plList" class="pllist"></div></div><div class="card"><h2>Auf den Strecken</h2><div id="plRoutes" class="small"></div></div></section>`;
   const draw = () => {
-    const ps = [...PR.P.peers.values()], riding = ps.filter(p => p.where === 'ride'), byRoute = {};
+    const ps = [...PR.uniquePeers().values()], riding = ps.filter(p => p.where === 'ride'), byRoute = {};
     for (const p of riding) (byRoute[p.route] ||= { name: p.routeName, list: [] }).list.push(p);
     $('#plKpi', el).innerHTML = [['online (mit dir)', ps.length + 1], ['fahren gerade', riding.length + (PR.P.me.where === 'ride' ? 1 : 0)], ['in der Lobby', PR.lobbies().length + ' Fahrten']].map(([l, v]) => `<div class="card kpi"><b class="num">${v}</b><span class="small muted">${l}</span></div>`).join('');
     // Freunde zuerst und hervorgehoben; für Freunde kein „➕ Freund“, bei offenen Anfragen der Stand
     const rel = uid => uid ? REL.get(uid) : null;
-    const peers = [...PR.P.peers.entries()].sort(([, a], [, b]) => (rel(b.uid) === 'friend') - (rel(a.uid) === 'friend') || (a.name || '').localeCompare(b.name || ''));
+    const peers = [...PR.uniquePeers().entries()].sort(([, a], [, b]) => (rel(b.uid) === 'friend') - (rel(a.uid) === 'friend') || (a.name || '').localeCompare(b.name || ''));
     const frBtn = p => { const r = rel(p.uid); if (!p.uid) return ''; if (r === 'friend') return ''; if (r === 'sent') return '<span class="small muted">angefragt</span>'; if (r === 'received') return `<button class="btn xs pri" data-facc="${esc(p.uid)}">Annehmen</button>`; if (r === 'blocked') return ''; return `<button class="btn xs ghost" data-fr="${esc(p.uid)}" title="Freundschaftsanfrage senden">➕ Freund</button>`; };
     $('#plList', el).innerHTML = [who({ name: O.online.profile?.display_name || 'Du', look: PR.onlineLook() }, ' <span class="muted small">(du)</span>'), ...peers.map(([k, p]) => `<div class="row between plrow ${rel(p.uid) === 'friend' ? 'isfriend' : ''}"${rel(p.uid) === 'friend' ? ` data-fgo="${esc(p.uid)}" role="link" tabindex="0" title="Zu ${esc(p.name || 'Freund')} unter Freunde"` : ''}>${who(p, `${rel(p.uid) === 'friend' ? ' <span class="frtag">👥 Freund</span>' : ''}<small class="muted">${p.where === 'ride' ? '🚴 fährt ' + esc(p.routeName || '') : '☕ im Menü'}</small>`)}<span class="row">${p.where === 'ride' && p.route ? `<button class="btn xs" data-ride="${esc(p.route)}" data-sid="${esc(k)}" data-name="${esc(p.name)}">Mitfahren</button>` : ''}<button class="btn xs ghost" data-inv="${esc(k)}" data-name="${esc(p.name)}" title="${PR.inviteOffer() ? 'Zu deiner Gruppenfahrt bzw. Fahrt einladen' : 'Leg zuerst eine Gruppenfahrt an'}">📨 Einladen</button>${frBtn(p)}${p.uid && p.verified ? `<button class="btn xs ghost" data-rep="${esc(p.uid)}" data-name="${esc(p.name)}" title="${esc(p.name)} melden" aria-label="${esc(p.name)} melden">⚑</button>` : ''}</span></div>`)].join('') || '<p class="muted small">Gerade niemand außer dir.</p>';
     $('#plRoutes', el).innerHTML = Object.entries(byRoute).map(([id, r]) => `<div class="row between"><span>${esc(r.name || id)}</span><span class="row"><b class="num">${r.list.length}</b><button class="btn xs" data-ride="${esc(id)}">Mitfahren</button></span></div>`).join('') || '<p class="muted">Gerade fährt niemand. Starte doch eine Gruppenfahrt in der Lobby.</p>';
