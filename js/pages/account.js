@@ -112,7 +112,7 @@ function renderAuth(el, mode = 'in') {
 
   if (mode === 'in') {
     body.innerHTML = `${oauthHtml}
-      <label class="f">E-Mail<input class="inp" id="aMail" type="email" autocomplete="username email" value="${esc(localStorage.getItem('vvLastEmail') || '')}"></label>
+      <label class="f">E-Mail<input class="inp" id="aMail" type="email" autocomplete="${O.accounts().length ? 'off' : 'username email'}" value="${O.accounts().length ? '' : esc(localStorage.getItem('vvLastEmail') || '')}"></label>
       ${keepHtml}
       <div class="row"><button class="btn pri" id="aCode">✉️ Anmeldecode per E-Mail</button></div>
       <p class="small muted">Ohne Passwort: Du bekommst einen 6-stelligen Code, den du hier eingibst. Das klappt auch, wenn du die Mail auf dem Handy liest.</p>
