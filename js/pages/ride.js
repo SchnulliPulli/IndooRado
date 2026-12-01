@@ -1539,9 +1539,10 @@ function riderList(el) {
   $('#riders', el).innerHTML = shown.map(row).join('') + (extra.length ? '<div class="rsep"></div>' + extra.map(row).join('') : '');
 }
 function drawElevStrip(cv) {
-  const R = S.route, span = Math.min(R.total, 6000), back = Math.min(1000, span * .15);
+  // Positionsmarke weiter rechts (ca. 35 %), damit sie nicht unter der Höhenangabe oben links steht – auch am Start
+  const R = S.route, span = Math.min(R.total, 6000), back = Math.min(2100, span * .35);
   let from = S.dist - back, to = from + span;
-  if (!R.loop) { from = clamp(from, 0, Math.max(0, R.total - span)); to = from + span; }
+  if (!R.loop) { from = clamp(from, -back, Math.max(0, R.total - span)); to = from + span; }
   const n = 200, dist = [], ele = [];
   for (let i = 0; i <= n; i++) { const d = from + (to - from) * i / n; dist.push(d - from); ele.push(R.eleAt(d)); }
   const res = profileChart(cv, dist, ele, { pos: S.dist - from, ghost: S.pacer ? clamp(S.pacer.d - from, 0, span) : null, top: clamp(cv.clientHeight * .24, 14, 40) }); // Platz für die mitwachsende Beschriftung
