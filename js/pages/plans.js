@@ -14,6 +14,7 @@ export async function render(el) {
       <p class="small muted">${esc(p.desc)}</p>
       <div class="pweeks">${p.weeks.map((w, i) => `<i style="height:${Math.round(18 + 42 * w.reduce((s, x) => s + stats(x).tss, 0) / Math.max(...p.weeks.map(ww => ww.reduce((s, x) => s + stats(x).tss, 0))))}px" title="Woche ${i + 1}"></i>`).join('')}</div>
       <div class="row between small muted num"><span>${fmtDur(p.dur)} gesamt</span><span>${p.all.length} Einheiten · TSS ${p.tss}</span></div>
+      <details class="pwlist" data-plan="${esc(p.id)}"><summary class="small">📋 Workouts ansehen</summary><div class="pwbody"></div></details>
       <div class="row end">${p.online ? '<span class="small muted">📚 nur online</span>' : `<a class="btn sm ghost" href="#/planner/${p.id}">${p.custom ? 'Bearbeiten' : 'Anpassen'}</a><button class="btn sm ghost" data-expplan="${p.id}" title="Plan als Datei speichern">Export</button>`}${plan.active?.id === p.id ? `<button class="btn sm ghost" data-ics="${p.id}" title="Einheiten als Termine in deinen Kalender (Google, Apple, Outlook)">📅 Kalender</button>` : ``}${p.custom ? `<button class="btn sm ghost danger" data-delplan="${p.id}">Löschen</button>` : ''}${pr?.p.id === p.id ? '<span class="small" style="color:var(--ok)">Aktiv</span>' : `<button class="btn sm pri" data-start="${p.id}">Plan starten</button>`}</div>
     </article>`;
   el.innerHTML = `
@@ -55,6 +56,9 @@ export async function render(el) {
     render(el);
   };
   wireExtLib(el);
+  if (!el._pwl) { el._pwl = 1; el.addEventListener('toggle', e => { const d = e.target; if (!d.matches?.('.pwlist') || !d.open || d.dataset.filled) return; d.dataset.filled = 1; const pl = getPlan(d.dataset.plan); if (!pl) return;
+    d.querySelector('.pwbody').innerHTML = pl.weeks.map((w, i) => `<div class="pwk"><div class="small muted">Woche ${i + 1}</div>${w.map(x => `<div class="wkit" data-wv="${esc(pl.id)}|${esc(x.id)}" role="button" tabindex="0" title="Details"><span class="dot"></span><span class="nm">${esc(x.name)}</span><span class="small muted num">${Math.round(stats(x).dur / 60)}′ · TSS ${stats(x).tss}</span></div>`).join('')}</div>`).join(''); }, true);
+  el.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches?.('[data-wv]')) e.target.click(); }); } // nur einmal je Seitenbereich
   $('#cpImport', el)?.addEventListener('toggle', e => { try { localStorage.setItem('vvPlanImpOpen', e.target.open ? '1' : '0'); } catch (er) { } });
   $('#cpDir', el).onchange = e => $('#cpFiles', el).onchange(e); // Ordner: gleiche Verarbeitung, Aufteilung nach Unterordnern
   $('#cpFiles', el).onchange = async e => {
@@ -73,6 +77,8 @@ export async function render(el) {
   el.querySelectorAll('canvas.pwc').forEach(c => { const w = pr.p.all.find(x => x.id === c.dataset.id); drawWorkout(c, w); });
   $('#pbGoal', el).onclick = () => goalDialog(el);
   el.onclick = async e => {
+    const wv = !e.target.closest('button') && e.target.closest('[data-wv]');
+    if (wv) { const [pid, wid] = wv.dataset.wv.split('|'), pl = getPlan(pid), w = pl?.all.find(x => x.id === wid); if (w) showWorkout(w, pl); return; }
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.start) {
       if (plan.active && !(await dialog({ title: 'Plan wechseln?', html: `<p class="muted">Der aktuelle Plan „${esc(getPlan(plan.active.id).name)}“ wird beendet. Erledigte Einheiten bleiben im Verlauf.</p>`, buttons: [{ label: 'Abbrechen', value: false }, { label: 'Wechseln', value: true, cls: 'pri' }] }))) return;
@@ -111,7 +117,7 @@ function active(pr) {
       <div class="row end"><button class="btn sm ghost" data-skip="${next.id}">Überspringen</button><button class="btn sm pri" data-go="${next.id}">Auswählen · Strecke ›</button></div></div>` : ''}
     <div class="weeks">${p.weeks.map((w, i) => `<div class="wk ${next?.week === i + 1 ? 'cur' : ''}"><div class="small muted">Woche ${i + 1} · ${wkDates(i)}${isNow(i) ? ' · <b style="color:var(--acc)">diese Woche</b>' : ''}</div>${w.map(x => {
       const st = d[x.id] ? (d[x.id].skipped ? 'skip' : 'done') : x.id === next?.id ? 'next' : '';
-      return `<div class="wkit ${st}" title="${esc(x.name)}"><span class="dot"></span><span class="nm">${esc(x.name)}</span><span class="small muted num">${Math.round(stats(x).dur / 60)}′</span>${st === 'skip' ? `<button class="btn xs ghost" data-unskip="${x.id}">↺</button>` : st === '' || st === 'next' ? `<button class="btn xs ghost" data-go="${x.id}" title="Auswählen und Strecke wählen">Wählen ›</button>` : ''}</div>`;
+      return `<div class="wkit ${st}" title="${esc(x.name)} – antippen für Details" data-wv="${esc(p.id)}|${esc(x.id)}" role="button" tabindex="0"><span class="dot"></span><span class="nm">${esc(x.name)}</span><span class="small muted num">${Math.round(stats(x).dur / 60)}′</span>${st === 'skip' ? `<button class="btn xs ghost" data-unskip="${x.id}">↺</button>` : st === '' || st === 'next' ? `<button class="btn xs ghost" data-go="${x.id}" title="Auswählen und Strecke wählen">Wählen ›</button>` : ''}</div>`;
     }).join('')}</div>`).join('')}</div>
     <div class="row end"><button class="btn sm ghost danger" data-stop>Plan beenden</button></div>
   </section>`;
@@ -172,4 +178,25 @@ function wireExtLib(el) {
     st(`${u.uploaded} Dateien hochgeladen${u.failed ? `, ${u.failed} fehlgeschlagen` : ''}. Lese ein …`);
     const r = await E.refreshExtLib({ force: true, onStatus: st }); toast(`💾 ${u.uploaded} Dateien in deinem Speicher · ${r.msg}`, 6000); render(el);
   }));
+}
+
+// ---------- Workout-Vorschau (aus jeder Woche eines Plans) ----------
+function segText(g) {
+  const W = v => Math.round(v * profile.ftp), P = v => Math.round(v * 100);
+  const m = Math.floor(g.dur / 60), sec = g.dur % 60, d = (m ? m + ' min' : '') + (sec ? ' ' + sec + ' s' : '');
+  if (g.a == null) return `${d.trim()} · frei fahren`;
+  const z = Math.abs(g.a - g.b) < .005 ? `${W(g.a)} W (${P(g.a)} %)` : `${W(g.a)} → ${W(g.b)} W (${P(g.a)}–${P(g.b)} %)`;
+  return `${d.trim()} · ${z}${g.cad ? ` · ${g.cad} U/min` : ''}${g.text ? ` · „${esc(g.text)}“` : ''}`;
+}
+async function showWorkout(w, pl) {
+  const st = stats(w), segs = w.segs || [];
+  // aufeinanderfolgende gleiche Abschnitte zusammenfassen (z. B. 6× 1 min an / 1 min aus bleibt lesbar)
+  const rows = []; for (const g of segs) { const t = segText(g), last = rows.at(-1); if (last && last.t === t) last.n++; else rows.push({ t, n: 1 }); }
+  const html = `<p class="small muted">${pl ? esc(pl.name) + ' · Woche ' + (w.week || '?') + ' · ' : ''}${fmtDur(st.dur)} · TSS ${st.tss} · bei FTP ${profile.ftp} W</p>
+    <canvas class="pwc wvprev" id="wvCv"></canvas>
+    ${w.desc ? `<p class="small">${esc(w.desc)}</p>` : ''}
+    <details class="small"><summary>Ablauf (${segs.length} Abschnitte)</summary><ol class="wvsteps">${rows.map(r => `<li>${r.n > 1 ? r.n + '× ' : ''}${r.t}</li>`).join('')}</ol></details>`;
+  const pr = dialog({ title: w.name, html, buttons: [{ label: 'Schließen', value: null }, { label: 'Auswählen · Strecke ›', value: 'go', cls: 'pri' }] });
+  const cv = document.querySelector('#wvCv'); if (cv) requestAnimationFrame(() => drawWorkout(cv, w));
+  if ((await pr) === 'go') (await import('../routepick.js')).pickRouteFor(w.id);
 }

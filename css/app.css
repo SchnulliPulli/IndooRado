@@ -2364,3 +2364,10 @@ body.is-admin[data-abuse]:not([data-abuse=""]) .admintab::after{content:'';posit
 .abdetail .tbl td{white-space:normal;vertical-align:top}
 .abdetail .tbl td:first-child{white-space:nowrap}
 @media (max-width:600px){.abdetail .tbl tr{display:grid;grid-template-columns:1fr auto;padding:6px 0;border-bottom:1px solid var(--line,#2a3138)}.abdetail .tbl tr:first-child{display:none}.abdetail .tbl td{border:0;padding:2px 4px}.abdetail .tbl td:nth-child(3){grid-column:1/-1}.abdetail .tbl td:nth-child(2){grid-column:1/-1;order:-1;font-weight:600}}
+
+/* Plan: Workouts je Woche ansehen */
+.pwlist{margin-top:8px}.pwlist>summary{cursor:pointer;color:var(--acc)}
+.pwlist .pwk{margin-top:8px}.pwlist .wkit,.weeks .wkit[data-wv]{cursor:pointer}
+.pwlist .wkit:hover,.weeks .wkit[data-wv]:hover{background:rgba(255,255,255,.05);border-radius:8px}
+.wvprev{width:100%;height:90px;display:block;margin:6px 0 10px}
+.wvsteps{margin:6px 0 0;padding-left:20px;max-height:40vh;overflow:auto}.wvsteps li{margin:2px 0}
