@@ -3083,3 +3083,9 @@ Deine installierte App läuft im Fenstermodus. Für Vollbild ohne Browser-Hinwei
 Anmeldung mit deinem NAS-Konto und, falls aktiviert, dem #FA-Code aus der Authenticator-App.	Sign in with your NAS account and, if enabled, the #FA code from your authenticator app.
 dich bei deinem	sign in to your
 anmelden (mit #FA), dann liegen alle Daten auch dort,	(with #FA), then all data is also stored there,
+Dieser Name ist schon vergeben – bitte einen anderen wählen	This name is already taken – please choose another one
+Dieser Name ist reserviert – bitte einen anderen wählen	This name is reserved – please choose another one
+Der Name braucht mindestens # Zeichen	The name needs at least # characters
+Der Name darf höchstens # Zeichen haben	The name may have at most # characters
+Jeden Namen gibt es nur einmal.	Every name exists only once.
+✓ frei	✓ available

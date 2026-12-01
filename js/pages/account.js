@@ -141,12 +141,15 @@ function renderAuth(el, mode = 'in') {
     if (st.step === 1) {
       body.innerHTML = `${steps()}${oauthHtml}
         <label class="f">E-Mail<input class="inp" id="aMail" type="email" autocomplete="email" value="${esc(st.mail)}"><small class="fieldhint" id="mailHint"></small></label>
-        <label class="f">Anzeigename <span class="muted small">(für andere sichtbar, nicht deine E-Mail)</span><input class="inp" id="aName" maxlength="30" autocomplete="nickname" value="${esc(st.name)}" placeholder="z. B. Alex R."></label>
+        <label class="f">Anzeigename <span class="muted small">(für andere sichtbar, nicht deine E-Mail)</span><input class="inp" id="aName" maxlength="30" autocomplete="nickname" value="${esc(st.name)}" placeholder="z. B. Alex R."><small class="fieldhint" id="nameHint"></small></label>
         <div class="row end"><button class="btn pri" id="aNext" disabled>Weiter</button></div>`;
       wireOauth();
       const chk = () => { const m = $('#aMail', el).value.trim(), ok = mailOk(m); $('#mailHint', el).textContent = !m ? '' : ok ? '✓' : 'Bitte eine gültige E-Mail-Adresse'; $('#mailHint', el).className = 'fieldhint ' + (ok ? 'ok' : m ? 'bad' : ''); $('#aNext', el).disabled = !ok || !$('#aName', el).value.trim(); };
-      $('#aMail', el).oninput = chk; $('#aName', el).oninput = chk; chk(); $('#aMail', el).focus();
-      const next = () => { if ($('#aNext', el).disabled) return; st.mail = $('#aMail', el).value.trim(); st.name = $('#aName', el).value.trim(); st.step = 2; draw(); };
+      $('#aMail', el).oninput = chk; $('#aName', el).oninput = () => { $('#nameHint', el).textContent = ''; chk(); }; chk(); $('#aMail', el).focus();
+      const next = async () => { const b = $('#aNext', el); if (b.disabled) return; const nm = $('#aName', el).value.trim().replace(/\s+/g, ' '); b.disabled = true;
+        const r = await O.nameAvailable(nm); if (!el.contains(b)) return; b.disabled = false;
+        if (r && r !== 'ok') { $('#nameHint', el).textContent = O.nameMsg(r); $('#nameHint', el).className = 'fieldhint bad'; $('#aName', el).focus(); return; }
+        st.mail = $('#aMail', el).value.trim(); st.name = nm; st.step = 2; draw(); };
       $('#aNext', el).onclick = next; $('#aName', el).onkeydown = e => { if (e.key === 'Enter') next(); };
     } else if (st.step === 2) {
       body.innerHTML = `${steps()}
@@ -296,7 +299,7 @@ async function renderAccount(el) {
   <h2 class="accsec" id="accProfile">👤 Profil</h2>
   <section class="grid2">
     <div class="card form"><h2>Wie andere dich sehen</h2>
-      <label class="f">Anzeigename (für andere sichtbar)<input class="inp" id="pName" maxlength="30" value="${esc(p.display_name || profile.name)}"></label>
+      <label class="f">Anzeigename (für andere sichtbar)<input class="inp" id="pName" maxlength="30" value="${esc(p.display_name || profile.name)}"><small class="fieldhint" id="pNameHint">Jeden Namen gibt es nur einmal.</small></label>
       <label class="switch"><input type="checkbox" id="pPub" ${p.public_profile !== false ? 'checked' : ''}><span></span> <div class="swt">Für andere sichtbar<small class="muted">In Bestenlisten und als Live-Mitfahrer. Aus = du fährst unsichtbar.</small></div></label>
       <label class="f">Avatar für andere<select class="inp" id="pAvMode"><option value="random" ${profile.onlineAvatar !== 'own' ? 'selected' : ''}>Zufällig zusammengestellt (neu je Sitzung)</option><option value="own" ${profile.onlineAvatar === 'own' ? 'selected' : ''}>Mein eigener Avatar</option></select></label>
       <div class="row"><button class="btn sm pri" id="pSave">Speichern</button><a class="btn sm ghost" href="#/avatar">🎨 Avatar gestalten</a></div>
@@ -361,7 +364,9 @@ async function renderAccount(el) {
   // Sprungleiste: zum Abschnitt scrollen
   el.querySelector('.accnav').onclick = e => { const b = e.target.closest('[data-acc]'); if (b) el.querySelector('#' + b.dataset.acc)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   $('#aOut', el).onclick = async () => { await O.signOut(); window.__loginUpd?.(); render(el); };
-  $('#pSave', el).onclick = async () => { try { await O.updateProfile({ display_name: $('#pName', el).value.trim().slice(0, 30) || 'Fahrer', public_profile: $('#pPub', el).checked, avatar: { jersey: profile.jersey, helmet: profile.helmet, bikeColor: profile.bikeColor, skin: profile.skin, av: profile.av }, level: lv }); toast('Gespeichert'); window.__loginUpd?.(); } catch (e) { toast(e.message, 4000); } };
+  { let t = 0; const inp = $('#pName', el), hint = $('#pNameHint', el); inp.oninput = () => { clearTimeout(t); const v = inp.value.trim(); hint.className = 'fieldhint'; hint.textContent = ''; if (!v || v === O.online.profile?.display_name) return;
+    t = setTimeout(async () => { const r = await O.nameAvailable(v); if (inp.value.trim() !== v || !r) return; hint.textContent = r === 'ok' ? '✓ frei' : O.nameMsg(r); hint.className = 'fieldhint ' + (r === 'ok' ? 'ok' : 'bad'); }, 450); }; }
+  $('#pSave', el).onclick = async () => { const nm = $('#pName', el).value.trim().replace(/\s+/g, ' ').slice(0, 30); if (nm.length < 2) { toast(O.nameMsg('short'), 4000); return; } try { await O.updateProfile({ display_name: nm, public_profile: $('#pPub', el).checked, avatar: { jersey: profile.jersey, helmet: profile.helmet, bikeColor: profile.bikeColor, skin: profile.skin, av: profile.av }, level: lv }); toast('Gespeichert'); window.__loginUpd?.(); const h = $('#pNameHint', el); if (h) { h.textContent = 'Jeden Namen gibt es nur einmal.'; h.className = 'fieldhint'; } } catch (e) { toast(e.message, 4000); if (e.nameErr) { const h = $('#pNameHint', el); if (h) { h.textContent = e.message; h.className = 'fieldhint bad'; } $('#pName', el).focus(); } } };
   vaultUi(el, S);
   { const sc = el.querySelector('#supCard'); if (sc && O.access().ok) import('../support.js').then(M => M.userCard(sc)).catch(() => { }); else sc?.remove(); }
   $('#sNow', el).onclick = async e => { e.target.disabled = true; await S.pushNow(); await OS.pushRides().catch(() => { }); toast(S.sync.error ? 'Fehler: ' + S.sync.error : 'Abgeglichen ✅', 3000); render(el); };

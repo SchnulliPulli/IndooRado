@@ -1824,3 +1824,9 @@ Deine installierte App läuft im Fenstermodus. Für Vollbild ohne Browser-Hinwei
 Anmeldung mit deinem NAS-Konto und, falls aktiviert, dem #FA-Code aus der Authenticator-App.	Inicia sesión con tu cuenta del NAS y, si está activado, el código #FA de la app de autenticación.
 dich bei deinem	iniciar sesión en tu
 anmelden (mit #FA), dann liegen alle Daten auch dort,	(con #FA); así todos los datos también se guardan allí,
+Dieser Name ist schon vergeben – bitte einen anderen wählen	Este nombre ya está en uso: elige otro
+Dieser Name ist reserviert – bitte einen anderen wählen	Este nombre está reservado: elige otro
+Der Name braucht mindestens # Zeichen	El nombre necesita al menos # caracteres
+Der Name darf höchstens # Zeichen haben	El nombre puede tener como máximo # caracteres
+Jeden Namen gibt es nur einmal.	Cada nombre existe solo una vez.
+✓ frei	✓ disponible

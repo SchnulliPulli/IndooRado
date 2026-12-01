@@ -189,7 +189,7 @@ async function openWindow(room, peer, mode = 'av', take = false) {
   const iceServers = await iceFor(room); if (call.room !== room) return;
   // Test: localStorage.vvRelay = '1' erzwingt die Weiterleitung (prüft, ob TURN eingerichtet ist)
   let relayOnly = false; try { relayOnly = localStorage.getItem('vvRelay') === '1' && iceServers.some(x => /^turns?:/.test([].concat(x.urls)[0] || '')); } catch (e) { }
-  const me = O.online.user.id, myName = O.online.profile?.display_name || profile.name || 'Fahrer';
+  const me = O.online.user.id, myName = O.online.profile?.display_name || 'Fahrer';
   const sb = await O.client(); await O.realtimeAuth().catch(() => { });
   const ch = call.ch = sb.channel('call:' + room, { config: { private: true, broadcast: { self: false } } });
   const send = (to, payload) => ch.send({ type: 'broadcast', event: 'sig', payload: { ...payload, from: me, to, dev: myDev } });

@@ -233,8 +233,14 @@ export async function mfaVerify(factorId, code) { dropFactorCache();
 }
 export async function mfaRemove(factorId) { dropFactorCache(); const { error } = await (await client()).auth.mfa.unenroll({ factorId }); if (error) throw error; await refresh(); }
 
+// Anzeigenamen sind eindeutig (die Datenbank prüft ohne Groß-/Kleinschreibung, Leerzeichen und unsichtbare Zeichen)
+const NAME_MSG = { taken: 'Dieser Name ist schon vergeben – bitte einen anderen wählen', reserved: 'Dieser Name ist reserviert – bitte einen anderen wählen', short: 'Der Name braucht mindestens 2 Zeichen', long: 'Der Name darf höchstens 30 Zeichen haben' };
+export const nameMsg = k => NAME_MSG[k] || '';
+// 'ok' | 'taken' | 'reserved' | 'short' | 'long', oder null, wenn die Prüfung gerade nicht geht
+export async function nameAvailable(name) { try { const { data, error } = await (await client()).rpc('name_available', { p_name: String(name || '') }); return error ? null : data; } catch (e) { return null; } }
+const nameErr = e => { const k = e?.hint === 'name_taken' || (e?.code === '23505' && /name/i.test(e?.message + e?.details)) ? 'taken' : e?.hint === 'name_reserved' ? 'reserved' : e?.hint === 'name_short' ? 'short' : null; return k ? Object.assign(new Error(NAME_MSG[k]), { nameErr: k }) : e; };
 export async function updateProfile(patch) {
-  const { data, error } = await (await client()).from('profiles').update(patch).eq('id', online.user.id).select().single(); if (error) throw error; online.profile = data; try { localStorage.setItem('vvProf:' + data.id, JSON.stringify(data)); } catch (e) { } return data;
+  const { data, error } = await (await client()).from('profiles').update(patch).eq('id', online.user.id).select().single(); if (error) throw nameErr(error); online.profile = data; try { localStorage.setItem('vvProf:' + data.id, JSON.stringify(data)); } catch (e) { } return data;
 }
 
 /* ---------- Konto verwalten ---------- */
