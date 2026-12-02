@@ -8,7 +8,7 @@ import { stats, drawWorkout, parseZwo } from '../workouts.js';
 export async function render(el) {
   const pr = planProgress();
   const pcard = p => `
-    <article class="pcard ${pr?.p.id === p.id ? 'on' : ''}" style="--pc:${p.color}">
+    <article class="pcard ${pr?.p.id === p.id ? 'on' : ''}" style="--pc:${p.color}" data-q="${esc(qnorm([p.name, p.desc, p.level, p.collection, ...p.all.map(w => w.name)].join(' ')))}">
       <div class="row between"><span class="tag">${esc(p.level)}</span><span class="small muted num">${p.weeks.length} Wochen · ${p.perWeek}× pro Woche</span></div>
       <h3>${esc(p.name)}</h3>
       <p class="small muted">${esc(p.desc)}</p>
@@ -31,6 +31,7 @@ export async function render(el) {
       <div class="row"><button class="btn sm" id="cpTextCheck">Prüfen</button><button class="btn sm pri" id="cpTextGo">Plan anlegen</button><span class="small muted" id="cpTextInfo"></span></div>
     </details>
   </details>
+  <div class="wsearch"><input class="inp" id="pSearch" type="search" placeholder="🔍 Alle Trainingspläne durchsuchen – Name, Sammlung, enthaltene Workouts …" autocomplete="off" value="${esc(sessionStorage.getItem('vvPSearch') || '')}"><p class="small muted" id="pSearchInfo" hidden></p></div>
   ${await extLibCard()}
   ${ONLINE_P.length ? `<details class="card libfold" ${localStorage.getItem('vvLibOpenP') === '0' ? '' : 'open'} id="libP"><summary><b>📚 Deine Bibliothek</b> <span class="small muted">${ONLINE_P.length} Trainingspläne${ONLINE_P.some(p => p.src === 'online') ? ' · vom Admin für dich freigeschaltet' : ''}${ONLINE_P.some(p => p.src === 'ext') ? ' · 💾 aus deinem Speicher' : ''}</span></summary>
     ${Object.entries(ONLINE_P.reduce((m, p) => ((m[p.collection || String(p.level || '').replace(/^📚\s*/, '') || 'Bibliothek'] ||= []).push(p), m), {})).map(([c, l]) => `<details class="libsub" open><summary>${esc(c)} <span class="small muted">(${l.length})</span></summary><section class="pgrid">${l.map(pcard).join('')}</section></details>`).join('')}</details>` : ''}
@@ -56,6 +57,15 @@ export async function render(el) {
     render(el);
   };
   wireExtLib(el);
+  // Suche über alle Pläne (eingebaute, eigene, Bibliothek); passende Bibliotheks-Gruppen werden aufgeklappt
+  const psearch = () => {
+    const raw = $('#pSearch', el).value.trim(), q = qnorm(raw), terms = q.split(/\s+/).filter(Boolean), info = $('#pSearchInfo', el); try { sessionStorage.setItem('vvPSearch', raw); } catch (e) { }
+    let n = 0; el.querySelectorAll('.pcard').forEach(c => { const ok = !terms.length || terms.every(t => c.dataset.q.includes(t)); c.hidden = !ok; if (ok) n++; });
+    el.querySelectorAll('#libP .libsub').forEach(d => { const any = [...d.querySelectorAll('.pcard')].some(c => !c.hidden); d.hidden = !any; if (terms.length && any) d.open = true; });
+    const lib = $('#libP', el); if (lib) { const any = [...lib.querySelectorAll('.pcard')].some(c => !c.hidden); lib.hidden = !any; if (terms.length && any) lib.open = true; }
+    info.hidden = !terms.length; info.textContent = n ? `${n} passende Pläne` : 'Keine passenden Pläne';
+  };
+  let psT = 0; $('#pSearch', el).oninput = () => { clearTimeout(psT); psT = setTimeout(psearch, 150); }; if ($('#pSearch', el).value) psearch();
   if (!el._pwl) { el._pwl = 1; el.addEventListener('toggle', e => { const d = e.target; if (!d.matches?.('.pwlist') || !d.open || d.dataset.filled) return; d.dataset.filled = 1; const pl = getPlan(d.dataset.plan); if (!pl) return;
     d.querySelector('.pwbody').innerHTML = pl.weeks.map((w, i) => `<div class="pwk"><div class="small muted">Woche ${i + 1}</div>${w.map(x => `<div class="wkit" data-wv="${esc(pl.id)}|${esc(x.id)}" role="button" tabindex="0" title="Details"><span class="dot"></span><span class="nm">${esc(x.name)}</span><span class="small muted num">${Math.round(stats(x).dur / 60)}′ · TSS ${stats(x).tss}</span></div>`).join('')}</div>`).join(''); }, true);
   el.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches?.('[data-wv]')) e.target.click(); }); } // nur einmal je Seitenbereich
@@ -200,3 +210,5 @@ async function showWorkout(w, pl) {
   const cv = document.querySelector('#wvCv'); if (cv) requestAnimationFrame(() => drawWorkout(cv, w));
   if ((await pr) === 'go') (await import('../routepick.js')).pickRouteFor(w.id);
 }
+
+const qnorm = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');

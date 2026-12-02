@@ -2371,3 +2371,6 @@ body.is-admin[data-abuse]:not([data-abuse=""]) .admintab::after{content:'';posit
 .pwlist .wkit:hover,.weeks .wkit[data-wv]:hover{background:rgba(255,255,255,.05);border-radius:8px}
 .wvprev{width:100%;height:90px;display:block;margin:6px 0 10px}
 .wvsteps{margin:6px 0 0;padding-left:20px;max-height:40vh;overflow:auto}.wvsteps li{margin:2px 0}
+
+.wsearch{margin:6px 0 10px}.wsearch .inp{width:100%}
+.libsub.wplan{margin-left:10px}

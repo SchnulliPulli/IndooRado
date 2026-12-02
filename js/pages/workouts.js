@@ -3,23 +3,29 @@ import { $, esc, fmtDur, toast, dialog, download } from '../util.js';
 import { profile, sel, saveSel, saveProfile } from '../state.js';
 import { listWorkouts, stats, drawWorkout, saveWorkout, deleteWorkout, fitInfo, fitToTime } from '../workouts.js';
 import { readFiles, toZwo, toFitWorkout } from '../fileio.js';
-import { addCustomPlan } from '../plans.js';
+import { addCustomPlan, ONLINE_P, CUSTOM } from '../plans.js';
 
 export async function render(el) {
   const all = await listWorkouts(), cats = [...new Set(all.map(w => w.cat))];
   // Verfügbare Zeit: passende Workouts zuerst, längere/kürzere sinnvoll angepasst (siehe fitToTime)
   const T = +profile.woTime || 0, showAll = !!profile.woTimeAll;
-  const wos = !T ? all : all.map(w => { const i = fitInfo(w, T * 60); return { w, i }; })
+  const fitList = list => !T ? list : list.map(w => { const i = fitInfo(w, T * 60); return { w, i }; })
     .filter(x => x.i.fits || x.i.adaptable || showAll)
     .sort((a, b) => (b.i.fits - a.i.fits) || Math.abs(Math.log(a.i.ratio)) - Math.abs(Math.log(b.i.ratio)))
     .map(({ w, i }) => i.fits || !i.adaptable ? { ...w, _orig: w, _fit: i.fits ? 'fits' : 'no' } : { ...fitToTime(w, T * 60), id: w.id, _orig: w, _fit: 'adapted', _from: Math.round(i.t / 60) });
+  const wos = fitList(all);
+  // Workouts aus Trainingsplänen der Bibliothek (Online und eigener Speicher) und aus eigenen importierten Plänen:
+  // je Plan aufklappbar, Karten erst beim Aufklappen zeichnen (auch tausende Workouts bleiben flüssig)
+  const planGroups = [...ONLINE_P, ...CUSTOM].map(p => ({ p, coll: p.custom ? 'Eigene Pläne' : String(p.level || '').replace(/^\S+\s*/, '') || 'Bibliothek', src: p.custom ? '📅' : p.src === 'ext' ? '💾' : '📚',
+    list: fitList(p.all.map(w => ({ ...w, cat: (p.custom ? '📅 ' : p.src === 'ext' ? '💾 ' : '📚 ') + p.name, online: !p.custom && p.src !== 'ext' ? true : w.online, _lib: true }))) })).filter(g => g.list.length);
+  const byId = new Map([...wos, ...planGroups.flatMap(g => g.list)].map(w => [w.id, w]));
   const hidden = T ? all.length - wos.length : 0;
   const card = w => { const s = stats(w); return `
     <article class="wcard ${(w._fit === 'adapted' ? `fit:${w.id}:${T}` : w.id) === sel.workoutId ? 'on' : ''}" data-cat="${esc(w.cat)}" data-id="${esc(w.id)}">
       <div class="row between"><span class="tag">${esc(w.cat)}</span><span class="small muted num">${fmtDur(s.dur)} · TSS ${s.tss}</span></div>
       ${w._fit === 'fits' ? '<span class="fitb ok">✓ passt</span>' : w._fit === 'adapted' ? `<span class="fitb">⏱️ angepasst: ${w._from} → ${T} min</span>` : w._fit === 'no' ? '<span class="fitb no">passt nicht</span>' : ''}
       <h3>${esc(w.name)}</h3><canvas class="wc"></canvas><p class="small muted">${esc(w.desc || '')}</p>
-      <div class="row end">${w.online ? '<span class="small muted">📚 nur online</span>' : `<a class="btn sm ghost" href="#/editor/${esc(w.id)}" title="${w.builtin ? 'Als Vorlage für ein eigenes Workout' : 'Bearbeiten'}">${w.builtin ? 'Anpassen' : 'Bearbeiten'}</a><button class="btn sm ghost" data-exp title="Als Datei speichern: .fit für Garmin/Wahoo oder .zwo">Export</button>`}${w.builtin ? '' : '<button class="btn sm ghost danger" data-del>Löschen</button>'}${w._fit === 'adapted' ? '<button class="btn sm ghost" data-keep title="Angepasste Fassung als eigenes Workout speichern">💾 Behalten</button>' : ''}<button class="btn sm pri" data-go>${(w._fit === 'adapted' ? `fit:${w.id}:${T}` : w.id) === sel.workoutId ? '✓ Ausgewählt · Strecke ›' : 'Auswählen · Strecke ›'}</button></div>
+      <div class="row end">${w.online || w._lib ? `<span class="small muted">${w._lib ? '' : '📚 nur online'}</span>` : `<a class="btn sm ghost" href="#/editor/${esc(w.id)}" title="${w.builtin ? 'Als Vorlage für ein eigenes Workout' : 'Bearbeiten'}">${w.builtin ? 'Anpassen' : 'Bearbeiten'}</a><button class="btn sm ghost" data-exp title="Als Datei speichern: .fit für Garmin/Wahoo oder .zwo">Export</button>`}${w.builtin ? '' : '<button class="btn sm ghost danger" data-del>Löschen</button>'}${w._fit === 'adapted' ? '<button class="btn sm ghost" data-keep title="Angepasste Fassung als eigenes Workout speichern">💾 Behalten</button>' : ''}<button class="btn sm pri" data-go>${(w._fit === 'adapted' ? `fit:${w.id}:${T}` : w.id) === sel.workoutId ? '✓ Ausgewählt · Strecke ›' : 'Auswählen · Strecke ›'}</button></div>
     </article>`; };
   const libW = wos.filter(w => w.online), rest = wos.filter(w => !w.online); // freigeschaltete Bibliothek oben, aufklappbar
   el.innerHTML = `
@@ -28,19 +34,40 @@ export async function render(el) {
   <div class="timebar card"><div class="row between"><b>⏱️ Wie viel Zeit hast du?</b>${T ? `<span class="small muted">${wos.filter(w => w._fit === 'fits').length} passen genau, ${wos.filter(w => w._fit === 'adapted').length} angepasst${hidden ? ` · ${hidden} ausgeblendet` : ''}</span>` : ''}</div>
     <div class="row wrap" id="wTime">${[0, 20, 30, 45, 60, 75, 90, 120].map(m => `<button class="chipb ${T === m ? 'on' : ''}" data-t="${m}">${m ? m + ' min' : 'Beliebig'}</button>`).join('')}<label class="small row" style="gap:6px">oder <input class="inp sm" id="wTnum" type="number" min="15" max="240" step="5" inputmode="numeric" value="${T && ![20, 30, 45, 60, 75, 90, 120].includes(T) ? T : ''}" placeholder="min" style="width:80px"></label></div>
     ${T ? `<p class="small muted">Längere Workouts werden gekürzt, kürzere verlängert: Ein- und Ausfahren bleiben, im Hauptteil fallen ganze Wiederholungen weg oder kommen dazu, die Intervalle selbst bleiben gleich hart. Tests werden nicht verändert.</p><label class="switch small"><input type="checkbox" id="wTall" ${showAll ? 'checked' : ''}><span></span> <div class="swt">Auch unpassende zeigen</div></label>` : ''}</div>
+  <div class="wsearch"><input class="inp" id="wSearch" type="search" placeholder="🔍 Alle Workouts durchsuchen – Name, Beschreibung, Plan, Sammlung …" autocomplete="off" value="${esc(sessionStorage.getItem('vvWSearch') || '')}"></div>
+  <div id="wRes" hidden></div>
   <div class="chips-row" id="cats"><button class="chipb on" data-c="">Alle</button>${cats.map(c => `<button class="chipb" data-c="${esc(c)}">${esc(c)}</button>`).join('')}</div>
-  ${libW.length ? `<details class="card libfold" ${localStorage.getItem('vvLibOpenW') === '0' ? '' : 'open'} id="libW"><summary><b>📚 Deine Bibliothek</b> <span class="small muted">${libW.length} Workouts · vom Admin für dich freigeschaltet</span></summary>
-    ${Object.entries(libW.reduce((m, w) => ((m[w.cat] ||= []).push(w), m), {})).map(([c, l]) => `<details class="libsub" open><summary>${esc(c.replace(/^📚\s*/, ''))} <span class="small muted">(${l.length})</span></summary><div class="wgrid">${l.map(card).join('')}</div></details>`).join('')}</details>` : ''}
+  ${libW.length || planGroups.length ? `<details class="card libfold" ${localStorage.getItem('vvLibOpenW') === '0' ? '' : 'open'} id="libW"><summary><b>📚 Deine Bibliothek</b> <span class="small muted">${libW.length + planGroups.reduce((a, g) => a + g.list.length, 0)} Workouts${libW.length ? ' · vom Admin freigeschaltet' : ''}${planGroups.length ? ` · aus ${planGroups.length} Trainingsplänen` : ''}</span></summary>
+    ${Object.entries(libW.reduce((m, w) => ((m[w.cat] ||= []).push(w), m), {})).map(([c, l]) => `<details class="libsub" open><summary>${esc(c.replace(/^📚\s*/, ''))} <span class="small muted">(${l.length})</span></summary><div class="wgrid">${l.map(card).join('')}</div></details>`).join('')}
+    ${Object.entries(planGroups.reduce((m, g) => ((m[g.src + ' ' + g.coll] ||= []).push(g), m), {})).map(([c, gs]) => `<details class="libsub"><summary>${esc(c)} <span class="small muted">(${gs.length} Pläne · ${gs.reduce((a, g) => a + g.list.length, 0)} Workouts)</span></summary>
+      ${gs.map(g => `<details class="libsub wplan" data-plan="${esc(g.p.id)}"><summary>${esc(g.p.name)} <span class="small muted">(${g.list.length})</span></summary><div class="wgrid"></div></details>`).join('')}</details>`).join('')}</details>` : ''}
   <div class="wgrid" id="wList">${rest.map(card).join('')}</div>`;
-  el.querySelectorAll('.wcard').forEach(c => drawWorkout(c.querySelector('canvas'), wos.find(w => w.id === c.dataset.id)));
+  const draw = root => root.querySelectorAll('.wcard').forEach(c => { if (c.dataset.drawn) return; c.dataset.drawn = 1; drawWorkout(c.querySelector('canvas'), byId.get(c.dataset.id)); });
+  draw(el);
+  el.querySelectorAll('.wplan').forEach(d => d.addEventListener('toggle', () => { if (!d.open || d.dataset.filled) return; d.dataset.filled = 1; const g = planGroups.find(x => x.p.id === d.dataset.plan); d.querySelector('.wgrid').innerHTML = g.list.map(card).join(''); draw(d); }));
+  // Suche über alle Workouts: eingebaute, eigene, freigeschaltete und alle aus Trainingsplänen (Bibliothek und eigene Pläne)
+  const norm = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const hay = new Map([...byId.values()].map(w => [w.id, norm([w.name, w.desc, w.cat, ...(w.segs || []).map(g => g.text || '')].join(' '))]));
+  const search = () => {
+    const q = norm($('#wSearch', el).value.trim()), res = $('#wRes', el); try { sessionStorage.setItem('vvWSearch', $('#wSearch', el).value); } catch (e) { }
+    const others = [$('#cats', el), $('#libW', el), $('#wList', el)].filter(Boolean);
+    if (!q) { res.hidden = true; res.innerHTML = ''; others.forEach(x => x.hidden = false); return; }
+    const terms = q.split(/\s+/), hits = [...byId.values()].filter(w => terms.every(t => hay.get(w.id).includes(t)));
+    hits.sort((a, b) => (norm(b.name).includes(terms[0]) - norm(a.name).includes(terms[0])) || a.name.localeCompare(b.name, 'de', { numeric: true }));
+    others.forEach(x => x.hidden = true); res.hidden = false;
+    res.innerHTML = `<p class="small muted">${hits.length ? `${hits.length} Treffer${hits.length > 60 ? ' – die ersten 60, Suche genauer eingrenzen' : ''}` : 'Keine Treffer'}</p><div class="wgrid">${hits.slice(0, 60).map(card).join('')}</div>`;
+    draw(res);
+  };
+  let sT = 0; $('#wSearch', el).oninput = () => { clearTimeout(sT); sT = setTimeout(search, 180); }; if ($('#wSearch', el).value) search();
   // Bibliothek: Klicks wie in der normalen Liste, Auf-/Zuklappen merken
+  $('#wRes', el).addEventListener('click', e => { if (e.target.closest('.wcard')) $('#wList', el).onclick?.(e); });
   const lb = $('#libW', el); if (lb) { lb.addEventListener('click', e => { if (e.target.closest('.wcard')) $('#wList', el).onclick?.(e); }); lb.addEventListener('toggle', e => { if (e.target === lb) try { localStorage.setItem('vvLibOpenW', lb.open ? '1' : '0'); } catch (er) { } }); }
   $('#wTime', el).onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return; profile.woTime = +b.dataset.t; saveProfile(); render(el); };
   $('#wTnum', el).onchange = e => { const v = Math.round(+e.target.value / 5) * 5; profile.woTime = v ? Math.min(240, Math.max(15, v)) : 0; saveProfile(); render(el); };
   $('#wTall', el)?.addEventListener('change', e => { profile.woTimeAll = e.target.checked; saveProfile(); render(el); });
   $('#cats', el).onclick = e => { const b = e.target.closest('[data-c]'); if (!b) return; for (const x of $('#cats', el).children) x.classList.toggle('on', x === b); el.querySelectorAll('.wcard').forEach(c => c.hidden = b.dataset.c && c.dataset.cat !== b.dataset.c); };
   $('#wList', el).onclick = async e => {
-    const card = e.target.closest('.wcard'); if (!card) return; const id = card.dataset.id, w = wos.find(x => x.id === id);
+    const card = e.target.closest('.wcard'); if (!card) return; const id = card.dataset.id, w = byId.get(id); if (!w) return;
     if (e.target.closest('[data-sel]')) { const wid = w._fit === 'adapted' ? `fit:${id}:${T}` : id; sel.workoutId = sel.workoutId === wid ? null : wid; saveSel(); render(el); }
     const wid = w._fit === 'adapted' ? `fit:${id}:${T}` : id; // angepasste Fassung (wird beim Laden neu berechnet)
     if (e.target.closest('[data-go]')) { (await import('../routepick.js')).pickRouteFor(wid); return; }
