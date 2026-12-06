@@ -10,8 +10,23 @@ const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const FARM = new Set(['farm', 'meadow', 'plains', 'autumn', 'lake']); // Toskana, Provence und Japan haben eigene Höfe (worldstyle.js), keine rote Scheune mit Silo
 const PETS = new Set(['farm', 'meadow', 'plains', 'tuscany', 'autumn', 'lavender', 'lake', 'sakura', 'alpine', 'coast', 'fjord', 'forest', 'winter', 'tropical', 'egypt', 'desert', 'himalaya']);
 
+// Große Instanz-Gruppen (über die ganze Strecke verteilt) in Felder von cell Metern zerlegen: jedes Feld bekommt eine
+// Hülle (Sichtfeld-Prüfung der Grafikkarte) und wird jenseits von maxD Metern zur Kamera ganz ausgeblendet. Vorher wurde
+// z. B. im Dschungel jeder Farn und jeder Affe der ganzen 14 km in jedem Bild gezeichnet.
+function cellify(im, scene, cells, maxD, cell = 250) {
+  const n = im.count; if (!n) { scene.remove(im); return; }
+  const m4 = new THREE.Matrix4(), groups = new Map(), p = new THREE.Vector3();
+  for (let i = 0; i < n; i++) { im.getMatrixAt(i, m4); p.setFromMatrixPosition(m4); const k = Math.floor(p.x / cell) + ',' + Math.floor(p.z / cell); (groups.get(k) || groups.set(k, []).get(k)).push(i); }
+  for (const idx of groups.values()) {
+    const c = new THREE.InstancedMesh(im.geometry, im.material, idx.length);
+    idx.forEach((i, j) => { im.getMatrixAt(i, m4); c.setMatrixAt(j, m4); if (im.instanceColor) { const col = new THREE.Color(); im.getColorAt(i, col); c.setColorAt(j, col); } });
+    c.castShadow = im.castShadow; c.receiveShadow = im.receiveShadow; c.computeBoundingSphere(); c.frustumCulled = true;
+    c.userData.cc = c.boundingSphere.center.clone(); c.userData.r2 = (maxD + c.boundingSphere.radius) ** 2; scene.add(c); cells.push(c);
+  }
+  scene.remove(im); im.dispose();
+}
 export function buildLife(w, R, H) {
-  const th = R.theme, key = R.themeKey || '', L = { src: [], upd: [], t: 0 }, r = rng(911 + Math.round(R.total));
+  const th = R.theme, key = R.themeKey || '', L = { src: [], upd: [], t: 0, cells: [] }, r = rng(911 + Math.round(R.total));
   const { colored, merge } = H, vc = w.vcMat, scene = w.scene;
   const W = R.roadW || 3.3, EDGE = W + (W < 3 ? .6 : 1.7);
   const at = (d, off) => { const h = R.headAt(d), x = R.xAt(d) + Math.cos(h) * off, z = R.zAt(d) + Math.sin(h) * off; return V3(x, R.heightAt(x, z), z); };
@@ -95,19 +110,20 @@ export function buildLife(w, R, H) {
     for (let i = 0; i < nT; i++) {
       const d = r() * R.total, s = r() < .5 ? -1 : 1, off = s * (EDGE + 3.5 + Math.pow(r(), 1.5) * 70), p = at(d, off); if (!free(p.x, p.z, EDGE + 3) || R.tunnelAt(d, 10) || inClear(p)) continue;
       const yaw = r() * 6.28, sc = .8 + r() * .5; q.setFromAxisAngle(UP, yaw); m4.compose(p.clone().setY(p.y - .3), q, V3(sc, sc, sc)); trees.setMatrixAt(tk++, m4);
-      if (r() < .4) { const lm = new THREE.Matrix4().compose(V3(r() < .5 ? 4 : -3.5, r() < .5 ? 17.25 : 19.25, r() < .5 ? 0 : 1), new THREE.Quaternion().setFromAxisAngle(UP, r() * 6), V3(1, 1, 1)); monk.setMatrixAt(mk++, m4.clone().multiply(lm)); src('monkey', d, Math.abs(off)); }
+      if (r() < .12) { const lm = new THREE.Matrix4().compose(V3(r() < .5 ? 4 : -3.5, r() < .5 ? 17.25 : 19.25, r() < .5 ? 0 : 1), new THREE.Quaternion().setFromAxisAngle(UP, r() * 6), V3(1, 1, 1)); monk.setMatrixAt(mk++, m4.clone().multiply(lm)); src('monkey', d, Math.abs(off)); }
     }
     trees.count = tk; monk.count = mk; trees.castShadow = monk.castShadow = true; trees.frustumCulled = monk.frustumCulled = false; scene.add(trees, monk);
+    cellify(trees, scene, L.cells, 1400, 300); cellify(monk, scene, L.cells, 220, 200);
     // Farne und große Blätter am Wegesrand
     const fernG = merge([0, 1, 2, 3, 4, 5, 6].map(i => colored(new THREE.ConeGeometry(.35, 2.2, 4).scale(1, 1, .15).translate(0, 1.1, 0).rotateX(.9).rotateY(i * .9), i % 2 ? '#3f8a35' : '#4f9a3f')));
     const nF = Math.min(12000, Math.floor(R.total / 1.3)), ferns = new THREE.InstancedMesh(fernG, w.vegMat || vc, nF); let fk = 0;
     for (let i = 0; i < nF; i++) { const d = r() * R.total, s = r() < .5 ? -1 : 1, p = at(d, s * (EDGE + .6 + Math.pow(r(), 1.6) * 30)); if (!free(p.x, p.z, EDGE + .3) || inClear(p)) continue; const sc = .6 + r() * 1.1; q.setFromAxisAngle(UP, r() * 6); m4.compose(p, q, V3(sc, sc, sc)); ferns.setMatrixAt(fk++, m4); }
-    ferns.count = fk; ferns.frustumCulled = false; scene.add(ferns);
+    ferns.count = fk; ferns.frustumCulled = false; scene.add(ferns); cellify(ferns, scene, L.cells, 260, 150);
     // dichtes Unterholz
     const bushG = (() => { const g = new THREE.IcosahedronGeometry(1, 1), p0 = g.attributes.position, q2 = rng(5); for (let i = 0; i < p0.count; i++) { const f = .75 + q2() * .4; p0.setXYZ(i, p0.getX(i) * f, p0.getY(i) * f * .8 + .6, p0.getZ(i) * f); } g.computeVertexNormals(); return colored(g, '#2f7a2a'); })();
     const nB = Math.min(10000, Math.floor(R.total / 1.5)), bush = new THREE.InstancedMesh(bushG, w.vegMat || vc, nB); let bk = 0;
     for (let i = 0; i < nB; i++) { const d = r() * R.total, s = r() < .5 ? -1 : 1, p = at(d, s * (EDGE + 2 + Math.pow(r(), 1.4) * 55)); if (!free(p.x, p.z, EDGE + 1.5) || inClear(p)) continue; const sc = .8 + r() * 1.8; q.setFromAxisAngle(UP, r() * 6); m4.compose(p.setY(p.y - .2), q, V3(sc, sc * (.7 + r() * .6), sc)); bush.setMatrixAt(bk++, m4); }
-    bush.count = bk; bush.frustumCulled = false; bush.castShadow = true; scene.add(bush);
+    bush.count = bk; bush.frustumCulled = false; bush.castShadow = true; scene.add(bush); cellify(bush, scene, L.cells, 450, 200);
     // Affen, die an Lianen schaukeln (nahe der Strecke)
     const lianaM = new THREE.MeshLambertMaterial({ color: 0x3f5a2a });
     for (let i = 0; i < Math.min(34, R.total / 400); i++) {
@@ -125,13 +141,13 @@ export function buildLife(w, R, H) {
       for (const [g, n, maxOff, scl] of [[palm, Math.min(3000, Math.floor(R.total / 3.5)), 60, [.7, .6]], [banana, Math.min(3000, Math.floor(R.total / 3.5)), 35, [.8, .7]]]) {
         const im = new THREE.InstancedMesh(g, w.vegMat || vc, n); let k = 0;
         for (let i = 0; i < n; i++) { const d = r() * R.total, s = r() < .5 ? -1 : 1, p = at(d, s * (EDGE + 1.8 + Math.pow(r(), 1.3) * maxOff)); if (!free(p.x, p.z, EDGE + 1.2) || inClear(p) || R.tunnelAt(d, 8)) continue; const sc = scl[0] + r() * scl[1]; q.setFromAxisAngle(UP, r() * 6); m4.compose(p.setY(p.y - .1), q, V3(sc, sc, sc)); im.setMatrixAt(k++, m4); }
-        im.count = k; im.castShadow = true; im.frustumCulled = false; scene.add(im);
+        im.count = k; im.castShadow = true; im.frustumCulled = false; scene.add(im); cellify(im, scene, L.cells, 700, 250);
       }
     }
     // Affen am Boden und auf Felsen am Wegesrand (sitzen, schauen dem Fahrer nach)
     { const mg = new THREE.InstancedMesh(monkeyG, vc, 400); let k = 0;
       for (let i = 0; i < Math.min(400, R.total / 30); i++) { const d = r() * R.total, s = r() < .5 ? -1 : 1, off = s * (EDGE + 1.5 + r() * 8), p = at(d, off); if (!free(p.x, p.z, EDGE + 1)) continue; q.setFromAxisAngle(UP, -R.headAt(d) + (s > 0 ? -Math.PI / 2 : Math.PI / 2) + (r() - .5)); m4.compose(p, q, V3(1, 1, 1)); mg.setMatrixAt(k++, m4); if (k % 4 === 0) src('monkey', d, Math.abs(off)); }
-      mg.count = k; mg.castShadow = true; mg.frustumCulled = false; scene.add(mg); }
+      mg.count = k; mg.castShadow = true; mg.frustumCulled = false; scene.add(mg); cellify(mg, scene, L.cells, 200, 200); }
     // Maya-Tempel in den Lichtungen: Stufenpyramide mit Mitteltreppe, Tempelhaus mit Tür und Dachkamm, Moos, Stelen und Ruinen
     { const st = '#a9a28c', st2 = '#8f8a76', moss = '#4f7a3a', dark = '#2a2620';
       for (const c of clears) {
@@ -411,6 +427,7 @@ export function buildLife(w, R, H) {
 
   L.update = (st, dt) => {
     L.t += dt; const t = L.t; for (const f of L.upd) f(t, dt);
+    if (L.cells.length && (L.cellT = (L.cellT || 0) - dt) <= 0) { L.cellT = .25; const cp = w.camera.position; for (const c of L.cells) c.visible = c.userData.cc.distanceToSquared(cp) < c.userData.r2; }
     if (L.cannon && t > (L.nextCannon ??= 20)) { L.nextCannon = t + 25 + Math.random() * 40; L.cannon(t); L.boom = performance.now(); }
     for (const wk of walkers) { wk.d = ((wk.d + wk.v * dt) % R.total + R.total) % R.total; const p = at(wk.d, wk.off); wk.m.position.set(p.x, Math.max(p.y, R.eleAt(wk.d) + .1) + Math.abs(Math.sin(t * (wk.bob || 4))) * .06, p.z); wk.m.rotation.y = -R.headAt(wk.d) + (wk.v < 0 ? Math.PI : 0); }
     if (L.flocks) { const d = st.dist, h = R.headAt(d), me = V3(R.xAt(d), R.eleAt(d), R.zAt(d));

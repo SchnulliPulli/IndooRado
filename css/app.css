@@ -2374,3 +2374,11 @@ body.is-admin[data-abuse]:not([data-abuse=""]) .admintab::after{content:'';posit
 
 .wsearch{margin:6px 0 10px}.wsearch .inp{width:100%}
 .libsub.wplan{margin-left:10px}
+/* Nächste Fahrt: langer Workout-Name darf das „vorgemerkt“-Schild nicht aus der Karte schieben */
+.compnext>div:first-child{min-width:0;flex:1 1 auto}
+.compnext>div:first-child b{overflow-wrap:anywhere}
+.compnext>.tag,.compnext>.btn{flex:none;white-space:nowrap}
+.compnext>.tag.ok{background:color-mix(in srgb,var(--ok,#4fd18b) 22%,transparent);color:var(--ok,#4fd18b)}
+/* 3D-Ansicht: Ziehen dreht die Kamera (Browser soll die Geste nicht übernehmen) */
+.ridewrap>canvas#gl{touch-action:none;cursor:grab}
+.ridewrap>canvas#gl:active{cursor:grabbing}

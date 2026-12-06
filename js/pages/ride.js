@@ -186,7 +186,7 @@ async function start(el) {
   const { World } = await import('../world.js');
   const canvas = $('#gl', el);
   let world;
-  try { world = new World(canvas, route, profile); }
+  try { world = new World(canvas, route, profile); if (location.hostname === 'localhost') window.__world = world; /* nur für lokale Messungen */ }
   catch (e) { $('#loadTxt').textContent = 'WebGL konnte nicht gestartet werden: ' + e.message; return; }
   world.onEgg = msg => { flash(msg, 5000); sound.fanfare?.(); }; // Easter Eggs am Himmel (Ultra)
   S = {
@@ -411,6 +411,16 @@ function bindUi() {
   pop.addEventListener('click', e => { if (e.target.closest('.tbtn')) setTimeout(() => popSet(false), 120); });
   el.addEventListener('pointerdown', e => { if (!pop.hidden && !e.target.closest('#tbPop,#tMore')) popSet(false); const env = $('#envPanel', el); if (env && !env.hidden && !e.target.closest('#envPanel,#tEnv')) env.hidden = true; });
   el.addEventListener('click', e => { if (e.target.closest('#pupBox')) usePup(S, flash); if (e.target.closest('#tPhoto')) photoMode(S, true); });
+  // Freie Kamera: auf der 3D-Ansicht ziehen dreht um den Fahrer, Mausrad bzw. zwei Finger zoomen. Nach einigen Sekunden ohne
+  // Eingabe gleitet die Kamera zurück (siehe world.freeLook). Im Fotomodus übernimmt dessen eigene Steuerung.
+  { const gl = $('#gl', el), pts = new Map(); let pinch0 = 0, moved = 0;
+    gl.addEventListener('pointerdown', e => { if (S.world?.photo || e.button > 0) return; pts.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch0 = Math.hypot(a[0] - b[0], a[1] - b[1]); } });
+    gl.addEventListener('pointermove', e => { if (S.world?.photo || !pts.has(e.pointerId)) return; const [px, py] = pts.get(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]);
+      if (pts.size === 2) { const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch0 && d) { S.world.freeLook(0, 0, pinch0 / d); pinch0 = d; } return; }
+      const dx = e.clientX - px, dy = e.clientY - py; moved += Math.abs(dx) + Math.abs(dy); if (moved < 6) return; // kurzes Antippen dreht nichts
+      try { gl.setPointerCapture(e.pointerId); } catch (er) { } S.world.freeLook(-dx * .008, dy * .006, 1); });
+    for (const ev of ['pointerup', 'pointercancel']) gl.addEventListener(ev, e => { pts.delete(e.pointerId); if (pts.size < 2) pinch0 = 0; });
+    gl.addEventListener('wheel', e => { if (S.world?.photo) return; e.preventDefault(); S.world.freeLook(0, 0, e.deltaY > 0 ? 1.1 : .9); }, { passive: false }); }
   // Workout-Box einklappen (Kopfzeile antippen)
   $('#woBox', el).classList.toggle('collapsed', !!profile.woCollapsed);
   const woToggle = v => { profile.woCollapsed = v; saveProfile(); $('#woBox', el).classList.toggle('collapsed', v); requestAnimationFrame(layout); };
@@ -1310,7 +1320,7 @@ function step(dt, first) {
       if (S.routeDoneT == null) { S.routeDoneT = S.t; sound.fanfare(); }
       S.dist -= R.total; S.lap++; S.lastE = null; S.lapT0 = S.t; lapReset(S); S.climbs.forEach(c => c.state = 'pending'); S.sprints.forEach(c => c.state = 'pending'); flash(`🏁 Ziel in ${fmtT(S.routeDoneT)} – dein Workout läuft weiter, Strecke von vorn`, 3500);
     }
-    else { S.dist = R.total; if (!S.finished) { S.finished = true; S.state = 'paused'; flash('Ziel erreicht!', 3000); say(`Ziel erreicht! ${fmtKm(S.odo)} km in ${fmtT(S.t)}`, 'lap', { urgent: true }); sound.fanfare(); shot('Ziel'); setTimeout(() => endRide(true), 2500); } }
+    else { S.dist = R.total; if (!S.finished) { S.finished = true; S.state = 'paused'; S.world.finale?.(45); flash('Ziel erreicht!', 3000); say(`Ziel erreicht! ${fmtKm(S.odo)} km in ${fmtT(S.t)}`, 'lap', { urgent: true }); sound.fanfare(); shot('Ziel'); setTimeout(() => endRide(true), 2500); } }
   }
   const e = R.eleAt(S.dist); if (S.lastE != null && e > S.lastE) S.asc += e - S.lastE; S.lastE = e;
   segTick(S.climbs, S.climbLog, prev, 'climb');

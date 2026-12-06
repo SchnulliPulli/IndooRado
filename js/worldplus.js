@@ -401,7 +401,8 @@ export function buildPlus(w, R, H) {
     body.count = nf * per; wing.count = nf * per * 2; body.instanceColor.needsUpdate = wing.instanceColor.needsUpdate = true; }
 
   /* ---------------- Fortschreiben je Bild ---------------- */
-  buildExtras(P, w, R, { colored, merge, at, gy, free, inTown, EDGE, W, asphalt, r, im, put, tint, modern: !has(theme, 'rome', 'viking', 'pirate', 'medieval', 'egypt', 'jungle') });
+  buildExtras(P, w, R, { colored, merge, at, gy, free, inTown, EDGE, W, asphalt, r, im, put, tint, modern: !has(theme, 'rome', 'viking', 'pirate', 'medieval', 'egypt', 'jungle'),
+    mountain: has(theme, 'alpine', 'himalaya', 'fjord', 'ridge', 'winter') || (R.maxE - R.minE > 350 && !has(theme, 'moon', 'space', 'ocean', 'deepsea')) });
   P.update = (st, dt) => updatePlus(P, st, Math.min(dt, .1));
   return P;
 }
@@ -661,6 +662,19 @@ function heliMesh() {
   const tr = new THREE.Group(); tr.position.set(.25, 1, 7); for (let k = 0; k < 2; k++) { const b = new THREE.Mesh(new THREE.BoxGeometry(.04, 1.6, .15), dk); b.rotation.x = k * Math.PI / 2; tr.add(b); } g.add(tr);
   g.userData = { rotor, tr }; return g;
 }
+// Gleitschirm: bunte Kappe (gebogenes Segel mit Zellen), Leinen, Pilot im Gurtzeug
+function gliderMesh(c1, c2) {
+  const g = new THREE.Group();
+  const geo = new THREE.SphereGeometry(6, 18, 4, -1.15, 2.3, 1.25, .25).rotateZ(Math.PI / 2).rotateX(Math.PI / 2); // flaches, gebogenes Band
+  const cols = []; const pos = geo.attributes.position; for (let i = 0; i < pos.count; i++) { const a = Math.atan2(pos.getY(i), pos.getX(i)); const c = new THREE.Color((Math.floor(a * 6) & 1) ? c1 : c2); cols.push(c.r, c.g, c.b); }
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+  const wing = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })); wing.position.y = 5.2; g.add(wing);
+  const lp = []; for (const x of [-4.6, -2.3, 0, 2.3, 4.6]) lp.push(new THREE.Vector3(x, 4.2 + (Math.abs(x) < 3 ? .9 : 0), 0), new THREE.Vector3(x * .08, .6, 0));
+  g.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(lp), new THREE.LineBasicMaterial({ color: 0x555555, transparent: true, opacity: .55 })));
+  const pilot = new THREE.Mesh(new THREE.CapsuleGeometry(.28, .8, 4, 8).rotateX(1.2), new THREE.MeshLambertMaterial({ color: 0x2b3a55 })); pilot.position.y = .2; g.add(pilot);
+  const helm = new THREE.Mesh(new THREE.SphereGeometry(.2, 8, 6), new THREE.MeshLambertMaterial({ color: 0xf4f4f0 })); helm.position.set(0, .55, -.35); g.add(helm);
+  return g;
+}
 function glowTex(inner, outer = 'rgba(0,0,0,0)') { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), gr = x.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, inner); gr.addColorStop(1, outer); x.fillStyle = gr; x.fillRect(0, 0, 128, 128); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
 
 function buildExtras(P, w, R, X) {
@@ -672,6 +686,10 @@ function buildExtras(P, w, R, X) {
   // Hubschrauber: kreist gelegentlich über der Gegend, an Unfällen schwebt er
   if (modern) { P.heli = { m: heliMesh(), t: 240 + r() * 360 }; P.heli.m.visible = false; sc.add(P.heli.m); P.sfx.push({ k: 'heli', o: P.heli.m }); }
   for (const p of P.planes) P.sfx.push({ k: 'plane', o: p.m });
+  // Gleitschirmflieger: nur in Bergstrecken, kreisen in der Thermik über den Hängen neben der Strecke (tagsüber, ohne Regen)
+  P.gliders = [];
+  if (X.mountain) { const pal = [['#e8322f', '#f2c230'], ['#2f8fe0', '#f4f4f4'], ['#4fd18b', '#1b4f8a'], ['#ff6a3d', '#7b4fd6'], ['#ff4fa3', '#f2c230'], ['#00c2c7', '#ff6a3d']];
+    for (let i = 0; i < 5; i++) { const [a, b] = pal[(r() * pal.length) | 0], m = gliderMesh(a, b); m.visible = false; m.scale.setScalar(.9 + r() * .3); sc.add(m); P.gliders.push({ m, a: r() * 6.28, rr: 40 + r() * 70, v: (.12 + r() * .08) * (r() < .5 ? 1 : -1), t: r() * 20 }); } }
   // Unfälle: auf Asphalt ein bis zwei Unfallstellen am Fahrbahnrand mit Polizei, Rettungswagen, Warndreieck und Blaulicht
   P.flash = [];
   if (asphalt) {
@@ -753,6 +771,15 @@ function updateExtras(P, st, dt, t, me) {
     if (H.t < 0 && !H.m.visible) { const near = (P.crash || []).find(d => Math.abs(d - st.dist) < 900); const d = near ?? st.dist + 300 + Math.random() * 500; H.c = V3(R.xAt(d), R.eleAt(d) + (near != null ? 45 : 90), R.zAt(d)); H.life = 45; H.a = 0; H.m.visible = true; }
     if (H.m.visible) { H.life -= dt; H.a += dt * .25; const rr = 70; H.m.position.set(H.c.x + Math.cos(H.a) * rr, H.c.y + Math.sin(t * .5) * 3, H.c.z + Math.sin(H.a) * rr); H.m.rotation.y = Math.PI - H.a; H.m.rotation.z = -.12; H.m.rotation.x = .08; // Nase in Flugrichtung, leicht in die Kurve gelegt H.m.userData.rotor.rotation.y += dt * 28; H.m.userData.tr.rotation.x += dt * 40;
       if (H.life < 0) { H.m.visible = false; H.t = 420 + Math.random() * 600; } } }
+  // Gleitschirme: kreisen um Thermik-Punkte seitlich vor dem Fahrer, steigen langsam, ziehen mit der Fahrt mit
+  if (P.gliders?.length) { const day = !night && env.time !== 'evening' && !['rain', 'storm', 'snow', 'fog'].includes(env.weather);
+    for (const G of P.gliders) { G.m.visible = day; if (!day) continue;
+      if (G.c == null || G.c < st.dist - 400 || G.c > st.dist + 2600) { // neuer Thermik-Punkt voraus, 150–450 m neben der Strecke
+        G.c = st.dist + 200 + Math.random() * 1800; const side = (Math.random() < .5 ? -1 : 1) * (150 + Math.random() * 300), hh = R.headAt(G.c);
+        G.x = R.xAt(G.c) + Math.cos(hh) * side; G.z = R.zAt(G.c) + Math.sin(hh) * side; G.y0 = Math.max(R.heightAt(G.x, G.z), R.eleAt(G.c)) + 90 + Math.random() * 160; G.up = 0; }
+      G.a += G.v * dt; G.up = Math.min(120, G.up + dt * .6);
+      G.m.position.set(G.x + Math.cos(G.a) * G.rr, G.y0 + G.up + Math.sin(t * .3 + G.rr) * 2, G.z + Math.sin(G.a) * G.rr);
+      G.m.rotation.set(0, -G.a + (G.v > 0 ? 0 : Math.PI), (G.v > 0 ? -1 : 1) * .32); } } // Flugrichtung tangential, in die Kurve gelegt
   // Blaulicht und Warnleuchten blinken
   const on = (t * 3) % 1 < .5; for (const l of P.flash) l.visible = on; if (P.cars) for (const c of P.cars) if (c.flash) c.flash.forEach((l, i) => { l.visible = c.kind === 'fire' ? ((t * 4 + i * .5) % 1 < .5) : (t * 2) % 1 < .5; });
   // Laternen und Mond

@@ -979,11 +979,13 @@ export class World {
     const cnt = { conifer: 0, leafy: 0, rock: 0, tuft: 0, wall: 0, roof: 0, palm: 0, cactus: 0, hPlinth: 0, hDoor: 0, hChim: 0, hShut: 0, hBalc: 0 }, chalet = !!TOWN_STYLE[this.route.themeKey]?.chalet, T = new THREE.Matrix4(), L = new THREE.Matrix4();
     const th = this.route.theme, tints = th.tints?.map(col), pad4 = a => a && [0, 1, 2, 3].map(i => a[i % a.length]), wallCols = (th.walls || pad4(TOWN_STYLE[this.route.themeKey]?.walls) || ['#f4efe6', '#efe2c4', '#e8d3b0', '#f6f6f2']).map(col), roofCols = (th.roofs || pad4(TOWN_STYLE[this.route.themeKey]?.roofs) || ['#a8442f', '#8b3a2b', '#5e5650', '#b5562c']).map(col);
     const pc = this.lastChunk || [0, 0], order = [...this.chunks.entries()].map(([k, ch]) => { const [a, b] = k.split(',').map(Number); return [(a - pc[0]) ** 2 + (b - pc[1]) ** 2, ch]; }).sort((u, v) => u[0] - v[0]).map(x => x[1]); // nahe Kacheln zuerst (bei voller Obergrenze fehlen dann ferne Bäume)
+    // Dschungel: eigene Urwaldriesen, Palmen und Stauden (worldlife.js) füllen die Nähe – die normalen Bäume enden früher
+    const lim = th.jungle ? { leafy: .55, palm: .6 } : {};
     for (const ch of order) {
       for (const k of ['conifer', 'leafy', 'rock', 'tuft', 'palm', 'cactus']) {
-        const im = this.inst[k];
+        const im = this.inst[k], cap = Math.floor(im.instanceMatrix.count * (lim[k] ?? 1));
         for (const o of ch.objs[k]) {
-          if (cnt[k] >= im.instanceMatrix.count) break;
+          if (cnt[k] >= cap) break;
           q.setFromAxisAngle(up, o[4]); const cyp = k === 'conifer' && th.cypress ? .4 : 1; s.set(o[3] * cyp * (k === 'leafy' && th.flatTrees ? 1.5 : 1), o[3] * (cyp < 1 ? 1.25 : 1) * (k === 'rock' ? .8 : k === 'leafy' && th.flatTrees ? .55 : 1), o[3] * cyp * (k === 'leafy' && th.flatTrees ? 1.5 : 1)); /* Zypressen: schlank und hoch */ p.set(o[0], o[1], o[2]);
           m.compose(p, q, s); im.setMatrixAt(cnt[k], m);
           if (k === 'conifer' || k === 'leafy' || k === 'palm' || k === 'cactus') { if (tints && this.tintOn(k)) c.copy(tints[Math.abs(Math.floor(o[0] * 7 + o[2] * 13)) % tints.length]).multiplyScalar(o[5]); else c.setRGB(o[5] * .95, o[5], o[5] * .9); im.setColorAt(cnt[k], c); }
@@ -1181,6 +1183,16 @@ export class World {
   resetPickups() { this.pickups?.forEach(p => p.visible = true); }
   cycleView() { const order = [0, 1, 2, 3, 4, 6]; this.view = order[(order.indexOf(this.view) + 1) % order.length]; this.camInit = false; return this.view; }
   // Kurzer Kameraschwenk (z. B. am Zieltor), danach zurück zur gewählten Ansicht
+  // Freie Kamera per Ziehen/Wischen (dyaw/dpitch in Bogenmaß, zoom als Faktor). Ohne weitere Eingabe kehrt die Kamera nach
+  // einigen Sekunden weich in die gewählte Ansicht zurück, sofern der Fahrer fährt (im Stand übernimmt der Drohnenflug).
+  freeLook(dyaw = 0, dpitch = 0, zoom = 1) {
+    if (this.photo) return;
+    if (!this.free) { const o = this.camOff || new THREE.Vector3(0, 2, 5), h = this.riderHead || 0, horiz = Math.hypot(o.x, o.z) || 5;
+      this.free = { yaw: Math.atan2(o.x, o.z) + h, pitch: Math.atan2(o.y - 1, horiz), dist: Math.min(25, Math.max(2.5, Math.hypot(horiz, o.y - 1))) }; }
+    const F = this.free; F.yaw += dyaw; F.pitch = Math.max(-.15, Math.min(1.35, F.pitch + dpitch)); F.dist = Math.max(2.5, Math.min(40, F.dist * zoom)); F.last = performance.now(); F.auto = false;
+  }
+  // Drohnenflug um den Fahrer (z. B. am Ziel): sec Sekunden, unabhängig vom Tempo
+  finale(sec = 30) { if (this.profile?.droneCam === false) return; this.finaleUntil = performance.now() + sec * 1000; }
   cinematic(sec = 3, view = 2) { if (document.documentElement.classList.contains('calm')) return; this.cine = { until: performance.now() + sec * 1000, view }; this.camInit = false; }
 
   // Position auf der Strecke mit Seitenversatz
@@ -1291,11 +1303,26 @@ export class World {
       case 3: cp = pt(d - 26, 1.5, 32); look = pt(d + 18, 1.5, 0); break;
       default: cp = pt(d + .2, L, 1.62); look = pt(d + 30, L, 1.2); break;
     }
+    // Drohnenflug im Stand und freie Kamera: Fahrer im Zentrum, Landschaft rundherum. Losfahren (oder 7 s keine Eingabe bei
+    // freier Kamera während der Fahrt) gleitet weich in die gewählte Ansicht zurück.
+    this.riderHead = h; const nowC = performance.now(), calm = this.profile?.reduceMotion === true || (this.profile?.reduceMotion !== false && matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+    const moving = (st.v || 0) > .8; this.stillT = moving ? 0 : (this.stillT || 0) + dt;
+    const droneOk = !inTun && !this.photo && this.profile?.droneCam !== false && !calm;
+    const wantDrone = droneOk && ((this.finaleUntil || 0) > nowC || this.stillT > 3.5);
+    if (this.free && !this.free.auto && nowC - this.free.last > 7000) { if (wantDrone) this.free.auto = true; else if (moving || inTun) { this.free = null; this.blendT = nowC; } }
+    if (this.free && this.free.auto && !wantDrone) { this.free = null; this.blendT = nowC; } // losgefahren: Drohne landet
+    if (!this.free && wantDrone) { this.freeLook(0, 0, 1); this.free.auto = true; }
+    if (this.free && !this.photo) { const F = this.free;
+      if (F.auto) { const fin = (this.finaleUntil || 0) > nowC; F.yaw += dt * (fin ? .14 : .1); F.dist += ((fin ? 17 : 11) - F.dist) * Math.min(1, dt * .25); F.pitch += ((fin ? .42 : .3) - F.pitch) * Math.min(1, dt * .3); }
+      const a = -h + F.yaw, cpp = Math.cos(F.pitch); view = -1;
+      cp = rp.clone().add(new THREE.Vector3(Math.sin(a) * cpp * F.dist, 1 + Math.sin(F.pitch) * F.dist, Math.cos(a) * cpp * F.dist)); look = rp.clone().add(new THREE.Vector3(0, .95, 0));
+      this.rider.root.visible = true; }
     // Fotomodus: frei um den Fahrer drehen (yaw relativ zur Fahrtrichtung)
     if (this.photo) { const P = this.photo, a = -h + P.yaw, cpp = Math.cos(P.pitch); cp = rp.clone().add(new THREE.Vector3(Math.sin(a) * cpp * P.dist, 1 + Math.sin(P.pitch) * P.dist, Math.cos(a) * cpp * P.dist)); look = rp.clone().add(new THREE.Vector3(0, .95, 0)); }
     // Kamera folgt dem Fahrer ohne Verzögerung, nur der Versatz (Kurven, Ansichtswechsel) wird geglättet.
     // Vorher hinkte die Kamera bei 10 m/s rund 2,5 m hinterher, in der Seitenansicht lief der Fahrer davon.
-    const k = this.camInit ? 1 - Math.pow(view === 4 ? .0001 : .03, dt) : 1;
+    const back = this.blendT && performance.now() - this.blendT < 2600; // Rückkehr aus Drohne/freier Kamera: weich gleiten
+    const k = this.camInit ? 1 - Math.pow(this.free ? (this.free.auto ? .2 : .0005) : back ? .3 : view === 4 ? .0001 : .03, dt) : 1;
     if (!this.camOff) { this.camOff = new THREE.Vector3(); this.lookOff = new THREE.Vector3(); }
     this.camOff.lerp(cp.clone().sub(rp), k); this.lookOff.lerp(look.clone().sub(rp), k); this.camInit = true;
     this.camPos.copy(rp).add(this.camOff); this.camLook.copy(rp).add(this.lookOff);
