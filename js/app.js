@@ -477,6 +477,7 @@ async function init() {
   import('./extlib.js').then(m => m.initExtLib()).catch(() => { }); // private Bibliothek im eigenen Speicher (NAS/Cloud)
   try { const who = await handleCloudRedirect(); if (who) toast('Verbunden mit ' + who, 4000); } catch (e) { toast(e.message, 7000); }
   await loadStrava(); window.__cloudUpd?.();
+  onlineP.then(() => setTimeout(() => import('./garmin.js').then(G => G.syncWeight()).catch(() => { }), 4000)).catch(() => { }); // Gewicht aus Garmin (falls eingeschaltet)
   try { const who = await handleRedirect(); if (who) toast('Mit Strava verbunden' + (typeof who === 'string' && who ? ': ' + who : '')); }
   catch (e) { toast(e.message, 6000); }
   // Handy erkannt: beim App-Start gleich die Handy-Ansicht öffnen (Einstellung unter App)

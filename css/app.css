@@ -2382,3 +2382,9 @@ body.is-admin[data-abuse]:not([data-abuse=""]) .admintab::after{content:'';posit
 /* 3D-Ansicht: Ziehen dreht die Kamera (Browser soll die Geste nicht übernehmen) */
 .ridewrap>canvas#gl{touch-action:none;cursor:grab}
 .ridewrap>canvas#gl:active{cursor:grabbing}
+/* Garmin-Werte (Tagesform, Verbindungen) */
+.gmwell{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:6px;margin:6px 0}
+.gmwell>div{display:flex;flex-direction:column;gap:1px;padding:6px 8px;border-radius:10px;background:color-mix(in srgb,var(--fg,#fff) 6%,transparent)}
+.gmwell>div>span{font-size:1.05em}
+#fdGarmin{margin:4px 0 8px}
+.fdsug{margin-top:2px}

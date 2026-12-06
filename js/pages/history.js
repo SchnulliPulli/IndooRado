@@ -13,7 +13,7 @@ export async function render(el, params = []) {
   const tot = rides.reduce((a, r) => ({ d: a.d + (r.sum?.dist || 0), t: a.t + (r.sum?.dur || 0) }), { d: 0, t: 0 });
   el.innerHTML = `<section class="pagehead"><div><h1>Verlauf</h1><div class="small muted num">${rides.length} Fahrten · ${fmtKm(tot.d)} km · ${fmtDur(tot.t)}</div></div>
     <span class="row histbtns"><button class="btn sm ghost" id="selMode">☑ Auswählen</button><span class="importwrap"><button class="btn sm" id="impBtn" aria-expanded="false">⬇ Importieren ▾</button>
-      <div class="impmenu" id="impMenu" hidden><label class="impitem">📄 FIT-Dateien<small>.fit, .fit.gz oder ZIP (z. B. Strava-Kontoexport)</small><input type="file" id="fitIn" accept=".fit,.gz,.zip" multiple hidden></label><button class="impitem" id="ghostIn">👻 Geist eines Freundes<small>.vvghost-Datei oder Code, dann gegen ihn fahren</small></button><button class="impitem" id="stravaIn">🟠 Aus Strava übernehmen<small>braucht eine Strava-Verbindung</small></button>
+      <div class="impmenu" id="impMenu" hidden><label class="impitem">📄 FIT-Dateien<small>.fit, .fit.gz oder ZIP (z. B. Strava-Kontoexport)</small><input type="file" id="fitIn" accept=".fit,.gz,.zip" multiple hidden></label><button class="impitem" id="ghostIn">👻 Geist eines Freundes<small>.vvghost-Datei oder Code, dann gegen ihn fahren</small></button><button class="impitem" id="stravaIn">🟠 Aus Strava übernehmen<small>braucht eine Strava-Verbindung</small></button><button class="impitem" id="garminIn">⌚ Aus Garmin übernehmen<small>Rad-Aktivitäten mit Originaldatei, braucht Garmin-Schlüssel und Anmeldung</small></button>
       <p class="small muted">Übernommene Fahrten zählen für Fitness, Form, Leistungskurve und Summen, bringen aber keine XP.</p></div></span></span></section>
   <div class="histcols"><aside class="histleft"><section class="card hcal" id="hCal"></section></aside><div class="histright">
   <div class="histsearch"><input class="inp" id="q" type="search" placeholder="🔍 Suchen nach Strecke, Workout oder Datum"></div>
@@ -30,6 +30,15 @@ export async function render(el, params = []) {
     const t = document.createElement('div'); t.className = 'toast show'; $('#toasts').appendChild(t);
     try { const r = await importFitFiles([...e.target.files], m => t.textContent = 'Importiere ' + m); toast(`${r.n} Fahrten übernommen${r.skip ? `, ${r.skip} schon vorhanden` : ''}${r.err ? `, ${r.err} nicht lesbar` : ''}`, 5000); render(el); }
     catch (err) { toast(err.message, 5000); } finally { t.remove(); }
+  };
+  $('#garminIn', el).onclick = async () => {
+    im.hidden = true; const G = await import('../garmin.js');
+    if (!(await G.configured())) { toast('Erst unter Einstellungen › Verbindungen mit Garmin verbinden'); location.hash = '#/connect'; return; }
+    const days = await dialog({ title: 'Fahrten aus Garmin übernehmen', html: '<p>Welchen Zeitraum? Übernommen werden Rad-Aktivitäten (draußen und drinnen) mit der Originaldatei von Garmin; schon vorhandene werden übersprungen.</p>', buttons: [{ label: 'Abbrechen', value: null }, { label: '30 Tage', value: 30 }, { label: '90 Tage', value: 90 }, { label: '1 Jahr', value: 365, cls: 'pri' }] });
+    if (!days) return;
+    const t = document.createElement('div'); t.className = 'toast show'; $('#toasts').appendChild(t);
+    try { const r = await G.importRides(days, m => t.textContent = m); toast(r.total ? `${r.n} Fahrten aus Garmin übernommen${r.skip ? `, ${r.skip} schon vorhanden` : ''}${r.err ? `, ${r.err} ohne lesbare FIT-Datei` : ''}` : 'Keine Rad-Aktivitäten in diesem Zeitraum gefunden', 6000); render(el); }
+    catch (err) { toast(err.message, 7000); } finally { t.remove(); }
   };
   $('#ghostIn', el).onclick = () => { $('#impMenu', el).hidden = true; import('../ghostui.js').then(m => m.ghostManager()); };
   $('#stravaIn', el).onclick = async () => {

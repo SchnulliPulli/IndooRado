@@ -266,6 +266,7 @@ export async function render(el, params = []) {
   <section class="pagehead"><h1>Verbindungen</h1></section>
   ${sync.online ? `<section class="card pausebox"><b>☁ Abgleich läuft über IndooRado Online.</b> <span class="small muted">Solange du angemeldet bist, pausiert ${sync.cfg && (sync.cfg.host || sync.cfg.url || sync.cfg.clientId) ? 'der Abgleich mit ' + esc(providerName(sync.cfg.mode)) : 'jeder andere Cloud-Speicher'}. Nach dem Abmelden geht es dort automatisch weiter. Strava ist davon unabhängig.</span> <a href="#/account" class="small">Zum Konto</a></section>` : ''}
   <section class="card form" id="stravaCard"></section>
+  <section class="card form" id="garminCard"></section>
   <section class="card form" id="nasCard"></section>`,
   };
   el.innerHTML = html[sec] || html.profile;
@@ -284,6 +285,7 @@ export async function render(el, params = []) {
         try { await O.updateProfile({ [k]: e.target.checked }); toast('Gespeichert', 900); } catch (er) { e.target.checked = !e.target.checked; toast(er.message, 4000); } }; } }
   if ($('#nasCard', el)) nasCard($('#nasCard', el));
   if ($('#stravaCard', el)) stravaCard($('#stravaCard', el));
+  if ($('#garminCard', el)) import('../garmin.js').then(G => G.card($('#garminCard', el)));
   on('#onbAgain', 'onclick', () => import('../onboard.js').then(m => m.onboarding(true)));
   const num = ['ftp', 'kg', 'hrMax', 'bike', 'circ', 'maxW', 'age', 'hrRest'];
   on('#sex', 'onchange', e => { profile.sex = e.target.value; saveProfile(); toast('Gespeichert', 1200); });

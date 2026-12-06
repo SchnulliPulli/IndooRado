@@ -120,5 +120,5 @@ async function unzipBinary(blob) {
   }
   return out;
 }
-export { makeRide, toSamples };
+export { makeRide, toSamples, unzipBinary };
 void unzip;
