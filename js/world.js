@@ -1201,7 +1201,10 @@ export class World {
     const h = R.headAt(d), x = R.xAt(d) + Math.cos(h) * lat, z = R.zAt(d) + Math.sin(h) * lat;
     // Reihenfolge YXZ: erst Fahrtrichtung, dann Steigung um die eigene Querachse (sonst kippt das Rad bei Ost-West-Fahrt seitlich)
     obj.position.set(x, R.eleAt(d) + .1, z); obj.rotation.order = 'YXZ'; obj.rotation.y = -h;
-    obj.rotation.x = Math.atan(R.gradeAt(d) / 100);
+    // Neigung aus den beiden Radaufstandspunkten (Radstand ~1,1 m) statt der über ~50 m gemittelten Steigung:
+    // an Kuppen und Knicken stehen so beide Räder auf der Straße, statt dass das Rad schräg darüber schwebt
+    const a = Math.max(0, d - .55), b = Math.min(R.total, d + .55);
+    obj.rotation.x = b > a ? Math.atan2(R.eleAt(b) - R.eleAt(a), b - a) : Math.atan(R.gradeAt(d) / 100);
   }
   update(st, dt) {
     const R = this.route, d = st.dist;

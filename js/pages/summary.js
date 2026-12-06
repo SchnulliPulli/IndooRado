@@ -105,7 +105,7 @@ export async function render(el, [id], query) {
       <div class="actmap"><canvas id="map"></canvas></div>
     </div>
     <div class="row actbtns">
-      <button class="btn sm pri" id="eStrava" title="FIT-Datei speichern und Strava-Upload öffnen">Zu Strava</button><button class="btn sm" id="eIcu" title="Zu intervals.icu hochladen (eigener API-Schlüssel)">intervals.icu</button><button class="btn sm" id="eShare">📤 Teilen</button><button class="btn sm" id="eGhost" title="Freunde fahren gegen diese Fahrt">👻 Als Geist</button><button class="btn sm" id="eFit">FIT</button><button class="btn sm" id="eTcx">TCX</button>${hasTrack(ride) ? '<button class="btn sm" id="eGpx" title="Gefahrene virtuelle Strecke als GPX">GPX</button>' : ''}<button class="btn sm ghost" id="eRen">Umbenennen</button><button class="btn sm ghost danger" id="eDel">Löschen</button>
+      <button class="btn sm pri" id="eStrava" title="FIT-Datei speichern und Strava-Upload öffnen">Zu Strava</button><button class="btn sm" id="eIcu" title="Zu intervals.icu hochladen (eigener API-Schlüssel)">intervals.icu</button><button class="btn sm" id="eGarmin" title="FIT-Datei speichern und den Import von Garmin Connect öffnen">Garmin Connect</button><button class="btn sm" id="eShare">📤 Teilen</button><button class="btn sm" id="eGhost" title="Freunde fahren gegen diese Fahrt">👻 Als Geist</button><button class="btn sm" id="eFit">FIT</button><button class="btn sm" id="eTcx">TCX</button>${hasTrack(ride) ? '<button class="btn sm" id="eGpx" title="Gefahrene virtuelle Strecke als GPX">GPX</button>' : ''}<button class="btn sm ghost" id="eRen">Umbenennen</button><button class="btn sm ghost danger" id="eDel">Löschen</button>
     </div>
   </section>
   ${ride.test ? `<section class="card testbox"><h2>${esc(ride.test.type)}: neue FTP ${ride.test.ftp} W</h2><p class="muted">${esc(ride.test.basis)}. Aktuell eingetragen: ${profile.ftp} W.</p>${ride.test.ftp !== profile.ftp ? '<button class="btn pri" id="ftpApply">FTP übernehmen</button>' : '<p>Bereits übernommen.</p>'}</section>` : ''}
@@ -191,6 +191,10 @@ export async function render(el, [id], query) {
   $('#eShare', el).onclick = () => shareDialog(ride, shots);
   el.querySelectorAll('[data-top]').forEach(b => b.onclick = () => $('#' + b.dataset.top, el)?.click());
   $('#eIcu', el).onclick = async () => (await import('../intervals.js')).upload(ride);
+  // Garmin Connect: Die offizielle Garmin-Schnittstelle gibt es nur für freigeschaltete Firmen. Deshalb FIT speichern
+  // und die Import-Seite öffnen; dort die Datei hineinziehen. Garmin synchronisiert sie danach z. B. zu Strava weiter.
+  $('#eGarmin', el).onclick = () => { download(fileBase(ride) + '.fit', new Blob([toFit(ride)], { type: 'application/vnd.ant.fit' }));
+    window.open('https://connect.garmin.com/modern/import-data', '_blank', 'noopener'); toast('FIT-Datei gespeichert – in Garmin Connect auf „Datei importieren“ ziehen', 6000); };
   // Gefühlte Anstrengung: steuert zusammen mit den Messwerten die Anpassung des Plans
   el.querySelector('#rpeCard')?.addEventListener('click', async e => {
     const b = e.target.closest('[data-rpe]'); if (!b) return; const v = +b.dataset.rpe;

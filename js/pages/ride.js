@@ -186,7 +186,7 @@ async function start(el) {
   const { World } = await import('../world.js');
   const canvas = $('#gl', el);
   let world;
-  try { world = new World(canvas, route, profile); if (location.hostname === 'localhost') window.__world = world; /* nur für lokale Messungen */ }
+  try { world = new World(canvas, route, profile); if (location.hostname === 'localhost') { window.__world = world; window.__ride = () => S; } /* nur für lokale Messungen */ }
   catch (e) { $('#loadTxt').textContent = 'WebGL konnte nicht gestartet werden: ' + e.message; return; }
   world.onEgg = msg => { flash(msg, 5000); sound.fanfare?.(); }; // Easter Eggs am Himmel (Ultra)
   S = {
@@ -806,6 +806,11 @@ function dynamicLayer(R, G, c, d, big) {
   // Echte Mitspieler hervorgehoben: großer Punkt mit weißem Ring und Name
   for (const n of S.field) if (n.remote) { const x = G.X(R.xAt(n.d)), y = G.Y(R.zAt(n.d)); c.fillStyle = n.look.jersey; c.strokeStyle = '#fff'; c.lineWidth = 2.5 * d; c.beginPath(); c.arc(x, y, (big ? 7 : 4.5) * d, 0, 7); c.fill(); c.stroke(); if (big) { c.font = `700 ${12 * d}px Barlow, sans-serif`; c.fillStyle = '#fff'; c.strokeStyle = 'rgba(0,0,0,.7)'; c.lineWidth = 3 * d; const t = n.name.replace(/^🌐 /, ''); c.strokeText(t, x + 9 * d, y - 8 * d); c.fillText(t, x + 9 * d, y - 8 * d); } }
   if (S.pacer) { c.fillStyle = '#b06cf0'; c.beginPath(); c.arc(G.X(R.xAt(S.pacer.d)), G.Y(R.zAt(S.pacer.d)), 3.5 * d, 0, 7); c.fill(); }
+  // Bereits gefahrener Teil: kräftig orange über der gelben Strecke (Rundkurs ab der 2. Runde ganz, darüber die aktuelle Runde)
+  if (profile.miniDriven !== false && (S.odo > 5 || S.dist > 5)) { const st = big ? 2 : 3, drv = to => { c.beginPath(); for (let i = 0, n = Math.min(R.N, Math.floor(to / R.step)); i <= n; i += st) { const x = G.X(R.x[i]), y = G.Y(R.z[i]); i ? c.lineTo(x, y) : c.moveTo(x, y); } c.lineTo(G.X(R.xAt(to)), G.Y(R.zAt(to))); c.stroke(); };
+    c.save(); c.lineJoin = c.lineCap = 'round'; c.lineWidth = (big ? 4.5 : 3.4) * d;
+    if (R.loop && S.lap > 0) { c.strokeStyle = 'rgba(255,106,61,.45)'; drv(R.total); }
+    c.strokeStyle = '#ff6a3d'; drv(S.dist); c.restore(); }
   // eigene Position mit Blickrichtung
   const px = G.X(R.xAt(S.dist)), py = G.Y(R.zAt(S.dist)), hd = R.headAt(S.dist);
   // eigene Position: pulsierender Lichthof (auf der kleinen Karte besonders groß)
