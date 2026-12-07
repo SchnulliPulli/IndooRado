@@ -25,15 +25,22 @@ export function clean(m) {
   return { id: m.id, name: txt(m.name, 30) || 'Fahrer', d: num(m.d, 0, 1e6), v: num(m.v, 0, 30), p: num(m.p, 0, 2500), wkg: num(m.wkg, 0, 25), cad: num(m.cad, 0, 200, 0), look: cleanLook(m.look), env, pause: m.pause === true, odo: num(m.odo, 0, 1e7) };
 }
 
+// Immer nur EIN Fahrt-Kanal je Gerät: Liefen zwei (z. B. alte Fahrt nicht sauber beendet, Fahrt schnell neu gestartet),
+// räumte jeder beim Neuverbinden den gleichnamigen Kanal des anderen ab – beide flogen dann alle 12 s im Wechsel raus.
+let current = null;
 export function joinRoute(routeId, me) {
+  // Der alte Kanal muss beim Server ganz abgemeldet sein, bevor der neue beitritt (die Abmeldung gilt sonst dem neuen)
+  let prevGone = Promise.resolve(); try { if (current) prevGone = current.leave() || prevGone; } catch (e) { }
   const peers = new Map(); let ch = null, timer = null, sweep = null, closed = false, offSb = null, restart = null;
   const api = { peers, status: 'off', sent: 0, recv: 0, sendNow() { }, onChange: null, onEnv: null, onStatus: null, // Gezielte Nachrichten an einen Mitspieler (Ride On, Duell-Herausforderung)
     async emit(t, to, data = {}) { try { ch?.send({ type: 'broadcast', event: 'mp', payload: await ID.seal({ ...data, t, to }, sid) }); } catch (e) { } },
     onMp: null,
-    async sendEnv(gid, env) { try { ch?.send({ type: 'broadcast', event: 'env', payload: await ID.seal({ gid, env }, sid) }); } catch (e) { } }, leave() { closed = true; offSb?.(); clearInterval(timer); clearInterval(sweep); const c = ch; if (c) client().then(sb => sb.removeChannel(c)).catch(() => { }); peers.clear(); } };
+    async sendEnv(gid, env) { try { ch?.send({ type: 'broadcast', event: 'env', payload: await ID.seal({ gid, env }, sid) }); } catch (e) { } }, leave() { closed = true; if (current === api) current = null; offSb?.(); clearInterval(timer); clearInterval(sweep); const c = ch; ch = null; peers.clear(); return c ? client().then(sb => withTimeout(sb.removeChannel(c), 5000)).catch(() => { }) : Promise.resolve(); } };
+  current = api;
   if (!loggedIn() || !access().ok) { api.status = 'nologin'; return api; }
   if (online.profile?.public_profile === false || online.profile?.stealth) { api.status = 'private'; return api; } // privat bzw. unsichtbar: nicht senden
   const boot = async () => {
+    await prevGone; if (closed) return;
     if (NET.standby) { api.status = 'standby'; api.onStatus?.('standby'); return; }
     let sb; try { sb = await client(); await withTimeout(realtimeAuth(), 10000, 'Anmeldung'); await withTimeout(identReady(), 15000, 'Sitzung'); }
     catch (e) { if (closed) return; console.warn('Live:', e.message); noteFail('Fahrt'); api.status = NET.standby ? 'standby' : 'error'; api.onStatus?.(api.status); if (!NET.standby) setTimeout(() => { if (!closed && !ch) boot(); }, 12000); return; }
@@ -81,7 +88,7 @@ export function joinRoute(routeId, me) {
     const sub = () => { const c = ch; let failed = false; try { c.subscribe(async (st, err) => {
       if (closed || c !== ch) return; // veralteter Kanal (nach Neuaufbau) oder Fahrt beendet
       if (st === 'SUBSCRIBED') {
-        setSt('on'); clearInterval(timer); failed = false; noteOk(); import('./connlog.js').then(L => L.log('ok', 'Fahrt', 'Fahrt-Kanal verbunden'));
+        setSt('on'); clearInterval(timer); failed = false; setTimeout(() => { if (!closed && c === ch && c.state === 'joined') noteOk(); }, 20000); // erst nach 20 s stabil zählt der Aufbau als geglückt import('./connlog.js').then(L => L.log('ok', 'Fahrt', 'Fahrt-Kanal verbunden'));
         try { await ch.track({ since: Date.now() }); } catch (e) { }
         // Allein auf der Strecke: nur alle 10 s senden (spart Echtzeit-Nachrichten), sobald jemand dazukommt: jede Sekunde
         let n = 0; const others = () => { try { return Object.keys(ch.presenceState?.() || {}).some(k => k !== sid); } catch (e) { return true; } };
