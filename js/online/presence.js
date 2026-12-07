@@ -3,7 +3,7 @@
 // Wer eine Fahrt anlegt, trägt sie in seine Meldung ein; wer beitritt, trägt deren ID ein. Zum Startzeitpunkt fahren alle los.
 import { bus } from '../util.js';
 import { profile, sel, saveSel } from '../state.js';
-import { online, client, loggedIn, access, realtimeAuth } from './client.js';
+import { online, client, loggedIn, access, realtimeAuth, withTimeout } from './client.js';
 import * as ID from './ident.js';
 
 const mkSid = () => crypto.getRandomValues(new Uint32Array(2)).join('-');
@@ -17,6 +17,39 @@ export const identReady = () => {
   return ID.init(sid, newSid);
 };
 export const P = { ch: null, me: { where: 'menu' }, peers: new Map(), ready: false };
+
+/* ---------- Standby während der Fahrt ---------- */
+// Scheitert der Neuaufbau in der Fahrt mehrmals hintereinander (schlechtes Netz), hört die App auf, es weiter zu versuchen:
+// Online geht in den Standby (grauer Punkt oben rechts), die Fahrt läuft ungestört weiter. Ein Tipp auf den Punkt
+// (oder das Verlassen der Fahrt) startet neue Versuche.
+export const NET = { standby: false, fails: 0 };
+const MAX_FAILS = 4;
+const onRide = () => typeof location !== 'undefined' && location.hash.startsWith('#/ride');
+export function noteFail(src = 'Lobby') {
+  if (NET.standby) return;
+  NET.fails++;
+  if (onRide() && NET.fails >= MAX_FAILS) goStandby(src);
+}
+export const noteOk = () => { NET.fails = 0; };
+async function goStandby(src) {
+  NET.standby = true;
+  import('./connlog.js').then(L => L.log('warn', src, `Standby nach ${NET.fails} erfolglosen Versuchen – Tippen auf den grauen Punkt verbindet neu`)).catch(() => { });
+  const c = P.ch; P.ch = null; P.ready = false; P.peers.clear(); bus.emit('presence');
+  bus.emit('netstandby', true); // Fahrt-Kanal (live.js) räumt sich selbst ab
+  try { const sb = await client(); if (c && c !== 'pending') await withTimeout(sb.removeChannel(c), 4000).catch(() => { }); setTimeout(() => { if (NET.standby) try { sb.realtime?.disconnect?.(); } catch (e) { } }, 1500); } catch (e) { }
+}
+// Neue Verbindungsversuche (Tipp auf den Punkt, Fahrt verlassen)
+export async function resume() {
+  const was = NET.standby; NET.standby = false; NET.fails = 0;
+  if (was) import('./connlog.js').then(L => L.log('info', 'Lobby', 'Standby beendet – verbinde neu')).catch(() => { });
+  bus.emit('netstandby', false);
+  if (!loggedIn() || !access().ok) return;
+  try { const sb = await client(); if (sb.realtime && !sb.realtime.isConnected?.()) sb.realtime.connect(); } catch (e) { }
+  if (P.ch && P.ch !== 'pending' && !P.ready) { const old = P.ch; P.ch = null; try { await withTimeout((await client()).removeChannel(old), 4000); } catch (e) { } }
+  if (!P.ch) joinPresence().catch(() => { });
+}
+let wasRide = onRide();
+if (typeof window !== 'undefined') addEventListener('hashchange', () => { const r = onRide(); if (r && !wasRide) NET.fails = 0; wasRide = r; if (NET.standby && !r) resume(); }); // neue Fahrt: Zähler von vorn
 const COLOR = /^#[0-9a-f]{6}$/i, txt = (s, n) => String(s ?? '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, n);
 
 /* ---------- Zufälliger Online-Avatar (je Sitzung stabil) ---------- */
@@ -73,11 +106,13 @@ const sync = () => {
 };
 async function fastSend(meta = myMeta()) { try { if (P.ch && P.ch !== 'pending' && P.ready) await P.ch.send({ type: 'broadcast', event: 'meta', payload: await ID.seal({ meta }, sid) }); } catch (e) { } }
 export async function joinPresence() {
-  if (P.ch || !loggedIn() || !access().ok || online.profile?.stealth) return; // unsichtbares Konto: nicht in der Lobby
-  P.ch = 'pending'; // gegen doppelten Aufruf während des Aufräumens
-  let sb; try { sb = await client(); await realtimeAuth(); await identReady(); } catch (e) { P.ch = null; throw e; }
-  for (const c of sb.getChannels().filter(c => c.topic === 'realtime:lobby')) { try { await sb.removeChannel(c); } catch (e) { } } // alten (schließenden) Kanal erst ganz entfernen
-  if (P.ch !== 'pending') return;
+  if (loggedIn()) P.want = true; // soll in der Lobby sein: scheitert der Aufbau, versucht es der 5-s-Takt erneut
+  if (P.ch || NET.standby || !loggedIn() || !access().ok || online.profile?.stealth) return; // unsichtbares Konto: nicht in der Lobby
+  P.ch = 'pending'; P.pendingSince = Date.now(); // gegen doppelten Aufruf während des Aufräumens
+  // Jeder Schritt mit Zeitlimit: hängt eine Anfrage (schlechtes Netz), bliebe die Lobby sonst für immer bei „verbindet“
+  let sb; try { sb = await client(); await withTimeout(realtimeAuth(), 10000, 'Anmeldung'); await withTimeout(identReady(), 15000, 'Sitzung'); } catch (e) { if (P.ch === 'pending') P.ch = null; noteFail(); throw e; }
+  for (const c of sb.getChannels().filter(c => c.topic === 'realtime:lobby')) { try { await withTimeout(sb.removeChannel(c), 5000); } catch (e) { } } // alten (schließenden) Kanal erst ganz entfernen
+  if (P.ch !== 'pending' || NET.standby) { if (P.ch === 'pending') P.ch = null; return; }
   P.ch = sb.channel('lobby', { config: { private: true, presence: { key: sid } } });
   P.ch.on('presence', { event: 'sync' }, sync);
   P.ch.on('broadcast', { event: 'meta' }, async ({ payload: x }) => {
@@ -104,13 +139,17 @@ export async function joinPresence() {
   c.subscribe(async st => {
     if (c !== P.ch) return;
     const CL = await import('./connlog.js');
-    if (st === 'SUBSCRIBED') { CL.log('ok', 'Lobby', 'verbunden'); P.ready = true; fastSend(); await push(); sync(); }
+    if (st === 'SUBSCRIBED') { CL.log('ok', 'Lobby', 'verbunden'); P.ready = true; noteOk(); fastSend(); await push(); sync(); }
     else if (st === 'CHANNEL_ERROR' || st === 'TIMED_OUT' || st === 'CLOSED') { CL.log(st === 'CLOSED' ? 'info' : 'bad', 'Lobby', { CHANNEL_ERROR: 'Fehler', TIMED_OUT: 'Zeitüberschreitung', CLOSED: 'geschlossen' }[st]); P.ready = false; bus.emit('presence'); }
   });
 }
 // Alle 15 s: Liste frisch aus dem Kanal lesen (Zähler oben aktuell halten) und eine abgerissene Verbindung neu aufbauen
 setInterval(async () => {
-  if (!P.ch || P.ch === 'pending') return;
+  if (NET.standby) return;
+  // Hängt der Aufbau (sollte dank Zeitlimits nicht vorkommen), nach 40 s freigeben und neu versuchen
+  if (P.ch === 'pending' && Date.now() - (P.pendingSince || 0) > 40000) { P.ch = null; noteFail(); }
+  if (!P.ch) { if (loggedIn() && access().ok && !online.profile?.stealth && P.want && Date.now() - (P.pendingSince || 0) > 15000) joinPresence().catch(() => { }); return; }
+  if (P.ch === 'pending') return;
   if (P.ch.state === 'joined') {
     P.badSince = 0;
     sync();
@@ -125,11 +164,13 @@ setInterval(async () => {
   if (P.ch.state === 'joining' || Date.now() - P.badSince < 20000 || !loggedIn() || !access().ok) return;
   P.badSince = 0;
   const old = P.ch; P.ch = null; P.ready = false;
-  try { (await client()).removeChannel(old); } catch (e) { }
+  noteFail(); if (NET.standby) return;
+  try { await withTimeout((await client()).removeChannel(old), 5000); } catch (e) { }
   joinPresence().catch(() => { });
 }, 5000);
 // Sofort neu verbinden, wenn der Tab wieder sichtbar wird oder das Internet zurück ist (statt auf den nächsten Durchlauf zu warten)
 const revive = async () => {
+  if (NET.standby) return;
   // nur einen endgültig geschlossenen Kanal ersetzen; bei „errored“ läuft das automatische Wiederverbinden der Bibliothek
   if (!P.ch || P.ch === 'pending' || P.ch.state !== 'closed' || !loggedIn() || !access().ok) return;
   const old = P.ch; P.ch = null; P.ready = false;
@@ -137,12 +178,12 @@ const revive = async () => {
   joinPresence().catch(() => { });
 };
 // Nach dem Wiederöffnen: hängt der Kanal nach 8 s immer noch (z. B. „errored“ nach langer Pause), sauber neu aufbauen
-const reviveHard = async () => { if (P.ready || !P.ch || P.ch === 'pending' || !loggedIn() || !access().ok || document.hidden) return; const old = P.ch; P.ch = null; P.ready = false; try { (await client()).removeChannel(old); } catch (e) { } joinPresence().catch(() => { }); };
+const reviveHard = async () => { if (NET.standby || P.ready || !P.ch || P.ch === 'pending' || !loggedIn() || !access().ok || document.hidden) return; const old = P.ch; P.ch = null; P.ready = false; try { (await client()).removeChannel(old); } catch (e) { } joinPresence().catch(() => { }); };
 // Zurück aus dem Hintergrund: Echtzeit-Verbindung sofort wiederbeleben (statt auf den nächsten Herzschlag zu warten),
 // Anwesenheit neu melden und nach 3 s notfalls den Kanal frisch aufbauen
-const wake = async () => { try { if (!loggedIn()) return; const sb = await client(); if (sb.realtime && !sb.realtime.isConnected?.()) sb.realtime.connect(); } catch (e) { } revive(); if (P.ready) push().catch(() => { }); };
+const wake = async () => { if (NET.standby) return; try { if (!loggedIn()) return; const sb = await client(); if (sb.realtime && !sb.realtime.isConnected?.()) sb.realtime.connect(); } catch (e) { } revive(); if (P.ready) push().catch(() => { }); };
 if (typeof document !== 'undefined') { document.addEventListener('visibilitychange', () => { if (!document.hidden) { wake(); setTimeout(reviveHard, 3000); } }); addEventListener('online', () => setTimeout(wake, 300)); addEventListener('pageshow', e => { if (e.persisted) wake(); }); }
-export async function leavePresence() { if (P.ch && P.ch !== 'pending' && P.ready) await fastSend(null); const c = P.ch; P.ch = null; if (c && c !== 'pending') { try { await c.untrack(); (await client()).removeChannel(c); } catch (e) { } } P.ready = false; P.peers.clear(); bus.emit('presence'); }
+export async function leavePresence() { P.want = false; if (P.ch && P.ch !== 'pending' && P.ready) await fastSend(null); const c = P.ch; P.ch = null; if (c && c !== 'pending') { try { await c.untrack(); (await client()).removeChannel(c); } catch (e) { } } P.ready = false; P.peers.clear(); bus.emit('presence'); }
 // Eigene Meldung senden; schlägt sie fehl (Zeitüberschreitung, Ratenlimit), bis zu 5-mal mit wachsender Pause wiederholen
 let pushTry = 0, pushTimer = null;
 const myMeta = () => ({ uid: online.user?.id, name: online.profile?.display_name || 'Fahrer', look: onlineLook(), ...P.me });

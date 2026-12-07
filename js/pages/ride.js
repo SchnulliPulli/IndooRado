@@ -56,10 +56,9 @@ export async function render(el) {
       <div class="hud-row">
         <div class="hbox"><b id="hHr" class="num hr">--</b><span>Puls</span></div>
         <div class="hbox"><b id="hCad" class="num cad">--</b><span>U/min</span></div>
-        <div class="hbox main"><b id="hPw" class="num">0</b><span><i id="hWkg">0,0</i> W/kg</span><div class="zonebar"><i id="hZone"></i></div></div>
+        <div class="hbox main"><small id="hTime" class="num htime" title="Fahrzeit">0:00</small><b id="hPw" class="num">0</b><span><i id="hWkg">0,0</i> W/kg</span><div class="zonebar"><i id="hZone"></i></div></div>
         <div class="hbox"><b id="hSpd" class="num">0,0</b><span>km/h</span></div>
         <div class="hbox"><b id="hDist" class="num">0,0</b><span>km</span></div>
-        <div class="hbox"><b id="hTime" class="num">0:00</b><span id="hTimeL">Zeit</span></div>
       </div>
       <div class="hud-sub num small" id="hSub"></div>
     </div>
@@ -281,7 +280,7 @@ async function start(el) {
     S.live = joinRoute(route.id, () => { const go = S.state === 'riding'; return { d: Math.round(S.dist * 10) / 10, v: S.state === 'paused' ? 0 : +S.v.toFixed(2), p: go ? Math.round(S.p3.at(-1) || 0) : 0, wkg: go ? +((S.p3.at(-1) || 0) / profile.kg).toFixed(1) : 0, cad: go && live.fresh && live.power >= 10 ? Math.round(live.cadence ?? 85) : 0, pause: S.state === 'paused' || (!go && S.v < .3), odo: Math.round(S.odo), env: { time: S.env.time, weather: S.env.weather }, look: PRm ? PRm.onlineLook() : { jersey: profile.jersey, bikeColor: profile.bikeColor, helmet: profile.helmet, skin: profile.skin, av: profile.av } }; });
     S.live.onChange = syncRemote; mpInit(S); S.emoFly = e => emoFly(e);
     S.live.onMp = m => mpOnMsg(S, MPH, m);
-    S.live.onStatus = st => { if (st === 'on') flash('🌐 Live verbunden', 1500); else if (st === 'error' && !S.liveErrShown) { S.liveErrShown = true; flash('🌐 Live-Verbindung unterbrochen, neuer Versuch …', 2500); } };
+    S.live.onStatus = st => { if (st === 'standby') { if (!S.liveSbShown) { S.liveSbShown = true; flash('🌐 Online pausiert (Standby) – Tippen auf den grauen Punkt oben rechts verbindet neu', 4500); } return; } if (st === 'on') { S.liveSbShown = false; flash('🌐 Live verbunden', 1500); } else if (st === 'error' && !S.liveErrShown) { S.liveErrShown = true; flash('🌐 Live-Verbindung unterbrochen, neuer Versuch …', 2500); } };
     if (S.live.status === 'private' && S.joinRider) flash('🌐 Du bist auf „unsichtbar“ gestellt (Konto › Für andere sichtbar). Mitfahren geht nur sichtbar.', 5000);
     // Mitfahren: Wetter und Tageszeit vom gewählten Fahrer, Gruppenfahrt: vom Gastgeber
     S.envLead = S.group && !S.group.isHost ? S.group.hostSid : S.joinRider?.sid || null; S.envLeadName = S.joinRider?.name || 'Gastgeber';
@@ -359,7 +358,8 @@ function spawnField() {
 }
 
 function bindUi() {
-  $('#liveLed', S.el).onclick = e => flash('🌐 ' + e.currentTarget.title, 3500);
+  // Grau (Standby nach mehreren Fehlversuchen) oder gestört: Tippen startet neue Verbindungsversuche, sonst Status anzeigen
+  $('#liveLed', S.el).onclick = async e => { const st = S.live?.status; if (st === 'standby' || st === 'error') { flash('🌐 Verbinde neu …', 2000); (await import('../online/presence.js')).resume(); } else flash('🌐 ' + e.currentTarget.title, 3500); };
   const el = S.el;
   $('#gUp', el).onclick = () => shift(1); $('#gDn', el).onclick = () => shift(-1);
   $('#tPause', el).onclick = togglePause;
@@ -674,7 +674,7 @@ function giveRideOn() {
 }
 function toggleSound() { sound.unlock(); const on = sound.toggle(); saveProfile(); updSnd(); flash(on ? '🔊 Ton an' : '🔇 Ton aus', 900); }
 function updSnd() { const on = profile.soundOn !== false; $('#tSnd', S.el).innerHTML = (on ? ICON.sound : ICON.mute) + `<span>${on ? 'Ton' : 'Stumm'}</span>`; if (!on) sound.silence(); }
-function applyEnv() { S.env = resolveEnv(); S.world.setEnv(S.env); S.envNextAt = performance.now() + envGap(); updEnvPanel(); if (S.group?.isHost) S.live?.sendEnv(S.group.id, S.env); }
+function applyEnv() { S.env = resolveEnv(); S.world.setEnv(S.env); S.envNextAt = performance.now() + envGap(); S.wxNextAt = performance.now() + wxGap(S.env.weather); updEnvPanel(); if (S.group?.isHost) S.live?.sendEnv(S.group.id, S.env); }
 // Gruppenfahrt: Start-Wetter für alle gleich (Auto-Wetter aus der Lobby-ID abgeleitet)
 function groupEnv(g) {
   const G = g.settings || {}, h = [...String(g.id)].reduce((a, c) => a * 31 + c.charCodeAt(0) >>> 0, 7) / 4294967296;
@@ -682,7 +682,8 @@ function groupEnv(g) {
 }
 const groupLocked = () => { if (S.envLead && !S.group) { flash('🌦️ Eigenes Wetter: folgt ' + S.envLeadName + ' nicht mehr', 2200); S.envLead = null; return false; } if (S.group && !S.group.isHost) { flash('👥 In der Gruppenfahrt bestimmt der Gastgeber Tageszeit und Wetter', 2200); return true; } if (S.group?.isHost) setTimeout(() => S?.live?.sendEnv(S.group.id, S.env), 50); return false; };
 // Auto: Tageszeit und Wetter wechseln während der Fahrt alle 10 bis 15 Minuten
-const envGap = () => (10 + Math.random() * 5) * 60e3;
+const envGap = () => (8 + Math.random() * 4) * 60e3;
+const BAD_WX = ['rain', 'fog', 'storm', 'snow'], wxGap = w => (BAD_WX.includes(w) ? 1.5 + Math.random() * 1.5 : 4 + Math.random() * 3) * 60e3;
 const TIMES = ['morning', 'day', 'evening', 'night'];
 // Aussehen des Trainingsbuddys
 const BUDDY_LOOK = { jersey: '#7b4fd6', bikeColor: '#f2f4f6', helmet: '#ffffff', skin: '#e3b18c', av: { pattern: 'stripes', jersey2: '#ffd23f', helmetStyle: 'aero', glasses: 'sport', bike: 'road' } };
@@ -691,12 +692,12 @@ const MPH = { emoFly: e => emoFly(e), /* auch für Party-Items */ flash: (t, ms)
 // Live-Status auf der Startkarte beim Mitfahren (zeigt, ob Verbindung steht und Daten fließen)
 function liveStatus() {
   if (performance.now() - (S.lsT || 0) < 1000) return; S.lsT = performance.now();
-  const e = S.el.querySelector('#liveSt'), L = S.live, st = !L ? 'wird vorbereitet …' : { off: 'wird vorbereitet …', connecting: 'wird verbunden …', on: 'verbunden', error: 'Verbindung gestört, neuer Versuch …', nologin: 'nicht angemeldet oder kein Online-Zugang', private: 'du bist auf „unsichtbar“ gestellt (Konto › Für andere sichtbar)' }[L.status] || L.status;
-  // LED oben rechts: grün verbunden, gelb verbindet, rot gestört (nur wenn online angemeldet)
+  const e = S.el.querySelector('#liveSt'), L = S.live, st = !L ? 'wird vorbereitet …' : { off: 'wird vorbereitet …', connecting: 'wird verbunden …', on: 'verbunden', error: 'Verbindung gestört, neuer Versuch …', standby: 'pausiert (Standby) – tippen, um neu zu verbinden', nologin: 'nicht angemeldet oder kein Online-Zugang', private: 'du bist auf „unsichtbar“ gestellt (Konto › Für andere sichtbar)' }[L.status] || L.status;
+  // LED oben rechts: grün verbunden, gelb verbindet, rot gestört, grau Standby (nur wenn online angemeldet)
   const led = S.el.querySelector('#liveLed');
   if (led) {
     const show = !!L && L.status !== 'nologin'; led.hidden = !show;
-    if (show) { led.dataset.st = L.status === 'on' ? 'on' : L.status === 'error' || L.status === 'private' ? 'bad' : 'wait'; S.el.querySelector('#liveLedN').textContent = L.status === 'on' && L.peers.size ? L.peers.size : ''; led.title = 'Live: ' + st + (L.status === 'on' ? ` · ${L.peers.size} echte Fahrer auf der Strecke · gesendet ${L.sent} · empfangen ${L.recv}` : ''); }
+    if (show) { led.dataset.st = L.status === 'on' ? 'on' : L.status === 'standby' ? 'off' : L.status === 'error' || L.status === 'private' ? 'bad' : 'wait'; S.el.querySelector('#liveLedN').textContent = L.status === 'on' && L.peers.size ? L.peers.size : ''; led.title = 'Live: ' + st + (L.status === 'on' ? ` · ${L.peers.size} echte Fahrer auf der Strecke · gesendet ${L.sent} · empfangen ${L.recv}` : ''); }
   }
   if (!e) return;
   e.textContent = 'Live: ' + st + (L?.status === 'on' ? ` · gesendet ${L.sent} · empfangen ${L.recv} · ${L.peers.size} ${L.peers.size === 1 ? 'Fahrer' : 'Fahrer'} auf der Strecke` : '');
@@ -715,7 +716,7 @@ function cycleWeather() {
   if (S.group && !S.group.isHost) { flash('In der Gruppenfahrt bestimmt der Gastgeber das Wetter', 2000); return; }
   // Reihenfolge: Auto → feste Einstellungen … → wieder Auto
   const isAuto = (sel.time || 'auto') === 'auto' && (sel.weather || 'auto') === 'auto', i = isAuto ? -1 : WCYCLE.findIndex(([t, w]) => t === S.env.time && w === S.env.weather);
-  if (!isAuto && i === WCYCLE.length - 1) { sel.time = 'auto'; sel.weather = 'auto'; saveSel(); S.env = resolveEnv(); S.envNextAt = null; S.world.setEnv(S.env); updEnvPanel(); if (S.group?.isHost) S.live?.sendEnv(S.group.id, S.env); flash('🌦️ Auto: Wetter und Tageszeit wechseln von selbst', 2000); return; }
+  if (!isAuto && i === WCYCLE.length - 1) { sel.time = 'auto'; sel.weather = 'auto'; saveSel(); S.env = resolveEnv(); S.envNextAt = null; S.wxNextAt = null; S.world.setEnv(S.env); updEnvPanel(); if (S.group?.isHost) S.live?.sendEnv(S.group.id, S.env); flash('🌦️ Auto: Wetter und Tageszeit wechseln von selbst', 2000); return; }
   const [time, weather] = WCYCLE[i + 1];
   S.env = { time, weather }; sel.time = time; sel.weather = weather; saveSel(); S.world.setEnv(S.env); updEnvPanel(); if (S.group?.isHost) S.live?.sendEnv(S.group.id, S.env);
   flash('🌦️ ' + ENV_L[time] + ', ' + ENV_L[weather], 1600);
@@ -731,19 +732,27 @@ function envCycle() {
   if (S?.envLead) return; // folgt einem anderen Fahrer
   const G = S?.group?.settings, autoT = ((G ? G.time : sel.time) || 'auto') === 'auto', autoW = ((G ? G.weather : sel.weather) || 'auto') === 'auto';
   if (S?.group && !S.group.isHost) return; // Gruppenfahrt: nur der Gastgeber wechselt, die anderen folgen per Nachricht
-  if (!S || (!autoT && !autoW) || S.route.theme.moon || S.route.theme.underwater || performance.now() < (S.envNextAt ??= performance.now() + envGap())) return;
-  S.envNextAt = performance.now() + envGap();
-  const env = { ...S.env };
-  if (autoT) env.time = TIMES[(TIMES.indexOf(env.time) + 1) % 4];
-  if (autoW) { const opts = ['clear', 'clear', 'clear', 'clear', 'cloudy', 'cloudy', 'cloudy', 'rain', 'rain', 'fog', 'storm', 'snow'].filter(w => w !== env.weather); env.weather = opts[Math.floor(Math.random() * opts.length)]; }
+  if (!S || (!autoT && !autoW) || S.route.theme.moon || S.route.theme.underwater) return;
+  // Tageszeit und Wetter wechseln getrennt: die Tageszeit alle 8–12 min, das Wetter öfter.
+  // Schönes Wetter hält 4–7 min, schlechtes (Regen, Nebel, Gewitter, Schnee) nur 1,5–3 min, danach klart es meist auf.
+  const now = performance.now(), env = { ...S.env }; let msg = '';
+  S.envNextAt ??= now + envGap(); S.wxNextAt ??= now + wxGap(env.weather);
+  if (autoT && now >= S.envNextAt) { S.envNextAt = now + envGap(); env.time = TIMES[(TIMES.indexOf(env.time) + 1) % 4]; msg = { morning: '🌅 Der Morgen bricht an', day: '☀️ Es wird Tag', evening: '🌇 Abendstimmung', night: '🌙 Die Nacht bricht herein' }[env.time]; }
+  if (autoW && now >= S.wxNextAt) {
+    const bad = BAD_WX.includes(env.weather);
+    const opts = bad ? ['clear', 'clear', 'clear', 'cloudy', 'cloudy'] : ['clear', 'clear', 'cloudy', 'cloudy', 'cloudy', 'rain', 'rain', 'fog', 'storm', 'snow'].filter(w => w !== env.weather);
+    env.weather = opts[Math.floor(Math.random() * opts.length)]; S.wxNextAt = now + wxGap(env.weather);
+    msg += (msg ? ' · ' : '🌦️ ') + { clear: 'klarer Himmel', cloudy: 'Wolken ziehen auf', rain: 'es fängt an zu regnen', fog: 'Nebel zieht auf', storm: 'ein Gewitter zieht auf', snow: 'es beginnt zu schneien' }[env.weather];
+  }
+  if (!msg) return;
   S.env = env; S.world.setEnv(env); updEnvPanel(); if (S.group?.isHost) S.live?.sendEnv(S.group.id, env);
-  flash({ morning: '🌅 Der Morgen bricht an', day: '☀️ Es wird Tag', evening: '🌇 Abendstimmung', night: '🌙 Die Nacht bricht herein' }[env.time] + (autoW ? ' · ' + { clear: 'klarer Himmel', cloudy: 'Wolken ziehen auf', rain: 'es fängt an zu regnen', fog: 'Nebel zieht auf' }[env.weather] : ''), 3000);
+  flash(msg, 3000);
 }
 function updEnvPanel() {
   const el = S.el;
   for (const b of $('#envTime', el).children) b.setAttribute('aria-pressed', String(b.dataset.v === (sel.time || 'auto')));
   for (const b of $('#envWeather', el).children) b.setAttribute('aria-pressed', String(b.dataset.v === (sel.weather || 'auto')));
-  $('#envNow', el).textContent = `Jetzt: ${ENV_L[S.env.time]}, ${ENV_L[S.env.weather]}${(sel.time || 'auto') === 'auto' || (sel.weather || 'auto') === 'auto' ? ' · Auto wechselt alle 10 bis 15 Minuten' : ''}`;
+  $('#envNow', el).textContent = `Jetzt: ${ENV_L[S.env.time]}, ${ENV_L[S.env.weather]}${(sel.time || 'auto') === 'auto' || (sel.weather || 'auto') === 'auto' ? ' · Auto wechselt: Wetter alle paar Minuten, Tageszeit alle 8 bis 12 Minuten' : ''}`;
 }
 
 /* ---------- Große Karte und Beamen ---------- */
@@ -1428,7 +1437,7 @@ function hud() {
   $('#hHr', el).textContent = live.heart ?? '--'; $('#hCad', el).textContent = live.cadence != null ? Math.round(live.cadence) : '--';
   $('#hSpd', el).textContent = f(S.v * 3.6); $('#hDist', el).textContent = f(S.odo / 1000, 1);
   sound.update({ v: S.v, cad: live.cadence, hr: live.heart, power: p3, ftp: profile.ftp, theme: R.themeKey, tunnel: !!R.tunnelAt(S.dist, 15), surface: R.mixed ? R.surfaceAt(S.dist) : R.surface, fauna: S.world.faunaNear?.(S.dist), riding: S.state === 'riding', weather: S.env.weather, night: S.env.time === 'night' });
-  $('#hTime', el).textContent = fmtT(S.t); $('#hTimeL', el).textContent = S.state === 'paused' ? 'Pause' : S.state === 'auto' ? 'Auto-Pause' : 'Zeit';
+  { const ht = $('#hTime', el), ps = S.state === 'paused' || S.state === 'auto'; ht.textContent = (ps ? '⏸ ' : '') + fmtT(S.t); ht.classList.toggle('paused', ps); }
   $('#hAsc', el).textContent = Math.round(S.asc);
   // Zweite Zeile: Schnitt, NP, Arbeit, Kalorien, XP
   const n = S.samples.length, avg = n ? S.samples.reduce((a, s) => a + s.p, 0) / n : 0, np = S.np.n ? Math.pow(S.np.s4 / S.np.n, .25) : avg;
@@ -1535,11 +1544,11 @@ function woHud(el, f) {
 // Intervall-Liste im Workout-Widget: zwei gefahrene (Ø-Watt und ✓/✗), das aktuelle mit Fortschrittsbalken und die nächsten
 // (Dauer, Watt, bei vorgegebener Trittfrequenz „@ 85–95 rpm“)
 function segCheck(g, i, st) {
-  // Geschafft = zum Großteil gefahren (mind. 70 % der Zeit) und erkennbar angestrengt. Großzügig: Wer im Schnitt
+  // Geschafft = zum Großteil gefahren (mind. 75 % der Zeit) und erkennbar angestrengt. Großzügig: Wer im Schnitt
   // mindestens 85 % der Ziel-Watt getreten hat, hat die Stufe geschafft – auch wenn es zwischendurch mal daneben lag.
   // Sonst: nicht zu lange außerhalb des Ziels (Watt ±15 %, Trittfrequenz ±10): höchstens 30 s am Stück, höchstens 40 % der Zeit.
   const secs = new Set(S.samples.filter(x => x.wt != null && x.wt >= st && x.wt < st + g.dur && (x.p > 0 || x.cad > 0)).map(x => x.wt));
-  if (secs.size < g.dur * .7) return false;
+  if (secs.size < g.dur * .75) return false;
   if (g.a == null) return true;
   const ps = S.samples.filter(x => x.wt != null && x.wt >= st + 8 && x.wt < st + g.dur && x.tg);
   if (ps.length < 5) return true;

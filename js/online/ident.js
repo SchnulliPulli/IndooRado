@@ -18,7 +18,8 @@ let keys = null, regFor = '', regP = null;
 async function register(sid) {
   if (!keys) keys = await crypto.subtle.generateKey(ALG, false, ['sign', 'verify']);
   const pub = b64(await crypto.subtle.exportKey('spki', keys.publicKey));
-  const { data, error } = await (await client()).rpc('live_register', { p_sid: sid, p_pub: pub });
+  // mit Zeitlimit: eine hängende Anfrage bliebe sonst als gemerktes Versprechen für immer offen (Lobby verbindet nie mehr)
+  const { data, error } = await Promise.race([(await client()).rpc('live_register', { p_sid: sid, p_pub: pub }), new Promise((_, j) => setTimeout(() => j(new Error('Sitzungsanmeldung: keine Antwort')), 10000))]);
   if (error) { if (error.code === 'PGRST202' || /could not find the function|schema cache/i.test(error.message || '')) return 'missing'; throw error; }
   return data;
 }
@@ -62,7 +63,7 @@ async function flush() {
   const batch = want; want = new Map(); wantT = 0;
   const sids = [...batch.keys()].slice(0, 60);
   let rows = [];
-  try { const { data, error } = await (await client()).rpc('live_who', { p_sids: sids }); if (!error) rows = data || []; } catch (e) { }
+  try { const { data, error } = await Promise.race([(await client()).rpc('live_who', { p_sids: sids }), new Promise((_, j) => setTimeout(() => j(new Error('timeout')), 10000))]); if (!error) rows = data || []; } catch (e) { }
   for (const r of rows) {
     try { who.set(r.sid, { uid: r.user_id, name: String(r.name ?? '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 30) || 'Fahrer', key: await crypto.subtle.importKey('spki', unb64(r.pubkey), ALG, false, ['verify']), at: Date.now() }); } catch (e) { }
   }
@@ -120,7 +121,8 @@ export function openCached(env, claimed, onDone) {
   if (v === 'pending') return undefined;
   if (v !== undefined) return v;
   cache.set(k, 'pending');
-  open(env, { claimed }).then(r => { cache.set(k, r); if (cache.size > 600) for (const x of [...cache.keys()].slice(0, 200)) cache.delete(x); onDone?.(); });
+  // Nicht bestätigt (evtl. nur kurz keine Antwort vom Server): nach 20 s erneut prüfen, statt den Fahrer dauerhaft auszublenden
+  open(env, { claimed }).catch(() => null).then(r => { cache.set(k, r); if (!r) setTimeout(() => { if (cache.get(k) === null) { cache.delete(k); onDone?.(); } }, 20000); if (cache.size > 600) for (const x of [...cache.keys()].slice(0, 200)) cache.delete(x); onDone?.(); });
   return undefined;
 }
 export const clearCache = () => cache.clear();

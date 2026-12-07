@@ -1,9 +1,10 @@
 // Live-Mitfahrer: ein privater Realtime-Kanal je Strecke (nur angemeldete Nutzer, siehe Regeln in Datenbankschema).
 // Jeder sendet einmal pro Sekunde Position, Tempo, W/kg und Aussehen. Keine Nutzer-ID, kein Puls, keine E-Mail.
 // Alles Empfangene wird streng geprüft, bevor es angezeigt wird (fremde Daten sind nie vertrauenswürdig).
-import { online, client, loggedIn, access, realtimeAuth } from './client.js';
+import { online, client, loggedIn, access, realtimeAuth, withTimeout } from './client.js';
+import { bus } from '../util.js';
 
-import { sid, identReady } from './presence.js'; // dieselbe zufällige Sitzungs-ID wie in der Lobby (Gastgeber erkennbar)
+import { sid, identReady, NET, noteFail, noteOk } from './presence.js'; // dieselbe zufällige Sitzungs-ID wie in der Lobby (Gastgeber erkennbar)
 import * as ID from './ident.js';
 const COLOR = /^#[0-9a-f]{6}$/i;
 const col = (c, d) => COLOR.test(c || '') ? c : d;
@@ -25,15 +26,18 @@ export function clean(m) {
 }
 
 export function joinRoute(routeId, me) {
-  const peers = new Map(); let ch = null, timer = null, sweep = null, closed = false;
+  const peers = new Map(); let ch = null, timer = null, sweep = null, closed = false, offSb = null, restart = null;
   const api = { peers, status: 'off', sent: 0, recv: 0, sendNow() { }, onChange: null, onEnv: null, onStatus: null, // Gezielte Nachrichten an einen Mitspieler (Ride On, Duell-Herausforderung)
     async emit(t, to, data = {}) { try { ch?.send({ type: 'broadcast', event: 'mp', payload: await ID.seal({ ...data, t, to }, sid) }); } catch (e) { } },
     onMp: null,
-    async sendEnv(gid, env) { try { ch?.send({ type: 'broadcast', event: 'env', payload: await ID.seal({ gid, env }, sid) }); } catch (e) { } }, leave() { closed = true; clearInterval(timer); clearInterval(sweep); const c = ch; if (c) client().then(sb => sb.removeChannel(c)).catch(() => { }); peers.clear(); } };
+    async sendEnv(gid, env) { try { ch?.send({ type: 'broadcast', event: 'env', payload: await ID.seal({ gid, env }, sid) }); } catch (e) { } }, leave() { closed = true; offSb?.(); clearInterval(timer); clearInterval(sweep); const c = ch; if (c) client().then(sb => sb.removeChannel(c)).catch(() => { }); peers.clear(); } };
   if (!loggedIn() || !access().ok) { api.status = 'nologin'; return api; }
   if (online.profile?.public_profile === false || online.profile?.stealth) { api.status = 'private'; return api; } // privat bzw. unsichtbar: nicht senden
-  (async () => {
-    const sb = await client(); await realtimeAuth(); await identReady(); if (closed) return;
+  const boot = async () => {
+    if (NET.standby) { api.status = 'standby'; api.onStatus?.('standby'); return; }
+    let sb; try { sb = await client(); await withTimeout(realtimeAuth(), 10000, 'Anmeldung'); await withTimeout(identReady(), 15000, 'Sitzung'); }
+    catch (e) { if (closed) return; console.warn('Live:', e.message); noteFail('Fahrt'); api.status = NET.standby ? 'standby' : 'error'; api.onStatus?.(api.status); if (!NET.standby) setTimeout(() => { if (!closed && !ch) boot(); }, 12000); return; }
+    if (closed) return;
     const topic = 'ride:' + String(routeId).replace(/[^\w:-]/g, '').slice(0, 60);
     // Die Bibliothek gibt einen noch offenen (oder gerade schließenden) Kanal gleichen Namens zurück, statt einen neuen anzulegen.
     // Darum einen alten Kanal dieser Strecke erst vollständig entfernen, sonst scheitert das Beitreten still.
@@ -67,6 +71,8 @@ export function joinRoute(routeId, me) {
       api.onEnv?.(m.gid, { time: m.env.time, weather: m.env.weather }, m.from);
     });
     };
+    // Standby (zu viele Fehlversuche): Kanal schließen und warten; beim Fortsetzen (Tipp auf den grauen Punkt) frisch beitreten
+    restart = async () => { if (closed) return; clearInterval(timer); await purge(); await withTimeout(realtimeAuth(), 10000).catch(() => { }); if (closed || NET.standby) return; ch = mk(); setSt('connecting'); sub(); };
     await purge(); if (closed) return;
     ch = mk();
     const setSt = st => { api.status = st; api.onStatus?.(st); };
@@ -75,7 +81,7 @@ export function joinRoute(routeId, me) {
     const sub = () => { const c = ch; let failed = false; try { c.subscribe(async (st, err) => {
       if (closed || c !== ch) return; // veralteter Kanal (nach Neuaufbau) oder Fahrt beendet
       if (st === 'SUBSCRIBED') {
-        setSt('on'); clearInterval(timer); failed = false; import('./connlog.js').then(L => L.log('ok', 'Fahrt', 'Fahrt-Kanal verbunden'));
+        setSt('on'); clearInterval(timer); failed = false; noteOk(); import('./connlog.js').then(L => L.log('ok', 'Fahrt', 'Fahrt-Kanal verbunden'));
         try { await ch.track({ since: Date.now() }); } catch (e) { }
         // Allein auf der Strecke: nur alle 10 s senden (spart Echtzeit-Nachrichten), sobald jemand dazukommt: jede Sekunde
         let n = 0; const others = () => { try { return Object.keys(ch.presenceState?.() || {}).some(k => k !== sid); } catch (e) { return true; } };
@@ -85,11 +91,17 @@ export function joinRoute(routeId, me) {
       } else if ((st === 'CHANNEL_ERROR' || st === 'TIMED_OUT' || st === 'CLOSED') && !failed) {
         failed = true; clearInterval(timer); setSt('error'); import('./connlog.js').then(L => L.log('bad', 'Fahrt', 'Fahrt-Kanal: ' + st + (err ? ' – ' + err.message : ''))); if (err) console.warn('Live:', st, err.message);
         // Erst abwarten: meist verbindet die Bibliothek den Kanal selbst wieder. Nur einen weiterhin toten Kanal ersetzen.
-        setTimeout(async () => { if (closed || c !== ch) return; if (c.state === 'joined') { failed = false; return; } await purge(); await realtimeAuth().catch(() => { }); if (closed) return; ch = mk(); sub(); }, 12000);
+        setTimeout(async () => { if (closed || c !== ch) return; if (c.state === 'joined') { failed = false; return; } noteFail('Fahrt'); if (NET.standby) return; await purge(); await realtimeAuth().catch(() => { }); if (closed) return; ch = mk(); sub(); }, 12000);
       }
-    }); } catch (e) { setSt('error'); console.warn('Live:', e.message); setTimeout(async () => { if (closed) return; await purge(); ch = mk(); sub(); }, 5000); } };
+    }); } catch (e) { setSt('error'); console.warn('Live:', e.message); setTimeout(async () => { if (closed || NET.standby) return; noteFail('Fahrt'); await purge(); ch = mk(); sub(); }, 5000); } };
     sub();
     sweep = setInterval(() => { let c = false; for (const [k, p] of peers) if (performance.now() - p.t > 30000) { peers.delete(k); c = true; } if (c) api.onChange?.(); }, 3000);
-  })().catch(e => console.warn('Live:', e.message));
+  };
+  boot().catch(e => console.warn('Live:', e.message));
+  offSb = bus.on('netstandby', async on => {
+    if (closed) return;
+    if (on) { clearInterval(timer); const c = ch; ch = null; api.status = 'standby'; api.onStatus?.('standby'); if (c) client().then(sb => withTimeout(sb.removeChannel(c), 4000)).catch(() => { }); }
+    else if (restart) restart(); else boot().catch(() => { });
+  });
   return api;
 }

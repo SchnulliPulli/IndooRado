@@ -268,6 +268,7 @@ span.badge{display:inline-flex;padding:5px 10px;font-weight:600}span.badge svg{w
 .liveled i{width:11px;height:11px;border-radius:50%;background:#f5c542;box-shadow:0 0 8px #f5c542;animation:ledblink 1s infinite}
 .liveled[data-st=on] i{background:#3ddc84;box-shadow:0 0 10px #3ddc84;animation:none}
 .liveled[data-st=bad] i{background:#ef4458;box-shadow:0 0 10px #ef4458}
+.liveled[data-st=off] i{background:#8a96a3;box-shadow:none;animation:none}
 .liveled span:empty{display:none}
 @keyframes ledblink{50%{opacity:.35}}
 @media(max-width:700px){.liveled{top:76px;right:10px;padding:5px 8px}}
@@ -1871,6 +1872,9 @@ html.kbpage body { padding-bottom: var(--kb, 0px); }
 /* Orangener Punkt oben: keine Verbindung zum Server (wird still neu aufgebaut) */
 .conndot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #ff9f1a; box-shadow: 0 0 0 3px rgba(255,159,26,.25); margin: 0 4px; align-self: center; flex: none; animation: conndot 1.6s ease-in-out infinite; }
 .conndot[hidden] { display: none; }
+.conndot { cursor: pointer; position: relative; }
+.conndot::after { content: ''; position: absolute; inset: -10px; } /* größere Tippfläche */
+.conndot.standby { background: #8a96a3; box-shadow: 0 0 0 3px rgba(138,150,163,.3); animation: none; }
 @keyframes conndot { 50% { opacity: .45; } }
 /* Doppeltipp auf Strecken ohne Zoomen/Verzögerung */
 .ritem, .rcard { touch-action: manipulation; }
@@ -2388,3 +2392,8 @@ body.is-admin[data-abuse]:not([data-abuse=""]) .admintab::after{content:'';posit
 .gmwell>div>span{font-size:1.05em}
 #fdGarmin{margin:4px 0 8px}
 .fdsug{margin-top:2px}
+/* Fahrzeit klein über der Wattzahl (eigene Zeit-Box entfällt, Watt-Anzeige steht mittig) */
+.hbox.main .htime{display:block;font-size:13px;line-height:1.1;font-weight:700;color:var(--soft);letter-spacing:.02em;position:relative;white-space:nowrap}
+.hbox.main .htime.paused{color:#ffb547}
+.hbox.main.ringed .htime{font-size:max(9px,8.5cqw);margin-top:9cqw}
+.hbox.main.ringed .htime+b#hPw{margin-top:0}

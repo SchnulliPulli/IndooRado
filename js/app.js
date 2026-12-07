@@ -618,13 +618,22 @@ init();
   // (gezählt ab dem Wiederöffnen der App) der Hinweis unten. Ist die Verbindung wieder da: kurze Meldung, Punkt weg.
   const dot = document.createElement('span'); dot.className = 'conndot'; dot.hidden = true; dot.title = 'Keine Verbindung zum Server – wird neu aufgebaut'; dot.setAttribute('aria-label', dot.title);
   (document.querySelector('.loginbtn') || document.querySelector('.ridebtn'))?.before(dot);
+  dot.setAttribute('role', 'button'); dot.tabIndex = 0;
+  const retry = async () => { const PR = await import('./online/presence.js'); toast(PR.NET.standby ? '🌐 Verbinde neu …' : '🌐 Neuer Verbindungsversuch …', 2000); lostSince = Date.now(); await PR.resume(); };
+  dot.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); retry(); });
+  dot.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); retry(); } });
   let lostSince = 0;
   bus.on('presence', async () => { const PR = await import('./online/presence.js'); if (PR.P.ready) window.__wasReady = true; });
   document.addEventListener('visibilitychange', () => { lostSince = 0; });
   setInterval(async () => {
     const PR = await import('./online/presence.js'), O = await import('./online/client.js');
     if (!dot.isConnected) (document.querySelector('.loginbtn') || document.querySelector('.ridebtn'))?.before(dot);
-    if (!O.loggedIn() || !window.__wasReady) { dot.hidden = true; return; }
+    if (!O.loggedIn()) { dot.hidden = true; return; }
+    // Standby (in der Fahrt nach mehreren Fehlversuchen): grauer Punkt, Tippen startet neue Versuche
+    const sb = PR.NET.standby; dot.classList.toggle('standby', sb);
+    const tt = sb ? 'Online im Standby – tippen, um neu zu verbinden' : 'Keine Verbindung zum Server – wird neu aufgebaut (tippen: sofort neu versuchen)'; if (dot.title !== tt) { dot.title = tt; dot.setAttribute('aria-label', tt); }
+    if (sb) { dot.hidden = false; if (!nb.hidden && nb.classList.contains('srv')) hide(); return; }
+    if (!window.__wasReady) { dot.hidden = true; return; }
     if (PR.P.ready) { if (!nb.hidden && nb.classList.contains('off')) back(); if (lost && !nb.hidden && nb.classList.contains('srv')) { hide(); toast('✓ Verbindung zum Server wiederhergestellt', 2500); } lost = 0; lostSince = 0; dot.hidden = true; return; }
     if (document.hidden || !navigator.onLine) { lostSince = 0; return; }
     if (!lostSince) lostSince = Date.now();
