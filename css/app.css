@@ -2395,5 +2395,18 @@ body.is-admin[data-abuse]:not([data-abuse=""]) .admintab::after{content:'';posit
 /* Fahrzeit klein über der Wattzahl (eigene Zeit-Box entfällt, Watt-Anzeige steht mittig) */
 .hbox.main .htime{display:block;font-size:13px;line-height:1.1;font-weight:700;color:var(--soft);letter-spacing:.02em;position:relative;white-space:nowrap}
 .hbox.main .htime.paused{color:#ffb547}
-.hbox.main.ringed .htime{font-size:max(9px,8.5cqw);margin-top:9cqw}
-.hbox.main.ringed .htime+b#hPw{margin-top:0}
+.hbox.main.ringed .htime{position:absolute;left:0;right:0;top:25%;text-align:center;font-size:max(9px,7.5cqw);line-height:1;margin:0}
+/* Zahlen kompakt untereinander (die Zeit sitzt frei darüber), damit nichts auf die Skala rutscht */
+.hbox.main.ringed b#hPw{font-size:28cqw!important;line-height:.9;margin-top:10cqw}
+.hbox.main.ringed>span{line-height:1.05;margin-top:.5cqw}
+.hbox.main.ringed .prz{line-height:1;margin-top:0;font-size:max(8px,5.6cqw)}
+/* Startseite: anstehende Plan-Einheit direkt starten */
+.card.nextgo{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-left:4px solid var(--acc,#ff6a3d)}
+.card.nextgo b{font-size:18px}
+.card.nextgo .btn{flex:none}
+@media(max-width:560px){.card.nextgo .btn{width:100%;justify-content:center}}
+/* Intervall-Liste: kommende antippen zum Überspringen/Streichen */
+.wo-list .wl.skippable{cursor:pointer}
+.wo-list .wl.skippable:hover{background:rgba(255,255,255,.06)}
+.wo-list .wl.skipask{background:rgba(239,68,88,.22);outline:1px solid rgba(239,68,88,.6)}
+.wo-list .wlskip{color:#ff8a96;font-size:12px}

@@ -385,6 +385,18 @@ function bindUi() {
   $('#woM', el).onclick = () => { S.wOff = clamp(S.wOff - 2, -40, 40); };
   $('#woP', el).onclick = () => { S.wOff = clamp(S.wOff + 2, -40, 40); };
   $('#woSkip', el).onclick = () => { const w = woAt(S.wo, S.wT); if (w && !w.done) S.wT += w.left + .01; };
+  // Intervalle gezielt überspringen: in der Liste ein Intervall antippen, dann noch einmal zur Bestätigung.
+  // Das laufende wird übersprungen, kommende werden aus dieser Fahrt gestrichen (kommen also nicht mehr).
+  $('#woList', el).onclick = e => {
+    const r = e.target.closest('[data-wl]'); if (!r || !S.wo) return; e.stopPropagation();
+    const i = +r.dataset.wl, w = woAt(S.wo, S.wT); if (!w || w.done || i < w.i) return;
+    if (S.skipAsk !== i) { S.skipAsk = i; clearTimeout(S.skipT); S.skipT = setTimeout(() => { S.skipAsk = null; }, 3500); return; }
+    S.skipAsk = null; clearTimeout(S.skipT);
+    if (i === w.i) { S.wT += w.left + .01; flash('⏭️ Intervall übersprungen', 1400); return; }
+    if (S.wo.segs.length <= 1) return;
+    const g = S.wo.segs[i]; S.wo = { ...S.wo, segs: S.wo.segs.filter((_, j) => j !== i) }; S.wi = null; // Kopie: das gespeicherte Workout bleibt unverändert
+    flash(`🗑️ Intervall gestrichen (${fmtT(g.dur)}${g.a == null ? '' : ' · ' + Math.round((g.a + g.b) / 2 * profile.ftp * (1 + S.wOff / 100)) + ' W'})`, 1800);
+  };
   $('#tSnd', el).onclick = toggleSound;
   $('#tSet', el).onclick = () => rideSettings();
   $('#tRideOn', el).onclick = giveRideOn;
@@ -1564,7 +1576,7 @@ function segRatio(g, st) { const ps = S.samples.filter(x => x.wt != null && x.wt
 function woList(el, wo, wi, ftp, k) {
   const box = $('#woList', el); if (!box) return;
   const cur = wi && !wi.done ? wi.i : wo.segs.length, small = S.el.clientWidth < 700;
-  const key = cur + '|' + S.wOff + '|' + small;
+  const key = cur + '|' + S.wOff + '|' + small + '|' + wo.segs.length + '|' + (S.skipAsk ?? '');
   if (box.dataset.k !== key) {
     box.dataset.k = key;
     // Ø-Leistung und Bewertung abgeschlossener Intervalle (einmal je Intervall; zurückgesprungen = neu bewerten)
@@ -1579,8 +1591,9 @@ function woList(el, wo, wi, ftp, k) {
     for (let i = from; i < to; i++) {
       const g = wo.segs[i], f = g.a == null ? null : (g.a + g.b) / 2, cls = i < cur ? 'done' : i === cur ? 'now' : '';
       const cad = g.cad ? `<em>@ ${g.cad - 5}–${g.cad + 5} rpm</em>` : '';
-      const res = i < cur ? `${avg[i] != null ? 'Ø ' + avg[i] : ''}${ok[i] === true ? ' <b class="wlok" title="geschafft">✓</b>' : ok[i] === false ? ' <b class="wlno" title="zu lange außerhalb des Ziels">✗</b>' : ''}` : '';
-      h += `<div class="wl ${cls}"><i style="background:${f == null ? '#8a96a3' : zoneColor(f)}">${zn(f)}</i><span>${fmtT(g.dur)}</span><b>${W(g)}${g.a == null ? '' : '<small>W</small>'}${cad}</b><span class="wlc">${res}</span>${i === cur ? '<u class="wlp"></u>' : ''}</div>`;
+      const res = S.skipAsk === i && i >= cur ? `<b class="wlskip">${i === cur ? 'Überspringen?' : 'Streichen?'}</b>` : i < cur ? `${avg[i] != null ? 'Ø ' + avg[i] : ''}${ok[i] === true ? ' <b class="wlok" title="geschafft">✓</b>' : ok[i] === false ? ' <b class="wlno" title="zu lange außerhalb des Ziels">✗</b>' : ''}` : '';
+      const ask = S.skipAsk === i && i >= cur;
+      h += `<div class="wl ${cls}${i >= cur ? ' skippable' : ''}${ask ? ' skipask' : ''}" data-wl="${i}"${i >= cur ? ` title="${i === cur ? 'Tippen: dieses Intervall überspringen' : 'Tippen: dieses Intervall streichen'}"` : ''}><i style="background:${f == null ? '#8a96a3' : zoneColor(f)}">${zn(f)}</i><span>${fmtT(g.dur)}</span><b>${W(g)}${g.a == null ? '' : '<small>W</small>'}${cad}</b><span class="wlc">${res}</span>${i === cur ? '<u class="wlp"></u>' : ''}</div>`;
     }
     if (to < wo.segs.length) h += `<div class="wl more">+${wo.segs.length - to} weitere</div>`;
     box.innerHTML = h;
