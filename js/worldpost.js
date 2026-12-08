@@ -1,0 +1,123 @@
+// Nachbearbeitung („Post-Processing“) wie in PC-/Konsolenspielen: Bloom (Leuchten heller Stellen), Farbstimmung
+// pro Strecke, Vignette und im Sprint Tempolinien am Bildrand. Nur auf „Hoch“ und „Ultra“, abschaltbar.
+// Die Szene wird linear in ein Float-Ziel gerendert; Tonemapping (ACES) und sRGB macht hier der Abschluss-Shader.
+// Der Himmel schreibt Alpha 0 und wird unverändert übernommen (er war schon immer „roh“ auf dem Bildschirm).
+import * as THREE from 'three';
+
+// Farbstimmung: tint (Multiplikator), sat (Sättigung), con (Kontrast), warm (+ wärmer / − kühler), bloom (Stärke)
+export const GRADES = {
+  tuscany: { tint: [1.05, 1.0, .9], sat: 1.08, con: 1.04, bloom: .5 },
+  lavender: { tint: [1.03, .97, 1.05], sat: 1.1, con: 1.02, bloom: .55 },
+  sakura: { tint: [1.04, .98, 1.02], sat: 1.06, con: 1.0, bloom: .6 },
+  desert: { tint: [1.07, 1.0, .86], sat: 1.05, con: 1.06, bloom: .45 },
+  egypt: { tint: [1.08, 1.0, .85], sat: 1.06, con: 1.06, bloom: .45 },
+  savanna: { tint: [1.07, .99, .87], sat: 1.08, con: 1.05, bloom: .45 },
+  fjord: { tint: [.94, 1.0, 1.07], sat: .95, con: 1.05, bloom: .35 },
+  viking: { tint: [.93, .99, 1.06], sat: .9, con: 1.08, bloom: .3 },
+  winter: { tint: [.95, 1.0, 1.08], sat: .92, con: 1.03, bloom: .45 },
+  himalaya: { tint: [.96, 1.0, 1.06], sat: .95, con: 1.06, bloom: .45 },
+  glacier: { tint: [.94, 1.0, 1.08], sat: .95, con: 1.04, bloom: .45 },
+  jungle: { tint: [.97, 1.04, .94], sat: 1.15, con: 1.05, bloom: .35 },
+  tropical: { tint: [1.0, 1.03, 1.0], sat: 1.15, con: 1.04, bloom: .45 },
+  pirate: { tint: [1.03, 1.02, .96], sat: 1.12, con: 1.04, bloom: .45 },
+  coast: { tint: [.99, 1.01, 1.03], sat: 1.08, con: 1.03, bloom: .4 },
+  candy: { tint: [1.04, .98, 1.04], sat: 1.22, con: 1.0, bloom: .7 },
+  mushroom: { tint: [1.03, .97, 1.05], sat: 1.18, con: 1.02, bloom: .7 },
+  clouds: { tint: [1.02, 1.0, 1.03], sat: 1.0, con: .98, bloom: .75 },
+  lava: { tint: [1.1, .96, .86], sat: 1.12, con: 1.1, bloom: .9 },
+  dino: { tint: [1.03, 1.03, .92], sat: 1.1, con: 1.06, bloom: .4 },
+  space: { tint: [.96, .98, 1.08], sat: 1.05, con: 1.1, bloom: .85 },
+  moon: { tint: [.97, .99, 1.04], sat: .8, con: 1.12, bloom: .6 },
+  deepsea: { tint: [.88, 1.02, 1.1], sat: 1.05, con: 1.02, bloom: .8 },
+  medieval: { tint: [1.04, 1.0, .92], sat: .98, con: 1.06, bloom: .35 },
+  rome: { tint: [1.06, 1.0, .9], sat: 1.04, con: 1.05, bloom: .45 },
+  autumn: { tint: [1.07, .99, .88], sat: 1.12, con: 1.05, bloom: .4 },
+  wonders: { tint: [1.03, 1.0, .96], sat: 1.08, con: 1.04, bloom: .5 },
+};
+const DEF = { tint: [1.01, 1.0, .98], sat: 1.06, con: 1.03, bloom: .4 };
+export const gradeFor = key => GRADES[key] || DEF;
+
+const VERT = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
+// Abbildung linear → Bildschirm wie im Renderer (ACES Filmic von three.js, dann sRGB); Himmel (Alpha 0) bleibt roh
+const MAP = `
+vec3 pRRT(vec3 v){ vec3 a = v*(v+0.0245786)-0.000090537; vec3 b = v*(0.983729*v+0.4329510)+0.238081; return a/b; }
+vec3 pAces(vec3 c){ const mat3 I = mat3(vec3(0.59719,0.07600,0.02840),vec3(0.35458,0.90834,0.13383),vec3(0.04823,0.01566,0.83777));
+  const mat3 O = mat3(vec3(1.60475,-0.10208,-0.00327),vec3(-0.53108,1.10813,-0.07276),vec3(-0.07367,-0.00605,1.07602));
+  c *= expo/0.6; c = I*c; c = pRRT(c); c = O*c; return clamp(c,0.0,1.0); }
+vec3 pSrgb(vec3 c){ return mix(c*12.92, pow(c, vec3(1.0/2.4))*1.055-0.055, step(vec3(0.0031308), c)); }
+vec3 pDisp(vec4 s){ vec3 m = pSrgb(pAces(max(s.rgb, 0.0))); return mix(s.rgb, m, clamp(s.a, 0.0, 1.0)); }`;
+
+export class Post {
+  constructor(renderer, themeKey, opt = {}) {
+    this.r = renderer; this.g = gradeFor(themeKey); this.ok = true;
+    const ms = opt.aa ? 4 : 0, hf = { type: THREE.HalfFloatType, depthBuffer: true, samples: ms };
+    this.rt = new THREE.WebGLRenderTarget(4, 4, hf);
+    const lo = { type: THREE.HalfFloatType, depthBuffer: false };
+    this.b1 = new THREE.WebGLRenderTarget(4, 4, lo); this.b2 = new THREE.WebGLRenderTarget(4, 4, lo);
+    this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); this.quad.frustumCulled = false;
+    this.qs = new THREE.Scene(); this.qs.add(this.quad);
+    const U = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, { value: v }]));
+    // Hellpass (Viertelauflösung): nur was nach dem Tonemapping fast weiß ist, leuchtet
+    this.mBright = new THREE.ShaderMaterial({ uniforms: U({ tex: null, expo: 1.05, thr: .78 }), vertexShader: VERT, depthTest: false, depthWrite: false, toneMapped: false,
+      fragmentShader: `uniform sampler2D tex; uniform float expo; uniform float thr; varying vec2 vUv; ${MAP}
+        void main(){ vec3 c = pDisp(texture2D(tex, vUv)); float l = dot(c, vec3(.2126,.7152,.0722)); gl_FragColor = vec4(c * smoothstep(thr, 1.0, l), 1.0); }` });
+    // Weichzeichner, getrennt waagerecht/senkrecht (9 Abgriffe über lineare Filterung)
+    this.mBlur = new THREE.ShaderMaterial({ uniforms: U({ tex: null, dir: new THREE.Vector2() }), vertexShader: VERT, depthTest: false, depthWrite: false, toneMapped: false,
+      fragmentShader: `uniform sampler2D tex; uniform vec2 dir; varying vec2 vUv;
+        void main(){ vec3 c = texture2D(tex, vUv).rgb * .227;
+          c += (texture2D(tex, vUv + dir*1.385).rgb + texture2D(tex, vUv - dir*1.385).rgb) * .316;
+          c += (texture2D(tex, vUv + dir*3.231).rgb + texture2D(tex, vUv - dir*3.231).rgb) * .070;
+          gl_FragColor = vec4(c, 1.0); }` });
+    const g = this.g;
+    this.mFinal = new THREE.ShaderMaterial({
+      uniforms: U({ tex: null, bloomT: null, expo: 1.05, bloom: g.bloom, tint: new THREE.Vector3(...g.tint), sat: g.sat, con: g.con, vig: .32, speed: 0, time: 0, aspect: 1, dark: 0 }),
+      vertexShader: VERT, depthTest: false, depthWrite: false, toneMapped: false,
+      fragmentShader: `uniform sampler2D tex; uniform sampler2D bloomT; uniform float expo; uniform float bloom; uniform vec3 tint; uniform float sat; uniform float con;
+        uniform float vig; uniform float speed; uniform float time; uniform float aspect; uniform float dark; varying vec2 vUv; ${MAP}
+        float h1(float n){ return fract(sin(n)*43758.5453); }
+        void main(){
+          vec2 uv = vUv, p = uv - .5;
+          // Sprint: leichte radiale Unschärfe zum Rand hin
+          vec4 s = texture2D(tex, uv);
+          if (speed > .01) { vec2 dv = p * .022 * speed; s = s*.4 + texture2D(tex, uv - dv)*.3 + texture2D(tex, uv - dv*2.0)*.3; }
+          vec3 c = pDisp(s) + texture2D(bloomT, uv).rgb * bloom;
+          // Farbstimmung
+          float ga = mix(.35, 1.0, clamp(s.a, 0.0, 1.0)); c *= mix(vec3(1.0), tint, ga); float l = dot(c, vec3(.2126,.7152,.0722)); c = mix(vec3(l), c, mix(1.0, sat, ga)); c = (c - .5) * con + .5;
+          // Vignette (nachts etwas stärker)
+          vec2 q = p * vec2(aspect, 1.0); float r = length(q);
+          c *= 1.0 - (vig + dark*.12) * smoothstep(.45, 1.05, r);
+          // Tempolinien: helle Striche, die vom Rand nach außen fliegen
+          if (speed > .01) { float a = atan(q.y, q.x), seg = floor(a * 38.0), rnd = h1(seg);
+            float ph = fract(time * (1.4 + rnd) + rnd * 7.0), rr = .42 + ph * .5;
+            float line = smoothstep(1.0, 0.0, abs(r - rr) / (.05 + rnd*.08)) * step(.72, rnd) * smoothstep(.36, .6, r);
+            float w = 1.0 - smoothstep(.04, .16, abs(fract(a * 38.0) - .5));
+            c = mix(c, vec3(1.0), line * w * speed * .5); }
+          gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0); }` });
+    this.sp = 0; this.t = 0;
+  }
+  setSize() {
+    const v = this.r.getDrawingBufferSize(new THREE.Vector2()), w = Math.max(4, v.x), h = Math.max(4, v.y);
+    if (w === this.w && h === this.h) return; this.w = w; this.h = h;
+    this.rt.setSize(w, h); const bw = Math.max(2, w >> 2), bh = Math.max(2, h >> 2);
+    this.b1.setSize(bw, bh); this.b2.setSize(bw, bh); this.mFinal.uniforms.aspect.value = w / h;
+  }
+  pass(mat, target) { this.quad.material = mat; this.r.setRenderTarget(target); this.r.render(this.qs, this.cam); }
+  // o: { sprint 0..1, dt, dark 0..1 }
+  render(scene, camera, o = {}) {
+    const r = this.r; this.setSize();
+    const dt = Math.min(.1, o.dt || .016); this.t += dt; this.sp += ((o.sprint || 0) - this.sp) * Math.min(1, dt * 3);
+    r.setRenderTarget(this.rt); r.render(scene, camera);
+    const ex = r.toneMappingExposure, B = this.mBright.uniforms, L = this.mBlur.uniforms, F = this.mFinal.uniforms;
+    B.tex.value = this.rt.texture; B.expo.value = ex; this.pass(this.mBright, this.b1);
+    for (let i = 0; i < 2; i++) {
+      L.tex.value = this.b1.texture; L.dir.value.set((1 + i) / this.b1.width, 0); this.pass(this.mBlur, this.b2);
+      L.tex.value = this.b2.texture; L.dir.value.set(0, (1 + i) / this.b1.height); this.pass(this.mBlur, this.b1);
+    }
+    F.tex.value = this.rt.texture; F.bloomT.value = this.b1.texture; F.expo.value = ex; F.speed.value = this.sp < .01 ? 0 : this.sp; F.time.value = this.t; F.dark.value = o.dark || 0;
+    this.pass(this.mFinal, null);
+  }
+  dispose() {
+    for (const x of [this.rt, this.b1, this.b2, this.mBright, this.mBlur, this.mFinal, this.quad.geometry]) x.dispose();
+  }
+}

@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { vehicleGeos, CAR_KINDS } from './vehicles.js';
 import { rng, hash2, fbm, clamp, lerp, smooth } from './util.js';
 import * as FX from './worldfx.js';
+import { Post } from './worldpost.js';
 import { buildThemeExtras, updateThemeExtras, ringPlanetTex } from './worldthemes.js';
 import { buildLife } from './worldlife.js';
 import { TOWN_STYLE } from './worldplus.js';
@@ -408,9 +409,9 @@ export class World {
     // Himmelskuppel
     const skyMat = new THREE.ShaderMaterial({
       side: THREE.BackSide, depthWrite: false, fog: false,
-      uniforms: { top: { value: sky0 }, hor: { value: sky1 }, sun: { value: new THREE.Vector3(.45, .55, -.7).normalize() } },
+      uniforms: { skyA: { value: 1 }, top: { value: sky0 }, hor: { value: sky1 }, sun: { value: new THREE.Vector3(.45, .55, -.7).normalize() } },
       vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-      fragmentShader: 'uniform vec3 top; uniform vec3 hor; uniform vec3 sun; varying vec3 vP; void main(){ float h = clamp(vP.y,0.0,1.0); vec3 c = mix(hor, top, pow(h,0.55)); float s = max(dot(vP, sun),0.0); c += vec3(1.0,0.92,0.75)*(pow(s,600.0)*2.5 + pow(s,12.0)*0.18); if(vP.y<0.0) c = hor; gl_FragColor = vec4(c,1.0); }',
+      fragmentShader: 'uniform float skyA; uniform vec3 top; uniform vec3 hor; uniform vec3 sun; varying vec3 vP; void main(){ float h = clamp(vP.y,0.0,1.0); vec3 c = mix(hor, top, pow(h,0.55)); float s = max(dot(vP, sun),0.0); c += vec3(1.0,0.92,0.75)*(pow(s,600.0)*2.5 + pow(s,12.0)*0.18); if(vP.y<0.0) c = hor; gl_FragColor = vec4(c,skyA); }',
     });
     this.sky = new THREE.Mesh(new THREE.SphereGeometry(6000, 32, 16), skyMat); this.sky.renderOrder = -10; this.scene.add(this.sky);
     this.skyMat = skyMat;
@@ -449,7 +450,13 @@ export class World {
     this.pacer = null;
     this.view = 0; this.camPos = new THREE.Vector3(); this.camLook = new THREE.Vector3(); this.camInit = false;
     this.lastInst = 0; this.instDirty = true;
+    // Nachbearbeitung (Bloom, Farbstimmung, Vignette, Sprint-Effekt) auf Hoch/Ultra, abschaltbar
+    if (Q.aa && this.qKey !== 'medium' && profile.post !== false && !opt.noPost) try { this.post = new Post(r, route.themeKey, { aa: Q.aa }); skyMat.uniforms.skyA.value = 0; } catch (e) { console.warn('Nachbearbeitung', e); this.post = null; }
     this.resize();
+  }
+  draw(dt = .016, sprint = 0) {
+    if (this.post) { try { this.post.render(this.scene, this.camera, { dt, sprint: this.fx === false ? 0 : sprint, dark: this.darkK || 0 }); return; } catch (e) { console.warn('Nachbearbeitung aus', e); this.post.dispose?.(); this.post = null; this.skyMat.uniforms.skyA.value = 1; this.renderer.setRenderTarget(null); } }
+    this.renderer.render(this.scene, this.camera);
   }
   resize() {
     const w = this.canvas.clientWidth || 1, h = this.canvas.clientHeight || 1;
@@ -1085,7 +1092,7 @@ export class World {
     this.scene.fog.near = fog ? 20 : wet || snow ? viewR * .12 : nearR; this.scene.fog.far = fog ? 260 : snow ? Math.min(farR, viewR * 1.1) : wet ? Math.min(farR, viewR * (storm ? 1.2 : 1.5)) : farR;
     this.sun.color.setHex(T.sunC); this.sun.intensity = T.sunI * (storm ? .25 : cloudy ? .45 : fog ? .5 : 1);
     this.hemi.intensity = T.hemi * (cloudy ? 1.1 : 1); this.sunI0 = this.sun.intensity;
-    this.hemi.color.copy(time === 'night' ? col('#6b7da8') : col('#dfefff'));
+    this.hemi.color.copy(time === 'night' ? col('#6b7da8') : col('#dfefff')); this.darkK = time === 'night' ? 1 : time === 'evening' ? .35 : 0;
     this.expoBase = T.expo; this.renderer.toneMappingExposure = T.expo;
     this.stars.material.opacity = time === 'night' && !cloudy && !fog ? .9 : 0;
     for (const c of this.clouds) { c.material.opacity = cloudy ? .95 : time === 'night' ? .25 : .85; c.material.color.copy(cloudy ? col('#b9c0c8') : time === 'evening' ? col('#ffd2b0') : col('#ffffff')).multiplyScalar(time === 'night' ? .25 : 1); }
@@ -1211,7 +1218,7 @@ export class World {
     const L = st.lat ?? 1.5; this.place(this.rider.root, d, L); this.rider.root.visible = this.view !== 4;
     if (st.yOff) this.rider.root.position.y += st.yOff; if (st.roll != null) this.rider.root.rotation.z = st.roll; if (st.pitch) this.rider.root.rotation.x += st.pitch; // Spiele: Wheelie, Sprung und Schräglage
     this.rider.update(st.crank, st.v, dt, R.gradeAt(d));
-    this.plus?.update(st, dt); this.life?.update(st, dt); this.style?.update(st, dt); this.wonders?.update(st, dt);
+    this.plus?.update(st, dt); this.sets?.update(st, dt); this.chase?.update(st, dt); this.life?.update(st, dt); this.style?.update(st, dt); this.wonders?.update(st, dt);
     if (this.pacer && st.pacerDist != null) { this.place(this.pacer.root, st.pacerDist, .6); this.pacer.update(st.pacerCrank, st.pacerV, dt, R.gradeAt(st.pacerDist)); }
     if (this.fghosts && st.fghosts) this.fghosts.forEach((g, i) => { const f = st.fghosts[i]; if (!f) return; g.root.visible = f.show; if (f.show) { this.place(g.root, f.d, f.lat); g.update(f.crank, f.v, dt, R.gradeAt(f.d)); } });
     if (this.ghost && st.ghostDist != null) { this.place(this.ghost.root, st.ghostDist, 2.4); this.ghost.update(st.crank * 1.02, st.v, dt, R.gradeAt(st.ghostDist)); }
@@ -1299,7 +1306,8 @@ export class World {
     let cp, look;
     switch (view) {
       case 5: cp = pt(d + 9, L - 3.7, 1.4); look = pt(d - 1, L, 1.1); break;
-      case 6: cp = pt(d + 7, L - .15, 2.3); look = pt(d - 16, L, .9); break; // Rückblick: vor dem Fahrer, Blick nach hinten aufs Feld
+      case 6: cp = pt(d + 7, L - .15, 2.3); look = pt(d - 16, L, .9); break;
+      case 7: cp = pt(d - 9, L - 6, 7.5); look = pt(d + 110, L + 40, -6); break; // Aussicht: erhöht, Blick weit über die Landschaft // Rückblick: vor dem Fahrer, Blick nach hinten aufs Feld
       case 0: cp = pt(d - 5.2, L - .2, 2.05); look = pt(d + 7, L - .1, 1.05); break;
       case 1: cp = pt(d - 12, L - .3, 4.8); look = pt(d + 12, L - .1, .8); break;
       case 2: cp = rp.clone().addScaledVector(right, 4.2).addScaledVector(fwd, 1.2).add(new THREE.Vector3(0, 1.3, 0)); look = rp.clone().add(new THREE.Vector3(0, .9, 0)); break;
@@ -1331,7 +1339,7 @@ export class World {
     this.camPos.copy(rp).add(this.camOff); this.camLook.copy(rp).add(this.lookOff);
     if (!inTun) { const ground = R.heightAt(this.camPos.x, this.camPos.z) + .8; if (this.camPos.y < ground) this.camPos.y = ground; }
     // Tempo-Effekt: Sichtfeld weitet sich mit der Geschwindigkeit (kostet nichts)
-    if (this.fx !== false && view !== 3) { const fov = 62 + clamp((st.v - 8) / 12, 0, 1) * 9; if (Math.abs(this.camera.fov - fov) > .05) { this.camera.fov += (fov - this.camera.fov) * Math.min(1, dt * 2); this.camera.updateProjectionMatrix(); } }
+    if (this.fx !== false && view !== 3) { const fov = 62 + clamp((st.v - 8) / 12, 0, 1) * 9 + (st.sprint || 0) * 6; if (Math.abs(this.camera.fov - fov) > .05) { this.camera.fov += (fov - this.camera.fov) * Math.min(1, dt * 2); this.camera.updateProjectionMatrix(); } }
     // Rauer Belag: Kamera rüttelt fühlbar mit (Kopfsteinpflaster am stärksten), je schneller, desto mehr – nicht bei „Bewegung reduzieren“
     { const sk = R.mixed ? R.surfaceAt(d) : (R.surface || 'asphalt'), rough = { cobble: 1, trail: .75, gravel: .55, dirt: .4, sand: .25 }[sk] || 0;
       const calm = this.profile?.reduceMotion === true || (this.profile?.reduceMotion !== false && matchMedia?.('(prefers-reduced-motion: reduce)').matches);
@@ -1349,7 +1357,7 @@ export class World {
     this.updateChunks(rp.x, rp.z, st.loading ? 40 : 5);
     const now = performance.now();
     if (this.instDirty && now - this.lastInst > 400) { this.rebuildInstances(); this.lastInst = now; }
-    this.renderer.render(this.scene, this.camera);
+    this.draw(dt, st.sprint || 0);
   }
   // Ladebildschirm: nahe Kacheln vorab bauen
   preload(d) {
@@ -1359,7 +1367,7 @@ export class World {
     this.rebuildInstances();
   }
   capture(w = 1280) {
-    this.renderer.render(this.scene, this.camera);
+    this.draw(0);
     const src = this.renderer.domElement, h = Math.round(w * src.height / src.width);
     const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(src, 0, 0, w, h);
     return c;
@@ -1370,9 +1378,11 @@ export class World {
     this.chunks.clear();
     this.scene.traverse(o => { o.geometry?.dispose?.(); o.dispose?.(); const m = o.material; if (m) (Array.isArray(m) ? m : [m]).forEach(x => { x.map?.dispose?.(); x.dispose?.(); }); });
     this.scene.clear();
+    this.post?.dispose(); this.post = null;
     this.renderer.renderLists?.dispose?.();
     this.renderer.dispose();
     try { this.renderer.forceContextLoss(); } catch (e) { }
+    this.sets?.dispose(); this.sets = null; this.chase?.dispose(); this.chase = null;
     this.npcs = []; this.boats = null; this.plus = null;
   }
 }

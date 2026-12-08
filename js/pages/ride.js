@@ -90,6 +90,7 @@ export async function render(el) {
       <div class="banner" id="banner" role="status" aria-live="polite"></div>
       <div class="woprev" id="woPrev" hidden aria-live="polite"></div>
       <div class="xpfloat" id="xpFloat"></div>
+      <div class="chasebar" id="chaseBar" hidden aria-live="polite"><b class="cb-ic"></b><div class="cb-track"><i class="cb-fill"></i></div><span class="cb-m num"></span></div>
     </div>
     <div class="wocd" id="woCd" hidden aria-hidden="true"></div>
     <div class="xlayer"></div>
@@ -186,8 +187,14 @@ async function start(el) {
   const canvas = $('#gl', el);
   let world;
   try { world = new World(canvas, route, profile); if (location.hostname === 'localhost') { window.__world = world; window.__ride = () => S; } /* nur für lokale Messungen */ }
-  catch (e) { $('#loadTxt').textContent = 'WebGL konnte nicht gestartet werden: ' + e.message; return; }
-  world.onEgg = msg => { flash(msg, 5000); sound.fanfare?.(); }; // Easter Eggs am Himmel (Ultra)
+  catch (e) { console.error('WebGL', e); const lt = $('#loadTxt'); if (lt) lt.textContent = 'WebGL konnte nicht gestartet werden: ' + e.message; return; }
+  world.onEgg = msg => { flash(msg, 5000); sound.fanfare?.(); };
+  // Feste Höhepunkte und Aussichtsmomente je Strecke (worldsets.js)
+  if (profile.setPieces !== false) import('../worldsets.js').then(m => { if (world.scene.children.length && !world.sets) world.sets = m.buildSets(world); }).catch(e => console.warn('Set-Pieces', e));
+  world.onSet = (kind, txt) => {
+    if (kind === 'horn') return sound.horn?.('truck'); if (kind === 'liftoff') return sound.thunder?.(.9);
+    if (txt) flash(txt, 2600); if (kind === 'summit') sound.gate?.(); else if (kind === 'avalanche' || kind === 'volcano') sound.thunder?.(); else sound.whoosh?.();
+  }; // Easter Eggs am Himmel (Ultra)
   S = {
     el, route, wo, world, state: 'ready', t: 0, dist: 0, v: 0, crank: 0, gear: clamp(sel.gear ?? 13, 0, setGears().length - 1), mode: sel.mode, ergW: sel.ergW, wOff: 0, wT: 0,
     samples: [], shots: [], kj: 0, asc: 0, lastE: null, lap: 0, startWall: null, idle: 0, curP: 0, lastSend: 0, p3: [],
@@ -323,8 +330,9 @@ async function start(el) {
     const pd = S.pacer ? smoothD(S.pacer, 'rd', S.pacer.d, S.pacer.v) : null;
     const ghostDist = S.ghost && S.ghostPos != null ? smoothD(S, 'rghost', S.ghostPos, S.v) : null;
     const fghosts = S.fg?.map(f => ({ d: f.d, lat: f.lat, crank: f.crank, v: f.v, show: !S.world.photo })) || null;
+    { const pw = S.p3.length ? S.p3.at(-1) : 0, k = moving && profile.ftp ? clamp((pw / profile.ftp - 1.35) / .55, 0, 1) * clamp((S.v - 6) / 4, 0, 1) : 0; S.sprintK = (S.sprintK || 0) + (k - (S.sprintK || 0)) * Math.min(1, dt * (k > S.sprintK ? 2 : 1.2)); }
     if (S.videoOn) S.vsync.update(dist, S.v * SPEED, moving); // Videofahrt: 3D-Welt ruht, das Video folgt dem Tempo
-    else world.update({ free: !S.wo && !S.group, fghosts, dist, lat: S.lat ?? 1.5, ghostDist, v: S.v, crank: S.rcrank, pacerDist: pd, pacerV: S.pacer?.v, pacerCrank: S.pacer?.crank, npcs }, dt);
+    else world.update({ sprint: S.sprintK, odo: S.odo, free: !S.wo && !S.group, fghosts, dist, lat: S.lat ?? 1.5, ghostDist, v: S.v, crank: S.rcrank, pacerDist: pd, pacerV: S.pacer?.v, pacerCrank: S.pacer?.crank, npcs }, dt);
     if (now - S.lastHud > 200) { S.lastHud = now; hud(); }
   };
   S.raf = requestAnimationFrame(frame);
@@ -1115,6 +1123,41 @@ MOT.hard.push('Anschnallen – jetzt wird es wild! 🎢', 'Zeit für die Watt-Pa
 MOT.last.push('Großes Finale – lass es krachen! 🎆', 'Das Letzte – und das Beste. Hol es dir!');
 MOT.easy.push('Pause verdient – du Maschine!', 'Ausrollen, Krone richten, weiter geht es. 👑');
 MOT.thr.push('Schwellen-Zauber: ruhig, stark, unaufhaltsam.');
+// Verfolgungsjagd: in harten Intervallen (≥ 102 % FTP, ≥ 20 s) jagt dich etwas Streckentypisches. Trittst du unter dem Ziel,
+// holt es auf; hältst du das Ziel, bleibt es zurück. Am Intervallende entkommen = +15 XP. Abschaltbar, unabhängig von Spiel-Extras.
+function chaseSeg(wi) {
+  if (S.chase) chaseEnd(!S.chase.caught);
+  const g = wi?.g; if (!g || profile.chase === false || g.a == null || (g.a + g.b) / 2 < 1.02 || g.dur < 20 || S.videoOn || S.race || !S.wo) return;
+  const W = S.world, go = M => { if (S?.world !== W || S.lastSeg !== wi.i || S.chase) return; const [kind, ic, name] = M.chaserFor(S.route.themeKey);
+    W.chase ||= M.makeChaser(W, kind); if (W.chase.kind !== kind) return; W.chase.gap = 38; W.chase.show(true);
+    S.chase = { seg: wi.i, gap: 38, t: 0, ic, name, caught: false, warnT: 0 };
+    flash(`${ic} ${name}: hinter dir – halte dein Ziel!`, 2600); cine(2.6, 6); sound.warn?.();
+    const b = $('#chaseBar', S.el); if (b) { b.hidden = false; $('.cb-ic', b).textContent = ic; } };
+  import('../worldchase.js').then(go).catch(e => console.warn('Verfolgung', e));
+}
+function chaseTick(dt, wi, running) {
+  const C = S.chase, W = S.world; if (!C || !W.chase) return;
+  if (!wi || wi.done || wi.i !== C.seg) { chaseEnd(!C.caught); return; }
+  C.t += dt; const b = $('#chaseBar', S.el);
+  if (!C.caught && running && C.t > 4 && S.target) { // erst nach 4 s Anlauf zählt die Leistung
+    const n = Math.min(10, S.p3.length), p = n ? S.p3.slice(-n).reduce((a, x) => a + x, 0) / n : 0, rel = p / S.target;
+    C.gap = clamp(C.gap + clamp((rel - .95) * 25, -5, 3) * dt, 0, 70);
+    if (C.gap <= 0) { C.caught = true; C.t = 0; flash(`😱 Erwischt: ${C.ic} ${C.name} – nächstes Mal klappt's!`, 2800); W.shake = Math.max(W.shake || 0, 1.2); sound.warn?.(); }
+  }
+  // Schulterblick: kommt es näher (25/15/8 m), schwenkt die Kamera kurz nach hinten
+  if (!C.caught) { const th = [25, 15, 8].find(x => C.gap < x && !(C.looked ||= {})[x]); if (th) { C.looked[th] = true; cine(1.8, 6); } }
+  if (C.caught) C.gap = Math.max(-40, C.gap - 14 * dt); // überholt dich und verschwindet nach vorn
+  W.chase.gap = C.gap;
+  if (!C.caught && C.gap < 12) { W.shake = Math.max(W.shake || 0, .25 * (1 - C.gap / 12)); if (S.t - C.warnT > 4) { C.warnT = S.t; sound.warn?.(); } }
+  if (b) { const k = clamp(C.gap / 60, 0, 1); $('.cb-fill', b).style.width = (k * 100).toFixed(1) + '%'; $('.cb-m', b).textContent = C.caught ? 'erwischt' : Math.round(C.gap) + ' m'; b.classList.toggle('close', !C.caught && C.gap < 12); }
+  if (C.caught && C.gap <= -39) { W.chase.show(false); if (b) b.hidden = true; }
+}
+function chaseEnd(escaped) {
+  const C = S.chase; if (!C) return; S.chase = null; const W = S.world, b = $('#chaseBar', S.el); if (b) b.hidden = true;
+  if (escaped) { S.escapes = (S.escapes || 0) + 1; xpPop('+15 XP Entkommen'); flash(`🏃 Entkommen · ${C.ic} ${C.name} · +15 XP`, 2600); sound.fanfare?.(); cine(2.2, 6);
+    const ch = W?.chase; if (ch) { let g = C.gap; const iv = setInterval(() => { g += 3; ch.gap = g; if (g > 90 || S?.world !== W) { clearInterval(iv); ch.show(false); } }, 50); } }
+  else W?.chase?.show(false);
+}
 function cheerTick(wi) {
   if (profile.cheers === false) return;
   S.nextCheer ??= S.t + 50 + Math.random() * 40;
@@ -1373,6 +1416,7 @@ function step(dt, first) {
     if (S.lastSeg >= 0) { const pg = S.wo.segs[S.lastSeg], f = pg.a == null ? 0 : (pg.a + pg.b) / 2; let st0 = 0; for (let k = 0; k < S.lastSeg; k++) st0 += S.wo.segs[k].dur;
       if (f >= .8 && pg.dur >= 30) { const r = segRatio(pg, st0); if (r != null) { S.under = r < .95 && r > .6 ? (S.under || 0) + 1 : 0; S.softAdj ??= 0;
         if (S.under >= 2 && S.softAdj > -6) { S.wOff -= 2; S.softAdj -= 2; S.under = 0; note('Mehrere Stufen knapp unter Ziel: −2 %'); flash('Wir nehmen ein kleines bisschen raus: nächste Stufen −2 %. Weiter so! 💪', 3200); } } } }
+    chaseSeg(wi);
     S.lastSeg = wi.i; S.lastBeep = -1; const g = wi.g;
     const wmsg = g.text ? g.text : g.a == null ? 'Frei fahren' : `${Math.round((g.a + g.b) / 2 * profile.ftp * (1 + S.wOff / 100))} W für ${fmtT(g.dur)}`;
     flash(wmsg, 2200); say((wi.next ? '' : 'Letztes Intervall: ') + wmsg + (wi.next && S.wT > 5 && !g.text ? `. Danach ${wi.next.a == null ? 'frei fahren' : Math.round((wi.next.a + wi.next.b) / 2 * profile.ftp * (1 + S.wOff / 100)) + ' W'}` : ''), 'workout', { urgent: true });
@@ -1384,6 +1428,7 @@ function step(dt, first) {
     if (s <= 5 && s >= 1 && s !== S.lastBeep) { S.lastBeep = s; if (profile.countdown !== false && s <= 4) sound.beep(false); cdShow(s); }
   }
   if (wi && !wi.done && running) cheerTick(wi);
+  if (S.chase) chaseTick(dt, wi, running);
   if (wi?.done && !S.woDone) { S.woDone = true; if (S.gateFor != null) { S.gates++; cine(3.5, 5); S.gateHide = S.t + 4; } sound.fanfare(); flash('Workout geschafft! 🎉', 3000); shot('Workout geschafft'); }
   if (first) gateTick(wi, dt);
   // Sekundenwerte

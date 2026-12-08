@@ -52,7 +52,7 @@ export async function saveRide(S) {
   (await import('./league.js')).maintainStreak([...rides, ride]); // Serien-Schutz verdienen/einsetzen
   const tAll = totals([...rides, ride]);
   let xp = xpFor(sum, { workoutDone, climbs: S.climbLog.length, prs: prs.length + climbPrs + sprintPrs });
-  xp += (S.overtakes || 0) + (S.sprintLog?.length || 0) * 20 + (S.gates || 0) * 5 + (S.rideOnsGot || 0) * 2 + (S.rideOnsGiven || 0);
+  xp += (S.overtakes || 0) + (S.sprintLog?.length || 0) * 20 + (S.gates || 0) * 5 + (S.escapes || 0) * 15 + (S.rideOnsGot || 0) * 2 + (S.rideOnsGiven || 0);
   const bonus = streakBonus(tAll.streak);
   const xpParts = [['Fahrt', xp]];
   if (bonus) { const b = Math.round(xp * bonus); xp += b; xpParts.push([`Serie ${tAll.streak} Tage (+${Math.round(bonus * 100)} %)`, b]); }

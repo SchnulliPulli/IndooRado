@@ -2413,3 +2413,14 @@ body.is-admin[data-abuse]:not([data-abuse=""]) .admintab::after{content:'';posit
 /* Zeit etwas größer; Workout-Fortschritt in der oberen Kante des Watt-Rings */
 .hbox.main.ringed .htime{font-size:max(10px,9cqw)}
 .hbox.main.ringed.wop::after{content:'';position:absolute;top:15%;left:14.2%;width:calc(71.6% * var(--wop,0));height:3px;margin-top:-.5px;border-radius:2px;background:rgba(255,255,255,.85);box-shadow:0 0 6px rgba(255,255,255,.45);pointer-events:none;z-index:2;transition:width .9s linear}
+
+/* Verfolgungsjagd im Workout */
+.chasebar{position:absolute;left:50%;bottom:24%;transform:translateX(-50%);width:min(340px,72%);background:var(--hudbg);border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:6px 12px;display:flex;align-items:center;gap:10px;font:700 19px "Barlow Condensed",sans-serif;color:#fff;z-index:7;pointer-events:none}
+.chasebar[hidden]{display:none}
+.chasebar .cb-ic{font-size:22px;line-height:1}
+.chasebar .cb-track{flex:1;height:10px;border-radius:5px;background:rgba(255,255,255,.15);position:relative;overflow:hidden}
+.chasebar .cb-fill{position:absolute;left:0;top:0;bottom:0;width:60%;border-radius:5px;background:linear-gradient(90deg,#ef4458,#f5c542 35%,#4fd18b);transition:width .2s linear}
+.chasebar .cb-m{min-width:62px;text-align:right}
+.chasebar.close{animation:cbpulse .45s infinite alternate}
+@keyframes cbpulse{to{box-shadow:0 0 0 3px rgba(239,68,88,.75)}}
+@media (prefers-reduced-motion:reduce){.chasebar.close{animation:none;border-color:#ef4458}}
