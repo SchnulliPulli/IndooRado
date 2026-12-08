@@ -2410,3 +2410,6 @@ body.is-admin[data-abuse]:not([data-abuse=""]) .admintab::after{content:'';posit
 .wo-list .wl.skippable:hover{background:rgba(255,255,255,.06)}
 .wo-list .wl.skipask{background:rgba(239,68,88,.22);outline:1px solid rgba(239,68,88,.6)}
 .wo-list .wlskip{color:#ff8a96;font-size:12px}
+/* Zeit etwas größer; Workout-Fortschritt in der oberen Kante des Watt-Rings */
+.hbox.main.ringed .htime{font-size:max(10px,9cqw)}
+.hbox.main.ringed.wop::after{content:'';position:absolute;top:15%;left:14.2%;width:calc(71.6% * var(--wop,0));height:3px;margin-top:-.5px;border-radius:2px;background:rgba(255,255,255,.85);box-shadow:0 0 6px rgba(255,255,255,.45);pointer-events:none;z-index:2;transition:width .9s linear}

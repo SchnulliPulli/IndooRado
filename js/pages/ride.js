@@ -1449,7 +1449,9 @@ function hud() {
   $('#hHr', el).textContent = live.heart ?? '--'; $('#hCad', el).textContent = live.cadence != null ? Math.round(live.cadence) : '--';
   $('#hSpd', el).textContent = f(S.v * 3.6); $('#hDist', el).textContent = f(S.odo / 1000, 1);
   sound.update({ v: S.v, cad: live.cadence, hr: live.heart, power: p3, ftp: profile.ftp, theme: R.themeKey, tunnel: !!R.tunnelAt(S.dist, 15), surface: R.mixed ? R.surfaceAt(S.dist) : R.surface, fauna: S.world.faunaNear?.(S.dist), riding: S.state === 'riding', weather: S.env.weather, night: S.env.time === 'night' });
-  { const ht = $('#hTime', el), ps = S.state === 'paused' || S.state === 'auto'; ht.textContent = (ps ? '⏸ ' : '') + fmtT(S.t); ht.classList.toggle('paused', ps); }
+  { const ht = $('#hTime', el), ps = S.state === 'paused' || S.state === 'auto'; ht.textContent = (ps ? '⏸ ' : '') + fmtT(S.t); ht.classList.toggle('paused', ps);
+    // Workout-Fortschritt als dezente Leiste in der oberen Kante des Watt-Rings
+    const rg = ht.parentElement, tt = S.wo ? woTotal(S.wo) : 0; rg.classList.toggle('wop', !!tt); if (tt) rg.style.setProperty('--wop', Math.min(1, Math.max(0, S.wT / tt)).toFixed(4)); }
   $('#hAsc', el).textContent = Math.round(S.asc);
   // Zweite Zeile: Schnitt, NP, Arbeit, Kalorien, XP
   const n = S.samples.length, avg = n ? S.samples.reduce((a, s) => a + s.p, 0) / n : 0, np = S.np.n ? Math.pow(S.np.s4 / S.np.n, .25) : avg;
