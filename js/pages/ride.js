@@ -241,6 +241,7 @@ async function start(el) {
 
   { const lt = $('#loadTxt'); if (!lt || !el.isConnected) return; lt.textContent = 'Gelände wird erzeugt …'; } // Seite inzwischen verlassen: Aufbau abbrechen
   await new Promise(r => setTimeout(r, 30));
+  if (!el.isConnected || !$('.hbox.main', el) || S?.world !== world) return; // inzwischen woanders hin oder neue Fahrt gestartet: diesen Aufbau abbrechen
   world.resize(); world.preload(0);
   if (S.npcOn) spawnField();
   await plusInit(S); trafficSetup(S, flash); bellsSetup(S);
