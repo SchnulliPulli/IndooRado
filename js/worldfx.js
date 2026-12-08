@@ -92,12 +92,15 @@ export const particleKind = th => th.particles || (th.underwater ? 'bubbles' : t
 
 // Zuschauer an den letzten 300 m jedes Anstiegs
 export function makeSpectators(world, R, mat) {
-  if (!R.climbs.length) return null;
+  const fin = R.loop ? R.total : R.total - 6, W = R.roadW || 3.3; // Zielspalier: zum Ziel hin dichter und enger an der Straße
+  if (!R.climbs.length && R.total < 1500) return null;
   const body = new THREE.CapsuleGeometry(.22, .7, 3, 6).translate(0, .62, 0), head = new THREE.SphereGeometry(.17, 8, 6).translate(0, 1.38, 0);
   const merged = mergeGeo([body, head]);
   const list = [];
   for (const c of R.climbs) for (let d = Math.max(c.from, c.to - 300); d < c.to; d += 7 + Math.random() * 6) for (const s of [-1, 1]) if (Math.random() < .8) list.push({ d, lat: s * (4.4 + Math.random() * 2.2) });
-  const im = new THREE.InstancedMesh(merged, mat, list.length), m4 = new THREE.Matrix4(), cols = ['#ef4458', '#3fa7f5', '#f5c542', '#4fd18b', '#ff6a3d', '#f2f4f6', '#7b4fd6', '#1b1e22'];
+  if (R.total >= 1500 && !R.theme?.indoor && !R.theme?.underwater) for (let d = fin - 170; d < fin - 2; ) { const u = (fin - d) / 170; for (const s of [-1, 1]) for (let r = 0; r < (u < .4 ? 2 : 1); r++) if (Math.random() < .85) list.push({ d, lat: s * (W + .9 + u * 2.4 + r * .75 + Math.random() * .3) }); d += 2.2 + u * 4; }
+  if (!list.length) return null;
+  const im = new THREE.InstancedMesh(merged, new THREE.MeshLambertMaterial(), list.length), m4 = new THREE.Matrix4(), cols = ['#ef4458', '#3fa7f5', '#f5c542', '#4fd18b', '#ff6a3d', '#f2f4f6', '#7b4fd6', '#1b1e22'];
   im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(list.length * 3), 3);
   const c3 = new THREE.Color();
   list.forEach((p, i) => { const x = R.xAt(p.d), z = R.zAt(p.d), h = R.headAt(p.d), px = x + Math.cos(h) * p.lat, pz = z + Math.sin(h) * p.lat; p.pos = new THREE.Vector3(px, R.heightAt(px, pz), pz); p.ph = Math.random() * 6; m4.makeTranslation(p.pos.x, p.pos.y, p.pos.z); im.setMatrixAt(i, m4); im.setColorAt(i, c3.set(cols[i % cols.length])); });

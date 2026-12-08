@@ -158,7 +158,7 @@ export function buildSets(world, opt = {}) {
       const now = performance.now(), tun = !!R.tunnelAt?.(d, 0);
       if (wasTun && !tun && now - panoLast > 20000) { panoLast = now; say('tunnel', '✨ Licht am Ende des Tunnels'); world.cinematic?.(3.2, 7); }
       wasTun = tun;
-      for (const c of climbs) { const past = d - c.to; if (past > 0 && past < 25 && c.seen !== Math.floor((st.odo ?? d) / R.total) && now - panoLast > 20000) { c.seen = Math.floor((st.odo ?? d) / R.total); panoLast = now; say('summit', `⛰️ Gipfel${c.name ? ' ' + c.name : ''}: Aussicht genießen!`); world.cinematic?.(4.5, 7); } }
+      for (const c of climbs) { const past = d - c.to; if (past > 0 && past < 25 && c.seen !== Math.floor((st.odo ?? d) / R.total) && now - panoLast > 20000) { c.seen = Math.floor((st.odo ?? d) / R.total); panoLast = now; say('summit', `⛰️ Gipfel${c.name ? ' ' + c.name : ''}: Aussicht genießen!`); if (world.highlight && world.profile?.tvCam !== false) world.highlight('summit', st, c); else world.cinematic?.(4.5, 7); } }
     },
     dispose() { for (const s of sets) if (s.on) stop(s); },
   };

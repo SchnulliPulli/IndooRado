@@ -200,7 +200,7 @@ async function start(el) {
   world.onSet = (kind, txt) => {
     if (kind === 'horn') return sound.horn?.('truck'); if (kind === 'liftoff') return sound.thunder?.(.9);
     if (kind === 'spin') { flash(txt, 4200); return sound.whoosh?.(); }
-    if (kind === 'cheer') return animal('crowd', .45 + txt * 1.1); if (kind === 'splash') return sound.splash?.(txt);
+    if (kind === 'cheer') return animal('crowd', .45 + txt * 1.1); if (kind === 'flock') return animal('flock', txt); if (kind === 'splash') return sound.splash?.(txt);
     if (kind === 'honk') return animal('goose', .8); if (kind === 'geese') { flash(txt, 2600); return animal('goose', 1); } if (kind === 'ring') { flash(txt, 1600); return sound.pass?.(); }
     if (txt) flash(txt, 2600); if (kind === 'summit') sound.gate?.(); else if (kind === 'avalanche' || kind === 'volcano') sound.thunder?.(); else sound.whoosh?.();
   }; // Easter Eggs am Himmel (Ultra)

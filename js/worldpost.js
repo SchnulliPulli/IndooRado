@@ -54,7 +54,7 @@ export class Post {
     const ms = opt.aa ? 4 : 0, hf = { type: THREE.HalfFloatType, depthBuffer: true, samples: ms };
     this.rt = new THREE.WebGLRenderTarget(4, 4, hf);
     const lo = { type: THREE.HalfFloatType, depthBuffer: false };
-    this.b1 = new THREE.WebGLRenderTarget(4, 4, lo); this.b2 = new THREE.WebGLRenderTarget(4, 4, lo);
+    this.b1 = new THREE.WebGLRenderTarget(4, 4, lo); this.b2 = new THREE.WebGLRenderTarget(4, 4, lo); this.b3 = new THREE.WebGLRenderTarget(4, 4, lo);
     this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); this.quad.frustumCulled = false;
     this.qs = new THREE.Scene(); this.qs.add(this.quad);
@@ -70,19 +70,34 @@ export class Post {
           c += (texture2D(tex, vUv + dir*1.385).rgb + texture2D(tex, vUv - dir*1.385).rgb) * .316;
           c += (texture2D(tex, vUv + dir*3.231).rgb + texture2D(tex, vUv - dir*3.231).rgb) * .070;
           gl_FragColor = vec4(c, 1.0); }` });
+    // Lichtstrahlen: vom Sonnenpunkt aus radial weichzeichnen, was Himmel ist (Alpha 0) – Bäume, Berge und Fahrer werfen so Strahlen
+    this.mRays = new THREE.ShaderMaterial({ uniforms: U({ tex: null, sunP: new THREE.Vector2(.5, .5), aspect: 1 }), vertexShader: VERT, depthTest: false, depthWrite: false, toneMapped: false,
+      fragmentShader: `uniform sampler2D tex; uniform vec2 sunP; uniform float aspect; varying vec2 vUv;
+        void main(){ vec2 dl = (vUv - sunP) * (0.85 / 32.0), uv = vUv; float acc = 0.0, w = 1.0;
+          for (int i = 0; i < 32; i++) { float sky = 1.0 - clamp(texture2D(tex, uv).a, 0.0, 1.0); acc += sky * w; w *= 0.95; uv -= dl; }
+          vec2 q = (vUv - sunP) * vec2(aspect, 1.0); float fall = exp(-dot(q, q) * 2.2);
+          gl_FragColor = vec4(vec3(acc / 14.0 * fall), 1.0); }` });
     const g = this.g;
     this.mFinal = new THREE.ShaderMaterial({
-      uniforms: U({ tex: null, bloomT: null, expo: 1.05, bloom: g.bloom, tint: new THREE.Vector3(...g.tint), sat: g.sat, con: g.con, vig: .32, speed: 0, time: 0, aspect: 1, dark: 0, pulse: 0 }),
+      uniforms: U({ tex: null, bloomT: null, expo: 1.05, bloom: g.bloom, tint: new THREE.Vector3(...g.tint), sat: g.sat, con: g.con, vig: .32, speed: 0, time: 0, aspect: 1, dark: 0, pulse: 0, raysT: null, raysK: 0, raysC: new THREE.Vector3(1, .9, .75), drops: 0 }),
       vertexShader: VERT, depthTest: false, depthWrite: false, toneMapped: false,
       fragmentShader: `uniform sampler2D tex; uniform sampler2D bloomT; uniform float expo; uniform float bloom; uniform vec3 tint; uniform float sat; uniform float con;
-        uniform float vig; uniform float speed; uniform float time; uniform float aspect; uniform float dark; uniform float pulse; varying vec2 vUv; ${MAP}
+        uniform float vig; uniform float speed; uniform float time; uniform float aspect; uniform float dark; uniform float pulse; uniform sampler2D raysT; uniform float raysK; uniform vec3 raysC; uniform float drops; varying vec2 vUv; ${MAP}
         float h1(float n){ return fract(sin(n)*43758.5453); }
         void main(){
           vec2 uv = vUv, p = uv - .5;
+          // Regentropfen auf der Linse: kleine Linsen, die das Bild verzerren und langsam abrinnen
+          float dropL = 0.0;
+          if (drops > .01) { vec2 gq = vec2(uv.x * aspect, uv.y) * 6.0; vec2 id = floor(gq); float rn = h1(id.x * 13.1 + id.y * 71.7);
+            float life = fract(time * (.06 + rn * .08) + rn * 5.0); vec2 c = vec2(h1(rn * 91.3) - .5, h1(rn * 37.9) - .5) * .5; c.y -= life * life * .35 * step(.55, rn);
+            vec2 dd = fract(gq) - .5 - c; float rad = .09 + .09 * h1(rn * 17.3), m = smoothstep(rad, rad * .55, length(dd)) * step(.42, rn) * (1.0 - life) * drops;
+            uv -= dd * m * .06; dropL = m; }
           // Sprint: leichte radiale Unschärfe zum Rand hin
           vec4 s = texture2D(tex, uv);
           if (speed > .01) { vec2 dv = p * .014 * speed; s = s*.4 + texture2D(tex, uv - dv)*.3 + texture2D(tex, uv - dv*2.0)*.3; }
           vec3 c = pDisp(s) + texture2D(bloomT, uv).rgb * bloom * (1.0 + pulse * .9); c *= 1.0 + pulse * .06;
+          if (raysK > .01) c += texture2D(raysT, uv).r * raysK * raysC * .55;
+          c += dropL * .06;
           // Farbstimmung
           float ga = mix(.35, 1.0, clamp(s.a, 0.0, 1.0)); c *= mix(vec3(1.0), tint, ga); float l = dot(c, vec3(.2126,.7152,.0722)); c = mix(vec3(l), c, mix(1.0, sat, ga)); c = (c - .5) * con + .5;
           // Vignette (nachts etwas stärker)
@@ -101,7 +116,7 @@ export class Post {
     const v = this.r.getDrawingBufferSize(new THREE.Vector2()), w = Math.max(4, v.x), h = Math.max(4, v.y);
     if (w === this.w && h === this.h) return; this.w = w; this.h = h;
     this.rt.setSize(w, h); const bw = Math.max(2, w >> 2), bh = Math.max(2, h >> 2);
-    this.b1.setSize(bw, bh); this.b2.setSize(bw, bh); this.mFinal.uniforms.aspect.value = w / h;
+    this.b1.setSize(bw, bh); this.b2.setSize(bw, bh); this.b3.setSize(bw, bh); this.mFinal.uniforms.aspect.value = w / h; this.mRays.uniforms.aspect.value = w / h;
   }
   pass(mat, target) { this.quad.material = mat; this.r.setRenderTarget(target); this.r.render(this.qs, this.cam); }
   // o: { sprint 0..1, dt, dark 0..1 }
@@ -115,10 +130,13 @@ export class Post {
       L.tex.value = this.b1.texture; L.dir.value.set((1 + i) / this.b1.width, 0); this.pass(this.mBlur, this.b2);
       L.tex.value = this.b2.texture; L.dir.value.set(0, (1 + i) / this.b1.height); this.pass(this.mBlur, this.b1);
     }
+    const ry = o.rays; F.raysK.value = ry && ry.k > .01 ? ry.k : 0;
+    if (F.raysK.value) { const RU = this.mRays.uniforms; RU.tex.value = this.rt.texture; RU.sunP.value.set(ry.x, ry.y); this.pass(this.mRays, this.b3); F.raysT.value = this.b3.texture; if (ry.c) F.raysC.value.set(ry.c.r, ry.c.g * .95, ry.c.b * .85); }
+    F.drops.value = o.drops || 0;
     F.tex.value = this.rt.texture; F.bloomT.value = this.b1.texture; F.expo.value = ex; F.speed.value = this.sp < .01 ? 0 : this.sp; F.time.value = this.t; F.dark.value = o.dark || 0; F.pulse.value = o.pulse || 0;
     this.pass(this.mFinal, null);
   }
   dispose() {
-    for (const x of [this.rt, this.b1, this.b2, this.mBright, this.mBlur, this.mFinal, this.quad.geometry]) x.dispose();
+    for (const x of [this.rt, this.b1, this.b2, this.b3, this.mRays, this.mBright, this.mBlur, this.mFinal, this.quad.geometry]) x.dispose();
   }
 }

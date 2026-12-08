@@ -109,6 +109,7 @@ export async function render(el, params = []) {
       ${SW('p', 'funMode', 'Fun-Modus', 'Nur bei freien Fahrten: Boost-Ringe, Sprungrampen mit Zeitlupen-Kamera, eine Gänse-Eskorte und Wortspiel-Schilder am Rand. Rein optisch, Tempo und Wertung bleiben gleich')}
       ${SW('p', 'photoSpots', 'Fotospots', 'Kamera-Symbole an schönen Stellen: beim Durchfahren entsteht automatisch ein Foto fürs Album (Fortschritt → Fotoalbum, nur auf diesem Gerät)')}
       ${SW('p', 'chase', 'Verfolgungsjagd in harten Intervallen', 'Ab Schwelle aufwärts jagt dich etwas Passendes zur Strecke (T-Rex, Lavawelle, Piratenschiff, Felsbrocken …). Hältst du dein Ziel, entkommst du (+15 XP), sonst holt es auf. Gilt auch, wenn Spiel-Extras im Workout aus sind')}
+      ${SW('p', 'tvCam', 'TV-Regie-Kamera', 'Die Kamera wechselt ab und zu selbst die Einstellung wie bei einer Übertragung: Hubschrauber, Straßenrand, Kurve, tiefe Abfahrtskamera, Motorrad von vorn. In Workouts seltener und ruhiger')}
       ${SW('p', 'gateCam', 'Kameraschwenk am Zieltor', 'Kurz von vorn auf dich, wenn ein Intervall endet')}
       ${SW('p', 'sprintCam', 'Kameraschwenk beim Sprint', 'Zu Beginn einer Sprintwertung kurz von vorn')}
       ${SW('p', 'droneCam', 'Drohnenflug im Stand und am Ziel', 'Stehst du länger als ein paar Sekunden, kreist die Kamera langsam um dich und zeigt die Landschaft; beim Losfahren gleitet sie zurück. Auf der 3D-Ansicht kannst du die Kamera außerdem jederzeit mit Finger oder Maus drehen und zoomen')}

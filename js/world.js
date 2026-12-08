@@ -6,6 +6,8 @@ import * as FX from './worldfx.js';
 import { Post } from './worldpost.js';
 import { buildVibe } from './worldvibe.js';
 import { buildRoadFx } from './worldroad.js';
+import { buildAtmos } from './worldatmos.js';
+import { buildDirector } from './worldcine.js';
 import { buildThemeExtras, updateThemeExtras, ringPlanetTex } from './worldthemes.js';
 import { buildLife } from './worldlife.js';
 import { TOWN_STYLE } from './worldplus.js';
@@ -456,12 +458,14 @@ export class World {
     this.lastInst = 0; this.instDirty = true;
     try { this.vibe = buildVibe(this); } catch (e) { console.warn('Stimmung', e); }
     try { this.roadFx = buildRoadFx(this); } catch (e) { console.warn('Straßen-Details', e); }
+    try { this.atmos = buildAtmos(this); } catch (e) { console.warn('Atmosphäre', e); }
+    try { this.tv = buildDirector(this); } catch (e) { console.warn('TV-Regie', e); }
     // Nachbearbeitung (Bloom, Farbstimmung, Vignette, Sprint-Effekt) auf Hoch/Ultra, abschaltbar
     if (Q.aa && this.qKey !== 'medium' && profile.post !== false && !opt.noPost) try { this.post = new Post(r, route.themeKey, { aa: Q.aa }); skyMat.uniforms.skyA.value = 0; } catch (e) { console.warn('Nachbearbeitung', e); this.post = null; }
     this.resize();
   }
   draw(dt = .016, sprint = 0) {
-    if (this.post) { try { this.post.render(this.scene, this.camera, { dt, sprint: this.fx === false ? 0 : sprint, dark: this.darkK || 0, pulse: this.fx === false ? 0 : this.beatK || 0 }); return; } catch (e) { console.warn('Nachbearbeitung aus', e); this.post.dispose?.(); this.post = null; this.skyMat.uniforms.skyA.value = 1; this.renderer.setRenderTarget(null); } }
+    if (this.post) { try { this.post.render(this.scene, this.camera, { dt, sprint: this.fx === false ? 0 : sprint, dark: this.darkK || 0, pulse: this.fx === false ? 0 : this.beatK || 0, rays: this.fx === false ? null : this.atmos?.rays, drops: this.atmos?.drops || 0 }); return; } catch (e) { console.warn('Nachbearbeitung aus', e); this.post.dispose?.(); this.post = null; this.skyMat.uniforms.skyA.value = 1; this.renderer.setRenderTarget(null); } }
     this.renderer.render(this.scene, this.camera);
   }
   resize() {
@@ -745,7 +749,7 @@ export class World {
     for (let i = 0; i <= seg; i++) {
       const a = i / seg * Math.PI * 2, hgt = 180 + amp * 520 * Math.max(0, fbm(Math.cos(a) * 3 + 10, Math.sin(a) * 3 + 10, 5, 21) + .45);
       pos.push(Math.cos(a) * rad, -250, Math.sin(a) * rad, Math.cos(a) * rad, hgt, Math.sin(a) * rad);
-      const c = hgt > 520 && amp > .6 ? snow : rock; colr.push(rock.r, rock.g, rock.b, c.r, c.g, c.b);
+      const c = hgt > 520 && amp > .6 ? snow : rock, base = rock.clone().lerp(horizon, .75); colr.push(base.r, base.g, base.b, c.r, c.g, c.b); // Fuß im Dunst: von oben (Drohne, Hubschrauber) keine harte Wand
       if (i < seg) { const b = i * 2; idx.push(b, b + 1, b + 2, b + 1, b + 3, b + 2); }
     }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(colr, 3)); g.setIndex(idx);
@@ -1132,6 +1136,7 @@ export class World {
       this.scene.background = col('#020205'); this.scene.fog.color.set('#05060a'); this.scene.fog.far = this.moonFar ??= this.scene.fog.far * 1.6;
       this.sun.intensity = 3.2; this.sun.color.set(0xffffff); this.hemi.intensity = .35; this.hemi.color.set('#9aa0b0');
     }
+    try { this.atmos?.env(time, weather); } catch (e) { console.warn('Atmosphäre', e); }
     this.fogBase = this.scene.background.clone(); this.hemiBase = this.hemi.intensity; this.skyBase = [this.skyMat.uniforms.top.value.clone(), this.skyMat.uniforms.hor.value.clone()]; this.flashOn = false; // Ausgangswerte für Blitze
   }
   // Geist der eigenen Bestfahrt: halbdurchsichtiger Fahrer
@@ -1214,6 +1219,8 @@ export class World {
   }
   // Drohnenflug um den Fahrer (z. B. am Ziel): sec Sekunden, unabhängig vom Tempo
   finale(sec = 30) { if (this.profile?.droneCam === false) return; this.finaleUntil = performance.now() + sec * 1000; }
+  // Höhepunkt (z. B. Gipfel): Wolkenmeer, kurze Zeitlupe, Hubschrauber-Einstellung
+  highlight(kind, st, c) { if (kind === 'summit') { this.atmos?.summit(st, c); this.tv?.force('summit'); } }
   cinematic(sec = 3, view = 2) { if (document.documentElement.classList.contains('calm')) return; this.cine = { until: performance.now() + sec * 1000, view }; this.camInit = false; }
 
   // Position auf der Strecke mit Seitenversatz
@@ -1275,7 +1282,7 @@ export class World {
     if (this.living) {
       const tt = performance.now() / 1000; FX.U.time.value = tt;
       FX.updateParticles(this.parts, this.camera, dt, st.v, this.rider.root.position.y);
-      FX.updateSpectators(this.specs, d, tt, this.cheerK || 0);
+      FX.updateSpectators(this.specs, R.loop ? ((d % R.total) + R.total) % R.total : d, tt, this.cheerK || 0);
       if (this.flare) FX.updateFlare(this.flare, this.camera, this.sunDir, this.env?.weather === 'clear' && this.env?.time !== 'night' && !R.tunnelAt(d, 25) && !this.photoHideFlare);
     }
     // Boote schaukeln
@@ -1329,6 +1336,10 @@ export class World {
       case 3: cp = pt(d - 26, 1.5, 32); look = pt(d + 18, 1.5, 0); break;
       default: cp = pt(d + .2, L, 1.62); look = pt(d + 30, L, 1.2); break;
     }
+    // TV-Regie: nur aus den Verfolger-Ansichten, ohne Kameraschwenk, freie Kamera, Fotomodus oder Fun-Sprung
+    let tvK = false;
+    if (this.tv && (view === 0 || view === 1) && !this.free && !this.photo && !inTun && !((this.funCam || 0) > .02) && !(this.profile?.reduceMotion === true || (this.profile?.reduceMotion !== false && matchMedia?.('(prefers-reduced-motion: reduce)').matches))) { const s = this.tv.camera(st, dt, d, L, pt, rp, h); if (s) { cp = s.cp; look = s.look; view = -1; tvK = true; } }
+    else if (this.tv?.active()) this.tv.cancel();
     // Drohnenflug im Stand und freie Kamera: Fahrer im Zentrum, Landschaft rundherum. Losfahren (oder 7 s keine Eingabe bei
     // freier Kamera während der Fahrt) gleitet weich in die gewählte Ansicht zurück.
     this.riderHead = h; const nowC = performance.now(), calm = this.profile?.reduceMotion === true || (this.profile?.reduceMotion !== false && matchMedia?.('(prefers-reduced-motion: reduce)').matches);
@@ -1351,13 +1362,13 @@ export class World {
     // Kamera folgt dem Fahrer ohne Verzögerung, nur der Versatz (Kurven, Ansichtswechsel) wird geglättet.
     // Vorher hinkte die Kamera bei 10 m/s rund 2,5 m hinterher, in der Seitenansicht lief der Fahrer davon.
     const back = this.blendT && performance.now() - this.blendT < 2600; // Rückkehr aus Drohne/freier Kamera: weich gleiten
-    const k = this.camInit ? 1 - Math.pow(this.free ? (this.free.auto ? .2 : .0005) : back ? .3 : view === 4 ? .0001 : .03, dt) : 1;
+    const k = this.camInit && !tvK ? 1 - Math.pow(this.free ? (this.free.auto ? .2 : .0005) : back ? .3 : view === 4 ? .0001 : .03, dt) : 1;
     if (!this.camOff) { this.camOff = new THREE.Vector3(); this.lookOff = new THREE.Vector3(); }
     this.camOff.lerp(cp.clone().sub(rp), k); this.lookOff.lerp(look.clone().sub(rp), k); this.camInit = true;
     this.camPos.copy(rp).add(this.camOff); this.camLook.copy(rp).add(this.lookOff);
     if (!inTun) { const ground = R.heightAt(this.camPos.x, this.camPos.z) + .8; if (this.camPos.y < ground) this.camPos.y = ground; }
     // Tempo-Effekt: Sichtfeld weitet sich mit der Geschwindigkeit (kostet nichts)
-    if (this.fx !== false && view !== 3) { const fov = 62 + clamp((st.v - 8) / 12, 0, 1) * 9 + (st.sprint || 0) * 6 + (this.funFov || 0) * 8; if (Math.abs(this.camera.fov - fov) > .05) { this.camera.fov += (fov - this.camera.fov) * Math.min(1, dt * 2); this.camera.updateProjectionMatrix(); } }
+    if (this.fx !== false && view !== 3) { const fov = 62 + clamp((st.v - 8) / 12, 0, 1) * 9 + (st.sprint || 0) * 6 + (this.funFov || 0) * 8 + (this.accK || 0) + (tvK ? this.tvFov || 0 : 0); if (Math.abs(this.camera.fov - fov) > .05) { this.camera.fov += (fov - this.camera.fov) * Math.min(1, dt * 2); this.camera.updateProjectionMatrix(); } }
     // Rauer Belag: Kamera rüttelt fühlbar mit (Kopfsteinpflaster am stärksten), je schneller, desto mehr – nicht bei „Bewegung reduzieren“
     { const sk = R.mixed ? R.surfaceAt(d) : (R.surface || 'asphalt'), rough = { cobble: 1, trail: .75, gravel: .55, dirt: .4, sand: .25 }[sk] || 0;
       const calm = this.profile?.reduceMotion === true || (this.profile?.reduceMotion !== false && matchMedia?.('(prefers-reduced-motion: reduce)').matches);
@@ -1375,7 +1386,8 @@ export class World {
     this.updateChunks(rp.x, rp.z, st.loading ? 40 : 5);
     const now = performance.now();
     if (this.instDirty && now - this.lastInst > 400) { this.rebuildInstances(); this.lastInst = now; }
-    this.draw(dt, st.sprint || 0);
+    try { this.atmos?.update(st, dt, inTun); } catch (e) { console.warn('Atmosphäre aus', e); this.atmos?.dispose?.(); this.atmos = null; }
+    this.draw(dt, Math.max(st.sprint || 0, this.atmos?.speedK || 0));
   }
   // Ladebildschirm: nahe Kacheln vorab bauen
   preload(d) {
@@ -1400,7 +1412,7 @@ export class World {
     this.renderer.renderLists?.dispose?.();
     this.renderer.dispose();
     try { this.renderer.forceContextLoss(); } catch (e) { }
-    this.vibe?.dispose(); this.vibe = null; this.fun?.dispose(); this.fun = null; this.roadFx?.dispose(); this.roadFx = null; this.forks?.dispose(); this.forks = null; this.route?.setBranches?.([]); this.photos?.dispose(); this.photos = null; this.spin?.dispose(); this.spin = null; this.sets?.dispose(); this.sets = null; this.chase?.dispose(); this.chase = null;
+    this.vibe?.dispose(); this.vibe = null; this.atmos?.dispose(); this.atmos = null; this.tv = null; this.fun?.dispose(); this.fun = null; this.roadFx?.dispose(); this.roadFx = null; this.forks?.dispose(); this.forks = null; this.route?.setBranches?.([]); this.photos?.dispose(); this.photos = null; this.spin?.dispose(); this.spin = null; this.sets?.dispose(); this.sets = null; this.chase?.dispose(); this.chase = null;
     this.npcs = []; this.boats = null; this.plus = null;
   }
 }
