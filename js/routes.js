@@ -320,7 +320,29 @@ export function prepare(raw) {
   }
   let meanE = 0; for (let i = 0; i <= N; i++) meanE += e[i]; meanE /= N + 1;
 
-  function nearest(px, pz) {
+  // Abzweige (freie Fahrt): Seitenwege, die vor dem Bau der Welt angemeldet werden. Gelände und Bäume richten sich danach,
+  // die Höhe folgt der Hauptstraße an derselben Stelle (Steigung und Physik bleiben gleich).
+  let BR = null;
+  function setBranches(list) {
+    if (!list?.length) { BR = null; return; }
+    const bx = [], bz = [], bm = [], bs = [], bf = [], g = new Map();
+    list.forEach((f, fi) => { for (let d = f.d0; d <= f.d1 + .01; d += 2) { const h = headAt(d), o = f.off(d), mx = sample(x, d), mz = sample(z, d);
+      const j = bx.length; bx.push(mx + Math.cos(h) * o); bz.push(mz + Math.sin(h) * o); bm.push(d / step); bs.push(Math.sign(o) || 1); bf.push(fi);
+      const k = key(Math.floor(bx[j] / CELL), Math.floor(bz[j] / CELL)); if (!g.has(k)) g.set(k, []); g.get(k).push(j); } });
+    BR = { bx, bz, bm, bs, bf, g };
+  }
+  function nearBranch(px, pz) {
+    const B = BR, cx = Math.floor(px / CELL), cz = Math.floor(pz / CELL); let best = -1, bd = Infinity;
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const l = B.g.get(key(cx + a, cz + b)); if (!l) continue; for (const j of l) { const dd = (B.bx[j] - px) ** 2 + (B.bz[j] - pz) ** 2; if (dd < bd) { bd = dd; best = j; } } }
+    if (best < 0) return null; let res = null, rd = Infinity;
+    for (const a of [best - 1, best]) { const b = a + 1; if (a < 0 || b >= B.bx.length || B.bf[a] !== B.bf[b]) continue;
+      const ux = B.bx[b] - B.bx[a], uz = B.bz[b] - B.bz[a], l2 = ux * ux + uz * uz || 1, t = clamp(((px - B.bx[a]) * ux + (pz - B.bz[a]) * uz) / l2, 0, 1);
+      const dd = (px - B.bx[a] - ux * t) ** 2 + (pz - B.bz[a] - uz * t) ** 2; if (dd < rd) { rd = dd; const m = lerp(B.bm[a], B.bm[b], t), i = Math.min(N - 1, Math.floor(m)); res = { i, t: m - i, dist: Math.sqrt(dd), ele: lerp(e[i], e[i + 1], m - i), side: B.bs[a], branch: true }; } }
+    if (!res && bd < Infinity) { const m = B.bm[best], i = Math.min(N - 1, Math.floor(m)); res = { i, t: m - i, dist: Math.sqrt(bd), ele: lerp(e[i], e[i + 1], m - i), side: B.bs[best], branch: true }; }
+    return res;
+  }
+  function nearest(px, pz) { const m = nearMain(px, pz); if (!BR) return m; const b = nearBranch(px, pz); return b && (!m || b.dist < m.dist) ? b : m; }
+  function nearMain(px, pz) {
     const cx = Math.floor(px / CELL), cz = Math.floor(pz / CELL);
     let best = -1, bd = Infinity;
     for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {
@@ -445,7 +467,7 @@ export function prepare(raw) {
     N, step, total, x, z, e, head, grade, asc, minE, maxE, climbs, lat, lon, towns, tunnels, sprints, townAt, tunnelAt, surfaces: surfs, mixed: surfs.length > 0, surfaceAt, widthAt,
     eleAt: d => sample(e, d), gradeAt: d => sample(grade, d), xAt: d => sample(x, d), zAt: d => sample(z, d), headAt,
     latAt: d => lat0 - sample(z, d) / M_DEG, lonAt: d => lon0 + sample(x, d) / kx,
-    heightAt, nearest, realTerrain: !!dem, dem, demAt,
+    heightAt, nearest, nearMain, setBranches, realTerrain: !!dem, dem, demAt,
     video: raw.video || null, vraw: raw.video ? { pts: raw.pts, tm: raw.tm } : null, // Videofahrt (Video bleibt auf dem Gerät)
     osm: raw.osm?.b?.length ? raw.osm : null, geo: { lat0, lon0, kx }, mlyAt: raw.mly?.s?.length ? (S => d => { let lo = 0, hi = S.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (S[m][0] < d) lo = m + 1; else hi = m; } let b = S[lo]; if (lo && Math.abs(S[lo - 1][0] - d) < Math.abs(b[0] - d)) b = S[lo - 1]; return Math.abs(b[0] - d) < 200 ? b[1] : 0; })(raw.mly.s) : null, // Landschaft aus Straßenbildern
     realPlace: !raw.builtin && !raw.kit && (raw.src ? ['gpx', 'osm', 'osm-route', 'strava'].includes(raw.src) : /^[gp]-/.test(raw.id)), mapStyle: raw.mapStyle || null, land: raw.land?.p?.length ? raw.land : null, // echte Gebäude (OpenStreetMap) und Umrechnung Grad → Meter

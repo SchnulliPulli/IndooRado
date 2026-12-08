@@ -37,8 +37,12 @@ function lay() {
   if (L?.preset && PRESETS[L.preset]) { const P = PRESETS[L.preset]; L = all[cls()] = { w: JSON.parse(JSON.stringify(P.w)), extras: (P.extras || []).map((x, i) => ({ ...x, id: Date.now().toString(36) + i })), fit: L.fit }; saveProfile(); }
   // Neues Gerät oder neuer Browser ohne gespeicherte Anordnung: automatisch anordnen und an die Fenstergröße anpassen
   if (!L || !L.w) { const old = L || {}; L = all[cls()] = { w: {}, extras: [], fit: cls() !== 'small' }; for (const k in old) if (old[k]?.x != null) L.w[k] = old[k]; }
-  L.extras ||= []; return L;
+  L.extras ||= [];
+  // Neue Grundeinstellung (v2): Handy hochkant ohne Karte und Fahrerliste, Handy quer ohne Fahrerliste. Nur, solange nichts selbst angeordnet wurde.
+  if (!L.v2) { if (!isCustom(L)) for (const [k, v] of Object.entries(DEF_HID[cls()] || {})) L.w[k] = { ...(L.w[k] || {}), ...v }; L.v2 = 1; saveProfile(); }
+  return L;
 }
+const DEF_HID = { small: { mini: { hid: 1 }, riders: { hid: 1 } }, land: { riders: { hid: 1 } } };
 // "An Fenstergröße anpassen": Werte-Widgets wachsen und schrumpfen mit dem Fenster (Bezug 1600 × 900 bzw. 900 × 560 auf kleinen Bildschirmen).
 // Karten, Höhenprofil und Verläufe speichern ihre Größe ohnehin als Anteil des Fensters.
 export const fitOn = () => !!lay().fit;

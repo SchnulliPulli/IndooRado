@@ -107,6 +107,10 @@ export function buildVibe(world, opt = {}) {
   V.update = (st, dt) => {
     V.t += dt; const t = V.t, rp = world.rider.root.position, ftp = st.ftp || 0, pw = st.power || 0, over = ftp && pw >= ftp;
     V.overT = over ? V.overT + dt : 0;
+    // Zuschauer: je mehr Watt, desto lauter und wilder (an den Anstiegszielen und in Orten)
+    { const want = ftp ? Math.max(0, Math.min(1, (pw / ftp - .75) / .45)) : 0; world.cheerK = (world.cheerK || 0) + (want - (world.cheerK || 0)) * Math.min(1, dt * 2);
+      const dm = R.loop ? ((st.dist % R.total) + R.total) % R.total : st.dist, fans = (R.climbs || []).some(c => dm > c.to - 300 && dm < c.to + 20) || !!R.townAt?.(dm);
+      V.cheerT = (V.cheerT ?? 2) - dt; if (fans && V.cheerT <= 0 && !th.indoor) { V.cheerT = 5.5 - world.cheerK * 2.5 + Math.random() * 2; if (world.cheerK > .15 || Math.random() < .35) world.onSet?.('cheer', world.cheerK); } }
     // Takt-Licht
     if (BEAT.includes(key)) world.beatK = st.bpm > 40 ? Math.pow(1 - ((t * st.bpm / 60) % 1), 3) : 0;
     // Feuerwerk

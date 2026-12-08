@@ -5,6 +5,7 @@ import { rng, hash2, fbm, clamp, lerp, smooth } from './util.js';
 import * as FX from './worldfx.js';
 import { Post } from './worldpost.js';
 import { buildVibe } from './worldvibe.js';
+import { buildRoadFx } from './worldroad.js';
 import { buildThemeExtras, updateThemeExtras, ringPlanetTex } from './worldthemes.js';
 import { buildLife } from './worldlife.js';
 import { TOWN_STYLE } from './worldplus.js';
@@ -54,7 +55,7 @@ function roadTexture() {
   });
 }
 // Wege abseits der Straße: Schotter, Feldweg, Waldpfad, Mondstaub (ohne Markierungen)
-function pathTexture(kind) {
+export function pathTexture(kind) {
   const C = { gym: ['#2a2433', [70, 62, 84], [20, 16, 28]], cobble: ['#8f8a80', [120, 115, 105], [60, 58, 54]], gravel: ['#a69a86', [150, 140, 122], [95, 88, 78]], dirt: ['#8a6a4a', [120, 92, 64], [70, 52, 36]], trail: ['#5e4630', [88, 66, 44], [40, 30, 20]], moon: ['#8f9195', [170, 172, 176], [90, 92, 96]], cosmic: ['#1a1030', [120, 90, 255], [255, 80, 220]], sand: ['#c9b48a', [215, 200, 160], [160, 140, 105]], candy: ['#ff9ccf', [255, 255, 255], [255, 210, 80]], rainbow: ['#ffffff', [255, 255, 255], [240, 240, 255]] }[kind] || ['#4b5056', [80, 80, 84], [40, 40, 44]];
   return canvasTex(256, 512, (x, w, h) => {
     x.fillStyle = C[0]; x.fillRect(0, 0, w, h); const r = rng(7);
@@ -454,6 +455,7 @@ export class World {
     this.view = 0; this.camPos = new THREE.Vector3(); this.camLook = new THREE.Vector3(); this.camInit = false;
     this.lastInst = 0; this.instDirty = true;
     try { this.vibe = buildVibe(this); } catch (e) { console.warn('Stimmung', e); }
+    try { this.roadFx = buildRoadFx(this); } catch (e) { console.warn('Straßen-Details', e); }
     // Nachbearbeitung (Bloom, Farbstimmung, Vignette, Sprint-Effekt) auf Hoch/Ultra, abschaltbar
     if (Q.aa && this.qKey !== 'medium' && profile.post !== false && !opt.noPost) try { this.post = new Post(r, route.themeKey, { aa: Q.aa }); skyMat.uniforms.skyA.value = 0; } catch (e) { console.warn('Nachbearbeitung', e); this.post = null; }
     this.resize();
@@ -1228,9 +1230,10 @@ export class World {
   update(st, dt) {
     const R = this.route, d = st.dist;
     const L = st.lat ?? 1.5; this.place(this.rider.root, d, L); this.rider.root.visible = this.view !== 4;
+    { const fk = this.forks?.at(d); if (fk) { const hh = R.headAt(d), o = this.rider.root.position; o.x += Math.cos(hh) * fk.off; o.z += Math.sin(hh) * fk.off; o.y += fk.y; this.rider.root.rotation.y -= fk.yaw; } } // Panoramaweg (Abzweig)
     if (st.yOff) this.rider.root.position.y += st.yOff; if (st.roll != null) this.rider.root.rotation.z = st.roll; if (st.pitch) this.rider.root.rotation.x += st.pitch; // Spiele: Wheelie, Sprung und Schräglage
     this.rider.update(st.crank, st.v, dt, R.gradeAt(d));
-    this.plus?.update(st, dt); this.sets?.update(st, dt); this.chase?.update(st, dt); this.spin?.update(st, dt); this.vibe?.update(st, dt); this.fun?.update(st, dt); this.photos?.update(st, dt); this.life?.update(st, dt); this.style?.update(st, dt); this.wonders?.update(st, dt);
+    this.plus?.update(st, dt); this.sets?.update(st, dt); this.chase?.update(st, dt); this.spin?.update(st, dt); this.vibe?.update(st, dt); this.fun?.update(st, dt); this.roadFx?.update(st, dt); this.photos?.update(st, dt); this.life?.update(st, dt); this.style?.update(st, dt); this.wonders?.update(st, dt);
     if (this.pacer && st.pacerDist != null) { this.place(this.pacer.root, st.pacerDist, .6); this.pacer.update(st.pacerCrank, st.pacerV, dt, R.gradeAt(st.pacerDist)); }
     if (this.fghosts && st.fghosts) this.fghosts.forEach((g, i) => { const f = st.fghosts[i]; if (!f) return; g.root.visible = f.show; if (f.show) { this.place(g.root, f.d, f.lat); g.update(f.crank, f.v, dt, R.gradeAt(f.d)); } });
     if (this.ghost && st.ghostDist != null) { this.place(this.ghost.root, st.ghostDist, 2.4); this.ghost.update(st.crank * 1.02, st.v, dt, R.gradeAt(st.ghostDist)); }
@@ -1272,7 +1275,7 @@ export class World {
     if (this.living) {
       const tt = performance.now() / 1000; FX.U.time.value = tt;
       FX.updateParticles(this.parts, this.camera, dt, st.v, this.rider.root.position.y);
-      FX.updateSpectators(this.specs, d, tt);
+      FX.updateSpectators(this.specs, d, tt, this.cheerK || 0);
       if (this.flare) FX.updateFlare(this.flare, this.camera, this.sunDir, this.env?.weather === 'clear' && this.env?.time !== 'night' && !R.tunnelAt(d, 25) && !this.photoHideFlare);
     }
     // Boote schaukeln
@@ -1314,7 +1317,7 @@ export class World {
     // Kamera
     const rp = this.rider.root.position, h = R.headAt(d);
     const fwd = new THREE.Vector3(Math.sin(h), 0, -Math.cos(h)), right = new THREE.Vector3(Math.cos(h), 0, Math.sin(h));
-    const pt = (dd, lat, up) => { lat *= this.latK ?? 1; const hh = R.headAt(dd); return new THREE.Vector3(R.xAt(dd) + Math.cos(hh) * lat, R.eleAt(dd) + up, R.zAt(dd) + Math.sin(hh) * lat); };
+    const pt = (dd, lat, up) => { lat *= this.latK ?? 1; const fo = this.forks?.at(dd); if (fo) { lat += fo.off; up += fo.y; } const hh = R.headAt(dd); return new THREE.Vector3(R.xAt(dd) + Math.cos(hh) * lat, R.eleAt(dd) + up, R.zAt(dd) + Math.sin(hh) * lat); };
     let cp, look;
     switch (view) {
       case 5: cp = pt(d + 9, L - 3.7, 1.4); look = pt(d - 1, L, 1.1); break;
@@ -1397,7 +1400,7 @@ export class World {
     this.renderer.renderLists?.dispose?.();
     this.renderer.dispose();
     try { this.renderer.forceContextLoss(); } catch (e) { }
-    this.vibe?.dispose(); this.vibe = null; this.fun?.dispose(); this.fun = null; this.photos?.dispose(); this.photos = null; this.spin?.dispose(); this.spin = null; this.sets?.dispose(); this.sets = null; this.chase?.dispose(); this.chase = null;
+    this.vibe?.dispose(); this.vibe = null; this.fun?.dispose(); this.fun = null; this.roadFx?.dispose(); this.roadFx = null; this.forks?.dispose(); this.forks = null; this.route?.setBranches?.([]); this.photos?.dispose(); this.photos = null; this.spin?.dispose(); this.spin = null; this.sets?.dispose(); this.sets = null; this.chase?.dispose(); this.chase = null;
     this.npcs = []; this.boats = null; this.plus = null;
   }
 }

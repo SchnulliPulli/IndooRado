@@ -10,7 +10,7 @@ import { autoQuality } from '../world.js';
 
 // Bausteine: Schalter, Auswahl, Schieberegler. o = 'p' (Profil) oder 's' (Fahrt-Auswahl)
 // Wird nur beim Start einer Fahrt gelesen: im Fenster über der Fahrt ausgegraut
-const NEXT_RIDE = ['mode', 'setPieces', 'funMode', 'photoSpots', 'pacer', 'ghost', 'adaptive', 'time', 'weather', 'living', 'post', 'traffic', 'windPhys', 'gameInWorkouts', 'askForm', 'fsOnRide', 'streetImgs'];
+const NEXT_RIDE = ['mode', 'setPieces', 'funMode', 'forks', 'photoSpots', 'pacer', 'ghost', 'adaptive', 'time', 'weather', 'living', 'post', 'traffic', 'windPhys', 'gameInWorkouts', 'askForm', 'fsOnRide', 'streetImgs'];
 const get = (o, k, d) => (o === 's' ? sel : profile)[k] ?? d;
 const SW = (o, k, label, hint = '', d = true) => `<label class="switch"><input type="checkbox" data-o="${o}" data-k="${k}" ${get(o, k, d) !== false && get(o, k, d) ? 'checked' : ''}><span></span> <div class="swt">${label}${hint ? `<small class="muted">${hint}</small>` : ''}</div></label>`;
 const SEL = (o, k, label, opts, d) => `<label class="f">${label}<select class="inp" data-o="${o}" data-k="${k}">${opts.map(([v, l]) => `<option value="${v}" ${String(get(o, k, d)) === String(v) ? 'selected' : ''}>${l}</option>`).join('')}</select></label>`;
@@ -105,6 +105,7 @@ export async function render(el, params = []) {
     <div class="card form"><h2>Kamera</h2>
       ${SEL('p', 'camView', 'Standardansicht', [[0, 'Verfolger'], [1, 'Weit'], [2, 'Seite'], [3, 'Vogel'], [4, 'Fahrer (Ich-Perspektive)'], [6, 'Rückblick (nach hinten aufs Feld)']], 0)}
       ${SW('p', 'setPieces', 'Strecken-Höhepunkte', 'An festen Stellen jeder Strecke passiert etwas: Zug, Herde, Lawine, Vulkan, Schiff, Ballone, Rakete … und am Gipfel oder nach dem Tunnel schwenkt die Kamera kurz über die Aussicht')}
+      ${SW('p', 'forks', 'Abzweige mit Wahl', 'Nur bei freien Fahrten: An Gabelungen wählst du zwischen Hauptstraße und kurvigem Panoramaweg mit Holzbrücke. Gleiches Höhenprofil, Wertung bleibt gleich')}
       ${SW('p', 'funMode', 'Fun-Modus', 'Nur bei freien Fahrten: Boost-Ringe, Sprungrampen mit Zeitlupen-Kamera, eine Gänse-Eskorte und Wortspiel-Schilder am Rand. Rein optisch, Tempo und Wertung bleiben gleich')}
       ${SW('p', 'photoSpots', 'Fotospots', 'Kamera-Symbole an schönen Stellen: beim Durchfahren entsteht automatisch ein Foto fürs Album (Fortschritt → Fotoalbum, nur auf diesem Gerät)')}
       ${SW('p', 'chase', 'Verfolgungsjagd in harten Intervallen', 'Ab Schwelle aufwärts jagt dich etwas Passendes zur Strecke (T-Rex, Lavawelle, Piratenschiff, Felsbrocken …). Hältst du dein Ziel, entkommst du (+15 XP), sonst holt es auf. Gilt auch, wenn Spiel-Extras im Workout aus sind')}

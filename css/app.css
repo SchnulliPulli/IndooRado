@@ -2424,3 +2424,18 @@ body.is-admin[data-abuse]:not([data-abuse=""]) .admintab::after{content:'';posit
 .chasebar.close{animation:cbpulse .45s infinite alternate}
 @keyframes cbpulse{to{box-shadow:0 0 0 3px rgba(239,68,88,.75)}}
 @media (prefers-reduced-motion:reduce){.chasebar.close{animation:none;border-color:#ef4458}}
+/* Abzweig-Wahl (freie Fahrt) */
+.forkbar{position:absolute;left:50%;bottom:30%;transform:translateX(-50%);background:var(--hudbg);border:1px solid rgba(255,255,255,.2);border-radius:14px;padding:8px 10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;color:#fff;z-index:8;max-width:calc(100% - 32px);font:700 18px "Barlow Condensed",sans-serif}
+.forkbar[hidden]{display:none}
+.forkbar .fk-q{white-space:nowrap}
+.forkbar button[aria-pressed="true"]{background:var(--accent,#4fd18b);color:#06210f;border-color:transparent}
+/* Handy hochkant (v2): Steigung und Gang nebeneinander unten rechts über dem Höhenprofil, Workout kompakter */
+@media (max-width:600px) and (orientation:portrait){
+  .hud-right:not([data-user]){flex-direction:row;align-items:stretch;gap:6px}
+  .hud-right:not([data-user]) .gearbox{flex-direction:row;gap:4px;align-items:center}
+  .hud-right:not([data-user]) .gradebox{min-width:78px;padding:4px 8px}
+  .hud-right:not([data-user]) .gradebox b,.hud-right:not([data-user]) .gearval b{font-size:24px}
+  .hud-right:not([data-user]) .gbtn{width:38px;height:38px}
+  .hud-left > .hud-wo:not([data-user]) .wo-chart{height:28px}
+  .hud-left > .hud-wo:not([data-user]) .wo-step{display:none}
+}

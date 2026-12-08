@@ -52,7 +52,7 @@ export function buildFun(world) {
   const geese = NOFUN.has(R.themeKey) || th.underwater || th.indoor ? [] : [0, 1, 2].map(() => { const g = goose(); g.visible = false; root.add(g); return g; });
   let gState = 0, gT = 0, gNext = 900 + Math.random() * 600, gBack = 0, t = 0, prev = null, jump = null, honkT = 0;
   F.update = (st, dt) => {
-    dt = Math.min(dt || 0, .25); t += dt; const on = st.free !== false; root.visible = on; if (!on) { world.funCam = 0; return; }
+    dt = Math.min(dt || 0, .25); t += dt; const on = st.free !== false; root.visible = on; if (!on) { world.funCam = 0; world.slowmo = 1; return; }
     const dm = R.loop ? ((st.dist % T) + T) % T : st.dist, wrap = prev != null && dm < prev - 50; if (wrap) { rings.forEach(r => { r.hit = false; r.m.visible = true; }); }
     const step = prev == null ? 0 : dm - prev, crossed = d => prev != null && !wrap && step < 30 && prev < d && dm >= d; // Sprünge (Teleport, Wiedereinstieg) zählen nicht
     for (const r of rings) { r.m.rotation.z += dt * 1.4; if (!r.hit) { r.m.material.color.setHSL(.13, 1, .55 + Math.sin(t * 6) * .12); if (crossed(r.d)) { r.hit = true; F.rings++; r.m.visible = false; world.funFov = 1; world.onSet?.('ring', `💫 ${tr('Boost-Ring') || 'Boost-Ring'} ${F.rings}/${F.ringsAll}`); } } }
@@ -60,8 +60,8 @@ export function buildFun(world) {
     // Rampe hoch, dann Sprung mit Zeitlupen-Seitenkamera
     const rider = world.rider.root;
     for (const r of ramps) if (dm >= r.d && dm < r.d + RL && !jump) rider.position.y += (dm - r.d) / RL * RH;
-    for (const r of ramps) if (crossed(r.d + RL) && !jump && step / Math.max(dt, .001) > 3) { jump = { t: 0, dur: 1.7 }; F.jumps++; world.onSet?.('jump', '🛹 ' + (tr('Zeitlupen-Sprung!') || 'Zeitlupen-Sprung!')); }
-    if (jump) { jump.t += dt; const u = Math.min(1, jump.t / jump.dur); rider.position.y += RH * (1 - u) + 1.9 * Math.sin(Math.PI * u); rider.rotation.z += Math.sin(u * Math.PI * 2) * .18; world.funCam = Math.sin(Math.PI * Math.min(1, u * 1.15)); if (u >= 1) { jump = null; world.funCam = 0; world.shake = .8; } }
+    for (const r of ramps) if (crossed(r.d + RL) && !jump && step / Math.max(dt, .001) > 3) { jump = { t: 0, dur: 1.25 }; F.jumps++; world.onSet?.('jump', '🛹 ' + (tr('Zeitlupen-Sprung!') || 'Zeitlupen-Sprung!')); }
+    if (jump) { jump.t += dt; const u = Math.min(1, jump.t / jump.dur); rider.position.y += RH * (1 - u) + 1.9 * Math.sin(Math.PI * u); rider.rotation.z += Math.sin(u * Math.PI * 2) * .18; world.funCam = Math.sin(Math.PI * Math.min(1, u * 1.15)); world.slowmo = world.profile?.reduceMotion === true ? 1 : 1 - .68 * Math.sin(Math.PI * u); if (u >= 1) { jump = null; world.funCam = 0; world.slowmo = 1; world.shake = .8; } }
     // Gänse: tauchen ab und zu auf, watscheln hinterher und bleiben irgendwann zurück
     if (geese.length) {
       if (gState === 0 && st.dist > gNext) { gState = 1; gT = 0; gBack = 0; geese.forEach(g => g.visible = true); world.onSet?.('geese', '🪿 ' + (tr('Gänse-Eskorte!') || 'Gänse-Eskorte!')); honkT = 1; }
@@ -75,7 +75,7 @@ export function buildFun(world) {
     }
     prev = dm;
   };
-  F.dispose = () => { scene.remove(root); world.funCam = 0; world.funFov = 0; root.traverse(o => { o.geometry?.dispose?.(); const m = o.material; if (m) { m.map?.dispose?.(); m.dispose?.(); } }); };
+  F.dispose = () => { scene.remove(root); world.funCam = 0; world.slowmo = 1; world.funFov = 0; root.traverse(o => { o.geometry?.dispose?.(); const m = o.material; if (m) { m.map?.dispose?.(); m.dispose?.(); } }); };
   return F;
 }
 

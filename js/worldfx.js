@@ -104,11 +104,11 @@ export function makeSpectators(world, R, mat) {
   im.castShadow = true; world.scene.add(im);
   return { im, list };
 }
-export function updateSpectators(SP, d, t) {
+export function updateSpectators(SP, d, t, k = 0) {
   if (!SP) return;
   const m4 = new THREE.Matrix4(); let dirty = false;
   for (const [i, p] of SP.list.entries()) {
-    const near = Math.abs(p.d - d) < 45, j = near ? Math.abs(Math.sin(t * 7 + p.ph)) * .35 : 0;
+    const near = Math.abs(p.d - d) < 45 + k * 25, j = near ? Math.abs(Math.sin(t * (7 + k * 4) + p.ph)) * (.35 + k * .45) : 0; // mehr Watt → höhere Sprünge
     if (!near && !p.j) continue;
     p.j = j; m4.makeTranslation(p.pos.x, p.pos.y + j, p.pos.z); SP.im.setMatrixAt(i, m4); dirty = true;
   }

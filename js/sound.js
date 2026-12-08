@@ -396,6 +396,7 @@ export const sound = {
     const g = ctx.createGain(), v = (.35 + near * .5) * V('rain'); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + (near > .6 ? .03 : .4));
     for (let i = 1; i < 6; i++) g.gain.linearRampToValueAtTime(v * (.4 + Math.random() * .6) * (1 - i / 7), t + .4 + i * .55);
     g.gain.linearRampToValueAtTime(0, t + 4.6); s.connect(f).connect(g).connect(amb); s.start(t); s.stop(t + 4.8); },
+  splash(k = 1) { if (!ok() || !V('whoosh')) return; const t = now(), s = ctx.createBufferSource(); s.buffer = NB.whoosh; const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = .9; f.frequency.setValueAtTime(2400, t); f.frequency.exponentialRampToValueAtTime(700, t + .35); const g = ctx.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.35 * Math.min(1, k) * V('whoosh'), t + .03); g.gain.exponentialRampToValueAtTime(.0001, t + .45); s.connect(f).connect(g).connect(fx); s.start(t); s.stop(t + .5); },
   whoosh() { if (!ok() || !V('whoosh')) return; const s = ctx.createBufferSource(); s.buffer = NB.whoosh; const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 1.5; f.frequency.setValueAtTime(300, now()); f.frequency.exponentialRampToValueAtTime(3000, now() + .6); const g = ctx.createGain(); g.gain.setValueAtTime(.0001, now()); g.gain.exponentialRampToValueAtTime(.4 * V('whoosh'), now() + .25); g.gain.exponentialRampToValueAtTime(.0001, now() + .75); s.connect(f).connect(g).connect(fx); s.start(); },
   // Einzelnes Geräusch zum Probehören
   preview(k) {

@@ -90,6 +90,7 @@ export async function render(el) {
       <div class="banner" id="banner" role="status" aria-live="polite"></div>
       <div class="woprev" id="woPrev" hidden aria-live="polite"></div>
       <div class="xpfloat" id="xpFloat"></div>
+      <div class="forkbar" id="forkBar" hidden><span class="fk-q">Abzweig in <b class="num"></b> m</span><button class="btn sm" data-fk="0">⬆ Hauptstraße</button><button class="btn sm" data-fk="1"><span class="fk-a">↗</span> Panoramaweg</button></div>
       <div class="chasebar" id="chaseBar" hidden aria-live="polite"><b class="cb-ic"></b><div class="cb-track"><i class="cb-fill"></i></div><span class="cb-m num"></span></div>
     </div>
     <div class="wocd" id="woCd" hidden aria-hidden="true"></div>
@@ -185,8 +186,11 @@ async function start(el) {
   const wo = await getWorkout(sel.workoutId);
   const { World } = await import('../world.js');
   const canvas = $('#gl', el);
+  // Abzweige mit Wahl: nur freie Fahrten (kein Workout, keine Gruppe); müssen vor dem Bau der Welt feststehen
+  const FK = !wo && profile.forks !== false && !sessionStorage.getItem('groupRide') ? await import('../worldfork.js').catch(() => null) : null;
+  const forks = FK ? FK.planForks(route) : []; route.setBranches?.(forks);
   let world;
-  try { world = new World(canvas, route, profile); if (location.hostname === 'localhost') { window.__world = world; window.__ride = () => S; } /* nur für lokale Messungen */ }
+  try { world = new World(canvas, route, profile); if (forks.length) world.forks = FK.buildForks(world, forks); if (location.hostname === 'localhost') { window.__world = world; window.__ride = () => S; } /* nur für lokale Messungen */ }
   catch (e) { console.error('WebGL', e); const lt = $('#loadTxt'); if (lt) lt.textContent = 'WebGL konnte nicht gestartet werden: ' + e.message; return; }
   world.onEgg = msg => { flash(msg, 5000); sound.fanfare?.(); };
   // Feste Höhepunkte und Aussichtsmomente je Strecke (worldsets.js)
@@ -196,6 +200,7 @@ async function start(el) {
   world.onSet = (kind, txt) => {
     if (kind === 'horn') return sound.horn?.('truck'); if (kind === 'liftoff') return sound.thunder?.(.9);
     if (kind === 'spin') { flash(txt, 4200); return sound.whoosh?.(); }
+    if (kind === 'cheer') return animal('crowd', .45 + txt * 1.1); if (kind === 'splash') return sound.splash?.(txt);
     if (kind === 'honk') return animal('goose', .8); if (kind === 'geese') { flash(txt, 2600); return animal('goose', 1); } if (kind === 'ring') { flash(txt, 1600); return sound.pass?.(); }
     if (txt) flash(txt, 2600); if (kind === 'summit') sound.gate?.(); else if (kind === 'avalanche' || kind === 'volcano') sound.thunder?.(); else sound.whoosh?.();
   }; // Easter Eggs am Himmel (Ultra)
@@ -323,7 +328,7 @@ async function start(el) {
     S.raf = requestAnimationFrame(frame);
   };
   S.frameFn = now => {
-    const dt = Math.min(.1, (now - S.lastFrame) / 1000); S.lastFrame = now;
+    const dt = Math.min(.1, (now - S.lastFrame) / 1000) * (S.world?.slowmo || 1); S.lastFrame = now;
     // Die Physik rechnet mit 10 Hz. Für ruckelfreie Bilder pro Frame weiterrechnen und sanft nachführen.
     const R = S.route, moving = S.state === 'riding';
     const smoothD = (o, key, d, v, mv = moving) => {
@@ -1241,6 +1246,17 @@ function liveShare() {
   // Alle 20 s prüfen, ob trotzdem woanders eine Fahrt läuft (beide fast gleichzeitig gestartet)
   if (!S.dupCheckAt || performance.now() > S.dupCheckAt) { S.dupCheckAt = performance.now() + 20000; setTimeout(async () => { const L = await getLive().catch(() => null); if (S?.alive && L && L.tab && L.tab !== TAB && L.state !== 'ended' && Date.now() - L.ts < 4000 && !S.dupWarned) { S.dupWarned = true; flash(`⚠️ Auf „${L.devName || 'einem anderen Gerät'}“ läuft ebenfalls eine Fahrt mit deinem Konto. Bitte eine davon beenden.`, 6000); } }, 2500); }
 }
+// Abzweig: Wahl anzeigen, Panoramaweg betreten und verlassen
+function forkTick() {
+  const F = S.world?.forks, bar = $('#forkBar', S.el); if (!F || !bar) return;
+  const f = F.upcoming(S.dist), R = S.route;
+  if (f) { const dm = R.loop ? ((S.dist % R.total) + R.total) % R.total : S.dist;
+    if (S.forkCur !== f) { S.forkCur = f; bar.querySelector('.fk-a').textContent = f.side > 0 ? '↗' : '↖'; bar.onclick = e => { const b = e.target.closest('[data-fk]'); if (!b || !S.forkCur) return; F.choose(S.forkCur, b.dataset.fk === '1'); sound.shift?.(true); forkTick(); }; }
+    bar.querySelector('.num').textContent = Math.max(0, Math.round(f.d0 - dm)); bar.querySelectorAll('[data-fk]').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.fk === '1') === F.chosen(f)))); bar.hidden = false;
+  } else if (!bar.hidden) { bar.hidden = true; S.forkCur = null; }
+  if (!S.onFork && F.active(S.dist)) { S.onFork = true; flash('🌄 Panoramaweg: Kurven, Holzbrücke und Aussicht', 3200); sound.gate?.(); }
+  if (F.done(S.dist)) { S.onFork = false; S.bonusXp = (S.bonusXp || 0) + 10; flash('↩️ Zurück auf der Hauptstraße · +10 XP Entdecker', 2600); }
+}
 function tick() {
   if (!S?.alive) return;
   if (S.state === 'riding') envCycle();
@@ -1253,7 +1269,8 @@ function tick() {
   if (S.npcOn && S.field.length && performance.now() > (S.nameAt ??= performance.now() + 45e3)) { S.nameAt = performance.now() + 45e3; for (const i of rotateNames(S.route, S.field, S.dist)) S.world.relabel(i, S.field[i].name, S.field[i].look.jersey); }
   liveShare();
   // Im Hintergrund drosselt der Browser Timer stark, deshalb die verstrichene Zeit in kleinen Schritten nachrechnen
-  const now = performance.now(); let rest = Math.min(300, (now - (S.lastTick || now)) / 1000) * SPEED; S.lastTick = now;
+  forkTick();
+  const now = performance.now(); let rest = Math.min(300, (now - (S.lastTick || now)) / 1000) * SPEED * (S.world?.slowmo || 1); S.lastTick = now; // Zeitlupe (Fun-Modus, nur freie Fahrt)
   let first = true;
   while (rest > 1e-6) { const h = Math.min(.2, rest); rest -= h; step(h, first); first = false; }
 }
@@ -1524,7 +1541,7 @@ function hud() {
   const xp = Math.round(S.odo / 1000 * 20 + S.t / 60 * 2 + S.asc * .5 + S.overtakes + S.climbLog.length * 25 + S.sprintLog.length * 20 + S.gates * 5);
   const L = levelOf(progress.xp + xp);
   $('#hSub', el).hidden = profile.hudSub !== true; // kleine Zusatzwerte (Ø, NP, kJ, kcal) nur auf Wunsch, sonst in der Auswertung
-  { const cb = $('#clockBox', el); cb.hidden = profile.hudClock === false; if (!cb.hidden) $('#hClock', el).textContent = new Date().toLocaleTimeString(document.documentElement.lang, { hour: '2-digit', minute: '2-digit' }); }
+  { const cb = $('#clockBox', el); cb.hidden = profile.hudClock === false || (profile.hudClock !== true && (innerWidth <= 600 || innerHeight <= 500)); /* Handy: Uhr nur, wenn ausdrücklich eingeschaltet */ if (!cb.hidden) $('#hClock', el).textContent = new Date().toLocaleTimeString(document.documentElement.lang, { hour: '2-digit', minute: '2-digit' }); }
   $('#hSub', el).innerHTML = `${S.windOn ? `<span>${S.windHead > .8 ? '💨 Gegenwind' : S.windHead < -.8 ? '🍃 Rückenwind' : '〰️ Seitenwind'} ${Math.round(Math.abs(S.windHead) * 3.6)} km/h</span>` : ''}<span>Ø ${Math.round(avg)} W</span><span>NP ${Math.round(np)} W</span><span>${Math.round(S.kj)} kJ</span><span>${Math.round(S.kj / .24 / 4.184)} kcal</span>${S.overtakes ? `<span>${S.overtakes} überholt</span>` : ''}<span class="xp">+${xp} XP · Lv ${L.lv}<i style="width:${(L.frac * 100).toFixed(0)}%"></i></span>`;
   const g = R.gradeAt(S.dist); $('#hGrade', el).textContent = f(g); $('.gradebox', el).dataset.g = g > 8 ? 4 : g > 5 ? 3 : g > 2.5 ? 2 : g < -2 ? 0 : 1;
   $('#gIcon', el).style.transform = `rotate(${-clamp(g * 1.6, -24, 24)}deg)`;
@@ -1652,7 +1669,7 @@ function woList(el, wo, wi, ftp, k) {
     for (const k of Object.keys(avg)) if (+k >= cur) { delete avg[k]; delete ok[k]; }
     wo.segs.forEach((g, i) => { if (i < cur && avg[i] == null) { const ps = S.samples.filter(x => x.wt != null && x.wt >= st && x.wt < st + g.dur && x.p != null); avg[i] = ps.length ? Math.round(ps.reduce((a, x) => a + x.p, 0) / ps.length) : null; ok[i] = segCheck(g, i, st); } st += g.dur; });
     // immer 7 Einträge: die zwei zuletzt abgeschlossenen, das aktuelle, danach die folgenden (am Anfang/Ende entsprechend verschoben)
-    const N = Math.min(7, wo.segs.length), from = Math.max(0, Math.min(cur - 2, wo.segs.length - N)), to = Math.min(wo.segs.length, from + N);
+    const N = Math.min(innerHeight < 500 ? 2 : innerWidth <= 600 && innerHeight > innerWidth ? 3 : innerHeight < 900 ? 5 : 7, wo.segs.length), /* kleine Bildschirme: weniger Zeilen */ from = Math.max(0, Math.min(cur - 2, wo.segs.length - N)), to = Math.min(wo.segs.length, from + N);
     const W = g => g.a == null ? 'frei' : Math.abs(g.b - g.a) > .03 ? Math.round(g.a * ftp * k) + '<span class="warr" aria-label="bis"></span>' + Math.round(g.b * ftp * k) : String(Math.round((g.a + g.b) / 2 * ftp * k));
     const zn = f => f == null ? '–' : 'Z' + (Math.max(0, ZONES.findIndex(z => f < z.max)) + 1);
     let h = '';
