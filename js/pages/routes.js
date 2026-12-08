@@ -5,6 +5,7 @@ import { listRoutes, quickStats, parseGpx, saveRoute, deleteRoute, getRoute, THE
 import { profileChart, trackMap } from '../charts.js';
 import { routeMapSvg, routeSvg } from './start.js';
 import { routePreview, cachedPreview } from '../preview.js';
+import { GROUP_OF, CATS, catOf } from '../routegroups.js';
 import { connected as stravaConnected, listRoutes as listStravaRoutes, routeGpx } from '../strava.js';
 
 // Höhenmodell laden mit Fortschrittsanzeige
@@ -26,6 +27,17 @@ export async function render(el, params = []) {
 async function renderPage(el, [rid]) {
   const routes = await listRoutes();
   const cur = routes.find(r => r.id === (rid || sel.routeId)) || routes[0];
+  // Gruppen: ähnliche Strecken als eine Karte; sie öffnet die zuletzt angesehene (oder gewählte) Variante
+  const gv = (() => { try { return JSON.parse(localStorage.getItem('vvGroupVar') || '{}'); } catch (e) { return {}; } })();
+  if (GROUP_OF[cur.id] && cur.builtin) { gv[GROUP_OF[cur.id].g.id] = cur.id; try { localStorage.setItem('vvGroupVar', JSON.stringify(gv)); } catch (e) { } }
+  let cat = ''; try { cat = localStorage.getItem('vvRouteCat') || ''; } catch (e) { }
+  const items = [], seen = new Set();
+  for (const r of routes) {
+    const G = r.builtin && GROUP_OF[r.id]; if (!G) { items.push({ r }); continue; }
+    if (seen.has(G.g.id)) continue; seen.add(G.g.id);
+    const ids = G.g.v.map(v => v[0]), pickId = ids.includes(cur.id) ? cur.id : ids.includes(sel.routeId) ? sel.routeId : ids.includes(gv[G.g.id]) ? gv[G.g.id] : ids[0];
+    items.push({ r: routes.find(x => x.id === pickId) || r, g: G.g });
+  }
   // Kommt man von der Workout-Auswahl: Hinweis oben, „Mit Workout fahren“ bei der Strecke
   const RP = await import('../routepick.js'), pick = RP.picking() && sel.workoutId;
   const pw = pick ? await (await import('../workouts.js')).getWorkout(sel.workoutId).catch(() => null) : null;
@@ -35,12 +47,18 @@ async function renderPage(el, [rid]) {
   ${pickBanner}
   <div class="routes-layout">
     <div class="rlistwrap"><input class="inp sm" id="rQ" type="search" placeholder="🔍 Strecke suchen … (${routes.length})">
-    <div class="rlist">${routes.map(r => { const s = quickStats(r); return `<a class="ritem ${r.id === cur.id ? 'on' : ''}" data-q="${esc((r.name + ' ' + (r.desc || '') + ' ' + (THEME_N[r.theme] || '')).toLowerCase())}" href="#/routes/${esc(r.id)}" data-id="${esc(r.id)}" title="Doppelt antippen: sofort losfahren"><span class="rthumb">${routeMapSvg(r, 48)}</span><div style="flex:1;min-width:0"><div class="t">${progress.routeBadges?.[r.id] ? '🏅 ' : ''}${esc(r.name)}</div><div class="small muted num">${fmtKm(s.dist)} km · ${Math.round(s.asc)} hm${r.builtin ? '' : ' · eigene'}</div></div></a>`; }).join('')}</div>
+    <div class="seg sm rcats" role="group" aria-label="Kategorie">${[['', 'Alle'], ...CATS].map(([k, l]) => `<button data-cat="${k}" aria-pressed="${k === cat}">${l}</button>`).join('')}</div>
+    <div class="rlist">${items.map(it => { const r = it.r, s = quickStats(r); if (it.g) { const ks = it.g.v.map(([id]) => routes.find(x => x.id === id)).filter(Boolean), km = ks.map(x => quickStats(x).dist), on = ks.some(x => x.id === cur.id);
+      return `<a class="ritem rgroup ${on ? 'on' : ''}" data-cats="${[...new Set(ks.map(catOf))].join(' ')}" data-q="${esc((it.g.name + ' ' + ks.map(x => x.name + ' ' + (x.desc || '') + ' ' + (THEME_N[x.theme] || '')).join(' ')).toLowerCase())}" href="#/routes/${esc(r.id)}" data-id="${esc(r.id)}"><span class="rthumb">${routeMapSvg(r, 48)}</span><div style="flex:1;min-width:0"><div class="t">${it.g.icon} ${esc(it.g.name)}</div><div class="small muted num">${ks.length} Varianten · ${fmtKm(Math.min(...km))}–${fmtKm(Math.max(...km))} km</div></div><span class="rgn">${ks.length}</span></a>`; }
+      return `<a class="ritem ${r.id === cur.id ? 'on' : ''}" data-cats="${catOf(r)}" data-q="${esc((r.name + ' ' + (r.desc || '') + ' ' + (THEME_N[r.theme] || '')).toLowerCase())}" href="#/routes/${esc(r.id)}" data-id="${esc(r.id)}" title="Doppelt antippen: sofort losfahren"><span class="rthumb">${routeMapSvg(r, 48)}</span><div style="flex:1;min-width:0"><div class="t">${progress.routeBadges?.[r.id] ? '🏅 ' : ''}${esc(r.name)}</div><div class="small muted num">${fmtKm(s.dist)} km · ${Math.round(s.asc)} hm${r.builtin ? '' : ' · eigene'}</div></div></a>`; }).join('')}</div>
     </div>
     <div class="card rdetail" id="rd"><div class="spinner"></div></div>
   </div>`;
   // Suche und ausgewählte Strecke in der scrollbaren Liste sichtbar machen
-  $('#rQ', el).oninput = e => { const q = e.target.value.trim().toLowerCase(); for (const a of el.querySelectorAll('.ritem')) a.hidden = !!q && !a.dataset.q.includes(q); };
+  const filt = () => { const q = $('#rQ', el).value.trim().toLowerCase(); for (const a of el.querySelectorAll('.ritem')) a.hidden = (!!q && !a.dataset.q.includes(q)) || (!!cat && !a.dataset.cats.split(' ').includes(cat)); };
+  $('#rQ', el).oninput = filt;
+  for (const b of el.querySelectorAll('.rcats button')) b.onclick = () => { cat = b.dataset.cat; try { localStorage.setItem('vvRouteCat', cat); } catch (e) { } for (const x of el.querySelectorAll('.rcats button')) x.setAttribute('aria-pressed', x === b); filt(); };
+  filt();
   el.querySelector('.ritem.on')?.scrollIntoView({ block: 'nearest' });
   const load = async files => {
     let n = 0;
@@ -81,7 +99,9 @@ async function renderPage(el, [rid]) {
   // Details
   const R = await getRoute(cur.id), s = quickStats(cur), best = progress.routeBest[cur.id];
   const dist = [], ele = []; for (let i = 0; i <= R.N; i += Math.max(1, Math.floor(R.N / 600))) { dist.push(i * R.step); ele.push(R.e[i]); }
+  const GR = cur.builtin && GROUP_OF[cur.id];
   $('#rd', el).innerHTML = `
+    ${GR ? `<div class="rvars"><span class="small muted">${GR.g.icon} ${esc(GR.g.name)} · Variante wählen</span><div class="chips-row">${GR.g.v.map(([id, label]) => { const x = routes.find(y => y.id === id); if (!x) return ''; const q = quickStats(x); return `<a class="rvar ${id === cur.id ? 'on' : ''}" href="#/routes/${esc(id)}">${progress.routeBadges?.[id] ? '🏅 ' : ''}${esc(label)}<small class="num">${fmtKm(q.dist)} km · ${Math.round(q.asc)} hm</small></a>`; }).join('')}</div></div>` : ''}
     <div class="row between"><div><h2>${esc(cur.name)}</h2><div class="small muted">${esc(cur.desc || (cur.loop ? 'Rundkurs' : 'Einzelstrecke'))}</div></div>
       <div class="row"><button class="btn ${cur.id === sel.routeId ? '' : 'pri'}" id="rSel">${cur.id === sel.routeId ? 'Ausgewählt' : 'Auswählen'}</button><a class="btn ${pw ? 'pri' : ''}" href="#/ride" id="rGo">${pw ? '🏋️ Mit Workout fahren' : 'Jetzt fahren'}</a><a class="btn" href="#/ride" id="rRace">🏁 Rennen gegen Bots</a><a class="btn" href="#/ride" id="rTT">⏱️ Zeitfahren</a>${cur.kit ? `<a class="btn" href="#/builder/${esc(cur.id)}">🧱 Im Baukasten bearbeiten</a>` : ''}</div>${progress.routeBadges?.[cur.id] ? `<div class="small muted">🏅 Routen-Abzeichen seit ${new Date(progress.routeBadges[cur.id].date).toLocaleDateString(document.documentElement.lang)}</div>` : '<div class="small muted">🏅 Abzeichen: einmal die ganze Strecke fahren (+100 XP)</div>'}<div class="small muted">🔔 Goldene Glocken: ${(progress.bells?.[cur.id] || []).length} von 3 gefunden${progress.ttBest?.[cur.id] ? ' · ⏱️ Zeitfahr-Bestzeit ' + fmtT(progress.ttBest[cur.id].time) : ''}</div></div>
     <div class="tiles">${[[fmtKm(R.total), 'km'], [Math.round(R.asc), 'Höhenmeter'], [Math.round(R.minE) + '–' + Math.round(R.maxE), 'm ü. NN'], [R.climbs.length, 'Anstiege'], [best ? fmtT(best.time) : '–', 'Bestzeit']].map(([v, l]) => `<div class="tile"><b class="num">${v}</b><span>${l}</span></div>`).join('')}</div>

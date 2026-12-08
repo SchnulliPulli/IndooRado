@@ -480,13 +480,14 @@ export class World {
     const kindAt = i => R.mixed ? R.surfaceAt(i * R.step) : (R.surface || 'asphalt'), widthAt = i => R.mixed ? R.widthAt(i * R.step) : W0;
     const pos = new Float32Array((N + 1) * 2 * 3), uv = new Float32Array((N + 1) * 2 * 2);
     const sp = new Float32Array((N + 1) * 4 * 3), sc = new Float32Array((N + 1) * 4 * 3);
-    const gravel = col('#8a8275'), grass = col(R.theme.grass[0]);
+    const gravel = col('#8a8275'), grass = col(R.theme.grass[0]), zg = [];
     for (let i = 0; i <= N; i++) {
       const h = R.head[i], rx = Math.cos(h), rz = Math.sin(h), x = R.x[i], z = R.z[i], y = R.e[i] + .1, W = widthAt(i), SH = W < 3 ? .6 : 1.7, offroad = kindAt(i) !== 'asphalt';
       pos.set([x - rx * W, y, z - rz * W, x + rx * W, y, z + rz * W], i * 6);
       uv.set([0, i * R.step / 8, 1, i * R.step / 8], i * 4);
       sp.set([x - rx * (W + SH), y - .32, z - rz * (W + SH), x - rx * W, y - .02, z - rz * W, x + rx * W, y - .02, z + rz * W, x + rx * (W + SH), y - .32, z + rz * (W + SH)], i * 12);
-      for (let k = 0; k < 4; k++) { const c = (k === 0 || k === 3 || offroad) ? grass : gravel; sc.set([c.r, c.g, c.b], i * 12 + k * 3); }
+      const gr = R.zones ? (zg[R.zoneAt(i * R.step).i] ||= col(R.zoneAt(i * R.step).theme.grass[0])) : grass;
+      for (let k = 0; k < 4; k++) { const c = (k === 0 || k === 3 || offroad) ? gr : gravel; sc.set([c.r, c.g, c.b], i * 12 + k * 3); }
     }
     const idx = [], sidx = [], byKind = new Map();
     for (let i = 0; i < N; i++) {
@@ -582,11 +583,11 @@ export class World {
   buildProps() {
     const R = this.route, at = (d, off, y = 0) => { const x = R.xAt(d), z = R.zAt(d), h = R.headAt(d); return new THREE.Vector3(x + Math.cos(h) * off, R.eleAt(d) + y, z + Math.sin(h) * off); };
     // Leitpfosten
-    const th_ = R.theme, hist = th_.viking || th_.medieval || th_.rome || th_.pirate || th_.egypt || th_.jungle;
-    const n = (R.surface || 'asphalt') === 'asphalt' && !hist ? Math.floor(R.total / 50) * 2 : 0; // keine modernen Leitpfosten in historischen Welten
+    const histOf = t => t.viking || t.medieval || t.rome || t.pirate || t.egypt || t.jungle, hist = histOf(R.theme), histAt = d => R.zones ? histOf(R.themeAt(d)) : hist;
+    const n = (R.surface || 'asphalt') === 'asphalt' && (!hist || R.zones) ? Math.floor(R.total / 50) * 2 : 0; // keine modernen Leitpfosten in historischen Welten
     const post = new THREE.InstancedMesh(merge([colored(new THREE.BoxGeometry(.12, 1, .12).translate(0, .5, 0), '#f2f2f2'), colored(new THREE.BoxGeometry(.125, .2, .125).translate(0, .82, 0), '#222')]), this.vcMat, n);
     const m = new THREE.Matrix4(); let k = 0;
-    for (let d = 25; d < R.total && k < n; d += 50) for (const s of [-1, 1]) { const p = at(d, s * 5.4, -.1); m.makeRotationY(-R.headAt(d)); m.setPosition(p); post.setMatrixAt(k++, m); }
+    for (let d = 25; d < R.total && k < n; d += 50) for (const s of [-1, 1]) { if (histAt(d) || (R.mixed && R.surfaceAt(d) !== 'asphalt')) continue; const p = at(d, s * 5.4, -.1); m.makeRotationY(-R.headAt(d)); m.setPosition(p); post.setMatrixAt(k++, m); }
     post.count = k; post.castShadow = true; this.scene.add(post);
     // Kilometersteine
     for (let km = 1; km * 1000 < R.total; km++) {
@@ -631,8 +632,7 @@ export class World {
         if (back) { const bar = new THREE.Mesh(new THREE.PlaneGeometry(1.7, .08), new THREE.MeshBasicMaterial({ color: 0xc8102e })); bar.position.set(0, 1.9, .04); bar.rotation.z = -.42; grp.add(bar); }
         this.scene.add(grp);
       }
-      const hist = R.theme.viking || R.theme.medieval || R.theme.rome || R.theme.pirate || R.theme.egypt || R.theme.jungle; // keine modernen Laternen und Kirchtürme
-      if (hist) continue;
+      if (histAt((t.from + t.to) / 2) || (R.zones && ['candy', 'mushroom', 'clouds', 'savanna'].includes(R.themeKeyAt((t.from + t.to) / 2)))) continue; // keine modernen Laternen und Kirchtürme
       const n = Math.floor((t.to - t.from) / 40), poles = new THREE.InstancedMesh(new THREE.CylinderGeometry(.07, .09, 5, 6).translate(0, 2.5, 0), lampPole, n), heads = new THREE.InstancedMesh(new THREE.BoxGeometry(.9, .14, .3), lampHead, n), m = new THREE.Matrix4();
       for (let k = 0; k < n; k++) { const d = t.from + 20 + k * 40, s = k % 2 ? 1 : -1, p = at(d, s * 5.2, -.1); m.makeRotationY(-R.headAt(d)); m.setPosition(p); poles.setMatrixAt(k, m); m.setPosition(at(d, s * 4.7, 4.95)); heads.setMatrixAt(k, m); }
       poles.castShadow = true; this.scene.add(poles, heads);
@@ -721,12 +721,20 @@ export class World {
       this.earth = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, fog: false, depthWrite: false })); if (R.theme.planet === 'ring') this.earth.scale.set(1500, 750, 1); else this.earth.scale.set(520, 520, 1); this.earth.renderOrder = -4; this.scene.add(this.earth);
     }
     // Fantasiewelten (Dinos, Vulkan, Tiefsee, Zuckerland, Kristalle)
-    this.themeX = buildThemeExtras(this, R, { colored, merge, canvasTex });
+    // Kombi-Strecken: jede Landschafts-Zone baut ihre eigene Welt (Ansicht auf ihren Abschnitt, Meter ab Zonenbeginn)
+    const views = R.zones ? R.zones.map(Z => R.zoneView(Z)) : [R], H1 = { colored, merge, canvasTex }, H2 = { colored, merge, labelTex };
+    this.zparts = views.map(V => {
+      const P = { V, off: V.off || 0 };
+      try { P.themeX = buildThemeExtras(this, V, H1); } catch (e) { console.warn('Fantasiewelt', e); }
+      try { P.life = buildLife(this, V, H2); } catch (e) { console.warn('Tiere/Höfe', e); }
+      try { P.style = buildStyle(this, V, H2); } catch (e) { console.warn('Ortsbild/Szenen', e); }
+      if (V.theme.wonders || V.theme.peaks) try { P.wonders = buildWonders(this, V, H2); } catch (e) { console.warn('Weltwunder/Berge', e); }
+      try { P.gags = buildGags(this, V, H2); } catch (e) { console.warn('Überraschungen', e); }
+      return P;
+    });
+    if (!R.zones) { const P = this.zparts[0]; this.themeX = P.themeX; this.life = P.life; this.style = P.style; this.wonders = P.wonders; this.gags = P.gags; this.zparts = null; }
+    else this.life = this.zparts.find(P => P.life)?.life || null;
     if (R.theme.spin) import('./worldspin.js').then(m => { if (this.scene.children.length) this.spin = m.buildSpin(this); }).catch(e => console.warn('Spinninghalle', e));
-    try { this.life = buildLife(this, R, { colored, merge, labelTex }); } catch (e) { console.warn('Tiere/Höfe', e); }
-    try { this.style = buildStyle(this, R, { colored, merge, labelTex }); } catch (e) { console.warn('Ortsbild/Szenen', e); }
-    if (R.theme.wonders || R.theme.peaks) try { this.wonders = buildWonders(this, R, { colored, merge, labelTex }); } catch (e) { console.warn('Weltwunder/Berge', e); }
-    try { this.gags = buildGags(this, R, { colored, merge, labelTex }); } catch (e) { console.warn('Überraschungen', e); }
     // Intervall-Zieltor (wird bei Bedarf positioniert)
     const gate = this.gate = new THREE.Group(); gate.visible = false;
     const gm = new THREE.MeshLambertMaterial({ color: 0x1b1e22 });
@@ -745,12 +753,12 @@ export class World {
 
   /* Instanzen für Bäume, Felsen, Häuser, Grasbüschel */
   // Welche Baumarten eingefärbt werden (Herbstlaub, Blüten, Korallen …)
-  tintOn(k) { const th = this.route.theme; return !!th.tints && (!th.tintKinds || th.tintKinds.includes(k)); }
+  tintOn(k) { const on = th => !!th.tints && (!th.tintKinds || th.tintKinds.includes(k)); if (!this.route.zones) return on(this.route.theme); const v = this.route.zones.some(Z => on(Z.theme)); if (v) (this.zLight ||= {})[k] = true; return v; }
   buildInstances() {
     const cap = Math.round((this.route.land || this.route.mlyAt ? 46000 : 18000) * this.Q.trees); // echte Wälder brauchen viel mehr Bäume
     const mk = (geo, mat, n, shadow = true) => { const im = new THREE.InstancedMesh(geo, mat, n); im.count = 0; im.castShadow = shadow; im.receiveShadow = false; im.frustumCulled = false; this.scene.add(im); return im; };
     this.inst = {
-      conifer: mk(coniferGeo(this.tintOn('conifer'), !!this.route.theme.candy), this.vegMat || this.vcMat, cap), leafy: mk(leafyGeo(this.tintOn('leafy'), !!this.route.theme.candy), this.vegMat || this.vcMat, cap),
+      conifer: mk(coniferGeo(this.tintOn('conifer'), !!this.route.theme.candy && !this.route.zones), this.vegMat || this.vcMat, cap), leafy: mk(leafyGeo(this.tintOn('leafy'), !!this.route.theme.candy && !this.route.zones), this.vegMat || this.vcMat, cap),
       rock: mk(rockGeo(), this.vcMat, 1500), tuft: mk(tuftGeo(), this.vegMat || this.vcMat, 24000, false),
       palm: mk(palmGeo(), this.vegMat || this.vcMat, Math.round(cap / 3)), cactus: mk(cactusGeo(), this.vcMat, Math.round(cap / 4)),
       wall: mk(new THREE.BoxGeometry(1, 1, 1).translate(0, .5, 0), new THREE.MeshLambertMaterial({ map: windowTex() }), 2000),
@@ -884,19 +892,24 @@ export class World {
   /* Geländekacheln */
   chunkKey(cx, cz) { return cx + ',' + cz; }
   buildChunk(cx, cz) {
-    const R = this.route, th = R.theme, res = R.realTerrain ? Math.max(this.Q.res, 48) : this.Q.res, n = res + 1, s = CHUNK / res; // echtes Gelände: feineres Netz, damit Hänge die Straße nicht schneiden
+    const R = this.route, res = R.realTerrain ? Math.max(this.Q.res, 48) : this.Q.res, n = res + 1, s = CHUNK / res; // echtes Gelände: feineres Netz, damit Hänge die Straße nicht schneiden
     const pos = new Float32Array(n * n * 3), uv = new Float32Array(n * n * 2), colr = new Float32Array(n * n * 3);
     const x0 = cx * CHUNK, z0 = cz * CHUNK;
-    const g0 = col(th.grass[0]), g1 = col(th.grass[1]), g2 = col(th.grass[2]), rockC = col(th.rock || '#7d7a74'), snowC = col('#f3f6f8'), sand = col('#d8c99a'), fields = th.fields?.map(f => f && col(f));
+    // Kombi-Strecken: Thema der Kachelmitte für Mengen, je Punkt bzw. Objekt das Thema seiner Zone (im Übergang gemischt)
+    const cm = R.zones ? R.zoneMixXZ(x0 + CHUNK / 2, z0 + CHUNK / 2) : null, th = cm ? (cm[2] < .5 ? cm[0] : cm[1]).theme : R.theme;
+    const pal = t => ({ g0: col(t.grass[0]), g1: col(t.grass[1]), g2: col(t.grass[2]), rockC: col(t.rock || '#7d7a74'), fields: t.fields?.map(f => f && col(f)), snow: t.snow }), PZ = R.zones ? (this.zPal ||= R.zones.map(Z => pal(Z.theme))) : [pal(th)];
+    const snowC = col('#f3f6f8'), sand = col('#d8c99a'), za = new Uint8Array(n * n), zb = new Uint8Array(n * n), zw = new Float32Array(n * n);
+    const zr = rng(hash2(cx + 77, cz + 99)), zthAt = nn => { if (!R.zones) return th; const m = nn && nn.dist < 260 ? R.zoneMix(nn.i * R.step) : cm; return (zr() < m[2] ? m[1] : m[0]).theme; }, zIdx = t => R.zones ? R.zones.findIndex(Z => Z.theme === t) : 0;
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
       const x = x0 + i * s, z = z0 + j * s, k = j * n + i;
       pos[k * 3] = x; pos[k * 3 + 1] = R.heightAt(x, z); pos[k * 3 + 2] = z;
+      if (R.zones) { const m = R.zmixLast() || cm; za[k] = m[0].i; zb[k] = m[1].i; zw[k] = m[2]; }
       uv[k * 2] = x / 7; uv[k * 2 + 1] = z / 7;
     }
     const idx = [];
     for (let j = 0; j < res; j++) for (let i = 0; i < res; i++) { const a = j * n + i, b = a + 1, c = a + n, d = c + 1; idx.push(a, c, b, b, c, d); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
-    const nor = g.attributes.normal.array, c = new THREE.Color();
+    const nor = g.attributes.normal.array, c = new THREE.Color(), c2 = new THREE.Color();
     // Echte Landnutzung (OpenStreetMap): Raster 4 m für diese Kachel
     if (R.land && !this.landP) { try { this.landP = landPolys(R.land, R.geo); } catch (e) { this.landP = []; } }
     const LG = this.landP?.length ? landGrid(this.landP, x0, z0, CHUNK, 64) : null;
@@ -905,13 +918,14 @@ export class World {
     for (let k = 0; k < n * n; k++) {
       const x = pos[k * 3], y = pos[k * 3 + 1], z = pos[k * 3 + 2], ny = nor[k * 3 + 1];
       const nz = fbm(x / 140, z / 140, 3, 4) * .5 + .5, nz2 = fbm(x / 35, z / 35, 2, 8) * .5 + .5;
-      c.copy(g0).lerp(g1, nz).lerp(g2, smooth(.55, .9, nz2) * .6);
-      // Flickenteppich aus Feldern (Lavendel, Weizen, Raps …) auf flachem Gelände
-      if (fields && ny > .93) { const fx = Math.floor((x * .8 + z * .6) / 80), fz = Math.floor((-x * .6 + z * .8) / 50), fc = fields[(hash2(fx + 1000, fz + 2000) >>> 7) % fields.length]; if (fc) c.lerp(fc, .85); }
+      const paint = (P, cc) => { cc.copy(P.g0).lerp(P.g1, nz).lerp(P.g2, smooth(.55, .9, nz2) * .6);
+        // Flickenteppich aus Feldern (Lavendel, Weizen, Raps …) auf flachem Gelände
+        if (P.fields && ny > .93) { const fx = Math.floor((x * .8 + z * .6) / 80), fz = Math.floor((-x * .6 + z * .8) / 50), fc = P.fields[(hash2(fx + 1000, fz + 2000) >>> 7) % P.fields.length]; if (fc) cc.lerp(fc, .85); }
+        if (ny < .82) cc.lerp(P.rockC, smooth(.82, .62, ny));
+        if (y > P.snow + (nz - .5) * 120) cc.lerp(snowC, smooth(P.snow, P.snow + 90, y + (nz - .5) * 120) * (ny > .6 ? 1 : .4)); };
+      paint(PZ[za[k]], c); if (zw[k] > 0) { paint(PZ[zb[k]], c2); c.lerp(c2, zw[k]); }
       { let lc = landAt ? landAt(x, z) : 0; if (!lc && R.mlyAt) { const q = R.nearest(x, z); if (q && q.dist < 140) lc = R.mlyAt(q.i * R.step); } if (lc) { const t = lc === 5 ? LC[5][(hash2(Math.floor((x * .8 + z * .6) / 70) + 1000, Math.floor((-x * .6 + z * .8) / 45) + 2000) >>> 7) % 5] : LC[lc]; if (t) c.lerp(t, lc === 4 ? .9 : .72); } }
-      if (ny < .82) c.lerp(rockC, smooth(.82, .62, ny));
       if (R.water != null && y < R.water + 2.2) c.lerp(sand, smooth(R.water + 2.2, R.water + .3, y));
-      if (y > th.snow + (nz - .5) * 120) c.lerp(snowC, smooth(th.snow, th.snow + 90, y + (nz - .5) * 120) * (ny > .6 ? 1 : .4));
       colr[k * 3] = c.r; colr[k * 3 + 1] = c.g; colr[k * 3 + 2] = c.b;
     }
     g.setAttribute('color', new THREE.BufferAttribute(colr, 3));
@@ -937,10 +951,11 @@ export class World {
         objs[kind].push([x, y - .2, z, .85 + r() * .85, r() * 6.28, .78 + r() * .35]);
       }
     }
-    const tries = landAt || R.mlyAt ? Math.round(600 * Q) : Math.round(420 * th.trees * Q);
+    const tMax = R.zones ? Math.max(...R.zones.map(Z => Z.theme.trees)) : th.trees, tries = landAt || R.mlyAt ? Math.round(600 * Q) : Math.round(420 * (cm && cm[2] > 0 ? tMax : th.trees) * Q), th0 = th;
     for (let t = 0; t < tries; t++) {
       const x = x0 + r() * CHUNK, z = z0 + r() * CHUNK, nn = R.nearest(x, z), dist = nn ? nn.dist : 999;
       if (dist < 9) continue;
+      const th = zthAt(nn), treeline = th.snow - 220; if (th !== th0 && r() * Math.max(th0.trees, th.trees) > th.trees) continue; // Kombi: Dichte der Zone
       if (this.clearings?.some(c => (x - c.x) ** 2 + (z - c.z) ** 2 < c.r2)) continue; // Lichtungen (Dschungel)
       if (nn && dist < 60 && R.townAt(nn.i * R.step)) continue;
       const y = R.heightAt(x, z);
@@ -955,7 +970,7 @@ export class World {
       // Waldflächen: Rauschen bündelt Bäume
       else if (!th.cactus && fbm(x / 260, z / 260, 2, 13) < (th.trees > .8 ? -.35 : -.05) && dist > 30) continue;
       const kind = lc === 2 ? (r() < .9 ? 'conifer' : 'leafy') : lc === 1 ? (r() < .12 ? 'conifer' : 'leafy') : lc === 3 ? (r() < .5 ? 'conifer' : 'leafy') : r() < (th.palm || 0) ? 'palm' : r() < (th.cactus || 0) ? 'cactus' : r() < th.conifer ? 'conifer' : 'leafy';
-      objs[kind].push([x, y - .2, z, .75 + r() * .75, r() * 6.28, .85 + r() * .3]);
+      objs[kind].push([x, y - .2, z, .75 + r() * .75, r() * 6.28, .85 + r() * .3, zIdx(th)]);
     }
     for (let t = 0; t < Math.round(40 * th.rocks * 4 * Q); t++) {
       const x = x0 + r() * CHUNK, z = z0 + r() * CHUNK, nn = R.nearest(x, z); if (nn && nn.dist < 7) continue;
@@ -964,7 +979,7 @@ export class World {
     }
     for (let t = 0; t < Math.round(420 * Q); t++) {
       const x = x0 + r() * CHUNK, z = z0 + r() * CHUNK, nn = R.nearest(x, z); if (!nn || nn.dist < 5.5 || nn.dist > 45) continue;
-      const y = R.heightAt(x, z); if (R.water != null && y < R.water + 1) continue; if (y > th.snow) continue;
+      const th = zthAt(nn), y = R.heightAt(x, z); if (R.water != null && y < R.water + 1) continue; if (y > th.snow) continue;
       if (!th.moon && !th.noTufts && (!th.dry || r() < .25)) objs.tuft.push([x, y - .05, z, .6 + r() * .9, r() * 6.28, 1]);
     }
     const hist = th.viking || th.medieval || th.rome || th.pirate || th.egypt || th.jungle; // historische Welten bauen ihre eigenen, passenden Häuser (worldlife.js, worldstyle.js)
@@ -975,10 +990,10 @@ export class World {
       if (fbm(x / 400, z / 400, 2, 17) < .05) continue;
       const y = R.heightAt(x, z); if (R.water != null && y < R.water + 1.5) continue;
       const h = R.head[nn.i];
-      objs.house.push([x, y - .3, z, 7 + r() * 5, -h + (r() < .5 ? 0 : Math.PI / 2), 5 + r() * 3, 8 + r() * 6, (r() * 4) | 0]);
+      objs.house.push([x, y - .3, z, 7 + r() * 5, -h + (r() < .5 ? 0 : Math.PI / 2), 5 + r() * 3, 8 + r() * 6, (r() * 4) | 0, zIdx(th)]);
     }
     // Ortschaften: dichte Bebauung direkt an der Straße, mehrstöckig
-    const ultraTowns = this.Q.ultra && !hist && (R.surface || 'asphalt') === 'asphalt' && (R.roadW || 3.3) >= 3 && !['moon', 'clouds', 'lava', 'mushroom', 'space', 'deepsea', 'dino', 'candy'].includes(R.themeKey); // Ultra baut eigene Städte (worldplus.js)
+    const ultraTowns = this.Q.ultra && !hist && (R.surface || 'asphalt') === 'asphalt' && (R.roadW || 3.3) >= 3 && !['moon', 'clouds', 'lava', 'mushroom', 'space', 'deepsea', 'dino', 'candy'].includes(cm ? R.zones[zIdx(th)].key : R.themeKey); // Ultra baut eigene Städte (worldplus.js)
     if (R.towns.length && !hist && !ultraTowns) { // Wikingerdörfer bestehen aus Langhäusern (worldlife.js)
       const placed = [];
       for (let t = 0; t < 260; t++) {
@@ -990,7 +1005,7 @@ export class World {
         if (nn.dist - Math.max(w, dd) / 2 < 7.5) continue;
         placed.push([x, z]);
         const y = R.heightAt(x, z), h = R.head[nn.i];
-        objs.house.push([x, y - .4, z, w, -h, near ? 7 + r() * 8 : 5 + r() * 4, dd, (r() * 4) | 0]);
+        objs.house.push([x, y - .4, z, w, -h, near ? 7 + r() * 8 : 5 + r() * 4, dd, (r() * 4) | 0, zIdx(th)]);
       }
     }
     return { mesh, objs };
@@ -1015,7 +1030,10 @@ export class World {
   rebuildInstances() {
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
     const cnt = { conifer: 0, leafy: 0, rock: 0, tuft: 0, wall: 0, roof: 0, palm: 0, cactus: 0, hPlinth: 0, hDoor: 0, hChim: 0, hShut: 0, hBalc: 0 }, chalet = !!TOWN_STYLE[this.route.themeKey]?.chalet, T = new THREE.Matrix4(), L = new THREE.Matrix4();
-    const th = this.route.theme, tints = th.tints?.map(col), pad4 = a => a && [0, 1, 2, 3].map(i => a[i % a.length]), wallCols = (th.walls || pad4(TOWN_STYLE[this.route.themeKey]?.walls) || ['#f4efe6', '#efe2c4', '#e8d3b0', '#f6f6f2']).map(col), roofCols = (th.roofs || pad4(TOWN_STYLE[this.route.themeKey]?.roofs) || ['#a8442f', '#8b3a2b', '#5e5650', '#b5562c']).map(col);
+    const pad4 = a => a && [0, 1, 2, 3].map(i => a[i % a.length]);
+    // Farben je Landschaft (Kombi-Strecken: je Zone; Objekte tragen ihre Zonennummer)
+    const look = (th, key) => ({ th, tints: th.tints?.map(col), tintOn: k => !!th.tints && (!th.tintKinds || th.tintKinds.includes(k)), wallCols: (th.walls || pad4(TOWN_STYLE[key]?.walls) || ['#f4efe6', '#efe2c4', '#e8d3b0', '#f6f6f2']).map(col), roofCols: (th.roofs || pad4(TOWN_STYLE[key]?.roofs) || ['#a8442f', '#8b3a2b', '#5e5650', '#b5562c']).map(col) });
+    const LK = this.zLook ||= this.route.zones ? this.route.zones.map(Z => look(Z.theme, Z.key)) : [look(this.route.theme, this.route.themeKey)], th = LK[0].th, green = col('#5a9a42');
     const pc = this.lastChunk || [0, 0], order = [...this.chunks.entries()].map(([k, ch]) => { const [a, b] = k.split(',').map(Number); return [(a - pc[0]) ** 2 + (b - pc[1]) ** 2, ch]; }).sort((u, v) => u[0] - v[0]).map(x => x[1]); // nahe Kacheln zuerst (bei voller Obergrenze fehlen dann ferne Bäume)
     // Dschungel: eigene Urwaldriesen, Palmen und Stauden (worldlife.js) füllen die Nähe – die normalen Bäume enden früher
     const lim = th.jungle ? { leafy: .55, palm: .6 } : {};
@@ -1024,16 +1042,16 @@ export class World {
         const im = this.inst[k], cap = Math.floor(im.instanceMatrix.count * (lim[k] ?? 1));
         for (const o of ch.objs[k]) {
           if (cnt[k] >= cap) break;
-          q.setFromAxisAngle(up, o[4]); const cyp = k === 'conifer' && th.cypress ? .4 : 1; s.set(o[3] * cyp * (k === 'leafy' && th.flatTrees ? 1.5 : 1), o[3] * (cyp < 1 ? 1.25 : 1) * (k === 'rock' ? .8 : k === 'leafy' && th.flatTrees ? .55 : 1), o[3] * cyp * (k === 'leafy' && th.flatTrees ? 1.5 : 1)); /* Zypressen: schlank und hoch */ p.set(o[0], o[1], o[2]);
+          const lk = LK[o[6] || 0] || LK[0], th = lk.th; q.setFromAxisAngle(up, o[4]); const cyp = k === 'conifer' && th.cypress ? .4 : 1; s.set(o[3] * cyp * (k === 'leafy' && th.flatTrees ? 1.5 : 1), o[3] * (cyp < 1 ? 1.25 : 1) * (k === 'rock' ? .8 : k === 'leafy' && th.flatTrees ? .55 : 1), o[3] * cyp * (k === 'leafy' && th.flatTrees ? 1.5 : 1)); /* Zypressen: schlank und hoch */ p.set(o[0], o[1], o[2]);
           m.compose(p, q, s); im.setMatrixAt(cnt[k], m);
-          if (k === 'conifer' || k === 'leafy' || k === 'palm' || k === 'cactus') { if (tints && this.tintOn(k)) c.copy(tints[Math.abs(Math.floor(o[0] * 7 + o[2] * 13)) % tints.length]).multiplyScalar(o[5]); else c.setRGB(o[5] * .95, o[5], o[5] * .9); im.setColorAt(cnt[k], c); }
+          if (k === 'conifer' || k === 'leafy' || k === 'palm' || k === 'cactus') { if (lk.tints && lk.tintOn(k)) c.copy(lk.tints[Math.abs(Math.floor(o[0] * 7 + o[2] * 13)) % lk.tints.length]).multiplyScalar(o[5]); else if (this.zLight?.[k]) c.copy(green).multiplyScalar(o[5]); else c.setRGB(o[5] * .95, o[5], o[5] * .9); im.setColorAt(cnt[k], c); }
           cnt[k]++;
         }
       }
       for (const o of ch.objs.house) {
         if (cnt.wall >= this.inst.wall.instanceMatrix.count) break;
-        q.setFromAxisAngle(up, o[4]); s.set(o[3], o[5], o[6]); p.set(o[0], o[1], o[2]); m.compose(p, q, s); this.inst.wall.setMatrixAt(cnt.wall, m); this.inst.wall.setColorAt(cnt.wall, wallCols[o[7]]);
-        s.set(o[3] * 1.12, o[3] * .55, o[6] * 1.08); p.set(o[0], o[1] + o[5], o[2]); m.compose(p, q, s); this.inst.roof.setMatrixAt(cnt.roof, m); this.inst.roof.setColorAt(cnt.roof, roofCols[o[7]]);
+        q.setFromAxisAngle(up, o[4]); s.set(o[3], o[5], o[6]); p.set(o[0], o[1], o[2]); m.compose(p, q, s); this.inst.wall.setMatrixAt(cnt.wall, m); const lh = LK[o[8] || 0] || LK[0]; this.inst.wall.setColorAt(cnt.wall, lh.wallCols[o[7]]);
+        s.set(o[3] * 1.12, o[3] * .55, o[6] * 1.08); p.set(o[0], o[1] + o[5], o[2]); m.compose(p, q, s); this.inst.roof.setMatrixAt(cnt.roof, m); this.inst.roof.setColorAt(cnt.roof, lh.roofCols[o[7]]);
         cnt.wall++; cnt.roof++;
         // Details: lokale Lage relativ zum Haus (x quer, z längs), ohne die Hausskalierung
         if (cnt.hShut + 4 <= this.inst.hShut.instanceMatrix.count) {
@@ -1104,6 +1122,27 @@ export class World {
     this.rain.visible = false; this.rain.frustumCulled = false; this.scene.add(this.rain);
   }
   /* Tageszeit und Wetter. time: morning|day|evening|night, weather: clear|cloudy|rain|storm|snow|fog */
+  // Kombi-Strecken: Zonen in der Nähe bewegen (Meter relativ zum Zonenbeginn), Himmel, Nebel und Farbstimmung überblenden
+  zoneUpdate(st, dt) {
+    const R = this.route;
+    for (const P of this.zparts) {
+      if (st.dist < P.off - 2500 || st.dist > P.off + P.V.total + 2500) continue; // ferne Zonen ruhen
+      const zs = new Proxy(st, { get: (t, k) => k === 'dist' ? t.dist - P.off : t[k] });
+      for (const k of ['life', 'style', 'wonders', 'gags']) try { P[k]?.update(zs, dt); } catch (e) { console.warn('Zone ' + k, e); P[k] = null; }
+    }
+    const m = R.zoneMix(Math.max(0, Math.min(R.total, st.dist))), key = m[0].i + ':' + m[1].i + ':' + Math.round(m[2] * 24);
+    if (key === this.zKey) return; this.zKey = key;
+    const A = m[0].theme.sky, B = m[1].theme.sky; this.baseTheme.sky = [0, 1].map(i => col(A[i]).lerp(col(B[i]), m[2]));
+    if (this.env) this.setEnv(this.env);
+    try { this.post?.setGrade(m[0].key, m[1].key, m[2]); } catch (e) { }
+    const Z = m[2] < .5 ? m[0] : m[1];
+    if (this.zCur !== Z.i) {
+      if (this.zCur != null && !st.loading) this.onSet?.('zone', '🌍 ' + Z.label); this.zCur = Z.i;
+      // Partikel der neuen Landschaft (Streusel, Pollen, Staub, Blätter …)
+      const kind = FX.particleKind(Z.theme);
+      if (this.parts && this.parts.kind !== kind) { const n = this.parts.pts.geometry.attributes.position.count; this.scene.remove(this.parts.pts); this.parts.pts.geometry.dispose(); this.parts.pts.material.map?.dispose(); this.parts.pts.material.dispose(); this.parts = FX.makeParticles(this.scene, kind, n); }
+    }
+  }
   setEnv({ time = 'day', weather = 'clear' } = {}) {
     this.env = { time, weather };
     const T = {
@@ -1182,11 +1221,13 @@ export class World {
   // Tiere in Hörweite: { Art: Abstand in m } für die Geräusche
   faunaNear(d) {
     const R = this.route, out = {}, add = (k, dist) => { if (dist < (out[k] ?? 1e9)) out[k] = dist; }, gap = x => { let g = Math.abs(x - d); if (R.loop) g = Math.min(g, R.total - g); return g; };
-    for (const s of this.life?.src || []) { const g = gap(s.d); if (g < 140) add(s.k, Math.hypot(g, s.off)); }
-    for (const [k, v] of Object.entries(this.life?.ambient || {})) add(k, v);
-    for (const wk of this.life?.walkers || []) if (wk.snd) { const g = gap(wk.d); if (g < 140) add(wk.snd, Math.hypot(g, Math.abs(wk.off))); }
-    if (this.life?.boom && performance.now() - this.life.boom < 600 && this.life.lastShip) { const g = gap(this.life.lastShip.d); add('cannon', Math.max(20, Math.hypot(g, this.life.lastShip.off) / 3)); }
-    for (const c of this.life?.caravan || []) { const g = gap(c.d); if (g < 140) add('camel', Math.hypot(g, Math.abs(c.off))); }
+    // Kombi-Strecken: Tiere aller Zonen (Meter der Zone + Zonenbeginn); Dauergeräusche nur in der Zone, in der man gerade ist
+    for (const { life: L, off = 0, V } of this.zparts || [{ life: this.life }]) { if (!L) continue; const g0 = x => gap(x + off);
+      for (const s of L.src || []) { const g = g0(s.d); if (g < 140) add(s.k, Math.hypot(g, s.off)); }
+      if (!V || (d >= off - 150 && d <= off + V.total + 150)) for (const [k, v] of Object.entries(L.ambient || {})) add(k, v);
+      for (const wk of L.walkers || []) if (wk.snd) { const g = g0(wk.d); if (g < 140) add(wk.snd, Math.hypot(g, Math.abs(wk.off))); }
+      if (L.boom && performance.now() - L.boom < 600 && L.lastShip) { const g = g0(L.lastShip.d); add('cannon', Math.max(20, Math.hypot(g, L.lastShip.off) / 3)); }
+      for (const c of L.caravan || []) { const g = g0(c.d); if (g < 140) add('camel', Math.hypot(g, Math.abs(c.off))); } }
     if (this.cows) for (const c of this.cows) { const g = gap(c); if (g < 140) add('cow', g + 15); }
     for (const s of this.plus?.sfx || []) if (s.o.visible) { const p = s.o.position, dd = Math.hypot(p.x - R.xAt(d), (p.y - R.eleAt(d)) * .5, p.z - R.zAt(d)); if (dd < (s.k === 'plane' ? 3000 : 400)) add(s.k, s.k === 'plane' ? dd / 30 : s.k === 'heli' ? dd / 4 : dd / 3); }
     if (this.plus?.animals) { const x = R.xAt(d), z = R.zAt(d), SND = { horse: 'horse', sheep: 'sheep', zebra: 'zebra', elephant: 'elephant', camel: 'camel' };
@@ -1260,7 +1301,7 @@ export class World {
     { const fk = this.forks?.at(d); if (fk) { const hh = R.headAt(d), o = this.rider.root.position; o.x += Math.cos(hh) * fk.off; o.z += Math.sin(hh) * fk.off; o.y += fk.y; this.rider.root.rotation.y -= fk.yaw; } } // Panoramaweg (Abzweig)
     if (st.yOff) this.rider.root.position.y += st.yOff; if (st.roll != null) this.rider.root.rotation.z = st.roll; if (st.pitch) this.rider.root.rotation.x += st.pitch; // Spiele: Wheelie, Sprung und Schräglage
     this.rider.update(st.crank, st.v, dt, R.gradeAt(d));
-    this.plus?.update(st, dt); this.sets?.update(st, dt); this.chase?.update(st, dt); this.spin?.update(st, dt); this.vibe?.update(st, dt); this.fun?.update(st, dt); this.roadFx?.update(st, dt); this.photos?.update(st, dt); this.life?.update(st, dt); this.style?.update(st, dt); this.wonders?.update(st, dt);
+    this.plus?.update(st, dt); this.sets?.update(st, dt); this.chase?.update(st, dt); this.spin?.update(st, dt); this.vibe?.update(st, dt); this.fun?.update(st, dt); this.roadFx?.update(st, dt); this.photos?.update(st, dt); if (this.zparts) this.zoneUpdate(st, dt); else { this.life?.update(st, dt); this.style?.update(st, dt); this.wonders?.update(st, dt); }
     if (this.pacer && st.pacerDist != null) { this.place(this.pacer.root, st.pacerDist, .6); this.pacer.update(st.pacerCrank, st.pacerV, dt, R.gradeAt(st.pacerDist)); }
     if (this.fghosts && st.fghosts) this.fghosts.forEach((g, i) => { const f = st.fghosts[i]; if (!f) return; g.root.visible = f.show; if (f.show) { this.place(g.root, f.d, f.lat); g.update(f.crank, f.v, dt, R.gradeAt(f.d)); } });
     if (this.ghost && st.ghostDist != null) { this.place(this.ghost.root, st.ghostDist, 2.4); this.ghost.update(st.crank * 1.02, st.v, dt, R.gradeAt(st.ghostDist)); }
@@ -1340,7 +1381,7 @@ export class World {
     let view = this.cine ? this.cine.view : this.view;
     if (inTun && view !== 4) view = 0;
     this.rider.root.visible = view !== 4;
-    this.gags?.update(st, dt); // Märchen, Polizei, Affe, Maus, UFO (nach den Mitfahrern, die das UFO anheben kann)
+    if (!this.zparts) this.gags?.update(st, dt); // Märchen, Polizei, Affe, Maus, UFO (nach den Mitfahrern, die das UFO anheben kann)
     // Kamera
     const rp = this.rider.root.position, h = R.headAt(d);
     const fwd = new THREE.Vector3(Math.sin(h), 0, -Math.cos(h)), right = new THREE.Vector3(Math.cos(h), 0, Math.sin(h));
@@ -1402,6 +1443,7 @@ export class World {
     for (const cl of this.clouds) { const u = cl.userData; let ox = ((u.ox - cx * .15) % 6000 + 9000) % 6000 - 3000, oz = ((u.oz - cz * .15) % 6000 + 9000) % 6000 - 3000; cl.position.set(cx + ox, R.maxE + u.y, cz + oz); }
     if (this.earth) this.earth.position.set(this.camPos.x + 2600, this.camPos.y + 1500, this.camPos.z - 3800);
     if (this.themeX) updateThemeExtras(this.themeX, R, dt);
+    if (this.zparts) for (const P of this.zparts) if (P.themeX) updateThemeExtras(P.themeX, P.V, dt);
     this.sun.position.copy(rp).addScaledVector(this.sunDir, 200); this.sun.target.position.copy(rp);
     this.updateChunks(rp.x, rp.z, st.loading ? 40 : 5);
     const now = performance.now();

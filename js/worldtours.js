@@ -1,4 +1,4 @@
-// Leben für die Weltreise-Strecken („Die 7 Weltwunder“ und „Gipfelblicke“): jede Station bekommt ihre kleine Welt –
+// Leben für die Weltreise-Strecken („Weltwunder-Reise“ und „Gipfelblicke“): jede Station bekommt ihre kleine Welt –
 // Torbogen über der Straße mit Willkommensschild, typische Bäume, Häuser, Tiere, Menschen und vor allem Bewegung
 // (Karawanen, Züge, Seilbahnen, Heißluftballone, Gleitschirme, Kondore, Buschflugzeug, Hubschrauber, Safari-Jeep …).
 // spots: [{ key, d, side }] – Station, Streckenmeter und Seite, auf der das Wunder bzw. der Berg steht.
@@ -104,12 +104,13 @@ export function buildTourLife(w, R, H, spots) {
     for (let k = 0; k < 3; k++) { const p = at(d + 200 + k * 30, -side * (EDGE + 25)); mesh(merge([colored(new THREE.CylinderGeometry(3, 3.6, 2.2, 6, 1, true).translate(0, 1.1, 0), '#2a2420'), colored(new THREE.ConeGeometry(3.8, 1.2, 6).translate(0, 2.7, 0), '#3a302a'), B(1.4, 1.8, .1, 0, .9, 3.2, '#c8102e')]), p, face(d, -side)); }
     crowd(d - 60, side, 6);
   }
-  if (S.colosseum) { // Italien
-    const { d, side } = S.colosseum; gate(d - 300, 'Benvenuti a Roma', 'Italien · Kolosseum', '#e8dcc0', '#c9b896', 'triumph');
-    rowOf(pine, d - 280, d + 400, 45, EDGE + 7); rowOf(cypress, d + 400, d + 700, 18, EDGE + 4);
-    const ch = chariot(); shuttle(ch, d - 120, 300, side * (EDGE + 18), 7, 0);
-    for (let k = 0; k < 4; k++) { const p = at(d + 40 + k * 3, -side * (EDGE + 3)); mesh(merge([B(.5, .8, 1.6, 0, .55, 0, ['#2fa866', '#f2c230', '#2f6fd6', '#c8102e'][k]), Cy(.28, .28, .14, 0, .28, -.6, '#1b1b1d', 10), Cy(.28, .28, .14, 0, .28, .6, '#1b1b1d', 10), B(.6, .08, .08, 0, 1.2, -.7, '#888')]), p, fwd(d) + .4); } // Vespas
-    crowd(d - 20, side, 10);
+  if (S.stones) { // England: Schafweide, Hecken, Feldsteinmauern, Druiden zur Sonnenwende
+    const { d, side } = S.stones; gate(d - 300, 'Welcome to England', 'Salisbury Plain · Stonehenge', '#4a5a3a', '#e8e2d6');
+    herd(d + 120, side, 12, 'sheep', 1, 40); herd(d - 160, -side, 7, 'sheep', 1, 30);
+    for (let dd = d - 260; dd < d + 500; dd += 7) { const p = at(dd, -side * (EDGE + 2.2)); mesh(merge([B(7.2, 1, .7, 0, .5, 0, '#8a8478'), B(7, .3, .5, 0, 1.1, 0, '#7a7468')]), p.setY(p.y - .1), fwd(dd) + Math.PI / 2); }
+    rowOf(() => merge([Sp(1, 0, 1.2, 0, '#3f6a32', 1.6, 1.2, 1.6)]), d + 200, d + 700, 9, EDGE + 3, [side]);
+    crowd(d - 40, side, 9, EDGE + 4, () => Cy(.22, .3, .5, 0, 1.9, 0, '#f4f0e6', 10));
+    for (let k = 0; k < 3; k++) { const c = at(d + 300 + k * 60, -side * (EDGE + 30)); circle(bird('#1e1e1e', 1), c, 18 + k * 6, 25 + k * 4, .4 - k * .1, k * 2, 3); }
   }
   if (S.chichen) { // Mexiko
     const { d, side } = S.chichen; gate(d - 320, '¡Bienvenidos a México!', 'Chichén Itzá', '#2fa866', '#c8102e');
@@ -142,11 +143,12 @@ export function buildTourLife(w, R, H, spots) {
     for (let k = 0; k < 4; k++) { const p = at(d - 60 + k * 9, side * (EDGE + 8 + k * 2)); mesh(peacock(), p, r() * 6, 1.2); }
     crowd(d - 30, side, 9);
   }
-  if (S.giza) { // Ägypten: Karawane und Heißluftballone über den Pyramiden
-    const { d, side } = S.giza; gate(d - 380, 'مرحبا · Willkommen in Ägypten', 'Gizeh · Pyramiden', '#d4b77e', '#2f5fa8');
-    caravan(d - 200, side, EDGE + 10, 6, 1, camelRider);
-    const bc = at(d + 100, side * (EDGE + 180)); for (let k = 0; k < 4; k++) { const b = balloon([['#d8322f', '#f2c230'], ['#2f6fd6', '#ffffff'], ['#2fa866', '#ff7a2f'], ['#8a4fd6', '#f2c230']][k]); scene.add(b); const ph = k * 1.9, ox = (k - 1.5) * 70; upd.push(t => { b.position.set(bc.x + ox + Math.sin(t * .05 + ph) * 40, bc.y + 90 + k * 25 + Math.sin(t * .2 + ph) * 15, bc.z + Math.cos(t * .04 + ph) * 40); b.rotation.y = t * .05; }); }
-    crowd(d - 100, -side, 6);
+  if (S.moai) { // Rapa Nui: Palmen, wilde Pferde, Auslegerkanus in der Bucht
+    const { d, side } = S.moai; gate(d - 380, 'Iorana · Willkommen auf Rapa Nui', 'Osterinsel · Ahu Tongariki', '#6e6258', '#2f8fb0');
+    rowOf(palm, d - 300, d + 500, 40, EDGE + 6); herd(d - 150, -side, 6, 'horse', 1, 35);
+    for (let k = 0; k < 3; k++) { const c = at(d + 40 + k * 30, side * (EDGE + 95)), ca = new THREE.Mesh(merge([B(.8, .5, 7, 0, .25, 0, '#7a5232'), B(.15, .15, 3, 1.6, .3, 0, '#5a4636'), B(.2, .2, 1.8, 1, .4, 0, '#5a4636').rotateY(Math.PI / 2)]), vc); scene.add(ca); const ph = k * 2.1; upd.push(t => { ca.position.set(c.x + Math.sin(t * .1 + ph) * 15, c.y - 2.8 + Math.sin(t * 1.3 + ph) * .15, c.z + Math.cos(t * .08 + ph) * 15); ca.rotation.y = t * .1 + ph; }); }
+    for (let k = 0; k < 4; k++) { const pc = at(d, side * (EDGE + 55)); circle(bird('#f4f4f4', 1.1), pc, 30 + k * 10, 30 + k * 5, .3 + k * .05, k * 1.5, 3); }
+    crowd(d - 60, -side, 6);
   }
 
   /* ======================= Berühmte Berge ======================= */

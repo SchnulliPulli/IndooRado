@@ -1,6 +1,7 @@
 // Zwei Themenstrecken:
-// „wonders“: die sieben neuen Weltwunder (Chinesische Mauer, Petra, Kolosseum, Chichén Itzá, Machu Picchu, Cristo Redentor,
-//   Taj Mahal) und als Ehrenwunder die Pyramiden von Gizeh – vereinfacht, aber in den typischen Formen und Farben.
+// „wonders“: Weltwunder-Reise (Chinesische Mauer, Petra, Stonehenge, Chichén Itzá, Machu Picchu, Cristo Redentor,
+//   Taj Mahal) und als Ehrenwunder die Osterinsel-Figuren – vereinfacht, aber in den typischen Formen und Farben.
+//   Kolosseum und Pyramiden gibt es auf den eigenen Strecken „Altes Rom“ und „Ägypten“.
 // „peaks“: Fahrt durch Täler mit Blick auf berühmte Berge (Matterhorn, Mount Everest, Kilimandscharo, Fuji, Eiger,
 //   Mont Blanc, K2, Denali). Die Berge stehen weit weg (2–3 km) und werden ohne Nebel gezeichnet, mit Dunst-Farbe wie
 //   echte ferne Gipfel. An der Straße steht je ein Aussichtspunkt mit Schild (Name und Höhe).
@@ -33,7 +34,7 @@ export function buildWonders(w, R, H) {
     const m = new THREE.Mesh(merge(parts), vc); m.castShadow = m.receiveShadow = true; g.add(m); scene.add(g); clear(p, foot * 1.6); return g;
   };
   // Aussichtsschild an der Straße
-  const spots = [], KEY = { 'Chinesische Mauer': 'wall', 'Petra': 'petra', 'Kolosseum': 'colosseum', 'Chichén Itzá': 'chichen', 'Machu Picchu': 'machu', 'Cristo Redentor': 'cristo', 'Taj Mahal': 'taj', 'Pyramiden von Gizeh': 'giza' };
+  const spots = [], KEY = { 'Chinesische Mauer': 'wall', 'Petra': 'petra', 'Stonehenge': 'stones', 'Chichén Itzá': 'chichen', 'Machu Picchu': 'machu', 'Cristo Redentor': 'cristo', 'Taj Mahal': 'taj', 'Osterinsel': 'moai' };
   const signAt = (d, side, text, sub) => {
     spots.push({ key: KEY[text] || text, d, side });
     const p = at(d, side * (EDGE + 2.5)), g = new THREE.Group(); g.position.copy(p); g.rotation.y = -R.headAt(d) + (side > 0 ? -Math.PI / 2 : Math.PI / 2);
@@ -73,21 +74,19 @@ export function buildWonders(w, R, H) {
       for (const x of [-3.6, 3.6]) P.push(Cy(.7, .7, 13, x, 36, 4.6, '#e0a882'));
       const g = place(d, side * (EDGE + 70), P, 30); g.scale.setScalar(.9);
       const p = at(d, side * (EDGE + 70)); marks.push({ x: p.x, z: p.z, k: 'big', icon: '🏛️', name: 'Petra' }); signAt(d - 60, side, 'Petra', 'Jordanien · Al-Khazneh'); }
-    // 3) Kolosseum: elliptischer Ring mit drei Bogenreihen und Attika, eine Seite eingestürzt
-    { const d = L * .34, side = -1, P = [], A = 47, Bb = 39, N = 56, trav = '#d8c8a8';
-      for (let i = 0; i < N; i++) {
-        const a0 = i / N * Math.PI * 2, a1 = (i + 1) / N * Math.PI * 2, x0 = Math.cos(a0) * A, z0 = Math.sin(a0) * Bb, x1 = Math.cos(a1) * A, z1 = Math.sin(a1) * Bb;
-        const mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, len = Math.hypot(x1 - x0, z1 - z0) + .3, yaw = Math.atan2(x1 - x0, z1 - z0);
-        const ruined = mz < -10 && mx > -20 && mx < 30, tiers = ruined ? 2 : 4;
-        for (let t = 0; t < tiers; t++) {
-          const h = t === 3 ? 9 : 10, y = t * 10.4, part = t === 3 ? merge([B(2.4, h, len, 0, y + h / 2, 0, trav)]) : merge([B(.8, h, len * .26, 0, y + h / 2, -len * .37, trav), B(.8, h, len * .26, 0, y + h / 2, len * .37, trav), B(.8, 2.4, len, 0, y + h - 1.2, 0, trav), B(.5, h - 2.6, len * .48, -.2, y + (h - 2.6) / 2, 0, '#5a5048')]);
-          part.rotateY(yaw); part.translate(mx, 0, mz); P.push(part);
-        }
-      }
-      P.push(colored(new THREE.CylinderGeometry(1, 1, .6, 40).scale(A * .55, 1, Bb * .5).translate(0, .3, 0), '#d6c08f')); // Arena
-      P.push(colored(new THREE.CylinderGeometry(1, 1, 14, 40, 1, true).scale(A * .8, 1, Bb * .78).translate(0, 7, 0), '#bfae8c')); // Ränge innen
-      const g = place(d, side * (EDGE + 75), P, 48); const p = at(d, side * (EDGE + 75));
-      marks.push({ x: p.x, z: p.z, k: 'big', icon: '🏟️', name: 'Kolosseum' }); signAt(d - 70, side, 'Kolosseum', 'Rom, Italien · 80 n. Chr.'); }
+    // 3) Steinkreis (Stonehenge): äußerer Ring aus Sarsen-Steinen mit Decksteinen, innen ein Hufeisen aus fünf hohen Trilithen
+    { const d = L * .34, side = -1, P = [], sar = '#a9a395', sar2 = '#9a9486', blue = '#7d8590', N = 30, Rr = 16.5;
+      for (let i = 0; i < N; i++) { const a = i / N * Math.PI * 2, x = Math.cos(a) * Rr, z = Math.sin(a) * Rr, gone = (i * 7) % 11 === 3 || (i > 18 && i < 23);
+        if (gone) { if (i % 2) P.push(B(2.1, 1.1, 4.1, x, .55, z, sar2)); continue; } // umgestürzt
+        const st = B(2.1, 4.1, 1.1, 0, 2.05, 0, i % 3 ? sar : sar2); st.rotateY(-a + Math.PI / 2); st.translate(x, 0, z); P.push(st);
+        if (i % 4 !== 1 && !((i + 1) * 7 % 11 === 3)) { const a2 = (i + .5) / N * Math.PI * 2, lt = B(3.6, .8, 1.1, 0, 4.5, 0, sar2); lt.rotateY(-a2 + Math.PI / 2); lt.translate(Math.cos(a2) * Rr, 0, Math.sin(a2) * Rr); P.push(lt); } }
+      for (const [k, h] of [[-2, 6.2], [-1, 6.8], [0, 7.4], [1, 6.8], [2, 6.2]]) { const a = Math.PI / 2 + k * .62, rr = 9, x = Math.cos(a) * rr, z = Math.sin(a) * rr - 1, g = merge([B(1.9, h, 1.3, -1.2, h / 2, 0, sar), B(1.9, h, 1.3, 1.2, h / 2, 0, sar2), B(4.8, 1, 1.4, 0, h + .5, 0, sar2)]); g.rotateY(-a + Math.PI / 2); g.translate(x, 0, z); P.push(g); }
+      for (let i = 0; i < 18; i++) { const a = i / 18 * Math.PI * 2, rr = 12.5; P.push(B(.8, 2 + (i % 3) * .3, .5, Math.cos(a) * rr, 1, Math.sin(a) * rr, blue)); } // Blausteine
+      P.push(B(1, .4, 4.8, 0, .2, 4, '#8a8478')); // Altarstein
+      P.push(colored(new THREE.TorusGeometry(26, 1, 6, 48).rotateX(Math.PI / 2).scale(1, 1, 1).translate(0, -.3, 0), '#6f8a4a')); // Graben und Wall
+      { const hs = B(2.4, 4.8, 2, 0, 2.4, 34, sar); hs.rotateZ(.18); P.push(hs); } // Fersenstein
+      const g = place(d, side * (EDGE + 70), P, 40); g.scale.setScalar(1.8); const p = at(d, side * (EDGE + 70));
+      marks.push({ x: p.x, z: p.z, k: 'big', icon: '🪨', name: 'Stonehenge' }); signAt(d - 70, side, 'Stonehenge', 'England · um 2500 v. Chr.'); }
     // 4) Chichén Itzá: Pyramide des Kukulcán, neun Stufen, Treppe mit Schlangenköpfen, Tempel oben
     { const d = L * .47, side = 1, P = [], lime = '#cfc6a8';
       for (let k = 0; k < 9; k++) { const s = 55 - k * 4.2; P.push(B(s, 2.7, s, 0, 1.35 + k * 2.7, 0, k % 2 ? '#c3b996' : lime)); }
@@ -120,13 +119,22 @@ export function buildWonders(w, R, H) {
       for (let k = 0; k < 7; k++) for (const s of [-1, 1]) P.push(Cone(1.6, 9, s * 11, 4.5, 14 + k * 9, '#2f5a32', 8));
       const g = place(d, side * (EDGE + 95), P, 55); const p = at(d, side * (EDGE + 95));
       marks.push({ x: p.x, z: p.z, k: 'big', icon: '🕌', name: 'Taj Mahal' }); signAt(d - 70, side, 'Taj Mahal', 'Agra, Indien · 1648'); }
-    // Ehrenwunder: Pyramiden von Gizeh
-    { const d = L * .94, side = 1, pm = new THREE.MeshLambertMaterial({ color: '#d4b77e', flatShading: true }), c = at(d, side * (EDGE + 220)), h = R.headAt(d);
-      for (const [hgt, base, dx, dz] of [[138, 230, 0, 0], [118, 200, 250, 110], [62, 104, 420, 190]]) {
-        const x = c.x + Math.cos(h) * dz * side + Math.sin(h) * dx, z = c.z + Math.sin(h) * dz * side - Math.cos(h) * dx, y = R.heightAt(x, z) - 3;
-        const py = new THREE.Mesh(new THREE.ConeGeometry(base / Math.SQRT2, hgt, 4, 1).rotateY(Math.PI / 4), pm); py.position.set(x, y + hgt / 2, z); py.rotation.y = -h; py.castShadow = true; scene.add(py); clear(V3(x, 0, z), base * .8);
+    // Ehrenwunder: Steinfiguren der Osterinsel (Moai) auf ihrer Plattform (Ahu), mit dem Rücken zum Meer
+    { const d = L * .94, side = 1, P = [], tuff = '#6e6258', tuff2 = '#5f544b', red = '#9a4a32', n = 7;
+      P.push(B(n * 5.2 + 4, 2.4, 6.5, 0, 1.2, 0, '#7d776c'), B(n * 5.2 + 6, .6, 8, 0, .3, 0, '#8a8478')); // Ahu
+      for (let i = 0; i < n; i++) { const x = (i - (n - 1) / 2) * 5.2, hh = 7.5 + ((i * 5) % 3) * .8, c = i % 2 ? tuff : tuff2;
+        P.push(B(3.2, hh * .52, 2.2, x, 2.4 + hh * .26, 0, c)); // Rumpf
+        P.push(B(3.4, hh * .42, 2.6, x, 2.4 + hh * .52 + hh * .21, -.1, c)); // Kopf
+        P.push(B(3.6, .9, 2.9, x, 2.4 + hh * .52 + hh * .08, -.2, c)); // Kinn
+        P.push(B(3.5, .7, 1.2, x, 2.4 + hh * .9, .9, tuff2)); // Brauenwulst
+        P.push(B(.9, hh * .26, 1.1, x, 2.4 + hh * .72, 1.55, c)); // Nase
+        P.push(B(.5, hh * .3, .6, x - 1.8, 2.4 + hh * .72, 0, c), B(.5, hh * .3, .6, x + 1.8, 2.4 + hh * .72, 0, c)); // Ohren
+        P.push(B(2.6, .3, .3, x, 2.4 + hh * .3, 1.12, tuff2)); // Hände
+        if (i % 3 === 1) P.push(Cy(1.4, 1.5, 1.4, x, 2.4 + hh * .94 + .7, -.2, red, 12)); // roter Haarknoten (Pukao)
       }
-      marks.push({ x: c.x, z: c.z, k: 'big', icon: '🔺', name: 'Pyramiden von Gizeh' }); signAt(d - 120, side, 'Pyramiden von Gizeh', 'Ägypten · Ehrenwunder'); }
+      for (let k = 0; k < 5; k++) P.push(B(1.6, 1.4, 4, 30 + k * 4, .7, 8 - k * 3, tuff2)); // umgestürzte Figur
+      const g = place(d, side * (EDGE + 60), P, 34); g.scale.setScalar(1.35); const p = at(d, side * (EDGE + 60));
+      marks.push({ x: p.x, z: p.z, k: 'big', icon: '🗿', name: 'Osterinsel' }); signAt(d - 110, side, 'Osterinsel', 'Rapa Nui · Ehrenwunder'); }
   }
 
   /* ======================= Berühmte Berge ======================= */

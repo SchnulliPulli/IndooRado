@@ -72,8 +72,10 @@ function volcano(lava) {
 export function buildSets(world, opt = {}) {
   const R = world.route, key = R.themeKey, scene = world.scene, th = R.theme;
   if (R.total < 2500) return null;
-  const list = (PLAN[key] || ['train', 'herd', 'balloon']).slice(); if (!list.length) return null;
-  const fr = list.length === 1 ? [.45] : list.length === 2 ? [.3, .7] : [.2, .5, .8];
+  // Kombi-Strecken: je Zone das erste Set-Piece ihrer Landschaft, in der Zonenmitte
+  const ZL = R.zones ? R.zones.map(Z => [(PLAN[Z.key] || ['herd'])[0], (Z.from + Z.to) / 2 / R.total]).filter(x => x[0]) : null;
+  const list = ZL ? ZL.map(x => x[0]) : (PLAN[key] || ['train', 'herd', 'balloon']).slice(); if (!list.length) return null;
+  const fr = ZL ? ZL.map(x => x[1]) : list.length === 1 ? [.45] : list.length === 2 ? [.3, .7] : [.2, .5, .8];
   const sets = list.map((kind, i) => {
     if (kind === 'ship' && R.water == null) kind = 'balloon';
     if (kind === 'train' && (R.roadW || 3.3) < 2.6 && !['fjord', 'lake', 'alpine'].includes(key)) kind = 'balloon';
@@ -92,7 +94,7 @@ export function buildSets(world, opt = {}) {
     for (const sd of [1, -1]) { const p = W(wrap(d0 + ahead), sd * lat), dx = p.x - x0, dz = p.z - z0, c = (dx * fx + dz * fz) / Math.hypot(dx, dz); if (c > bv) { bv = c; best = sd; } } return best; };
 
   function start(s, st) {
-    s.on = true; s.t = 0; const d0 = st.dist;
+    s.on = true; s.t = 0; const d0 = st.dist, key = R.themeKeyAt ? R.themeKeyAt(d0) : R.themeKey;
     switch (s.kind) {
       case 'train': { const o = train(); s.obj = o; scene.add(o.g); s.td = d0 - 45; s.lat = s.side * (13 + (R.roadW || 3.3)); say('train', SET_TEXT.train); break; }
       case 'herd': { const [k, txt] = HERD[key] || ['sheep', SET_TEXT.herd]; const g = new THREE.Group(); s.an = []; const n = k === 'dino' ? 5 : 9;

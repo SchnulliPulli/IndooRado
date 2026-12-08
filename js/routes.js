@@ -75,6 +75,8 @@ function resampleXY(P, lat0, lon0, shape) {
   return { pts, shape };
 }
 const S = (k, a, ph) => [k, a, ph];
+// Hügel für Kombi-Strecken: Höhe h, Mitte c, Breite w (Gauß-Glocke, max. Steigung ≈ 0,86·h/w)
+const bumps = (d, list) => list.reduce((s, [c, w, h]) => s + h * Math.exp(-(((d - c) / w) ** 2)), 0);
 const BUILTIN_DEF = [
   { id: 'b-jungle', name: 'Dschungel: Affen und Papageien', theme: 'jungle', surface: 'dirt', width: 2.4, desc: '14 km auf rotem Lehmpfad durch den Regenwald: Urwaldriesen mit Lianen, schaukelnde Affen, bunte Papageien und zirpende Insekten.', make: () => polarLoop({ len: 14000, lobes: [S(2, .2, 1.1), S(3, .13, .2), S(7, .04, 2)], lat0: -3.4, lon0: -62.2, ele: th => 90 + 28 * Math.sin(th * 3 + .9) + 12 * Math.sin(th * 8 + .2) }), loop: true, climbNames: ['Affenhügel', 'Lianenrampe', 'Jaguarbuckel'] },
   { id: 'b-burg', name: 'Mittelalter: Ritterburg Falkenstein', theme: 'medieval', surface: 'dirt', width: 2.4, desc: '17 km auf Lehmwegen: eine Burg auf dem Hügel mit Mauern, Türmen und Fahnen, Fachwerkdorf mit Marktplatz, Windmühle, ein Turnierplatz mit Rittern – und Ritter, die neben dir reiten.', make: () => polarLoop({ len: 17000, lobes: [S(2, .2, .7), S(3, .12, 1.9), S(6, .05, .2)], lat0: 49.97, lon0: 7.66, ele: th => 210 + 45 * Math.max(0, Math.sin(th * 2 + .3)) + 14 * Math.sin(th * 7 + .9) }), loop: true, climbNames: ['Burgberg', 'Galgenbuckel', 'Mühlenrain'] },
@@ -83,7 +85,7 @@ const BUILTIN_DEF = [
   { id: 'b-piraten', name: 'Pirateninsel: Schatzbucht', theme: 'pirate', surface: 'sand', width: 2.6, desc: '16 km um eine Karibikinsel: Piratenschiffe mit Totenkopfflagge, Kanonendonner, Schatztruhen, ein Wrack und eine Hafen-Taverne.', make: () => polarLoop({ len: 16000, lobes: [S(2, .2, 1.6), S(3, .12, .3), S(6, .05, 1.2)], lat0: 18.2, lon0: -64.8, ele: th => 8 + 26 * Math.max(0, Math.sin(th * 2 + .4)) + 6 * Math.sin(th * 7) }), loop: true, climbNames: ['Ausguck', 'Galgenhügel'] },
   { id: 'b-mix', name: 'Abenteuer-Mix: Straße, Schotter, Pfad', theme: 'meadow', desc: '20 km mit wechselndem Untergrund: Landstraße durch Dörfer, Schotter durchs Feld, ein schmaler Waldpfad und ein Feldweg. Der Rollwiderstand ändert sich mit.', make: () => polarLoop({ len: 20000, lobes: [S(2, .22, .4), S(3, .12, 2.2), S(6, .05, .9)], lat0: 48.9, lon0: 9.6, ele: th => 380 + 32 * Math.sin(th * 3 + 1.1) + 14 * Math.sin(th * 7 + .3) }), loop: true, climbNames: ['Schotterstich', 'Waldkante', 'Kapellenberg'] },
   { id: 'b-nil', name: 'Ägypten: Am Nil zu den Pyramiden', theme: 'egypt', surface: 'dirt', width: 3.0, desc: '24 km am Nilufer entlang: Pyramiden von Gizeh, die Sphinx, Pharaonen-Kolosse, Obelisken, Krokodile, Nilpferde und eine Kamelkarawane.', make: () => pathOpen({ len: 24000, heading: d => 1.4 + 0.3 * Math.sin(d / 2100) + 0.12 * Math.sin(d / 520 + 1), ele: d => 40 + 6 * Math.sin(d / 1900) + 2 * Math.sin(d / 400), lat0: 29.97, lon0: 31.13 }), loop: false, climbNames: [] },
-  { id: 'b-wunder', name: 'Die 7 Weltwunder', theme: 'wonders', desc: '36 km Weltreise an einem Nachmittag: Chinesische Mauer, Petra, Kolosseum, Chichén Itzá, Machu Picchu, Cristo Redentor und Taj Mahal – dazu als Ehrenwunder die Pyramiden von Gizeh.', make: () => polarLoop({ len: 36000, lobes: [S(2, .2, .6), S(3, .12, 1.7), S(5, .05, .3)], lat0: 30.0, lon0: 31.2, ele: th => 160 + 34 * Math.sin(th * 3 + .6) + 14 * Math.sin(th * 7 + 1.1) + 5 * Math.sin(th * 13) }), loop: true, climbNames: ['Mauerberg', 'Corcovado-Rampe', 'Inka-Pfad', 'Dschungelhügel'] },
+  { id: 'b-wunder', name: 'Weltwunder-Reise', theme: 'wonders', desc: '36 km Weltreise an einem Nachmittag: Chinesische Mauer, Petra, Stonehenge, Chichén Itzá, Machu Picchu, Cristo Redentor und Taj Mahal – dazu als Ehrenwunder die Steinfiguren der Osterinsel.', make: () => polarLoop({ len: 36000, lobes: [S(2, .2, .6), S(3, .12, 1.7), S(5, .05, .3)], lat0: 30.0, lon0: 31.2, ele: th => 160 + 34 * Math.sin(th * 3 + .6) + 14 * Math.sin(th * 7 + 1.1) + 5 * Math.sin(th * 13) }), loop: true, climbNames: ['Mauerberg', 'Corcovado-Rampe', 'Inka-Pfad', 'Dschungelhügel'] },
   { id: 'b-gipfel', name: 'Gipfelblicke: Berühmte Berge der Welt', theme: 'peaks', desc: '42 km durch grüne Täler mit Blick auf Matterhorn, Mount Everest, Kilimandscharo, Fuji, Eiger, Mont Blanc, K2 und Denali. An jedem Aussichtspunkt steht ein Schild mit Name und Höhe.', make: () => pathOpen({ len: 42000, heading: d => 0.6 + 0.55 * Math.sin(d / 3100) + 0.2 * Math.sin(d / 900 + 1), ele: d => 1150 + 70 * Math.sin(d / 3400) + 45 * Math.max(0, Math.sin(d / 5200 + 1)) * Math.sin(d / 1300) + 10 * Math.sin(d / 420), lat0: 46.0, lon0: 7.75 }), loop: false, climbNames: ['Riffelrampe', 'Kleine Scheidegg', 'Col des Montets', 'Talstufe'] },
   { id: 'b-hills', name: 'Hügelland-Runde', theme: 'meadow', desc: 'Welliger Rundkurs durch Wiesen, Wälder und Dörfer.', make: () => polarLoop({ len: 24000, lobes: [S(2, .18, .5), S(3, .12, 1.3), S(5, .05, 2)], lat0: 49.55, lon0: 11.0, ele: th => 330 + 38 * Math.sin(th * 3 + .4) + 16 * Math.sin(th * 7 + 1.2) + 5 * Math.sin(th * 15 + .3) + 2 * Math.sin(th * 23) }), loop: true, climbNames: ['Kirchberg', 'Hohe Leite', 'Lindenbuck', 'Steinacker'] },
   { id: 'b-lake', name: 'Seenrunde', theme: 'lake', desc: 'Flache Runde um einen Bergsee, ideal für Intervalle.', make: () => polarLoop({ len: 16000, lobes: [S(2, .22, 0), S(3, .08, 2.1), S(4, .04, .7)], lat0: 47.7, lon0: 11.75, ele: th => 780 + 3 * Math.sin(th * 2) + 1.5 * Math.sin(th * 9 + 1) }), loop: true, climbNames: [] },
@@ -114,6 +116,10 @@ const BUILTIN_DEF = [
   { id: 'b-wolken', name: 'Wolkenstraße mit Regenbogen', theme: 'clouds', surface: 'rainbow', width: 3.2, desc: '14 km auf einer Regenbogen-Fahrbahn über einem Meer aus Wolken. Fahr nicht zu weit an den Rand!', make: () => polarLoop({ len: 14000, lobes: [S(2, .22, .9), S(3, .1, 2.6), S(5, .05, .3)], lat0: 47.5, lon0: 10.9, ele: th => 2200 + 50 * Math.sin(th * 2 + .3) + 25 * Math.sin(th * 5 + 1) }), loop: true, climbNames: ['Kumulus-Kamm', 'Schäfchenhügel'] },
   { id: 'b-lava', name: 'Lava-Insel', theme: 'lava', surface: 'dirt', width: 2.8, desc: '16 km über schwarzen Basalt zwischen glühenden Lavafeldern, immer mit Blick auf den rauchenden Vulkan.', make: () => polarLoop({ len: 16000, lobes: [S(2, .2, 1.2), S(4, .1, .4), S(7, .04, 2.2)], lat0: 19.4, lon0: -155.3, ele: th => 180 + 80 * Math.sin(th * 2 + 1) + 30 * Math.sin(th * 6) }), loop: true, climbNames: ['Kraterauffahrt', 'Ascheberg'] },
   { id: 'b-pilze', name: 'Riesenpilz-Wald', theme: 'mushroom', surface: 'trail', width: 1.6, desc: '9 km auf weichem Waldboden zwischen haushohen Fliegenpilzen in Abendlicht. Ein bisschen wie im Märchen.', make: () => polarLoop({ len: 9000, lobes: [S(2, .2, 2), S(3, .12, .7), S(6, .05, 1.5)], lat0: 50.9, lon0: 10.6, ele: th => 420 + 30 * Math.sin(th * 3 + .4) + 12 * Math.sin(th * 8) }), loop: true, climbNames: ['Hutkrempe', 'Sporenstich'] },
+  // Kombi-Strecken: mehrere Landschaften nacheinander, an den Grenzen weich überblendet (Gelände, Himmel, Bäume, Licht)
+  { id: 'b-zeitreise', name: 'Zeitreise: Rom – Ritterburg – Wikingerfjord', theme: 'rome', surface: 'cobble', width: 2.8, desc: '45 km durch drei Epochen: auf römischem Pflaster an Aquädukt und Legion vorbei, über Lehmwege zur Ritterburg und hinunter an den Fjord der Drachenboote. Landschaft, Himmel und Licht wechseln unterwegs fließend.', zones: [[0, 'rome', 'Altes Rom'], [15000, 'medieval', 'Mittelalter'], [30000, 'viking', 'Wikinger']], surfaces: [[15000, 45000, 'dirt', 2.4]], make: () => pathOpen({ len: 45000, heading: d => 0.9 + 0.38 * Math.sin(d / 2300) + 0.16 * Math.sin(d / 640 + 1.1), ele: d => { const a = 128 + 14 * Math.sin(d / 1700) + 6 * Math.sin(d / 520 + 1), b = 175 + 38 * Math.sin((d - 15000) / 2100 - 1.2) + 8 * Math.sin(d / 600), c = 34 + 10 * Math.sin(d / 1500) + 4 * Math.sin(d / 430); return lerp(lerp(a, b, smooth(13500, 16500, d)), c, smooth(29000, 33500, d)) + bumps(d, [[6000, 700, 45], [11500, 600, 30], [21000, 900, 85], [26000, 600, 40], [36000, 700, 55], [41500, 900, 70]]); }, lat0: 41.9, lon0: 12.5 }), loop: false, climbNames: ['Kapitolshügel', 'Rabenhöhe', 'Runenpass'] },
+  { id: 'b-fantasie', name: 'Fantasiereise: Zuckerland – Riesenpilze – Wolkenstraße', theme: 'candy', surface: 'candy', width: 3, desc: '30 km Traumreise: durch rosa Zuckerhügel, dann auf weichem Pfad unter haushohen Pilzen und zum Schluss auf der Regenbogen-Fahrbahn über den Wolken. Die Welt verwandelt sich unterwegs.', zones: [[0, 'candy', 'Zuckerland'], [10000, 'mushroom', 'Riesenpilz-Wald'], [20000, 'clouds', 'Wolkenstraße']], surfaces: [[10000, 20000, 'trail', 1.8], [20000, 30000, 'rainbow', 3.2]], make: () => pathOpen({ len: 30000, heading: d => 2.2 + 0.45 * Math.sin(d / 1800) + 0.2 * Math.sin(d / 520 + .4), ele: d => 120 + 22 * Math.sin(d / 1300) + 9 * Math.sin(d / 410 + 2) + 60 * smooth(18000, 26000, d) + bumps(d, [[3000, 600, 35], [7800, 600, 42], [14500, 700, 60], [24000, 900, 80], [28000, 500, 30]]), lat0: 47.5, lon0: 10.7 }), loop: false, climbNames: ['Lollihügel', 'Pilzrampe', 'Himmelsleiter', 'Regenbogenbrücke'] },
+  { id: 'b-afrika', name: 'Afrika: Savanne – Nil – Dschungel', theme: 'savanna', surface: 'dirt', width: 2.8, desc: '50 km Abenteuer: Safari durch goldenes Gras mit Giraffen und Elefanten, dann am Nil zu Pyramiden und Sphinx und zum Schluss auf rotem Lehmpfad in den Regenwald mit Affen und Papageien.', zones: [[0, 'savanna', 'Savanne'], [17000, 'egypt', 'Am Nil'], [34000, 'jungle', 'Dschungel']], surfaces: [[34000, 50000, 'dirt', 2.4]], make: () => pathOpen({ len: 50000, heading: d => 1.3 + 0.32 * Math.sin(d / 2600) + 0.14 * Math.sin(d / 700 + .8), ele: d => { const a = 150 + 16 * Math.sin(d / 1900) + 5 * Math.sin(d / 500), b = 44 + 4 * Math.sin(d / 1800) + 1.5 * Math.sin(d / 400), c = 120 + 40 * Math.sin((d - 34000) / 1900 - 1.4) + 8 * Math.sin(d / 520); return lerp(lerp(a, b, smooth(12500, 18000, d)), c, smooth(32500, 37500, d)) + bumps(d, [[5000, 800, 40], [10500, 800, 60], [39000, 800, 70], [44500, 900, 85], [48500, 500, 35]]); }, lat0: -2.3, lon0: 34.8 }), loop: false, climbNames: ['Akazienhügel', 'Urwaldrampe', 'Affenfelsen'] },
   { id: 'b-flat', name: 'Provence-Achter (flach)', theme: 'lavender', desc: 'Topfebene Runde durch Felder für ERG-Workouts.', make: () => polarLoop({ len: 20000, lobes: [S(2, .35, .3), S(4, .06, 1)], lat0: 52.3, lon0: 9.7, ele: th => 60 + 1.2 * Math.sin(th * 3) }), loop: true, climbNames: [] },
 ];
 // Ortschaften [Beginn m, Länge m, Name] und Tunnel [von m, bis m]
@@ -141,12 +147,15 @@ const EXTRAS = {
   'b-tuscany': { towns: [[3000, 800, 'Montalba'], [13500, 700, 'Pienzia'], [24000, 900, 'Castel Lupo']], surfaces: [[6000, 9500, 'gravel', 2.4], [18500, 22000, 'gravel', 2.4]] }, // Strade Bianche
   'b-feldweg': { towns: [[6000, 300, 'Hof Sonnleiten']] },
   'b-mond': { tunnels: [[7400, 7800]] },
+  'b-zeitreise': { towns: [[8500, 800, 'Roma'], [21000, 600, 'Falkenstein'], [38000, 500, 'Haithabu']] },
+  'b-fantasie': { towns: [[4000, 400, 'Lebkuchendorf']] },
+  'b-afrika': { towns: [[7000, 300, 'Safari-Lodge'], [21500, 700, 'Al-Gizeh'], [42000, 250, 'Aldeia Verde']] },
   'b-flat': { towns: [[5000, 900, 'Feldheim'], [14000, 700, 'Kornau']] },
 };
 // Reihenfolge in der Auswahl: bunt gemischt (Klassiker, Fantasie, Jahreszeiten, Berge, Gelände), nicht alle Alpen am Stück
-const ORDER = ['b-hills', 'b-wunder', 'b-burg', 'b-gipfel', 'b-rom', 'b-jungle', 'b-wikinger', 'b-mix', 'b-piraten', 'b-candy', 'b-spin', 'b-coast', 'b-nil', 'b-dino', 'b-pass', 'b-wolken', 'b-winter', 'b-lake', 'b-marianen', 'b-flat', 'b-rio', 'b-pilze', 'b-forest', 'b-sakura', 'b-savanne', 'b-mond', 'b-tuscany', 'b-lava', 'b-desert', 'b-weltall', 'b-glacier', 'b-fjord', 'b-himalaya', 'b-gravel', 'b-tour', 'b-feldweg', 'b-alps3', 'b-trail', 'b-grat'];
+const ORDER = ['b-hills', 'b-zeitreise', 'b-wunder', 'b-afrika', 'b-fantasie', 'b-burg', 'b-gipfel', 'b-rom', 'b-jungle', 'b-wikinger', 'b-mix', 'b-piraten', 'b-candy', 'b-spin', 'b-coast', 'b-nil', 'b-dino', 'b-pass', 'b-wolken', 'b-winter', 'b-lake', 'b-marianen', 'b-flat', 'b-rio', 'b-pilze', 'b-forest', 'b-sakura', 'b-savanne', 'b-mond', 'b-tuscany', 'b-lava', 'b-desert', 'b-weltall', 'b-glacier', 'b-fjord', 'b-himalaya', 'b-gravel', 'b-tour', 'b-feldweg', 'b-alps3', 'b-trail', 'b-grat'];
 BUILTIN_DEF.sort((a, b) => (ORDER.indexOf(a.id) + 1 || 999) - (ORDER.indexOf(b.id) + 1 || 999));
-export const BUILTIN = BUILTIN_DEF.map(r => ({ id: r.id, name: r.name, theme: r.theme, desc: r.desc, loop: r.loop, builtin: true, climbNames: r.climbNames, surface: r.surface, width: r.width, _make: r.make, ...EXTRAS[r.id] }));
+export const BUILTIN = BUILTIN_DEF.map(r => ({ id: r.id, name: r.name, theme: r.theme, desc: r.desc, loop: r.loop, builtin: true, climbNames: r.climbNames, surface: r.surface, width: r.width, zones: r.zones, surfaces: r.surfaces, _make: r.make, ...EXTRAS[r.id] }));
 
 let cache = new Map();
 // Aufbereitete Strecken freigeben (nach der Fahrt)
@@ -278,7 +287,7 @@ export function prepare(raw) {
   if (!raw.builtin) { x = smoothArr(x, 3); z = smoothArr(z, 3); e = smoothArr(e, 8); }
   else e = smoothArr(e, 2);
   if (raw.loop) { x[N] = x[0]; z[N] = z[0]; e[N] = e[0]; }
-  const step = total0 / N, total = total0;
+  const step = total0 / N, total = total0, step0 = step;
   // Kurs, Steigung
   const head = new Float64Array(N + 1), grade = new Float64Array(N + 1);
   for (let i = 0; i <= N; i++) {
@@ -298,6 +307,10 @@ export function prepare(raw) {
   if (themeKey === 'auto' && LM && maxE <= 1300) themeKey = LM.forest > .45 ? 'forest' : LM.water > .12 ? 'lake' : LM.field > .4 ? 'farm' : LM.open > .45 ? 'meadow' : 'auto';
   if (themeKey === 'auto') themeKey = maxE > 1300 ? 'alpine' : (maxE - minE > 250 ? 'meadow' : (asc / total * 1000 < 5 ? 'plains' : 'forest'));
   const theme = THEMES[themeKey] || THEMES.meadow;
+  // Kombi-Strecken: Landschafts-Zonen [ab Meter, Thema, Name]; an jeder Grenze 800 m weicher Übergang
+  const ZB = 800, zones = raw.zones?.length > 1 ? raw.zones.map(([from, key, label], i, a) => ({ i, key, label, theme: THEMES[key] || theme, from: i ? from : 0, to: i < a.length - 1 ? a[i + 1][0] : total0 })) : null;
+  const zoneMix = d => { if (!zones) return null; for (let i = 1; i < zones.length; i++) { const b = zones[i].from; if (d < b - ZB / 2) return [zones[i - 1], zones[i - 1], 0]; if (d < b + ZB / 2) return [zones[i - 1], zones[i], smooth(b - ZB / 2, b + ZB / 2, d)]; } const L = zones[zones.length - 1]; return [L, L, 0]; };
+  const zoneAt = d => { const m = zoneMix(d); return m && (m[2] < .5 ? m[0] : m[1]); };
   // Echtes Höhenmodell (nur importierte Strecken, wenn geladen)
   const dem = raw.dem && raw.dem.data ? raw.dem : null;
   const demAt = dem ? (px, pz) => {
@@ -305,7 +318,9 @@ export function prepare(raw) {
     const i = clamp(Math.floor(gx), 0, w - 2), j = clamp(Math.floor(gz), 0, dem.nz - 2), fx = clamp(gx - i, 0, 1), fz = clamp(gz - j, 0, 1);
     return lerp(lerp(D[j * w + i], D[j * w + i + 1], fx), lerp(D[(j + 1) * w + i], D[(j + 1) * w + i + 1], fx), fz) * dem.scale;
   } : null;
-  const water = dem ? (dem.min <= .5 ? 0 : null) : theme.lake ? minE - 2.5 : theme.coast ? (theme.waterGap != null ? minE - theme.waterGap : Math.min(0, minE - 25)) : null;
+  let water = dem ? (dem.min <= .5 ? 0 : null) : theme.lake ? minE - 2.5 : theme.coast ? (theme.waterGap != null ? minE - theme.waterGap : Math.min(0, minE - 25)) : null;
+  // Zonen: Wasser nur dort, wo eine Küsten-Landschaft liegt (Höhe aus dem tiefsten Punkt dieser Zone); die übrigen Zonen liegen höher
+  if (zones) { water = null; for (const Z of zones) { if (!Z.theme.coast) continue; let m = Infinity; for (let i = Math.floor(Z.from / step0); i <= Math.min(N, Z.to / step0); i++) m = Math.min(m, e[i]); const w = Z.theme.waterGap != null ? m - Z.theme.waterGap : Math.min(0, m - 25); water = water == null ? w : Math.min(water, w); } }
 
   // Räumlicher Index: grob (25 m) und fein (5 m)
   const CELL = 100, grid = new Map(), FAR = 600, far = new Map();
@@ -397,7 +412,7 @@ export function prepare(raw) {
     }
     let side = 0;
     if (bi >= 0) { const j = Math.min(N, bi + 1), i0 = j === bi ? bi - 1 : bi; const ux = x[j] - x[i0], uz = z[j] - z[i0]; side = Math.sign(ux * (pz - z[i0]) - uz * (px - x[i0])); }
-    return { ele: be, dist: bi >= 0 ? Math.sqrt(bd) : 5000, side };
+    return { ele: be, dist: bi >= 0 ? Math.sqrt(bd) : 5000, side, i: bi };
   }
   const shape = raw.shape;
   // Orte und Tunnel (GPX: Orte automatisch, keine Tunnel)
@@ -415,8 +430,9 @@ export function prepare(raw) {
   const tunnelAt = (d, pad = 0) => tunnels.find(t => d >= t.from - pad && d <= t.to + pad) || null;
   const cover = d => { let c = 0; for (const t of tunnels) c = Math.max(c, smooth(t.from - 30, t.from + 15, d) * (1 - smooth(t.to - 15, t.to + 30, d))); return c; };
   const RW = raw.width || 3.3;
+  let zmix = null; // Zonenmischung des zuletzt berechneten Geländepunkts (für die Farben der Geländekacheln)
   function heightAt(px, pz) {
-    const n = nearest(px, pz);
+    const n = nearest(px, pz); zmix = null;
     let h, hills = 0, d = 999, side = 0;
     if (demAt) {
       // Echtes Gelände: Höhenmodell, nahe der Straße auf deren GPX-Höhe angeglichen
@@ -424,16 +440,18 @@ export function prepare(raw) {
       if (n && n.dist < 400) h += (n.ele - (n.lead ? n.dem : demAt(x[n.i], z[n.i]))) * smooth(400, 30, n.dist);
       hills = 4 * fbm(px / 60, pz / 60, 2, 9); h += hills * smooth(20, 120, n ? n.dist : 999);
     } else {
-    let base;
-    if (n && n.dist < 260) { base = n.ele; d = n.dist; side = n.side; }
-    else { const f = farBase(px, pz); base = f.ele; d = Math.max(260, f.dist); side = f.side; }
-    const sc = theme.hillScale;
-    hills = theme.hillAmp * (fbm(px / sc, pz / sc, 4, 3) + 0.25 * fbm(px / 90, pz / 90, 2, 9));
-    h = base + hills * smooth(14, 150, d) + Math.min(d, 900) * theme.valley * (0.6 + 0.4 * fbm(px / 800, pz / 800, 2, 5));
-    if (theme.mountains) h += theme.mountains * 180 * smooth(500, 2200, d) * (0.55 + 0.45 * fbm(px / 1500, pz / 1500, 3, 11));
+    let base, ai = 0;
+    if (n && n.dist < 260) { base = n.ele; d = n.dist; side = n.side; ai = n.i; }
+    else { const f = farBase(px, pz); base = f.ele; d = Math.max(260, f.dist); side = f.side; ai = Math.max(0, f.i); }
+    const vf = 0.6 + 0.4 * fbm(px / 800, pz / 800, 2, 5), T = th => { const sc = th.hillScale, hl = th.hillAmp * (fbm(px / sc, pz / sc, 4, 3) + 0.25 * fbm(px / 90, pz / 90, 2, 9));
+      let hh = base + hl * smooth(14, 150, d) + Math.min(d, 900) * th.valley * vf; if (th.mountains) hh += th.mountains * 180 * smooth(500, 2200, d) * (0.55 + 0.45 * fbm(px / 1500, pz / 1500, 3, 11)); return [hh, hl]; };
+    if (zones) { // Kombi-Strecke: Gelände der Zone, im Übergang beide gemischt
+      const zm = zmix = zoneMix(ai * step), A = T(zm[0].theme); if (zm[2] > 0) { const B = T(zm[1].theme); h = lerp(A[0], B[0], zm[2]); hills = lerp(A[1], B[1], zm[2]); } else [h, hills] = A;
+    } else [h, hills] = T(theme);
     }
     if (water != null && !demAt) {
-      if (theme.coast && side === theme.coast) h = lerp(h, water - 14, smooth(22, 150, d));
+      if (zones && zmix) { const cw = (zmix[0].theme.coast ? 1 - zmix[2] : 0) + (zmix[1].theme.coast ? zmix[2] : 0), cs = zmix[0].theme.coast || zmix[1].theme.coast; if (cw > 0 && side === cs) h = lerp(h, water - 14, smooth(22, 150, d) * cw); }
+      else if (theme.coast && side === theme.coast) h = lerp(h, water - 14, smooth(22, 150, d));
       if (theme.lake && shape) {
         const ang = Math.atan2(pz - shape.center[1], px - shape.center[0]);
         const th = ang < 0 ? ang + TAU : ang;
@@ -488,7 +506,7 @@ export function prepare(raw) {
     let h1 = head[a], h2 = head[b]; let dh = h2 - h1; while (dh > Math.PI) dh -= TAU; while (dh < -Math.PI) dh += TAU;
     return h1 + dh * t;
   }
-  return {
+  const out = {
     id: raw.id, name: raw.name, desc: raw.desc, builtin: raw.builtin, loop: raw.loop, themeKey, theme, water, surface: raw.surface || (theme.moon ? 'moon' : 'asphalt'), roadW: raw.width || 3.3,
     N, step, total, x, z, e, head, grade, asc, minE, maxE, climbs, lat, lon, towns, tunnels, sprints, townAt, tunnelAt, surfaces: surfs, mixed: surfs.length > 0, surfaceAt, widthAt,
     eleAt: d => sample(e, d), gradeAt: d => sample(grade, d), xAt: d => sample(x, d), zAt: d => sample(z, d), headAt,
@@ -497,5 +515,22 @@ export function prepare(raw) {
     video: raw.video || null, vraw: raw.video ? { pts: raw.pts, tm: raw.tm } : null, // Videofahrt (Video bleibt auf dem Gerät)
     osm: raw.osm?.b?.length ? raw.osm : null, geo: { lat0, lon0, kx }, mlyAt: raw.mly?.s?.length ? (S => d => { let lo = 0, hi = S.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (S[m][0] < d) lo = m + 1; else hi = m; } let b = S[lo]; if (lo && Math.abs(S[lo - 1][0] - d) < Math.abs(b[0] - d)) b = S[lo - 1]; return Math.abs(b[0] - d) < 200 ? b[1] : 0; })(raw.mly.s) : null, // Landschaft aus Straßenbildern
     realPlace: !raw.builtin && !raw.kit && (raw.src ? ['gpx', 'osm', 'osm-route', 'strava'].includes(raw.src) : /^[gp]-/.test(raw.id)), mapStyle: raw.mapStyle || null, land: raw.land?.p?.length ? raw.land : null, // echte Gebäude (OpenStreetMap) und Umrechnung Grad → Meter
+    zones, zoneMix, zoneAt, zmixLast: () => zmix,
+    themeAt: d => zones ? zoneAt(d).theme : theme, themeKeyAt: d => zones ? zoneAt(d).key : themeKey,
+    // Zone an einem Geländepunkt (nächster Streckenpunkt; weit weg: grob)
+    zoneMixXZ: (px, pz) => { if (!zones) return null; const n = nearest(px, pz); return zoneMix((n && n.dist < 260 ? n.i : Math.max(0, farBase(px, pz).i)) * step); },
   };
+  // Ansicht auf einen Abschnitt (Kombi-Strecken): Die Themen-Bausteine (Burg, Pyramiden, Wikingerdorf …) bauen ihre Welt
+  // nur in diesem Abschnitt, mit dessen Thema; Meter 0 der Ansicht liegt am Zonenbeginn.
+  out.zoneView = Z => {
+    const off = Z.from + (Z.i ? ZB / 2 : 0), len = Math.max(500, Z.to - off - (Z.i < zones.length - 1 ? ZB / 2 : 0)), c = d => clamp(d, 0, len) + off, V = Object.create(out);
+    const inZ = a => a.from >= off - 1 && a.to <= off + len + 1;
+    out.mapMarks ||= []; return Object.assign(V, { mapMarks: out.mapMarks, off, total: len, loop: false, theme: Z.theme, themeKey: Z.key, zone: Z, zones: null, water: Z.theme.coast || Z.theme.lake ? water : null,
+      xAt: d => out.xAt(c(d)), zAt: d => out.zAt(c(d)), eleAt: d => out.eleAt(c(d)), headAt: d => out.headAt(c(d)), gradeAt: d => out.gradeAt(c(d)), latAt: d => out.latAt(c(d)), lonAt: d => out.lonAt(c(d)),
+      tunnelAt: (d, pad) => out.tunnelAt(c(d), pad), townAt: d => { const t = out.townAt(c(d)); return t && { ...t, from: t.from - off, to: t.to - off }; },
+      surfaceAt: d => out.surfaceAt(c(d)), widthAt: d => out.widthAt(c(d)), roadW: raw.width || 3.3,
+      towns: towns.filter(inZ).map(t => ({ ...t, from: t.from - off, to: t.to - off })), tunnels: tunnels.filter(inZ).map(t => ({ ...t, from: t.from - off, to: t.to - off })),
+      climbs: climbs.filter(inZ).map(t => ({ ...t, from: t.from - off, to: t.to - off })), sprints: [] });
+  };
+  return out;
 }

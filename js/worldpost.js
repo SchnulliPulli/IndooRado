@@ -49,6 +49,11 @@ vec3 pSrgb(vec3 c){ return mix(c*12.92, pow(c, vec3(1.0/2.4))*1.055-0.055, step(
 vec3 pDisp(vec4 s){ vec3 m = pSrgb(pAces(max(s.rgb, 0.0))); return mix(s.rgb, m, clamp(s.a, 0.0, 1.0)); }`;
 
 export class Post {
+  // Farbstimmung zwischen zwei Landschaften mischen (Kombi-Strecken)
+  setGrade(ka, kb, k) {
+    const A = gradeFor(ka), B = gradeFor(kb), u = this.mFinal.uniforms, L = (a, b) => a + (b - a) * k;
+    u.tint.value.set(L(A.tint[0], B.tint[0]), L(A.tint[1], B.tint[1]), L(A.tint[2], B.tint[2])); u.sat.value = L(A.sat, B.sat); u.con.value = L(A.con, B.con); u.bloom.value = L(A.bloom, B.bloom);
+  }
   constructor(renderer, themeKey, opt = {}) {
     this.r = renderer; this.g = gradeFor(themeKey); this.ok = true;
     const ms = opt.aa ? 4 : 0, hf = { type: THREE.HalfFloatType, depthBuffer: true, samples: ms };
