@@ -516,6 +516,26 @@ export class World {
     const band = new THREE.Mesh(g3, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 }));
     this.scene.add(band);
     this.roadMeshes = [road, sh, band];
+    // Auslaufstraßen an Start und Ziel (keine Rundkurse): gleiche Straße, weißer Randstrich statt Steigungsband
+    for (const L of R.leads || []) {
+      const P = L.pts, n = P.length, W = widthAt(L.i0), SH = W < 3 ? .6 : 1.7, k = kindAt(L.i0), off = k !== 'asphalt', v0 = L.i0 * R.step / 8;
+      const lp = new Float32Array(n * 6), lu = new Float32Array(n * 4), ls = new Float32Array(n * 12), lc = new Float32Array(n * 12), le = new Float32Array(n * 12), li = [], lsi = [];
+      for (let j = 0; j < n; j++) { const A = P[Math.max(0, j - 1)], B = P[Math.min(n - 1, j + 1)], tx = B[0] - A[0], tz = B[1] - A[1], l = Math.hypot(tx, tz) || 1;
+        let rx = -tz / l, rz = tx / l; if (L.end < 0) { rx = -rx; rz = -rz; } // gleiche Seitenlage wie die Hauptstraße
+        const [x, z, e0] = P[j], y = e0 + .1, vv = v0 + L.end * j * 4 / 8;
+        lp.set([x - rx * W, y, z - rz * W, x + rx * W, y, z + rz * W], j * 6); lu.set([0, vv, 1, vv], j * 4);
+        ls.set([x - rx * (W + SH), y - .32, z - rz * (W + SH), x - rx * W, y - .02, z - rz * W, x + rx * W, y - .02, z + rz * W, x + rx * (W + SH), y - .32, z + rz * (W + SH)], j * 12);
+        for (let q = 0; q < 4; q++) { const c = q === 0 || q === 3 || off ? grass : gravel; lc.set([c.r, c.g, c.b], j * 12 + q * 3); }
+        const BW = off ? .12 : .22; le.set([x - rx * (W + BW), y + .005, z - rz * (W + BW), x - rx * (W - .02), y + .01, z - rz * (W - .02), x + rx * (W - .02), y + .01, z + rz * (W - .02), x + rx * (W + BW), y + .005, z + rz * (W + BW)], j * 12);
+        if (j < n - 1) { const a2 = j * 2; li.push(a2, a2 + 1, a2 + 2, a2 + 1, a2 + 3, a2 + 2); const s4 = j * 4, t4 = s4 + 4; lsi.push(s4, s4 + 1, t4, s4 + 1, t4 + 1, t4, s4 + 2, s4 + 3, t4 + 2, s4 + 3, t4 + 3, t4 + 2); } }
+      const flip = L.end < 0 ? a => { for (let q = 0; q < a.length; q += 3) { const t = a[q + 1]; a[q + 1] = a[q + 2]; a[q + 2] = t; } return a; } : a => a; // Dreiecke nach oben ausrichten
+      const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.BufferAttribute(lp, 3)); lg.setAttribute('uv', new THREE.BufferAttribute(lu, 2)); lg.setIndex(flip(li)); lg.computeVertexNormals();
+      const lr = new THREE.Mesh(lg, k === k0 ? road.material : new THREE.MeshPhongMaterial({ map: texOf(k), specular: 0x0b0b0b, shininess: 12, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 })); lr.receiveShadow = true; this.scene.add(lr);
+      const lsg = new THREE.BufferGeometry(); lsg.setAttribute('position', new THREE.BufferAttribute(ls, 3)); lsg.setAttribute('color', new THREE.BufferAttribute(lc, 3)); lsg.setIndex(flip([...lsi])); lsg.computeVertexNormals();
+      const lsm = new THREE.Mesh(lsg, sh.material); lsm.receiveShadow = true; this.scene.add(lsm);
+      const leg = new THREE.BufferGeometry(); leg.setAttribute('position', new THREE.BufferAttribute(le, 3)); leg.setIndex(lsi);
+      this.scene.add(new THREE.Mesh(leg, new THREE.MeshBasicMaterial({ color: off ? 0xb9b2a4 : 0xe9ecef, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 })));
+    }
     // Pfützen (nur bei Regen sichtbar): glänzende, flache Flecken nahe am Rand, spiegeln den Himmel
     if (this.Q.shadow && (R.surface || 'asphalt') === 'asphalt') {
       const n = Math.min(900, Math.round(R.total / 25)), pm = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2), new THREE.MeshPhongMaterial({ color: 0x1c2229, specular: 0xb8c4d0, shininess: 160, transparent: true, opacity: .78, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 }), n), q = rng(91), M = new THREE.Matrix4(), Qn = new THREE.Quaternion(), Sc = new THREE.Vector3();

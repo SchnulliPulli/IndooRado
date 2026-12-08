@@ -341,7 +341,33 @@ export function prepare(raw) {
     if (!res && bd < Infinity) { const m = B.bm[best], i = Math.min(N - 1, Math.floor(m)); res = { i, t: m - i, dist: Math.sqrt(bd), ele: lerp(e[i], e[i + 1], m - i), side: B.bs[best], branch: true }; }
     return res;
   }
-  function nearest(px, pz) { const m = nearMain(px, pz); if (!BR) return m; const b = nearBranch(px, pz); return b && (!m || b.dist < m.dist) ? b : m; }
+  // Auslaufstraßen (keine Rundkurse): Die Straße endet nicht abrupt am Start und am Ziel, sondern läuft rund 400 m weiter
+  // und biegt sanft ab. Gelände und Bäume richten sich danach; gefahren wird darauf nie (rein für Drohne und Vogelperspektive).
+  const leads = []; let LD = null;
+  if (!raw.loop && N > 10 && !theme.indoor && !raw.video) {
+    let hs = Math.round(total) % 997;
+    for (const end of [0, 1]) {
+      const i0 = end ? N : 0, sg = end ? 1 : -1, slope = clamp((end ? grade[N] : -grade[0]) / 100, -.06, .06), dem0 = demAt ? demAt(x[i0], z[i0]) : 0;
+      let a = head[i0] + (end ? 0 : Math.PI), px = x[i0], pz = z[i0]; const curv = ((hs = (hs * 31 + 7) % 997) / 997 - .5) * .006, pts = [[px, pz, e[i0], dem0]];
+      for (let sd = 4; sd <= 420; sd += 4) {
+        if (sd > 60) a += curv * 4; px += Math.sin(a) * 4; pz -= Math.cos(a) * 4;
+        if (sd > 30) { const m = nearMain(px, pz); if (m && m.dist < 28) break; }
+        const dv = demAt ? demAt(px, pz) : 0, ele = demAt ? dv + (e[i0] - dem0) * Math.exp(-sd / 150) : e[i0] + slope * 140 * (1 - Math.exp(-sd / 140));
+        if (water != null && !demAt && ele < water + 1.2) break;
+        pts.push([px, pz, ele, dv]);
+      }
+      if (pts.length > 8) leads.push({ i0, end: sg, pts });
+    }
+    if (leads.length) { const g = new Map(); leads.forEach((L, li) => L.pts.forEach((q, j) => { const k = key(Math.floor(q[0] / CELL), Math.floor(q[1] / CELL)); if (!g.has(k)) g.set(k, []); g.get(k).push([li, j]); })); LD = g; }
+  }
+  function nearLead(px, pz) {
+    const cx = Math.floor(px / CELL), cz = Math.floor(pz / CELL); let res = null, rd = Infinity;
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const l = LD.get(key(cx + a, cz + b)); if (!l) continue;
+      for (const [li, j] of l) { const P = leads[li].pts; if (j + 1 >= P.length) continue; const A = P[j], B = P[j + 1], ux = B[0] - A[0], uz = B[1] - A[1], l2 = ux * ux + uz * uz || 1, t = clamp(((px - A[0]) * ux + (pz - A[1]) * uz) / l2, 0, 1);
+        const dd = (px - A[0] - ux * t) ** 2 + (pz - A[1] - uz * t) ** 2; if (dd < rd) { rd = dd; const i0 = leads[li].i0; res = { i: i0 ? N - 1 : 0, t: i0 ? 1 : 0, dist: Math.sqrt(dd), ele: lerp(A[2], B[2], t), dem: lerp(A[3], B[3], t), side: Math.sign(ux * (pz - A[1]) - uz * (px - A[0])), lead: true }; } } }
+    return res;
+  }
+  function nearest(px, pz) { let m = nearMain(px, pz); if (LD) { const l = nearLead(px, pz); if (l && (!m || l.dist < m.dist)) m = l; } if (!BR) return m; const b = nearBranch(px, pz); return b && (!m || b.dist < m.dist) ? b : m; }
   function nearMain(px, pz) {
     const cx = Math.floor(px / CELL), cz = Math.floor(pz / CELL);
     let best = -1, bd = Infinity;
@@ -395,7 +421,7 @@ export function prepare(raw) {
     if (demAt) {
       // Echtes Gelände: Höhenmodell, nahe der Straße auf deren GPX-Höhe angeglichen
       h = demAt(px, pz);
-      if (n && n.dist < 400) h += (n.ele - demAt(x[n.i], z[n.i])) * smooth(400, 30, n.dist);
+      if (n && n.dist < 400) h += (n.ele - (n.lead ? n.dem : demAt(x[n.i], z[n.i]))) * smooth(400, 30, n.dist);
       hills = 4 * fbm(px / 60, pz / 60, 2, 9); h += hills * smooth(20, 120, n ? n.dist : 999);
     } else {
     let base;
@@ -467,7 +493,7 @@ export function prepare(raw) {
     N, step, total, x, z, e, head, grade, asc, minE, maxE, climbs, lat, lon, towns, tunnels, sprints, townAt, tunnelAt, surfaces: surfs, mixed: surfs.length > 0, surfaceAt, widthAt,
     eleAt: d => sample(e, d), gradeAt: d => sample(grade, d), xAt: d => sample(x, d), zAt: d => sample(z, d), headAt,
     latAt: d => lat0 - sample(z, d) / M_DEG, lonAt: d => lon0 + sample(x, d) / kx,
-    heightAt, nearest, nearMain, setBranches, realTerrain: !!dem, dem, demAt,
+    heightAt, nearest, nearMain, setBranches, leads, realTerrain: !!dem, dem, demAt,
     video: raw.video || null, vraw: raw.video ? { pts: raw.pts, tm: raw.tm } : null, // Videofahrt (Video bleibt auf dem Gerät)
     osm: raw.osm?.b?.length ? raw.osm : null, geo: { lat0, lon0, kx }, mlyAt: raw.mly?.s?.length ? (S => d => { let lo = 0, hi = S.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (S[m][0] < d) lo = m + 1; else hi = m; } let b = S[lo]; if (lo && Math.abs(S[lo - 1][0] - d) < Math.abs(b[0] - d)) b = S[lo - 1]; return Math.abs(b[0] - d) < 200 ? b[1] : 0; })(raw.mly.s) : null, // Landschaft aus Straßenbildern
     realPlace: !raw.builtin && !raw.kit && (raw.src ? ['gpx', 'osm', 'osm-route', 'strava'].includes(raw.src) : /^[gp]-/.test(raw.id)), mapStyle: raw.mapStyle || null, land: raw.land?.p?.length ? raw.land : null, // echte Gebäude (OpenStreetMap) und Umrechnung Grad → Meter
