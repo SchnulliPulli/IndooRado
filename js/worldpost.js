@@ -32,6 +32,7 @@ export const GRADES = {
   medieval: { tint: [1.04, 1.0, .92], sat: .98, con: 1.06, bloom: .35 },
   rome: { tint: [1.06, 1.0, .9], sat: 1.04, con: 1.05, bloom: .45 },
   autumn: { tint: [1.07, .99, .88], sat: 1.12, con: 1.05, bloom: .4 },
+  spin: { tint: [1.04, .96, 1.08], sat: 1.15, con: 1.06, bloom: 1 },
   wonders: { tint: [1.03, 1.0, .96], sat: 1.08, con: 1.04, bloom: .5 },
 };
 const DEF = { tint: [1.01, 1.0, .98], sat: 1.06, con: 1.03, bloom: .4 };
@@ -71,17 +72,17 @@ export class Post {
           gl_FragColor = vec4(c, 1.0); }` });
     const g = this.g;
     this.mFinal = new THREE.ShaderMaterial({
-      uniforms: U({ tex: null, bloomT: null, expo: 1.05, bloom: g.bloom, tint: new THREE.Vector3(...g.tint), sat: g.sat, con: g.con, vig: .32, speed: 0, time: 0, aspect: 1, dark: 0 }),
+      uniforms: U({ tex: null, bloomT: null, expo: 1.05, bloom: g.bloom, tint: new THREE.Vector3(...g.tint), sat: g.sat, con: g.con, vig: .32, speed: 0, time: 0, aspect: 1, dark: 0, pulse: 0 }),
       vertexShader: VERT, depthTest: false, depthWrite: false, toneMapped: false,
       fragmentShader: `uniform sampler2D tex; uniform sampler2D bloomT; uniform float expo; uniform float bloom; uniform vec3 tint; uniform float sat; uniform float con;
-        uniform float vig; uniform float speed; uniform float time; uniform float aspect; uniform float dark; varying vec2 vUv; ${MAP}
+        uniform float vig; uniform float speed; uniform float time; uniform float aspect; uniform float dark; uniform float pulse; varying vec2 vUv; ${MAP}
         float h1(float n){ return fract(sin(n)*43758.5453); }
         void main(){
           vec2 uv = vUv, p = uv - .5;
           // Sprint: leichte radiale Unschärfe zum Rand hin
           vec4 s = texture2D(tex, uv);
-          if (speed > .01) { vec2 dv = p * .022 * speed; s = s*.4 + texture2D(tex, uv - dv)*.3 + texture2D(tex, uv - dv*2.0)*.3; }
-          vec3 c = pDisp(s) + texture2D(bloomT, uv).rgb * bloom;
+          if (speed > .01) { vec2 dv = p * .014 * speed; s = s*.4 + texture2D(tex, uv - dv)*.3 + texture2D(tex, uv - dv*2.0)*.3; }
+          vec3 c = pDisp(s) + texture2D(bloomT, uv).rgb * bloom * (1.0 + pulse * .9); c *= 1.0 + pulse * .06;
           // Farbstimmung
           float ga = mix(.35, 1.0, clamp(s.a, 0.0, 1.0)); c *= mix(vec3(1.0), tint, ga); float l = dot(c, vec3(.2126,.7152,.0722)); c = mix(vec3(l), c, mix(1.0, sat, ga)); c = (c - .5) * con + .5;
           // Vignette (nachts etwas stärker)
@@ -114,7 +115,7 @@ export class Post {
       L.tex.value = this.b1.texture; L.dir.value.set((1 + i) / this.b1.width, 0); this.pass(this.mBlur, this.b2);
       L.tex.value = this.b2.texture; L.dir.value.set(0, (1 + i) / this.b1.height); this.pass(this.mBlur, this.b1);
     }
-    F.tex.value = this.rt.texture; F.bloomT.value = this.b1.texture; F.expo.value = ex; F.speed.value = this.sp < .01 ? 0 : this.sp; F.time.value = this.t; F.dark.value = o.dark || 0;
+    F.tex.value = this.rt.texture; F.bloomT.value = this.b1.texture; F.expo.value = ex; F.speed.value = this.sp < .01 ? 0 : this.sp; F.time.value = this.t; F.dark.value = o.dark || 0; F.pulse.value = o.pulse || 0;
     this.pass(this.mFinal, null);
   }
   dispose() {

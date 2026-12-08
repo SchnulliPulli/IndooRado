@@ -4,6 +4,7 @@ import { vehicleGeos, CAR_KINDS } from './vehicles.js';
 import { rng, hash2, fbm, clamp, lerp, smooth } from './util.js';
 import * as FX from './worldfx.js';
 import { Post } from './worldpost.js';
+import { buildVibe } from './worldvibe.js';
 import { buildThemeExtras, updateThemeExtras, ringPlanetTex } from './worldthemes.js';
 import { buildLife } from './worldlife.js';
 import { TOWN_STYLE } from './worldplus.js';
@@ -54,7 +55,7 @@ function roadTexture() {
 }
 // Wege abseits der Straße: Schotter, Feldweg, Waldpfad, Mondstaub (ohne Markierungen)
 function pathTexture(kind) {
-  const C = { cobble: ['#8f8a80', [120, 115, 105], [60, 58, 54]], gravel: ['#a69a86', [150, 140, 122], [95, 88, 78]], dirt: ['#8a6a4a', [120, 92, 64], [70, 52, 36]], trail: ['#5e4630', [88, 66, 44], [40, 30, 20]], moon: ['#8f9195', [170, 172, 176], [90, 92, 96]], cosmic: ['#1a1030', [120, 90, 255], [255, 80, 220]], sand: ['#c9b48a', [215, 200, 160], [160, 140, 105]], candy: ['#ff9ccf', [255, 255, 255], [255, 210, 80]], rainbow: ['#ffffff', [255, 255, 255], [240, 240, 255]] }[kind] || ['#4b5056', [80, 80, 84], [40, 40, 44]];
+  const C = { gym: ['#2a2433', [70, 62, 84], [20, 16, 28]], cobble: ['#8f8a80', [120, 115, 105], [60, 58, 54]], gravel: ['#a69a86', [150, 140, 122], [95, 88, 78]], dirt: ['#8a6a4a', [120, 92, 64], [70, 52, 36]], trail: ['#5e4630', [88, 66, 44], [40, 30, 20]], moon: ['#8f9195', [170, 172, 176], [90, 92, 96]], cosmic: ['#1a1030', [120, 90, 255], [255, 80, 220]], sand: ['#c9b48a', [215, 200, 160], [160, 140, 105]], candy: ['#ff9ccf', [255, 255, 255], [255, 210, 80]], rainbow: ['#ffffff', [255, 255, 255], [240, 240, 255]] }[kind] || ['#4b5056', [80, 80, 84], [40, 40, 44]];
   return canvasTex(256, 512, (x, w, h) => {
     x.fillStyle = C[0]; x.fillRect(0, 0, w, h); const r = rng(7);
     for (let i = 0; i < 7000; i++) { const c = r() < .5 ? C[1] : C[2], s = kind === 'gravel' ? 1 + r() * 4 : 1 + r() * 2.5; x.fillStyle = `rgba(${c[0]},${c[1]},${c[2]},${.3 + r() * .5})`; x.beginPath(); x.arc(r() * w, r() * h, s / 2, 0, 7); x.fill(); }
@@ -64,6 +65,8 @@ function pathTexture(kind) {
     if (kind === 'rainbow') { const cs = ['#ff4d4d', '#ff9f43', '#ffd93d', '#6bd66b', '#4dabff', '#7a6cff', '#c77dff']; cs.forEach((c, i) => { x.globalAlpha = .9; x.fillStyle = c; x.fillRect(i * w / cs.length, 0, w / cs.length + 1, h); }); x.globalAlpha = 1; }
     // Römisches Pflaster: unregelmäßige, polygonale Basaltsteine mit hellen Fugen
     if (kind === 'cobble') { x.fillStyle = '#8f8a80'; x.fillRect(0, 0, w, h); for (let yy = 0; yy < h; yy += 22) for (let xx = (yy / 22 % 2) * 14; xx < w; xx += 28) { const v = 70 + r() * 40 | 0; x.fillStyle = `rgb(${v},${v - 4},${v - 8})`; x.beginPath(); const cx = xx + r() * 4, cy = yy + r() * 4; for (let k = 0; k < 6; k++) { const a = k / 6 * 6.28 + r() * .4, rr = 10 + r() * 4; x.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr * .8); } x.closePath(); x.fill(); } }
+    // Hallenboden: Gummi mit Neon-Randstreifen und Pfeilen
+    if (kind === 'gym') { x.fillStyle = '#ff3fd0'; x.fillRect(0, 0, 10, h); x.fillStyle = '#3fd6ff'; x.fillRect(w - 10, 0, 10, h); x.strokeStyle = 'rgba(255,230,63,.75)'; x.lineWidth = 10; for (let y = 40; y < h; y += 128) { x.beginPath(); x.moveTo(w * .3, y + 40); x.lineTo(w / 2, y); x.lineTo(w * .7, y + 40); x.stroke(); } }
     if (kind === 'moon') { for (let i = 0; i < 40; i++) { const cx = r() * w, cy = r() * h, rr = 4 + r() * 14; x.strokeStyle = 'rgba(60,62,66,.5)'; x.lineWidth = 2; x.beginPath(); x.arc(cx, cy, rr, 0, 7); x.stroke(); } }
   });
 }
@@ -450,12 +453,13 @@ export class World {
     this.pacer = null;
     this.view = 0; this.camPos = new THREE.Vector3(); this.camLook = new THREE.Vector3(); this.camInit = false;
     this.lastInst = 0; this.instDirty = true;
+    try { this.vibe = buildVibe(this); } catch (e) { console.warn('Stimmung', e); }
     // Nachbearbeitung (Bloom, Farbstimmung, Vignette, Sprint-Effekt) auf Hoch/Ultra, abschaltbar
     if (Q.aa && this.qKey !== 'medium' && profile.post !== false && !opt.noPost) try { this.post = new Post(r, route.themeKey, { aa: Q.aa }); skyMat.uniforms.skyA.value = 0; } catch (e) { console.warn('Nachbearbeitung', e); this.post = null; }
     this.resize();
   }
   draw(dt = .016, sprint = 0) {
-    if (this.post) { try { this.post.render(this.scene, this.camera, { dt, sprint: this.fx === false ? 0 : sprint, dark: this.darkK || 0 }); return; } catch (e) { console.warn('Nachbearbeitung aus', e); this.post.dispose?.(); this.post = null; this.skyMat.uniforms.skyA.value = 1; this.renderer.setRenderTarget(null); } }
+    if (this.post) { try { this.post.render(this.scene, this.camera, { dt, sprint: this.fx === false ? 0 : sprint, dark: this.darkK || 0, pulse: this.fx === false ? 0 : this.beatK || 0 }); return; } catch (e) { console.warn('Nachbearbeitung aus', e); this.post.dispose?.(); this.post = null; this.skyMat.uniforms.skyA.value = 1; this.renderer.setRenderTarget(null); } }
     this.renderer.render(this.scene, this.camera);
   }
   resize() {
@@ -692,6 +696,7 @@ export class World {
     }
     // Fantasiewelten (Dinos, Vulkan, Tiefsee, Zuckerland, Kristalle)
     this.themeX = buildThemeExtras(this, R, { colored, merge, canvasTex });
+    if (R.theme.spin) import('./worldspin.js').then(m => { if (this.scene.children.length) this.spin = m.buildSpin(this); }).catch(e => console.warn('Spinninghalle', e));
     try { this.life = buildLife(this, R, { colored, merge, labelTex }); } catch (e) { console.warn('Tiere/Höfe', e); }
     try { this.style = buildStyle(this, R, { colored, merge, labelTex }); } catch (e) { console.warn('Ortsbild/Szenen', e); }
     if (R.theme.wonders || R.theme.peaks) try { this.wonders = buildWonders(this, R, { colored, merge, labelTex }); } catch (e) { console.warn('Weltwunder/Berge', e); }
@@ -1111,6 +1116,13 @@ export class World {
       this.scene.background = col('#06324a'); this.scene.fog.color.set('#073a52'); this.scene.fog.near = 6; this.scene.fog.far = 170;
       this.sunDir.set(.1, 1, .2).normalize(); this.sun.color.set(0x7fd8ff); this.sun.intensity = time === 'night' ? .5 : 1.1; this.hemi.color.set('#5fc0e0'); this.hemi.intensity = .8; this.lamp.intensity = 28; this.far.material.color.setScalar(.3);
     }
+    // Halle (Spinning-Klasse): kein Wetter, kein Himmel, Licht von oben, lila Dunst
+    if (this.route.theme.indoor) {
+      this.skyMat.uniforms.top.value.set('#140a2e'); this.skyMat.uniforms.hor.value.set('#3a1466'); this.skyMat.uniforms.sun.value.set(0, 0, 0);
+      this.stars.material.opacity = 0; for (const c of this.clouds) c.material.opacity = 0; this.rain.visible = this.snow.visible = false; this.storm = null; this.env.weather = 'clear';
+      this.scene.background = col('#1c0d38'); this.scene.fog.color.set('#2a1450'); this.scene.fog.near = 40; this.scene.fog.far = 330; this.far.visible = false;
+      this.sunDir.set(.15, 1, .1).normalize(); this.sun.color.set(0xffe6ff); this.sun.intensity = 1.6; this.hemi.color.set('#ffd6ff'); this.hemi.intensity = 1.2; this.lamp.intensity = 0; this.darkK = .5;
+    }
     // Mond: immer schwarzer Himmel mit Sternen, keine Wolken, kein Wetter, harte Sonne
     if (this.route.theme.moon) {
       const blk = col('#000000'); this.skyMat.uniforms.top.value.copy(blk); this.skyMat.uniforms.hor.value.set(.03, .03, .05); this.skyMat.uniforms.sun.value.copy(this.sunDir);
@@ -1218,7 +1230,7 @@ export class World {
     const L = st.lat ?? 1.5; this.place(this.rider.root, d, L); this.rider.root.visible = this.view !== 4;
     if (st.yOff) this.rider.root.position.y += st.yOff; if (st.roll != null) this.rider.root.rotation.z = st.roll; if (st.pitch) this.rider.root.rotation.x += st.pitch; // Spiele: Wheelie, Sprung und Schräglage
     this.rider.update(st.crank, st.v, dt, R.gradeAt(d));
-    this.plus?.update(st, dt); this.sets?.update(st, dt); this.chase?.update(st, dt); this.life?.update(st, dt); this.style?.update(st, dt); this.wonders?.update(st, dt);
+    this.plus?.update(st, dt); this.sets?.update(st, dt); this.chase?.update(st, dt); this.spin?.update(st, dt); this.vibe?.update(st, dt); this.fun?.update(st, dt); this.photos?.update(st, dt); this.life?.update(st, dt); this.style?.update(st, dt); this.wonders?.update(st, dt);
     if (this.pacer && st.pacerDist != null) { this.place(this.pacer.root, st.pacerDist, .6); this.pacer.update(st.pacerCrank, st.pacerV, dt, R.gradeAt(st.pacerDist)); }
     if (this.fghosts && st.fghosts) this.fghosts.forEach((g, i) => { const f = st.fghosts[i]; if (!f) return; g.root.visible = f.show; if (f.show) { this.place(g.root, f.d, f.lat); g.update(f.crank, f.v, dt, R.gradeAt(f.d)); } });
     if (this.ghost && st.ghostDist != null) { this.place(this.ghost.root, st.ghostDist, 2.4); this.ghost.update(st.crank * 1.02, st.v, dt, R.gradeAt(st.ghostDist)); }
@@ -1328,6 +1340,9 @@ export class World {
       const a = -h + F.yaw, cpp = Math.cos(F.pitch); view = -1;
       cp = rp.clone().add(new THREE.Vector3(Math.sin(a) * cpp * F.dist, 1 + Math.sin(F.pitch) * F.dist, Math.cos(a) * cpp * F.dist)); look = rp.clone().add(new THREE.Vector3(0, .95, 0));
       this.rider.root.visible = true; }
+    // Fun-Modus: Sprung über die Rampe in Zeitlupen-Seitenansicht
+    if ((this.funCam || 0) > .02 && !this.free && !this.photo && view !== 4) { const fw = new THREE.Vector3(Math.sin(h), 0, -Math.cos(h)), sd = new THREE.Vector3(Math.cos(h), 0, Math.sin(h)), k = this.funCam;
+      cp = rp.clone().addScaledVector(sd, 6.5 * k).addScaledVector(fw, -3 * (1 - k) + 1.5 * k).add(new THREE.Vector3(0, 1.6, 0)); look = rp.clone().add(new THREE.Vector3(0, 1, 0)); view = -1; }
     // Fotomodus: frei um den Fahrer drehen (yaw relativ zur Fahrtrichtung)
     if (this.photo) { const P = this.photo, a = -h + P.yaw, cpp = Math.cos(P.pitch); cp = rp.clone().add(new THREE.Vector3(Math.sin(a) * cpp * P.dist, 1 + Math.sin(P.pitch) * P.dist, Math.cos(a) * cpp * P.dist)); look = rp.clone().add(new THREE.Vector3(0, .95, 0)); }
     // Kamera folgt dem Fahrer ohne Verzögerung, nur der Versatz (Kurven, Ansichtswechsel) wird geglättet.
@@ -1339,7 +1354,7 @@ export class World {
     this.camPos.copy(rp).add(this.camOff); this.camLook.copy(rp).add(this.lookOff);
     if (!inTun) { const ground = R.heightAt(this.camPos.x, this.camPos.z) + .8; if (this.camPos.y < ground) this.camPos.y = ground; }
     // Tempo-Effekt: Sichtfeld weitet sich mit der Geschwindigkeit (kostet nichts)
-    if (this.fx !== false && view !== 3) { const fov = 62 + clamp((st.v - 8) / 12, 0, 1) * 9 + (st.sprint || 0) * 6; if (Math.abs(this.camera.fov - fov) > .05) { this.camera.fov += (fov - this.camera.fov) * Math.min(1, dt * 2); this.camera.updateProjectionMatrix(); } }
+    if (this.fx !== false && view !== 3) { const fov = 62 + clamp((st.v - 8) / 12, 0, 1) * 9 + (st.sprint || 0) * 6 + (this.funFov || 0) * 8; if (Math.abs(this.camera.fov - fov) > .05) { this.camera.fov += (fov - this.camera.fov) * Math.min(1, dt * 2); this.camera.updateProjectionMatrix(); } }
     // Rauer Belag: Kamera rüttelt fühlbar mit (Kopfsteinpflaster am stärksten), je schneller, desto mehr – nicht bei „Bewegung reduzieren“
     { const sk = R.mixed ? R.surfaceAt(d) : (R.surface || 'asphalt'), rough = { cobble: 1, trail: .75, gravel: .55, dirt: .4, sand: .25 }[sk] || 0;
       const calm = this.profile?.reduceMotion === true || (this.profile?.reduceMotion !== false && matchMedia?.('(prefers-reduced-motion: reduce)').matches);
@@ -1382,7 +1397,7 @@ export class World {
     this.renderer.renderLists?.dispose?.();
     this.renderer.dispose();
     try { this.renderer.forceContextLoss(); } catch (e) { }
-    this.sets?.dispose(); this.sets = null; this.chase?.dispose(); this.chase = null;
+    this.vibe?.dispose(); this.vibe = null; this.fun?.dispose(); this.fun = null; this.photos?.dispose(); this.photos = null; this.spin?.dispose(); this.spin = null; this.sets?.dispose(); this.sets = null; this.chase?.dispose(); this.chase = null;
     this.npcs = []; this.boats = null; this.plus = null;
   }
 }

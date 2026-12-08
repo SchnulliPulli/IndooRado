@@ -23,6 +23,7 @@ export async function render(el) {
   <section class="card">${levelBar()}<div style="margin-top:12px">${statTiles([[t.rides, 'Fahrten'], [fmtKm(t.dist), 'km gesamt'], [fmtDur(t.dur), 'Fahrzeit'], [Math.round(t.asc).toLocaleString(document.documentElement.lang), 'Höhenmeter'], [Math.round(t.kj).toLocaleString(document.documentElement.lang), 'kJ'], [t.streak, 'Tage am Stück']])}</div></section>
   <section class="mason">
     <div class="card" id="lgCard"><h2>🏆 Wochenliga</h2><div class="spinner"></div></div>
+    <div class="card" id="albumCard" hidden></div>
     <div class="card">${riderType(b90, profile.ftp)}</div>
     <div class="card"><h2>🔥 Serie</h2><div class="tiles">${[[t.streak, 'Tage am Stück'], ['🧊 ' + frz, 'Serien-Schutz']].map(([v, l]) => `<div class="tile"><b class="num">${v}</b><span>${l}</span></div>`).join('')}</div><p class="small muted">Serien-Schutz überbrückt automatisch einen Tag ohne Fahrt, damit deine Serie (und der XP-Bonus bis +50 %) nicht reißt. Du bekommst einen für jede Woche mit mindestens 3 Fahrtagen, höchstens 2 auf Vorrat.</p></div>
     <div class="card"><div class="row between"><h2>Wochen</h2><div class="seg sm" id="wkSeg"><button data-k="h" aria-pressed="true">Stunden</button><button data-k="km" aria-pressed="false">km</button><button data-k="tss" aria-pressed="false">TSS</button></div></div><canvas id="wk" class="barc"></canvas></div>
@@ -42,6 +43,7 @@ export async function render(el) {
   drawWk('h');
   $('#wkSeg', el).onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; for (const x of $('#wkSeg', el).children) x.setAttribute('aria-pressed', String(x === b)); drawWk(b.dataset.k); };
   { const lb = $('#lgCard', el); if (lb) LG.leagueCard(lb).catch(() => lb.remove()); }
+  album($('#albumCard', el)).catch(() => { });
   multiChart($('#fit', el), { x: fit.map((_, i) => i), xFmt: v => { const d = fit[Math.round(v)]; return d ? new Date(d.day).toLocaleDateString(document.documentElement.lang, { day: 'numeric', month: 'short' }) : ''; }, tracks: [{ label: 'CTL / ATL', y: fit.map(f => f.ctl), color: '#3fa7f5', min: 0, max: Math.max(10, ...fit.map(f => Math.max(f.ctl, f.atl))) }, { label: 'TSB', y: fit.map(f => f.tsb), color: '#4fd18b' }] });
   const a = {}, r = {}; for (const k in all) a[k] = all[k].w; for (const k in recent) r[k] = recent[k].w;
   curveChart($('#curve', el), [{ data: a, color: '#94a1ad', dash: true }, { data: r, color: '#ff6a3d' }], curveLabel);
@@ -61,4 +63,20 @@ function riderType(best, ftp) {
   return `<h2>🧬 Dein Fahrertyp: ${type}</h2>
     <div class="rtype">${sc.map(x => `<div class="rtrow"><span>${x.d[2]}</span><div class="bar thin"><i style="width:${Math.min(100, Math.round(x.r / 1.3 * 100))}%"></i></div><b class="num">${Math.round(x.v)} W</b></div>`).join('')}</div>
     <p class="small muted">Stärke: ${strong.d[2]}. Ausbaufähig: ${weak.d[2]} – passendes Workout: <a href="#/workouts">${weak.d[5]}</a>. Grundlage: Bestwerte der letzten 90 Tage im Verhältnis zu deiner FTP (${ftp} W).</p>`;
+}
+
+// Fotoalbum: Bilder von den Fotospots, je Strecke gesammelt (nur auf diesem Gerät)
+async function album(box) {
+  if (!box) return; const { kv } = await import('../db.js'), A = await kv.get('photoAlbum', {}), list = Object.entries(A);
+  if (!list.length) return;
+  const by = {}; for (const [id, p] of list) (by[p.route] ||= { name: p.name, n: p.n, ps: [] }).ps.push({ id, ...p });
+  box.hidden = false;
+  box.innerHTML = `<h2>📸 Fotoalbum</h2><p class="small muted">Fotospots gesammelt: ${list.length}. Fahr durch die Kamera-Symbole an den schönsten Stellen jeder Strecke.</p>` +
+    Object.values(by).map(r => `<h3 style="margin:10px 0 6px">${esc(r.name || '')} <span class="small muted">${r.ps.length}/${r.n || r.ps.length}</span></h3><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:6px">${r.ps.sort((a, b) => a.spot - b.spot).map(p => `<button class="albumImg" data-id="${esc(p.id)}" style="padding:0;border:0;border-radius:8px;overflow:hidden;cursor:zoom-in;background:none"><img src="${p.img}" alt="${esc(r.name || '')} ${p.spot + 1}" loading="lazy" style="width:100%;display:block;aspect-ratio:16/10;object-fit:cover"></button>`).join('')}</div>`).join('');
+  box.onclick = async e => { const b = e.target.closest('.albumImg'); if (!b) return; const p = A[b.dataset.id]; if (!p) return;
+    const { dialog } = await import('../util.js');
+    const r = await dialog({ title: '📸 Fotospot ' + (p.spot + 1), html: `<img src="${p.img}" alt="" style="width:100%;border-radius:10px"><p class="small muted">${esc(p.name || '')} · ${fmtDate(p.date)}</p>`, buttons: [{ label: 'Speichern', value: 'dl' }, { label: 'Löschen', value: 'del' }, { label: 'Schließen', value: 'ok', cls: 'primary' }] });
+    if (r === 'dl') { const a = document.createElement('a'); a.href = p.img; a.download = `indoorado-${p.route}-${p.spot + 1}.jpg`; a.click(); }
+    if (r === 'del') { delete A[b.dataset.id]; await kv.set('photoAlbum', A); album(box); }
+  };
 }

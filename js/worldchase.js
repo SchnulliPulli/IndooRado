@@ -8,7 +8,7 @@ export const CHASERS = {
   pirate: ['ship', '🏴‍☠️', 'Piratenschiff'], tropical: ['ship', '🏴‍☠️', 'Piratenschiff'], coast: ['ship', '🏴‍☠️', 'Piratenschiff'], viking: ['ship', '⛵', 'Drachenboot'],
   alpine: ['snow', '❄️', 'Riesenschneeball'], peaks: ['snow', '❄️', 'Riesenschneeball'], himalaya: ['snow', '❄️', 'Riesenschneeball'], glacier: ['snow', '❄️', 'Riesenschneeball'], winter: ['snow', '❄️', 'Riesenschneeball'],
   space: ['ufo', '🛸', 'UFO'], moon: ['ufo', '🛸', 'UFO'], deepsea: ['shark', '🦈', 'Hai'], candy: ['candy', '🍬', 'Riesenbonbon'], mushroom: ['candy', '🍬', 'Riesenbonbon'],
-  egypt: ['sand', '🌪️', 'Sandsturm'], desert: ['sand', '🌪️', 'Sandsturm'], savanna: ['bull', '🦏', 'Nashorn'],
+  spin: ['candy', '🏐', 'Riesen-Gymnastikball'], egypt: ['sand', '🌪️', 'Sandsturm'], desert: ['sand', '🌪️', 'Sandsturm'], savanna: ['bull', '🦏', 'Nashorn'],
   farm: ['bull', '🐂', 'Stier'], meadow: ['bull', '🐂', 'Stier'], tuscany: ['bull', '🐂', 'Stier'], medieval: ['bull', '🐂', 'Stier'], lavender: ['bull', '🐂', 'Stier'],
 };
 export const chaserFor = key => CHASERS[key] || ['rock', '🪨', 'Felsbrocken'];

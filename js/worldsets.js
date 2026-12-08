@@ -10,7 +10,7 @@ const PLAN = {
   lava: ['volcano', 'volcano'], dino: ['volcano', 'herd'], tropical: ['volcano', 'ship'], pirate: ['ship', 'volcano'], viking: ['ship', 'herd'], fjord: ['ship', 'train'],
   coast: ['ship', 'balloon'], lake: ['ship', 'train'], space: ['rocket', 'rocket'], moon: ['rocket'], deepsea: ['whale', 'whale'], clouds: ['zeppelin', 'balloon'],
   candy: ['balloon', 'zeppelin'], mushroom: ['balloon', 'zeppelin'], egypt: ['herd', 'balloon'], desert: ['herd', 'balloon'], savanna: ['herd', 'balloon'],
-  jungle: ['volcano', 'herd'], medieval: ['herd', 'balloon'], rome: ['herd', 'balloon'], autumn: ['train', 'balloon'], forest: ['train', 'herd'], wonders: ['balloon', 'train'],
+  spin: [], jungle: ['volcano', 'herd'], medieval: ['herd', 'balloon'], rome: ['herd', 'balloon'], autumn: ['train', 'balloon'], forest: ['train', 'herd'], wonders: ['balloon', 'train'],
 };
 const HERD = { egypt: ['camel', 'Kamelkarawane kreuzt!'], desert: ['camel', 'Kamelkarawane kreuzt!'], savanna: ['zebra', 'Zebraherde kreuzt!'], himalaya: ['yak', 'Yaks auf der Straße!'],
   dino: ['dino', 'Dino-Herde kreuzt!'], farm: ['cow', 'Kühe auf der Straße!'], alpine: ['cow', 'Kühe auf der Straße!'], jungle: ['tapir', 'Tapire kreuzen!'] };
@@ -72,7 +72,7 @@ function volcano(lava) {
 export function buildSets(world, opt = {}) {
   const R = world.route, key = R.themeKey, scene = world.scene, th = R.theme;
   if (R.total < 2500) return null;
-  const list = (PLAN[key] || ['train', 'herd', 'balloon']).slice();
+  const list = (PLAN[key] || ['train', 'herd', 'balloon']).slice(); if (!list.length) return null;
   const fr = list.length === 1 ? [.45] : list.length === 2 ? [.3, .7] : [.2, .5, .8];
   const sets = list.map((kind, i) => {
     if (kind === 'ship' && R.water == null) kind = 'balloon';

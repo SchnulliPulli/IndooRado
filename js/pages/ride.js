@@ -21,7 +21,7 @@ import { plusInit, plusStep, plusHud, mods, usePup, steerKey, raceSetup, raceTic
 import { loggedIn, online } from '../online/client.js';
 import { mpInit, mpTick, mpOnMsg, mpRideOn, mpHtml, mpEmote, EMOS } from '../multiplayer.js';
 import { makeBuddy, buddyStep, buddyDraft } from '../buddy.js';
-import { sound, music } from '../sound.js';
+import { sound, music, animal } from '../sound.js';
 import { say, hush } from '../voice.js';
 import { ghostsFor, track } from '../ghosts.js';
 import { tipFor, cadRange, cadNote } from '../coach.js';
@@ -191,8 +191,12 @@ async function start(el) {
   world.onEgg = msg => { flash(msg, 5000); sound.fanfare?.(); };
   // Feste Höhepunkte und Aussichtsmomente je Strecke (worldsets.js)
   if (profile.setPieces !== false) import('../worldsets.js').then(m => { if (world.scene.children.length && !world.sets) world.sets = m.buildSets(world); }).catch(e => console.warn('Set-Pieces', e));
+  // Fan-Kreide an den Anstiegen: dein Name und die deiner Freunde (aus den Freunde-Geistern)
+  import('../ghosts.js').then(async G => { const names = [...new Set((await G.listGhosts()).map(g => g.name).filter(Boolean))]; if (S?.world === world) world.vibe?.addChalk(names); }).catch(() => world.vibe?.addChalk([]));
   world.onSet = (kind, txt) => {
     if (kind === 'horn') return sound.horn?.('truck'); if (kind === 'liftoff') return sound.thunder?.(.9);
+    if (kind === 'spin') { flash(txt, 4200); return sound.whoosh?.(); }
+    if (kind === 'honk') return animal('goose', .8); if (kind === 'geese') { flash(txt, 2600); return animal('goose', 1); } if (kind === 'ring') { flash(txt, 1600); return sound.pass?.(); }
     if (txt) flash(txt, 2600); if (kind === 'summit') sound.gate?.(); else if (kind === 'avalanche' || kind === 'volcano') sound.thunder?.(); else sound.whoosh?.();
   }; // Easter Eggs am Himmel (Ultra)
   S = {
@@ -215,6 +219,12 @@ async function start(el) {
   S.group = (() => { try { return JSON.parse(sessionStorage.getItem('groupRide') || 'null'); } catch (e) { return null; } })(); sessionStorage.removeItem('groupRide');
   if (S.group) { const G = S.group.settings || {}; S.npcOn = G.npcs !== false; }
   S.env = S.group ? groupEnv(S.group) : resolveEnv(); world.setEnv(S.env);
+  // Fun-Modus (nur freie Fahrten, nicht in Gruppen) und Fotospots fürs Album (worldfun.js)
+  if (profile.funMode !== false && !wo && !S.group || profile.photoSpots !== false) import('../worldfun.js').then(m => {
+    if (S?.world !== world) return;
+    if (profile.funMode !== false && !wo && !S.group && !world.route.theme?.indoor) world.fun = m.buildFun(world);
+    if (profile.photoSpots !== false) world.photos = m.buildPhotos(world, (i, n) => setTimeout(() => photoShot(world, i, n), 350));
+  }).catch(e => console.warn('Fun-Modus', e));
   world.onThunder = (near, delay) => setTimeout(() => { if (S?.alive) sound.thunder(near); }, delay * 1000); // Donner nach dem Blitz, je ferner desto später
   // Geist: beste bisherige Fahrt auf dieser Strecke (nicht gebeamt)
   if (sel.ghost !== false) {
@@ -332,7 +342,7 @@ async function start(el) {
     const fghosts = S.fg?.map(f => ({ d: f.d, lat: f.lat, crank: f.crank, v: f.v, show: !S.world.photo })) || null;
     { const pw = S.p3.length ? S.p3.at(-1) : 0, k = moving && profile.ftp ? clamp((pw / profile.ftp - 1.35) / .55, 0, 1) * clamp((S.v - 6) / 4, 0, 1) : 0; S.sprintK = (S.sprintK || 0) + (k - (S.sprintK || 0)) * Math.min(1, dt * (k > S.sprintK ? 2 : 1.2)); }
     if (S.videoOn) S.vsync.update(dist, S.v * SPEED, moving); // Videofahrt: 3D-Welt ruht, das Video folgt dem Tempo
-    else world.update({ sprint: S.sprintK, odo: S.odo, free: !S.wo && !S.group, fghosts, dist, lat: S.lat ?? 1.5, ghostDist, v: S.v, crank: S.rcrank, pacerDist: pd, pacerV: S.pacer?.v, pacerCrank: S.pacer?.crank, npcs }, dt);
+    else world.update({ sprint: S.sprintK, odo: S.odo, power: S.p3.length ? S.p3.at(-1) : 0, ftp: profile.ftp, bpm: music.playing ? music.bpm : 0, free: !S.wo && !S.group, fghosts, dist, lat: S.lat ?? 1.5, ghostDist, v: S.v, crank: S.rcrank, pacerDist: pd, pacerV: S.pacer?.v, pacerCrank: S.pacer?.crank, npcs }, dt);
     if (now - S.lastHud > 200) { S.lastHud = now; hud(); }
   };
   S.raf = requestAnimationFrame(frame);
@@ -1125,6 +1135,16 @@ MOT.easy.push('Pause verdient – du Maschine!', 'Ausrollen, Krone richten, weit
 MOT.thr.push('Schwellen-Zauber: ruhig, stark, unaufhaltsam.');
 // Verfolgungsjagd: in harten Intervallen (≥ 102 % FTP, ≥ 20 s) jagt dich etwas Streckentypisches. Trittst du unter dem Ziel,
 // holt es auf; hältst du das Ziel, bleibt es zurück. Am Intervallende entkommen = +15 XP. Abschaltbar, unabhängig von Spiel-Extras.
+// Fotospot durchfahren: Bild ins Album (nur auf diesem Gerät, je Strecke und Spot das neueste)
+async function photoShot(world, i, n) {
+  if (S?.world !== world || !S.alive) return;
+  try { const c = world.capture(640), img = c.toDataURL('image/jpeg', .72), { kv } = await import('../db.js');
+    const A = await kv.get('photoAlbum', {}), id = S.route.id + ':' + i, isNew = !A[id];
+    A[id] = { route: S.route.id, name: S.route.name, spot: i, n, date: new Date().toISOString(), img }; await kv.set('photoAlbum', A);
+    const got = Object.values(A).filter(p => p.route === S.route.id).length;
+    flash(`📸 ${isNew ? 'Neuer Fotospot' : 'Fotospot'} ${got}/${n}`, 2400); sound.gate?.();
+  } catch (e) { console.warn('Fotospot', e); }
+}
 function chaseSeg(wi) {
   if (S.chase) chaseEnd(!S.chase.caught);
   const g = wi?.g; if (!g || profile.chase === false || g.a == null || (g.a + g.b) / 2 < 1.02 || g.dur < 20 || S.videoOn || S.race || !S.wo) return;

@@ -243,6 +243,7 @@ export function animal(kind, near = 1, pan = 0, t = now()) {
     case 'cannon': { const s = ctx.createBufferSource(); s.buffer = NB.whoosh; const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(900, t); f.frequency.exponentialRampToValueAtTime(120, t + 1.5); const g = ctx.createGain(), vv = .9 * near * V('animals'); g.gain.setValueAtTime(vv, t); g.gain.exponentialRampToValueAtTime(.001, t + 1.6); s.connect(f).connect(g).connect(amb); s.start(t); voice(t, { ...P, type: 'sine', pts: [[0, 70], [.6, 32]], dur: .8, vol: .5 * near * V('animals') }); break; }
     case 'gull': for (let i = 0; i < 3; i++) voice(t + i * .3, { ...P, pts: [[0, 1500], [.18, 950]], dur: .24, vol: .07 * near * V('animals'), vib: 14, vibD: 40, form: [[1800, 3, 1]] }); break;
     case 'bell': for (let i = 0; i < 5; i++) [[1, 1], [2.4, .4], [3.1, .2]].forEach(([m, a]) => voice(t + i * 1.4, { ...P, type: 'sine', pts: [[0, 330 * m], [2, 330 * m]], dur: 2.2, vol: .14 * a * near * V('animals') })); break;
+    case 'goose': for (let i = 0; i < 2 + (Math.random() * 2 | 0); i++) voice(t + i * .24, { ...P, pts: [[0, 430], [.06, 520], [.2, 360]], dur: .22, vol: .14 * v, form: [[1100, 4, 1], [2300, 6, .4]], noise: .35, nf: 1300 }); break;
     case 'frog': for (let i = 0; i < 2; i++) voice(t + i * .18, { ...P, pts: [[0, 180], [.1, 150]], dur: .12, vol: .12 * v, vib: 60, vibD: 40, lp: 900 }); break;
   }
 }
@@ -351,6 +352,7 @@ export const music = {
   skip() { if (M.audio && M.list.length) M.audio.onended(); else if (M.on) { M.track = (M.track || 0) + 1; M.step = Math.ceil(M.step / 16) * 16; } },
   get trackName() { const S = STYLES[M.style]; return S ? `${S.n} · Stück ${trackNow(S) + 1}/${S.tracks.length} · ${Math.round(bpmNow(S))} BPM` : ''; },
   get playing() { return M.on; },
+  get bpm() { const S = STYLES[M.style]; return M.on && S ? bpmNow(S) : 0; },
 };
 
 const ok = () => ctx && ctx.state === 'running' && !muted();
