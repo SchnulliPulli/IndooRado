@@ -20,6 +20,11 @@ const PAGES = {
   live: () => import('./pages/live.js'),
   report: () => import('./pages/report.js'),
   games: () => import('./pages/games.js'),
+  gym: () => import('./pages/gym.js'),
+  gymex: () => import('./pages/gym.js').then(m => ({ ...m, render: (el, p) => m.render(el, ['ex', ...p]) })),
+  gymplans: () => import('./pages/gym.js').then(m => ({ ...m, render: el => m.render(el, ['plans']) })),
+  gymlog: () => import('./pages/gym.js').then(m => ({ ...m, render: el => m.render(el, ['log']) })),
+  gymtools: () => import('./pages/gym.js').then(m => ({ ...m, render: el => m.render(el, ['tools']) })),
   watch: () => import('./pages/watch.js'), // Zuschauer-Link (ohne Konto nutzbar)
   tv: () => import('./pages/watch.js').then(m => ({ ...m, render: el => m.renderCode(el) })), // Fernseher: Code eingeben
   events: () => import('./pages/community.js').then(m => ({ ...m, render: el => m.render(el, ['events']) })), clubs: () => import('./pages/community.js').then(m => ({ ...m, render: el => m.render(el, ['clubs']) })),
@@ -55,6 +60,7 @@ const NAV = [
   { k: 'history', l: 'Fahrten', i: 'history', tabs: [['history', 'Verlauf'], ['progress', 'Fortschritt & Saison']], also: ['summary', 'season', 'report'] },
   { k: 'devices', l: 'Geräte', i: 'devices', desk: true },
   { k: 'lobby', l: 'Online', i: 'online', tabs: [['lobby', 'Lobby'], ['friends', 'Freunde'], ['community', 'Events & Teams'], ['admin', 'Admin']], also: ['players', 'events', 'clubs'] },
+  { k: 'gym', l: 'Gym', i: 'gym', mob: true, tabs: [['gym', 'Heute'], ['gymex', 'Übungen'], ['gymplans', 'Pläne'], ['gymlog', 'Verlauf'], ['gymtools', 'Werkzeuge']] }, // Gym-Begleiter, nur am Handy
   { k: 'games', l: 'Spiele', i: 'game', mob: true }, // nur am Handy
   { k: 'profile', l: 'Einstellungen', i: 'profile', desk: true, tabs: [['profile', 'Profil'], ['avatar', 'Avatar'], ['ridesettings', 'Fahrt & Ton'], ['notify', 'Benachrichtigungen'], ['appsettings', 'App & Daten'], ['account', 'Konto'], ['help', 'Hilfe']], also: ['sound', 'connect', 'legal'] },
 ];

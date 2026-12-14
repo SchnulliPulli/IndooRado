@@ -2215,3 +2215,633 @@ Das erste Fahrrad (Laufmaschine) baute Karl Drais # in Mannheim.	Karl Drais cons
 # km: ein Marathon, nur schneller!	# km : un marathon, en plus rapide !
 Marathon-Distanz geknackt!	Distance du marathon atteinte !
 # km/h! Fluxkompensator geladen …	# km/h ! Convecteur temporel chargé …
+Heute	Aujourd'hui
+Übungen	Exercices
+Pläne	Programmes
+Werkzeuge	Outils
+Zuhause und Reha.	maison et rééducation.
+Dein Gym-Begleiter für Studio, Zuhause und Reha.	Ton compagnon de musculation pour la salle, la maison et la rééducation.
+Wähle einen fertigen Trainingsplan, baue eine eigene Routine oder starte einfach ein freies Training.	Choisis un programme tout prêt, crée ta propre routine ou lance simplement une séance libre.
+Plan wählen	Choisir un programme
+Freies Training	Séance libre
+Mo	Lu
+Di	Ma
+Mi	Me
+Do	Je
+Fr	Ve
+So	Di
+Trainings	Séances
+Sätze	Séries
+Tonnen	Tonnes
+Muskeln	Muscles
+# Tage	# jours
+Ziel #–#	objectif #–#
+Routine bauen	Créer une routine
+Gewicht eintragen	Saisir le poids
+Intervall-Timer	Minuteur d'intervalles
+Schulter-Reha	Rééducation de l'épaule
+# Übungen mit Anleitung	# exercices avec instructions
+tippen für Details	touche pour les détails
+Übung	Exercice
+Muskel oder Gerät suchen …	Chercher un muscle ou un équipement …
+Übung, Muskel oder Gerät suchen …	Chercher un exercice, un muscle ou un équipement …
+⭐ Favoriten	⭐ Favoris
+Favoriten	Favoris
+🏠 Zuhause	🏠 Maison
+Zuhause	Maison
+🏋️ Studio	🏋️ Salle
+Studio	Salle
+🩹 Reha	🩹 Rééducation
+Reha	Rééducation
+Alle Muskeln	Tous les muscles
+Bankdrücken mit Langhantel	Développé couché à la barre
+Brust	Pectoraux
+Trizeps	Triceps
+Schultern	Épaules
+Kurzhantel-Bankdrücken	Développé couché aux haltères
+Schrägbankdrücken mit Kurzhanteln	Développé incliné aux haltères
+Fliegende mit Kurzhanteln	Écartés aux haltères
+Cable Crossover	Écartés à la poulie
+Brustpresse an der Maschine	Presse pectorale à la machine
+Liegestütz	Pompe
+Liegestütz auf den Knien	Pompe sur les genoux
+Erhöhter Liegestütz	Pompe surélevée
+Diamant-Liegestütz	Pompe diamant
+Dips am Barren	Dips aux barres parallèles
+Kreuzheben	Soulevé de terre
+Oberschenkel hinten	Ischio-jambiers
+Gesäß	Fessiers
+Unterer Rücken	Bas du dos
+Rumänisches Kreuzheben	Soulevé de terre roumain
+Rumänisches Kreuzheben mit Kurzhanteln	Soulevé de terre roumain aux haltères
+Klimmzug	Traction
+Latissimus	Grand dorsal
+Bizeps	Biceps
+Oberer Rücken	Haut du dos
+Klimmzug im Untergriff	Traction en supination
+Latzug	Tirage vertical
+Rudern mit Langhantel	Rowing barre
+Einarmiges Rudern mit Kurzhantel	Rowing unilatéral à l'haltère
+Rudern am Kabelzug sitzend	Tirage horizontal assis
+Rudern mit Band	Rowing à l'élastique
+Umgekehrtes Rudern	Rowing inversé
+Face Pull am Kabel	Face pull à la poulie
+Hintere Schulter	Deltoïdes postérieurs
+Rotatorenmanschette	Coiffe des rotateurs
+Rückenstrecken	Extension lombaire
+Schulterheben	Haussements d'épaules
+Nacken	Nuque
+Unterarme	Avant-bras
+Schulterdrücken mit Langhantel stehend	Développé militaire debout
+Schulterdrücken mit Kurzhanteln	Développé épaules aux haltères
+Arnold Press	Développé Arnold
+Seitheben mit Kurzhanteln	Élévations latérales aux haltères
+Frontheben	Élévation frontale
+Reverse Flys vorgebeugt	Oiseau buste penché
+Pike-Liegestütz	Pompe en pike
+Bizepscurl mit Kurzhanteln	Curl biceps aux haltères
+Bizepscurl mit Langhantel	Curl biceps à la barre
+Hammercurl	Curl marteau
+Bizepscurl mit Band	Curl biceps à l'élastique
+Trizepsdrücken am Kabel	Extension triceps à la poulie
+French Press auf der Bank	Barre au front
+Trizepsstrecken über Kopf	Extension triceps au-dessus de la tête
+Dips an der Bank	Dips sur banc
+Kniebeuge mit Langhantel	Squat à la barre
+Oberschenkel vorne	Quadriceps
+Adduktoren	Adducteurs
+Goblet Squat	Goblet squat
+Kniebeuge ohne Gewicht	Squat au poids du corps
+Sprungkniebeuge	Squat sauté
+Waden	Mollets
+Beinpresse	Presse à cuisses
+Ausfallschritt	Fente
+Bulgarische Kniebeuge	Squat bulgare
+Beinstrecker	Leg extension
+Beinbeuger	Leg curl
+Hip Thrust	Hip thrust
+Beckenheben	Pont fessier
+Wadenheben	Extension des mollets
+Wandsitzen	Chaise contre le mur
+Kettlebell Swing	Swing kettlebell
+Good Morning	Good morning
+Muschel mit Band	Clamshell à l'élastique
+Unterarmstütz	Gainage
+Bauch	Abdos
+Seitstütz	Gainage latéral
+Seitliche Bauchmuskeln	Obliques
+Fahrrad-Crunch	Crunch vélo
+Beinheben liegend	Relevé de jambes allongé
+Hüftbeuger	Fléchisseurs de hanche
+Knieheben im Hang	Relevé de genoux suspendu
+Russian Twist	Russian twist
+Dead Bug	Dead bug
+Vierfüßlerstand diagonal	Bird dog
+Bergsteiger	Mountain climbers
+Ab-Roller	Roue abdominale
+Pallof Press	Pallof press
+Hollow Hold	Hollow hold
+Hampelmann	Jumping jacks
+Kniehebelauf	Montées de genoux
+Seilspringen	Corde à sauter
+Farmer’s Walk	Marche du fermier
+Hüftbeuger-Dehnung	Étirement des fléchisseurs de hanche
+Beweglichkeit	Mobilité
+Dehnung Oberschenkelrückseite	Étirement des ischio-jambiers
+Brustdehnung im Türrahmen	Étirement des pectoraux dans l'encadrement de porte
+Katze-Kuh	Chat-vache
+Kindhaltung	Posture de l'enfant
+Dehnung Oberschenkel vorne	Étirement des quadriceps
+Brustwirbelsäulen-Rotation	Rotation thoracique
+Außenrotation stehend mit Band	Rotation externe debout à l'élastique
+Innenrotation stehend mit Band	Rotation interne debout à l'élastique
+Außenrotation in Seitlage	Rotation externe en décubitus latéral
+Band-Walkout seitlich	Walkout latéral à l'élastique
+Scaption mit Hanteln	Scaption aux haltères
+No-Money mit Band	No-money à l'élastique
+Schulterblatt	Omoplate
+Band Pull-apart	Pull-apart à l'élastique
+Einarmiges Rudern mit Hantel	Rowing unilatéral à l'haltère
+Y-T-Heben auf dem Pezziball	Élévation Y-T sur swiss ball
+Wand-Liegestütz Plus	Pompe murale plus
+Wall Slides mit Band	Wall slides à l'élastique
+Vierfüßlerstand mit Armheben	Quadrupédie avec élévation du bras
+Ball-Kreise an der Wand	Cercles de ballon au mur
+Unterarmstütz auf dem Pezziball	Gainage sur swiss ball
+Walkout über den Pezziball	Walkout sur swiss ball
+Liegestütz Plus	Pompe plus
+Seitstütz auf dem Unterarm	Gainage latéral sur l'avant-bras
+Hantel-Stabilisation in Rückenlage	Stabilisation à l'haltère sur le dos
+Außenrotation #/# mit Band	Rotation externe #/# à l'élastique
+Diagonalzug mit Band	Tirage diagonal à l'élastique
+„Schwert ziehen“	« dégainer l'épée »
+Diagonalzug mit Band („Schwert ziehen“)	Tirage diagonal à l'élastique (« dégainer l'épée »)
+Schulterdrücken auf dem Pezziball	Développé épaules sur swiss ball
+Waiter’s Walk	Marche du serveur
+Pezziball-Stöße an die Wand	Lancers de swiss ball contre le mur
+Isometrische Außenrotation an der Wand	Rotation externe isométrique au mur
+Seitheben bis #°	Élévation latérale jusqu'à #°
+Frontheben mit Band	Élévation frontale à l'élastique
+Pullover in Rückenlage	Pull-over allongé
+Seitstütz an der Wand	Gainage latéral au mur
+Ball-Rollen an der Wand	Roulé de ballon au mur
+Vorgebeugtes Rudern mit Band	Rowing buste penché à l'élastique
+Face Pull mit Band	Face pull à l'élastique
+W-Heben auf dem Pezziball	Élévation W sur swiss ball
+Rudern in Bauchlage auf dem Pezziball	Rowing à plat ventre sur swiss ball
+Serratus-Punch in Rückenlage	Serratus punch sur le dos
+Stütz-Heben am Stuhl	Élévation en appui sur chaise
+Bärenstand mit Handheben	Position de l'ours avec levée de main
+Plank mit Schulter-Tippen	Gainage avec touches d'épaule
+Liegestütz auf dem Pezziball	Pompe sur swiss ball
+Plank-Rudern	Rowing en gainage
+Ball-Rollout kniend	Rollout au ballon à genoux
+Knie zur Brust auf dem Ball	Genoux à la poitrine sur ballon
+Einarmiges Überkopfdrücken im Halbkniestand	Développé unilatéral au-dessus de la tête en semi-agenouillé
+Außenrotation in Bauchlage auf dem Pezziball	Rotation externe à plat ventre sur swiss ball
+Band-Zug von oben	Tirage d'élastique par le haut
+Pullover auf dem Pezziball	Pull-over sur swiss ball
+Halber Turkish Get-up	Demi Turkish get-up
+Einarmiges Ball-Prellen an der Wand	Dribble de ballon unilatéral au mur
+Eigene Übung	Exercice perso
+Hauptmuskel	Muscle principal
+Art	Type
+Gewicht × Wiederholungen	Poids × répétitions
+Wiederholungen	Répétitions
+Anleitung oder Notiz	Instructions ou note
+Anlegen	Créer
+Keine Übung gefunden.	Aucun exercice trouvé.
+Körpergewicht	Poids du corps
+Matte	Tapis
+Kurzhanteln	Haltères
+Widerstandsband	Bande élastique
+Pezziball.	Swiss ball.
+Pezziball	Swiss ball
+# Übungen mit Abbildungen	# exercices illustrés
+mittlere und späte Phase	phase intermédiaire et tardive
+Material:	Matériel :
+Material	Matériel
+Theraband	Bande élastique
+ca. # cm	env. # cm
+Theraband, Pezziball (ca. # cm), Kurzhanteln	Bande élastique, swiss ball (env. # cm), haltères
+Wichtig	Important
+Welche Übungen erlaubt sind	Quels exercices sont autorisés
+Welche Übungen erlaubt sind, hängt von der OP-Art und dem Zeitpunkt ab. Die Freigaben von Operateur und Physio haben immer Vorrang.	Les exercices autorisés dépendent du type d'opération et du moment. L'avis du chirurgien et du kiné prime toujours.
+Bankart/Luxation	Bankart/luxation
+Nach einer Stabilisierungs-OP (Bankart/Luxation) ist die Außenrotation mit seitlich gehobenem Arm oft lange tabu.	Après une opération de stabilisation (Bankart/luxation), la rotation externe bras levé sur le côté est souvent interdite longtemps.
+Nach einer Rotatorenmanschetten-Naht ist Heben gegen Last meist erst nach #–# Wochen erlaubt.	Après une suture de la coiffe des rotateurs, soulever une charge n'est généralement autorisé qu'après #–# semaines.
+So liest du die Abbildungen	Comment lire les illustrations
+Arm der operierten Schulter	bras de l'épaule opérée
+Orange: Arm der operierten Schulter (hier als rechte Seite dargestellt)	Orange : bras de l'épaule opérée (représenté ici à droite)
+hier als rechte Seite dargestellt	représenté ici à droite
+Dunkelblau	Bleu foncé
+übriger Körper	reste du corps
+Dunkelblau: übriger Körper	Bleu foncé : reste du corps
+Blass	Pâle
+Ausgangsstellung	position de départ
+kräftig	foncé
+Endstellung	position finale
+Blass: Ausgangsstellung · kräftig: Endstellung	Pâle : position de départ · foncé : position finale
+Roter Pfeil	Flèche rouge
+Bewegungsrichtung	sens du mouvement
+Kreis = kreisende Bewegung	cercle = mouvement circulaire
+Roter Pfeil: Bewegungsrichtung (Kreis = kreisende Bewegung)	Flèche rouge : sens du mouvement (cercle = mouvement circulaire)
+Grün	Vert
+hellblaue Kugel	boule bleu clair
+graue Stange	barre grise
+Befestigung	point d'ancrage
+z. B. Türrahmen	p. ex. encadrement de porte
+Grün: Theraband · hellblaue Kugel: Pezziball · graue Stange: Befestigung (z. B. Türrahmen)	Vert : bande élastique · boule bleu clair : swiss ball · barre grise : point d'ancrage (p. ex. encadrement de porte)
+Die Zeichnungen sind schematisch und zeigen den Bewegungsablauf. Bei Übungen mit einer Seite gilt sie für die operierte Schulter, die gesunde Seite wird bei Bedarf spiegelbildlich trainiert. Bei Fragen zur Ausführung gilt die Anleitung von Physio oder Arzt.	Les dessins sont schématiques et montrent le mouvement. Pour les exercices unilatéraux, ils concernent l'épaule opérée ; le côté sain s'entraîne en miroir si besoin. En cas de doute sur l'exécution, suis les consignes du kiné ou du médecin.
+Trainingsplan und Warnzeichen	Programme et signaux d'alerte
+Pro Einheit	Par séance
+#–# Übungen	#–# exercices
+alle #–# Wochen einige austauschen	en changer quelques-uns toutes les #–# semaines
+#–# Übungen, alle #–# Wochen einige austauschen	#–# exercices, en changer quelques-uns toutes les #–# semaines
+Häufigkeit	Fréquence
+#–# Mal pro Woche	#–# fois par semaine
+# Sekunden heben	# secondes de montée
+#–# Sekunden halten	#–# secondes de maintien
+# Sekunden absenken	# secondes de descente
+# Sekunden heben, #–# Sekunden halten, # Sekunden absenken	# secondes de montée, #–# secondes de maintien, # secondes de descente
+Steigerung	Progression
+erst mehr Wiederholungen	d'abord plus de répétitions
+dann mehr Widerstand	puis plus de résistance
+dann eine instabilere Unterlage	puis un support plus instable
+erst mehr Wiederholungen, dann mehr Widerstand, dann eine instabilere Unterlage	d'abord plus de répétitions, puis plus de résistance, puis un support plus instable
+Warnzeichen	Signaux d'alerte
+Stechender Gelenkschmerz	Douleur articulaire vive
+stechender Gelenkschmerz	douleur articulaire vive
+Instabilitätsgefühl	sensation d'instabilité
+Nachtschmerz oder Schwellung	douleur nocturne ou gonflement
+Stechender Gelenkschmerz, Instabilitätsgefühl, Nachtschmerz oder Schwellung. Dann Belastung reduzieren und mit Arzt oder Physio sprechen.	Douleur articulaire vive, sensation d'instabilité, douleur nocturne ou gonflement. Dans ce cas, réduis la charge et parles-en à ton médecin ou kiné.
+Warnzeichen: stechender Gelenkschmerz, Instabilitätsgefühl, Nachtschmerz oder Schwellung – dann Belastung reduzieren und mit Arzt oder Physio sprechen.	Signaux d'alerte : douleur articulaire vive, sensation d'instabilité, douleur nocturne ou gonflement – dans ce cas, réduis la charge et parles-en à ton médecin ou kiné.
+dann Belastung reduzieren und mit Arzt oder Physio sprechen.	dans ce cas, réduis la charge et parles-en à ton médecin ou kiné.
+Plan mittlere Phase	Programme phase intermédiaire
+Plan späte Phase	Programme phase tardive
+Eigene Auswahl	Sélection perso
+Teil A	Partie A
+Teil B	Partie B
+Teil C	Partie C
+Teil D	Partie D
+Teil E	Partie E
+Teil F	Partie F
+Teil G	Partie G
+Teil H	Partie H
+Mittlere Phase	Phase intermédiaire
+mittlere Phase	phase intermédiaire
+Späte Phase	Phase tardive
+späte Phase	phase tardive
+Stütz und Stabilität	Appui et stabilité
+Kraft und Reaktivität	Force et réactivité
+Schultergelenk	Articulation de l'épaule
+Schulterblatt und Haltung	Omoplate et posture
+Stütz und Kontrolle	Appui et contrôle
+Überkopf und Reaktivität	Au-dessus de la tête et réactivité
+Kraft, Überkopf und Reaktivität	Force, au-dessus de la tête et réactivité
+Eigene Routinen und fertige Trainingspläne	Tes routines et des programmes tout prêts
+Meine Routinen	Mes routines
+⚡ Freies Training ohne Vorlage	⚡ Séance libre sans modèle
+Freies Training ohne Vorlage	Séance libre sans modèle
+🩹 Reha-Auswahl zusammenstellen	🩹 Composer une sélection de rééducation
+Reha-Auswahl zusammenstellen	Composer une sélection de rééducation
+Ganzkörper für Einsteiger	Full body débutant
+#× pro Woche	#× par semaine
+# Wochen	# semaines
+Push	Poussée
+Pull	Tirage
+Beine	Jambes
+Push / Pull / Beine	Poussée / Tirage / Jambes
+Oberkörper	Haut du corps
+Unterkörper	Bas du corps
+Oberkörper / Unterkörper	Haut / Bas du corps
+Kraft #×#	Force #×#
+Zuhause ohne Geräte	À la maison sans matériel
+Kurzhanteln zuhause	Haltères à la maison
+Rumpf & Rücken	Gainage & dos
+Zirkel & HIIT	Circuits & HIIT
+Beweglichkeit für Radfahrer	Mobilité pour cyclistes
+Ganzkörper A	Full body A
+Ganzkörper B	Full body B
+Als Routine kopieren	Copier comme routine
+Woche #–#	Semaine #–#
+Teil A und B	Parties A et B
+Teil C und D	Parties C et D
+Teil E und F	Parties E et F
+Teil G und H	Parties G et H
+Reha #	Rééducation #
+Rotatoren & Schulterblatt	Rotateurs & omoplate
+Schultergelenk & Haltung	Articulation de l'épaule & posture
+Stütz	Appui
+Stabilität	Stabilité
+Stütz & Kraft	Appui & force
+Kontrolle & Überkopf	Contrôle & au-dessus de la tête
+Kontrolle & Reaktivität	Contrôle & réactivité
+Übungen # und # nach einer Stabilisierungs-OP nur mit Freigabe.	Exercices # et # uniquement avec accord après une opération de stabilisation.
+Übung # nur bei schmerzfreier Überkopfbewegung.	Exercice # uniquement si le mouvement au-dessus de la tête est indolore.
+Nur bei schmerzfreier Überkopfbewegung.	Uniquement si le mouvement au-dessus de la tête est indolore.
+Nach einer Stabilisierungs-OP nur mit Freigabe.	Uniquement avec accord après une opération de stabilisation.
+Die Freigaben von Operateur und Physio haben immer Vorrang.	L'avis du chirurgien et du kiné prime toujours.
+# von # Einheiten erledigt	# séances sur # faites
+Neue Routine	Nouvelle routine
+Wochentage	Jours de la semaine
+Noch keine Übungen.	Pas encore d'exercices.
+#×# oder #×# s.	#×# ou #×# s.
+Dosierung als „Sätze×Wiederholungen“, z. B. #×#–#, #×# oder #×# s.	Dosage sous la forme « séries×répétitions », p. ex. #×#–#, #×# ou #×# s.
+＋ Übungen hinzufügen	＋ Ajouter des exercices
+Übungen hinzufügen	Ajouter des exercices
+Suchen …	Rechercher …
+Sätze × Wiederholungen	Séries × répétitions
+Routine gespeichert	Routine enregistrée
+# Übungen	# exercices
+Bearbeiten	Modifier
+Woche #/#	Semaine #/#
+Als Nächstes	Ensuite
+▶ Training starten	▶ Démarrer la séance
+Training starten	Démarrer la séance
+Körpermaße eintragen	Saisir les mensurations
+Körperfett	Masse grasse
+Hüfte	Hanches
+Oberarm	Bras
+Oberschenkel	Cuisse
+für Watt/kg	pour les watts/kg
+Gewicht auch ins Fahrerprofil übernehmen (für Watt/kg)	Reporter aussi le poids dans le profil cycliste (pour les watts/kg)
+Gewicht auch ins Fahrerprofil übernehmen	Reporter aussi le poids dans le profil cycliste
+Minimieren	Réduire
+#/# Sätze	#/# séries
+Satz	Série
+Vorher	Précédent
+Wdh.	Rép.
+Wdh	rép
+Normaler Satz	Série normale
+Satz erledigt	Série faite
+＋ Satz	＋ Série
+Sekunden	Secondes
+＋ Übung hinzufügen	＋ Ajouter un exercice
+Übung hinzufügen	Ajouter un exercice
+Training verwerfen	Abandonner la séance
+ℹ️ Anleitung und Verlauf	ℹ️ Instructions et historique
+Anleitung und Verlauf	Instructions et historique
+⏱️ Pause ändern	⏱️ Modifier le repos
+Pause ändern	Modifier le repos
+📝 Notiz	📝 Note
+Notiz	Note
+🔄 Übung ersetzen	🔄 Remplacer l'exercice
+Übung ersetzen	Remplacer l'exercice
+🗑️ Übung entfernen	🗑️ Retirer l'exercice
+Übung entfernen	Retirer l'exercice
+Los in # …	Départ dans # …
+Stopp	Stop
+Name des Trainings	Nom de la séance
+Training beenden?	Terminer la séance ?
+# Sätze sind noch offen und werden nicht gespeichert.	# séries sont encore ouvertes et ne seront pas enregistrées.
+Stark gemacht!	Bien joué !
+kg bewegt	kg soulevés
+Wie war’s?	C'était comment ?
+Gut	Bien
+Stark	Excellent
+# Trainings gespeichert	# séances enregistrées
+Statistik	Statistiques
+Körper	Corps
+# Sätze	# séries
+⬇ Als CSV exportieren	⬇ Exporter en CSV
+Als CSV exportieren	Exporter en CSV
+Als Routine	En routine
+Wiederholen	Refaire
+Trainings pro Woche	Séances par semaine
+Volumen pro Woche	Volume par semaine
+Volumen pro Woche (kg)	Volume par semaine (kg)
+Durchschnitt pro Woche.	Moyenne par semaine.
+Fortschritt je Übung	Progression par exercice
+#RM geschätzt	#RM estimé
+Bestes Volumen	Meilleur volume
+Für einen Verlauf braucht es mindestens zwei Einträge.	Il faut au moins deux entrées pour une courbe.
+Körpermaße	Mensurations
+＋ Eintragen	＋ Saisir
+Eintragen	Saisir
+Timer	Minuteur
+Rechner und Einstellungen	calculateurs et réglages
+Timer, Rechner und Einstellungen	Minuteur, calculateurs et réglages
+⏱️ Intervall-Timer	⏱️ Minuteur d'intervalles
+Nur Pause	Repos seul
+Belastung	Effort
+Belastung (s)	Effort (s)
+Runden	Tours
+Vorlauf	Préparation
+Vorlauf (s)	Préparation (s)
+Runde #/#	Tour #/#
+🏋️ #RM-Rechner	🏋️ Calculateur de #RM
+#RM-Rechner	Calculateur de #RM
+Schätzt dein Maximalgewicht für eine Wiederholung aus einem schweren Satz.	Estime ta charge maximale sur une répétition à partir d'une série lourde.
+≈ # Wdh.	≈ # rép.
+🧮 Scheibenrechner	🧮 Calculateur de disques
+Scheibenrechner	Calculateur de disques
+Gesamtgewicht	Poids total
+Gesamtgewicht (kg)	Poids total (kg)
+Stange	Barre
+Stange (kg)	Barre (kg)
+Pro Seite:	Par côté :
+Pro Seite	Par côté
+🔥 Aufwärmrechner	🔥 Calculateur d'échauffement
+Aufwärmrechner	Calculateur d'échauffement
+Arbeitsgewicht Langhantel	Charge de travail à la barre
+Arbeitsgewicht Langhantel (kg)	Charge de travail à la barre (kg)
+Arbeitssätze	Séries de travail
+Arbeitssätze: # kg	Séries de travail : # kg
+Standard-Pause	Repos par défaut
+Langhantel-Stange	Barre
+Langhantel-Stange (kg)	Barre (kg)
+Verfügbare Scheiben	Disques disponibles
+Verfügbare Scheiben (kg)	Disques disponibles (kg)
+Meine Ausrüstung zuhause	Mon matériel à la maison
+Operierte Schulter	Épaule opérée
+Operierte Schulter (Reha)	Épaule opérée (rééducation)
+Rechts	Droite
+Links	Gauche
+Die Reha-Abbildungen zeigen die operierte Schulter rechts. Ist es bei dir die linke, gelten die Bewegungen spiegelbildlich.	Les illustrations de rééducation montrent l'épaule opérée à droite. Si c'est la gauche chez toi, fais les mouvements en miroir.
+Deine Gym-Daten liegen auf diesem Gerät und sind in der normalen IndooRado-Sicherung und im Cloud-Abgleich enthalten.	Tes données de musculation sont stockées sur cet appareil et incluses dans la sauvegarde IndooRado habituelle et la synchronisation cloud.
+Tabellenkalkulation	tableur
+⬇ CSV (Tabellenkalkulation)	⬇ CSV (tableur)
+⬇ JSON-Sicherung	⬇ Sauvegarde JSON
+JSON-Sicherung	Sauvegarde JSON
+⬆ JSON laden	⬆ Charger un JSON
+JSON laden	Charger un JSON
+Einheit überspringen?	Passer la séance ?
+Der Plan springt zur nächsten Einheit.	Le programme passe à la séance suivante.
+Training verwerfen?	Abandonner la séance ?
+Alle Einträge dieses Trainings gehen verloren.	Toutes les entrées de cette séance seront perdues.
+Langhantel	Barre
+Bank	Banc
+Klimmzugstange	Barre de traction
+Dipstation	Station de dips
+Box oder Stufe	Box ou marche
+Maschine	Machine
+Kabelzug	Poulie
+Kniebeugen-Ständer	Rack à squat
+Springseil	Corde à sauter
+Rücken	Dos
+Arme	Bras
+Rumpf	Tronc
+# Übungen mit Abbildungen · mittlere und späte Phase	# exercices illustrés · phase intermédiaire et tardive
+Zuhause A	Maison A
+Zuhause B	Maison B
+Beine & Drücken	Jambes & poussée
+Hüfte & Ziehen	Hanches & tirage
+Ganzkörper Zirkel	Circuit full body
+Oberkörper A	Haut du corps A
+Unterkörper A	Bas du corps A
+Oberkörper B	Haut du corps B
+Unterkörper B	Bas du corps B
+Rumpf A	Tronc A
+Rumpf B	Tronc B
+Kraft-Zirkel	Circuit de force
+Nach der Fahrt	Après la sortie
+Schulter-Reha · mittlere Phase	Rééducation de l'épaule · phase intermédiaire
+Schulter-Reha · späte Phase	Rééducation de l'épaule · phase tardive
+Woche #–# · Teil A und B	Semaine #–# · Parties A et B
+Woche #–# · Teil C und D	Semaine #–# · Parties C et D
+Woche #–# · Teil E und F	Semaine #–# · Parties E et F
+Woche #–# · Teil G und H	Semaine #–# · Parties G et H
+Reha # · Rotatoren & Schulterblatt	Rééducation # · Rotateurs & omoplate
+Reha # · Schultergelenk & Haltung	Rééducation # · Articulation de l'épaule & posture
+Reha # · Stütz & Kraft	Rééducation # · Appui & force
+Reha # · Kontrolle & Überkopf	Rééducation # · Contrôle & au-dessus de la tête
+Reha # · Kontrolle & Reaktivität	Rééducation # · Contrôle & réactivité
+Sätze, Ziel #–#	séries, objectif #–#
+· #/# Sätze	· #/# séries
+# Sekunden halten.	Tiens # secondes.
+# Sekunden absenken.	# secondes de descente.
+Tempo: # Sekunden heben, #–# Sekunden halten, # Sekunden absenken.	Tempo : # secondes de montée, #–# secondes de maintien, # secondes de descente.
+Steigerung: erst mehr Wiederholungen, dann mehr Widerstand, dann eine instabilere Unterlage.	Progression : d'abord plus de répétitions, puis plus de résistance, puis un support plus instable.
+# × #–#. Der Ellbogen bleibt am Handtuch.	# × #–#. Le coude reste sur la serviette.
+# × # mit #–# kg.	# × # avec #–# kg.
+# × # pro Seite.	# × # par côté.
+# × #–# pro Seite mit #–# kg.	# × #–# par côté avec #–# kg.
+je #–# × #, später #–# kg.	#–# × # chacun, ensuite #–# kg.
+# × #. Die Schultern rutschen nicht hoch.	# × #. Les épaules ne remontent pas.
+# × # Sekunden pro Richtung.	# × # secondes par sens.
+# × #–# Sekunden. Einstieg auf den Knien.	# × #–# secondes. Pour débuter, sur les genoux.
+# × #–#. Ellbogen etwa #° vom Körper.	# × #–#. Coudes à environ #° du corps.
+# × #–# Sekunden pro Seite. Einstieg mit gebeugten Knien.	# × #–# secondes par côté. Pour débuter, genoux fléchis.
+# × # Sekunden mit #–# kg.	# × # secondes avec #–# kg.
+# × #. Nach einer Stabilisierungs-OP nur mit Freigabe.	# × #. Uniquement avec accord après une opération de stabilisation.
+# × #–#. Nur bei schmerzfreier Überkopfbewegung.	# × #–#. Uniquement si le mouvement au-dessus de la tête est indolore.
+# Runden pro Seite. Einstieg: Farmer’s Walk mit hängender Hantel.	# tours par côté. Pour débuter : marche du fermier haltère en bas.
+# × # Sekunden.	# × # secondes.
+#–# × # Sekunden.	#–# × # secondes.
+# × #–# Sekunden.	# × #–# secondes.
+# × #–# mit #–# kg.	# × #–# avec #–# kg.
+# × # pro Seite mit #–# kg.	# × # par côté avec #–# kg.
+# × # mit #–# kg. Nach einer Stabilisierungs-OP nur mit Freigabe.	# × # avec #–# kg. Uniquement avec accord après une opération de stabilisation.
+Plan gestartet	Programme lancé
+als Nächstes	ensuite
+# s Pause	# s de repos
+#:# Pause	#:# de repos
+Pause #:#	Repos #:#
+Pause # s	Repos # s
+Pause (s)	Repos (s)
+# Woche in Folge	# semaine d'affilée
+# Wochen in Folge	# semaines d'affilée
+Passend zu deiner Ausrüstung zuhause	Adapté à ton matériel à la maison
+Noch keine Routine. Stelle Übungen zusammen	Pas encore de routine. Assemble des exercices
+lege Wochentage fest und starte sie mit einem Tipp	choisis les jours et lance-la d'un geste
+zum Beispiel deine Reha-Auswahl wie im Ausfüllbogen.	par exemple ta sélection de rééducation comme sur la fiche.
+Aufwärmsätze einfügen	Ajouter des séries d'échauffement
+Supersatz mit nächster Übung	Superset avec l'exercice suivant
+Schmerz notieren	Noter la douleur
+Geschätztes Maximalgewicht	Charge maximale estimée
+je Training	par séance
+Pausentimer nach jedem Satz automatisch starten	Lancer le minuteur de repos après chaque série
+Bildschirm während des Trainings anlassen	Garder l'écran allumé pendant la séance
+gefühlte Anstrengung #–#	effort perçu #–#
+RPE-Spalte	Colonne RPE
+RPE-Spalte (gefühlte Anstrengung #–#) anzeigen	Afficher la colonne RPE (effort perçu #–#)
+Gleich geht’s los	Prépare-toi
+Pause vorbei – nächster Satz!	Repos terminé – série suivante !
+Pause vorbei	Repos terminé
+nächster Satz!	série suivante !
+Dosierung:	Dosage :
+Dosierung	Dosage
+Empfehlung:	Recommandation :
+Empfehlung	Recommandation
+Aktiver Plan	Programme actif
+gestartet #.#.#	lancé #.#.#
+gestartet #/#/#	lancé #/#/#
+Hallo	Bonjour
+Guten Morgen	Bonjour
+Guten Abend	Bonsoir
+Training läuft seit # min	Séance en cours depuis # min
+tippen zum Fortsetzen	touche pour continuer
+Als Routine gespeichert	Enregistré comme routine
+unter Pläne bearbeiten	à modifier sous Programmes
+Als Routine speichern	Enregistrer comme routine
+Plan wechseln?	Changer de programme ?
+Plan wird beendet. Dein Verlauf bleibt erhalten.	Le programme sera arrêté. Ton historique est conservé.
+Wechseln	Changer
+Plan beenden?	Arrêter le programme ?
+Dein Verlauf bleibt erhalten.	Ton historique est conservé.
+Reha-Übungen auswählen (#–#)	Choisir des exercices de rééducation (#–#)
+Reha-Übungen auswählen	Choisir des exercices de rééducation
+Tipp: #–# Übungen pro Einheit, alle #–# Wochen einige austauschen	Astuce : #–# exercices par séance, en changer quelques-uns toutes les #–# semaines
+Gym-Daten laden?	Charger les données de musculation ?
+# Trainings und # Routinen. Vorhandene Einträge mit gleicher Kennung werden ersetzt.	# séances et # routines. Les entrées existantes avec le même identifiant seront remplacées.
+Laden	Charger
+Gym-Daten geladen	Données de musculation chargées
+Keine Gym-Sicherung	Pas une sauvegarde de musculation
+Datei konnte nicht gelesen werden	Impossible de lire le fichier
+Alle Sätze geschafft	Toutes les séries faites
+eine Wiederholung mehr	une répétition de plus
+Zeit geschafft	Temps atteint
+nächstes Mal # s länger	# s de plus la prochaine fois
+Gleiches Gewicht, eine Wiederholung mehr	Même poids, une répétition de plus
+Gleiches Gewicht	Même poids
+Training läuft schon	Séance déjà en cours
+Noch nicht beendet. Verwerfen und neu starten?	Pas encore terminée. Abandonner et recommencer ?
+Neu starten	Recommencer
+Weiter mit	Ensuite
+Alle Sätze geschafft! Tippe auf „Fertig“.	Toutes les séries faites ! Touche « Terminé ».
+Starker Schmerz: Belastung reduzieren und mit Arzt oder Physio sprechen.	Douleur forte : réduis la charge et parles-en à ton médecin ou kiné.
+Starker Schmerz	Douleur forte
+Belastung reduzieren und mit Arzt oder Physio sprechen.	réduis la charge et parles-en à ton médecin ou kiné.
+# Aufwärmsätze eingefügt	# séries d'échauffement ajoutées
+Trainingsplan abgeschlossen!	Programme terminé !
+Alle Runden fertig	Tous les tours terminés
+Bitte einen Namen eingeben	Saisis un nom
+Bitte mindestens eine Übung hinzufügen	Ajoute au moins un exercice
+Bitte mindestens einen Wert eintragen	Saisis au moins une valeur
+Deine Werte	Tes valeurs
+Erst ein Arbeitsgewicht eintragen	Saisis d'abord une charge de travail
+Kopie angelegt	Copie créée
+Kopie	Copie
+Leicht genug – kein Aufwärmen mit Gewicht nötig.	Assez léger – pas besoin d'échauffement avec charge.
+Meine Reha-Auswahl	Ma sélection de rééducation
+Noch kein Satz erledigt	Aucune série faite
+Noch keine Trainings. Starte unter „Heute“ dein erstes!	Pas encore de séance. Lance la première sous « Aujourd'hui » !
+Noch nicht trainiert.	Pas encore entraîné.
+Nur die Stange.	Juste la barre.
+Nächste Einheit starten	Démarrer la séance suivante
+Ohne erledigte Sätze wird nichts gespeichert. Training verwerfen?	Rien n'est enregistré sans série faite. Abandonner la séance ?
+Pläne ansehen	Voir les programmes
+Routine bearbeiten	Modifier la routine
+Routine löschen?	Supprimer la routine ?
+So geht’s	Comment faire
+Sobald du trainiert hast, siehst du hier deine Fortschritte.	Dès que tu t'entraînes, tu vois ici ta progression.
+Stark durchgezogen! Wähle einen neuen Plan oder starte ihn noch einmal.	Bravo, tu es allé au bout ! Choisis un nouveau programme ou recommence-le.
+# abgeschlossen	# terminé
+abgeschlossen	terminé
+Supersatz auflösen	Défaire le superset
+Trage regelmäßig Gewicht und Umfänge ein, um Veränderungen zu sehen.	Saisis régulièrement ton poids et tes mensurations pour voir l'évolution.
+Training löschen?	Supprimer la séance ?
+Unbekannte Übung	Exercice inconnu
+Übung angelegt	Exercice créé
+Übung entfernen?	Retirer l'exercice ?
+Übung gelöscht	Exercice supprimé
+Favorit	Favori
+Zum Training	Ajouter à la séance
+Neue Bestwerte	Nouveaux records
+Heute geplant	Prévu aujourd'hui
+Scheiben ausrechnen	Calculer les disques
+Hinzufügen	Ajouter
+# Sekunden absenken. Die Freigaben von Operateur und Physio haben immer Vorrang.	# secondes de descente. L'avis du chirurgien et du kiné prime toujours.
+in Folge	d'affilée
+Plan wechseln	Changer de programme
