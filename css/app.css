@@ -2614,3 +2614,5 @@ body.duoon #nav,body.duoon .topbar{visibility:hidden}
 @media(max-width:420px){.gtset{grid-template-columns:repeat(2,1fr)}}
 .gfeel{display:grid!important;grid-template-columns:repeat(5,1fr);gap:6px}.gfeel .gchipb{padding:6px 0;font-size:24px;text-align:center}
 .gcardhi>.row.between{flex-wrap:nowrap}.gcardhi>.row.between .gkick{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gcardhi>.row.between>small:last-child{flex:none}
+/* Gym-Begleiter nur mit Freischaltung durch einen Admin */
+html:not(.gymok) #nav a[data-k="gym"]{display:none!important}

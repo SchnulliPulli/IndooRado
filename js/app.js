@@ -118,7 +118,10 @@ function nav() {
       lb.innerHTML = `${avatarSvg(profile, 34)}${mfa ? '<i class="lbdot" title="2FA-Code fehlt"></i>' : ''}`;
     } else { lb.className = 'btn sm loginbtn'; lb.title = 'Anmelden oder registrieren'; lb.href = '#/account'; lb.removeAttribute('role'); lb.innerHTML = ICON.profile + '<span>Anmelden</span>'; }
   };
-  bus.on('online', loginUpd); bus.on('profile', loginUpd); window.__loginUpd = loginUpd;
+  // Gym-Begleiter nur für Admins und vom Admin freigeschaltete Konten (Profilfeld „gym“)
+  const gymUpd = async () => { const O = await import('./online/client.js'); const p = O.loggedIn() ? O.online.profile : null; document.documentElement.classList.toggle('gymok', !!p && (p.role === 'admin' || p.gym === true)); };
+  window.__gymUpd = gymUpd;
+  bus.on('online', loginUpd); bus.on('profile', loginUpd); bus.on('online', gymUpd); bus.on('profile', gymUpd); window.__loginUpd = loginUpd;
   // Nachrichten: Knopf in der Kopfleiste (und auf der Startseite) mit Anzahl Neuer, öffnet das Nachrichtenfenster
   const mc = document.createElement('button'); mc.className = 'chip msgchip'; mc.dataset.inbox = ''; mc.hidden = true; mc.title = 'Nachrichten'; mc.setAttribute('aria-label', 'Nachrichten'); lb.before(mc);
   // Wie viele andere sind online? (nur angemeldet)
@@ -191,6 +194,13 @@ async function route() {
   // Kinderprofil: kein Online-Bereich (siehe unten, nach den Aliasen)
   if (ALIAS[k]) { [k, jump] = ALIAS[k]; history.replaceState(null, '', '#/' + k); }
   if (profile.kid && (groupOf(k)?.k === 'lobby' || ['admin', 'account', 'watch', 'tv'].includes(k))) { history.replaceState(null, '', '#/'); k = ''; }
+  // Gym: nur mit Freischaltung (beim Start erst auf das Profil warten)
+  if (groupOf(k)?.k === 'gym' && !document.documentElement.classList.contains('gymok')) {
+    const O = await import('./online/client.js');
+    if (O.configured() && !O.online.ready && O.hasStoredSession()) await new Promise(r => { const o = bus.on('online', () => { o(); r(); }); setTimeout(() => { o(); r(); }, 10000); });
+    await window.__gymUpd?.();
+    if (!document.documentElement.classList.contains('gymok')) { toast('🏋️ Der Gym-Begleiter ist noch nicht für dein Konto freigeschaltet', 4000); history.replaceState(null, '', '#/'); k = wantsPhoneView() ? 'companion' : ''; }
+  }
   // Handy-Ansicht: die Startseite ist dann die kompakte Ansicht (umschalten unter Einstellungen › App)
   if (k === '' && wantsPhoneView()) k = 'companion';
   // Laufende Fahrt beim Verlassen nicht verwerfen, sondern pausiert im Hintergrund parken
