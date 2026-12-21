@@ -2588,3 +2588,19 @@ body.gymrunning{overflow:hidden}
 .grrest.work{background:#3a1d12}.grrbar{height:4px;border-radius:3px;background:var(--panel3);overflow:hidden;margin-bottom:8px}.grrbar i{display:block;height:100%;background:var(--ok)}
 .grrest.work .grrbar i{background:var(--acc)}
 .grrrow{display:flex;align-items:center;gap:8px}.grrrow>span{flex:1;font-weight:600}.grrc{flex:1;text-align:center;display:flex;flex-direction:column}.grrc small{color:var(--soft);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.grrc b,.grrrow>b{font-size:32px;line-height:1}
+html.ridelock, html.ridelock body { overscroll-behavior: none; }
+/* Workout-Box: langer Name wird gekürzt, Stufenzähler bleibt sichtbar und bündig */
+.wo-head .wo-name{flex:1 1 auto;min-width:0}.wo-head .wo-segn{flex:none;margin-left:auto;text-align:right}
+/* Fahrzeit über den Watt besser lesbar */
+.hbox.main .htime{color:#e8f0ff;opacity:1;text-shadow:0 1px 3px rgba(0,0,0,.55)}
+.hbox.main.ringed .htime{font-size:max(11px,9.5cqw)!important;font-weight:800;top:23%}
+#hPw.est::before{content:"≈";font-size:.55em;opacity:.8;margin-right:.08em;vertical-align:.35em}
+/* Duo-Fahrt: zwei Fahrer nebeneinander (Querformat) bzw. übereinander (Hochformat) */
+.duo{position:fixed;inset:0;z-index:400;display:grid;grid-template-columns:1fr 1fr;gap:3px;background:#000}
+@media (orientation:portrait){.duo{grid-template-columns:1fr;grid-template-rows:1fr 1fr}}
+.duoh{position:relative;overflow:hidden;min-width:0;min-height:0}.duoh canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.duohud{position:absolute;left:10px;top:10px;padding:8px 12px;border-radius:14px;background:rgba(8,12,20,.62);backdrop-filter:blur(6px);color:#fff;border-left:5px solid var(--c);min-width:170px}
+.duohud .dn{display:block;font-size:15px}.duohud .dw{display:flex;align-items:baseline;gap:4px}.duohud .dpw{font-size:42px;font-weight:800;line-height:1}.duohud .dm{font-size:13px;opacity:.9}
+.duobar{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);display:flex;gap:8px;align-items:center;padding:6px 10px;border-radius:14px;background:rgba(8,12,20,.7);color:#fff;z-index:2}
+.duobar #duoT{font-size:20px;font-weight:800;min-width:70px;text-align:center}
+body.duoon #nav,body.duoon .topbar{visibility:hidden}

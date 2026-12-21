@@ -118,7 +118,7 @@ export async function render(el, params = []) {
       ${SW('p', 'fsAlways', 'Installierte App immer im Vollbild', 'Handy und Tablet: Vollbild beim ersten Antippen nach dem Öffnen. Der Browser zeigt dabei jedes Mal seinen Hinweis zum Beenden', false)}
       ${isPWA() && !appFullscreen() && matchMedia('(pointer: coarse)').matches ? `<p class="small muted" style="margin:-4px 0 10px">Deine installierte App läuft im Fenstermodus. Für Vollbild ohne Browser-Hinweis: App vom Startbildschirm entfernen und über den Browser neu installieren – dann öffnet sie das System direkt im Vollbild.</p>` : ''}
       <h2 style="margin-top:14px">Umgebung</h2>
-      ${SEL('s', 'time', 'Tageszeit', [['auto', 'Automatisch (beginnt nach Uhrzeit, wechselt alle 10 bis 15 min)'], ['morning', 'Morgen'], ['day', 'Tag'], ['evening', 'Abend'], ['night', 'Nacht']], 'auto')}
+      ${SEL('s', 'time', 'Tageszeit', [['auto', 'Automatisch (beginnt hell, wechselt alle 4 bis 7 min mit weichem Übergang)'], ['dawn', 'Morgendämmerung'], ['morning', 'Morgen'], ['day', 'Tag'], ['afternoon', 'Nachmittag'], ['evening', 'Abend'], ['dusk', 'Abenddämmerung'], ['night', 'Nacht']], 'auto')}
       ${SEL('s', 'weather', 'Wetter', [['auto', 'Automatisch (wechselt alle 10 bis 15 min)'], ['clear', 'Klar'], ['cloudy', 'Wolken'], ['rain', 'Regen'], ['storm', 'Gewitter'], ['snow', 'Schnee'], ['fog', 'Nebel']], 'auto')}
     </div>
   </section>

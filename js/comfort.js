@@ -28,6 +28,7 @@ export const NOTIF = [
   ['msg', '💬 Nachrichten und Freundschaftsanfragen', 'neue Nachricht oder Anfrage (nur angemeldet)'],
   ['call', '📹 Eingehender Anruf', 'wenn dich ein Freund anruft (nur angemeldet)'],
   ['friendreq', '👋 Freundschaftsanfragen', 'wenn dir jemand eine Anfrage schickt (nur angemeldet)'],
+  ['live', '📱 Eigene Fahrt läuft', 'Meldung auf deinen anderen Geräten (z. B. Handy), sobald du an einem Gerät losfährst – mit Fernbedienung'],
   ['invite', '🚴 Einladungen zu Gruppenfahrten', 'wenn dich ein Freund zu einer Gruppenfahrt oder zum Mitfahren einlädt'],
 ];
 export const notifOn = k => profile.reminders === true && profile.notif?.[k] !== false;

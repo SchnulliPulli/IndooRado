@@ -15,13 +15,14 @@ export async function saveRide(S) {
   const sum = summarize(S.samples, profile);
   const rides = await db.all('rides');
   const before = bestCurve(rides);
-  const prs = Object.keys(sum.curve).filter(k => !before[k] || sum.curve[k] > before[k].w).map(Number);
+  const est = S.estUsed || null; // Watt nur geschätzt (Puls/Trittfrequenz): keine Bestwerte und keine FTP-Tests
+  const prs = est ? [] : Object.keys(sum.curve).filter(k => !before[k] || sum.curve[k] > before[k].w).map(Number);
   const woLen = S.wo ? woTotal(S.wo) : 0;
   const workoutDone = !!(S.wo && S.wT >= woLen - 2);
   // Tests auswerten
   let test = null;
-  if (S.wo?.test === 'ramp') { const p60 = bestAvg(S.samples.map(s => s.p), 60); if (p60) test = { type: 'Rampentest', ftp: Math.round(p60 * .75), basis: `beste Minute ${Math.round(p60)} W × 0,75` }; }
-  if (S.wo?.test === 'ftp20') { const p = bestAvg(S.samples.map(s => s.p), 1200); if (p) test = { type: '20-Minuten-Test', ftp: Math.round(p * .95), basis: `20 Minuten ${Math.round(p)} W × 0,95` }; }
+  if (!est && S.wo?.test === 'ramp') { const p60 = bestAvg(S.samples.map(s => s.p), 60); if (p60) test = { type: 'Rampentest', ftp: Math.round(p60 * .75), basis: `beste Minute ${Math.round(p60)} W × 0,75` }; }
+  if (!est && S.wo?.test === 'ftp20') { const p = bestAvg(S.samples.map(s => s.p), 1200); if (p) test = { type: '20-Minuten-Test', ftp: Math.round(p * .95), basis: `20 Minuten ${Math.round(p)} W × 0,95` }; }
   if (!test) { const P = S.samples.map(s => s.p), b20 = bestAvg(P, 1200), b8 = bestAvg(P, 480); const est = Math.round(Math.max(b20 ? b20 * .95 : 0, b8 ? b8 * .9 : 0)); if (est > profile.ftp * 1.02) test = { type: 'Erkannt aus dieser Fahrt', ftp: est, basis: b20 && b20 * .95 >= (b8 || 0) * .9 ? `beste 20 Minuten ${Math.round(b20)} W × 0,95` : `beste 8 Minuten ${Math.round(b8)} W × 0,9`, auto: true }; }
   const climbPrs = S.climbLog.filter(c => c.pr).length;
   const sprintPrs = (S.sprintLog || []).filter(c => c.pr).length;
@@ -39,7 +40,8 @@ export async function saveRide(S) {
   if (S.wo?.planId && S.wT >= woLen * .9) planInfo = markDone(S.wo.id, { rideId: id });
 
   const ride = {
-    demoDevices: !!S.demoUsed || undefined, // mit Demo-Geräten gefahren (nur gespeichert, wenn in den App-Einstellungen erlaubt)
+    demoDevices: !!S.demoUsed || undefined, est: est || undefined, // est: Watt geschätzt (Ersatzmodus)
+    // mit Demo-Geräten gefahren (nur gespeichert, wenn in den App-Einstellungen erlaubt)
     id, date: start, start, title: S.route.name + (S.wo ? ' · ' + S.wo.name : ''), routeId: S.route.id, routeName: S.route.name, loop: S.route.loop,
     workoutId: S.wo?.id || null, workoutName: S.wo?.name || null, workout: S.wo ? { name: S.wo.name, segs: S.wo.segs } : null, workoutDone,
     planId: S.wo?.planId || null, planWeek: S.wo?.week || null,

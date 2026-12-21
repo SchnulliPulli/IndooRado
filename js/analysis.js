@@ -127,7 +127,7 @@ export function fitness(rides, days = 120) {
 }
 export function bestCurve(rides, sinceDays) {
   const lim = sinceDays ? Date.now() - sinceDays * 864e5 : 0, best = {};
-  for (const r of rides) if (+new Date(r.date) >= lim) for (const k in r.sum.curve) if (!best[k] || r.sum.curve[k] > best[k].w) best[k] = { w: r.sum.curve[k], id: r.id, date: r.date };
+  for (const r of rides) if (!r.est && r.sum?.curve && +new Date(r.date) >= lim) for (const k in r.sum.curve) if (!best[k] || r.sum.curve[k] > best[k].w) best[k] = { w: r.sum.curve[k], id: r.id, date: r.date };
   return best;
 }
 

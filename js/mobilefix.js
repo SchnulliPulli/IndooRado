@@ -30,7 +30,7 @@ kbUpdate();
 // (2) Ziehen zum Neuladen: nur außerhalb der Fahrt, ganz oben auf der Seite, ohne offenes Fenster
 const needPtr = () => touch && (isPWA() || fsNow());
 let y0 = null, dy = 0, ind = null;
-const blocked = t => document.body.dataset.page === 'ride' || document.querySelector('.modal.on, .moresheet:not([hidden]), .usermenu:not([hidden])') || t.closest('input,textarea,select,canvas,.nbtrack,[data-noptr]') || (() => { for (let n = t; n && n !== document.body; n = n.parentElement) { const s = getComputedStyle(n); if (/(auto|scroll)/.test(s.overflowY) && n.scrollHeight > n.clientHeight && n.scrollTop > 0) return true; } return false; })();
+const blocked = t => document.body.dataset.page === 'ride' || root.classList.contains('ridelock') || document.querySelector('.modal.on, .moresheet:not([hidden]), .usermenu:not([hidden])') || t.closest('input,textarea,select,canvas,.nbtrack,[data-noptr]') || (() => { for (let n = t; n && n !== document.body; n = n.parentElement) { const s = getComputedStyle(n); if (/(auto|scroll)/.test(s.overflowY) && n.scrollHeight > n.clientHeight && n.scrollTop > 0) return true; } return false; })();
 addEventListener('touchstart', e => { y0 = null; if (!needPtr() || e.touches.length !== 1 || scrollY > 0 || blocked(e.target)) return; y0 = e.touches[0].clientY; dy = 0; }, { passive: true });
 addEventListener('touchmove', e => {
   if (y0 == null) return; dy = e.touches[0].clientY - y0; if (dy <= 0 || scrollY > 0) { if (ind) ind.style.opacity = 0; return; }

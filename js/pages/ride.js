@@ -40,7 +40,7 @@ export function resolveEnv() {
   const r = rng(Math.floor(Date.now() / 864e5) * 7919)(), weather = sel.weather && sel.weather !== 'auto' ? sel.weather : r < .7 ? 'clear' : 'cloudy';
   return { time, weather };
 }
-const ENV_L = { morning: 'Morgen', day: 'Tag', evening: 'Abend', night: 'Nacht', clear: 'klar', cloudy: 'bewölkt', rain: 'Regen', storm: 'Gewitter', snow: 'Schnee', fog: 'Nebel' };
+const ENV_L = { dawn: 'Morgendämmerung', morning: 'Morgen', day: 'Tag', afternoon: 'Nachmittag', evening: 'Abend', dusk: 'Abenddämmerung', night: 'Nacht', clear: 'klar', cloudy: 'bewölkt', rain: 'Regen', storm: 'Gewitter', snow: 'Schnee', fog: 'Nebel' };
 
 const VIEWS = { 0: 'Verfolger', 1: 'Weit', 2: 'Seite', 3: 'Vogel', 4: 'Fahrer', 6: 'Rückblick' };
 const SPEED = +new URLSearchParams(location.search).get('speed') || 1; // nur zum Testen
@@ -139,7 +139,7 @@ export async function render(el) {
     </div>
     <div class="envpanel" id="envPanel" hidden>
       <div class="small muted">Tageszeit</div>
-      <div class="seg sm" id="envTime">${[['auto', 'Auto'], ['morning', 'Morgen'], ['day', 'Tag'], ['evening', 'Abend'], ['night', 'Nacht']].map(([k, l]) => `<button data-v="${k}">${l}</button>`).join('')}</div>
+      <div class="seg sm" id="envTime">${[['auto', 'Auto'], ['dawn', 'Dämmerung früh'], ['morning', 'Morgen'], ['day', 'Tag'], ['afternoon', 'Nachmittag'], ['evening', 'Abend'], ['dusk', 'Dämmerung'], ['night', 'Nacht']].map(([k, l]) => `<button data-v="${k}">${l}</button>`).join('')}</div>
       <div class="small muted">Wetter</div>
       <div class="seg sm" id="envWeather">${[['auto', 'Auto'], ['clear', 'Klar'], ['cloudy', 'Wolken'], ['rain', 'Regen'], ['storm', 'Gewitter'], ['snow', 'Schnee'], ['fog', 'Nebel']].map(([k, l]) => `<button data-v="${k}">${l}</button>`).join('')}</div>
       <div class="small muted" id="envNow"></div>
@@ -309,7 +309,7 @@ async function start(el) {
     S.envLead = S.group && !S.group.isHost ? S.group.hostSid : S.joinRider?.sid || null; S.envLeadName = S.joinRider?.name || 'Gastgeber';
     if (S.joinRider) S.joinGiveUp = performance.now() + 25e3;
     // Gruppenfahrt: Wetter und Tageszeit kommen vom Gastgeber
-    S.live.onEnv = (gid, env, from) => { if (!S?.group || S.group.isHost || gid !== S.group.id || from !== S.group.hostSid) return; if (env.time === S.env.time && env.weather === S.env.weather) return; S.env = env; S.world.setEnv(env); updEnvPanel(); flash('👥 Gastgeber: ' + ENV_L[env.time] + ', ' + ENV_L[env.weather], 2500); };
+    S.live.onEnv = (gid, env, from) => { if (!S?.group || S.group.isHost || gid !== S.group.id || from !== S.group.hostSid) return; if (env.time === S.env.time && env.weather === S.env.weather) return; S.env = env; S.world.setEnv(env, 35); updEnvPanel(); flash('👥 Gastgeber: ' + ENV_L[env.time] + ', ' + ENV_L[env.weather], 2500); };
     if (S.group?.isHost) setTimeout(() => S?.live?.sendEnv(S.group.id, S.env), 3000);
   }).catch(e => { if (e) console.warn('Live:', e); });
   $('#load').hidden = true;
@@ -710,7 +710,7 @@ function giveRideOn() {
 }
 function toggleSound() { sound.unlock(); const on = sound.toggle(); saveProfile(); updSnd(); flash(on ? '🔊 Ton an' : '🔇 Ton aus', 900); }
 function updSnd() { const on = profile.soundOn !== false; $('#tSnd', S.el).innerHTML = (on ? ICON.sound : ICON.mute) + `<span>${on ? 'Ton' : 'Stumm'}</span>`; if (!on) sound.silence(); }
-function applyEnv() { S.env = resolveEnv(); S.world.setEnv(S.env); S.envNextAt = performance.now() + envGap(); S.wxNextAt = performance.now() + wxGap(S.env.weather); updEnvPanel(); if (S.group?.isHost) S.live?.sendEnv(S.group.id, S.env); }
+function applyEnv() { S.env = resolveEnv(); S.world.setEnv(S.env, 4); S.envNextAt = performance.now() + envGap(); S.wxNextAt = performance.now() + wxGap(S.env.weather); updEnvPanel(); if (S.group?.isHost) S.live?.sendEnv(S.group.id, S.env); }
 // Gruppenfahrt: Start-Wetter für alle gleich (Auto-Wetter aus der Lobby-ID abgeleitet)
 function groupEnv(g) {
   const G = g.settings || {}, h = [...String(g.id)].reduce((a, c) => a * 31 + c.charCodeAt(0) >>> 0, 7) / 4294967296;
@@ -718,9 +718,9 @@ function groupEnv(g) {
 }
 const groupLocked = () => { if (S.envLead && !S.group) { flash('🌦️ Eigenes Wetter: folgt ' + S.envLeadName + ' nicht mehr', 2200); S.envLead = null; return false; } if (S.group && !S.group.isHost) { flash('👥 In der Gruppenfahrt bestimmt der Gastgeber Tageszeit und Wetter', 2200); return true; } if (S.group?.isHost) setTimeout(() => S?.live?.sendEnv(S.group.id, S.env), 50); return false; };
 // Auto: Tageszeit und Wetter wechseln während der Fahrt alle 10 bis 15 Minuten
-const envGap = () => (8 + Math.random() * 4) * 60e3;
+const envGap = () => (4 + Math.random() * 3) * 60e3; // mehr Stufen, dafür kürzer
 const BAD_WX = ['rain', 'fog', 'storm', 'snow'], wxGap = w => (BAD_WX.includes(w) ? 1.5 + Math.random() * 1.5 : 4 + Math.random() * 3) * 60e3;
-const TIMES = ['morning', 'day', 'evening', 'night'];
+const TIMES = ['dawn', 'morning', 'day', 'afternoon', 'evening', 'dusk', 'night'];
 // Aussehen des Trainingsbuddys
 const BUDDY_LOOK = { jersey: '#7b4fd6', bikeColor: '#f2f4f6', helmet: '#ffffff', skin: '#e3b18c', av: { pattern: 'stripes', jersey2: '#ffd23f', helmetStyle: 'aero', glasses: 'sport', bike: 'road' } };
 // Hilfen für das Multiplayer-Modul
@@ -743,7 +743,7 @@ function followEnv() {
   const p = S.envLead && S.live?.peers.get(S.envLead); if (!p?.env) return;
   if (p.env.time === S.env.time && p.env.weather === S.env.weather) return;
   const first = !S.envSynced; S.envSynced = true;
-  S.env = { ...p.env }; S.world.setEnv(S.env); updEnvPanel();
+  S.env = { ...p.env }; S.world.setEnv(S.env, first ? 0 : 30); updEnvPanel();
   flash((first ? '🌦️ Wetter wie bei ' : '🌦️ ') + S.envLeadName + ': ' + ENV_L[S.env.time] + ', ' + ENV_L[S.env.weather], 2500);
 }
 // Wetter per Knopf (Fernbedienung, Taste W): klar → bewölkt → Regen → Nebel → Schnee → Nacht → zurück zu Tag/klar
@@ -754,7 +754,7 @@ function cycleWeather() {
   const isAuto = (sel.time || 'auto') === 'auto' && (sel.weather || 'auto') === 'auto', i = isAuto ? -1 : WCYCLE.findIndex(([t, w]) => t === S.env.time && w === S.env.weather);
   if (!isAuto && i === WCYCLE.length - 1) { sel.time = 'auto'; sel.weather = 'auto'; saveSel(); S.env = resolveEnv(); S.envNextAt = null; S.wxNextAt = null; S.world.setEnv(S.env); updEnvPanel(); if (S.group?.isHost) S.live?.sendEnv(S.group.id, S.env); flash('🌦️ Auto: Wetter und Tageszeit wechseln von selbst', 2000); return; }
   const [time, weather] = WCYCLE[i + 1];
-  S.env = { time, weather }; sel.time = time; sel.weather = weather; saveSel(); S.world.setEnv(S.env); updEnvPanel(); if (S.group?.isHost) S.live?.sendEnv(S.group.id, S.env);
+  S.env = { time, weather }; sel.time = time; sel.weather = weather; saveSel(); S.world.setEnv(S.env, 4); updEnvPanel(); if (S.group?.isHost) S.live?.sendEnv(S.group.id, S.env);
   flash('🌦️ ' + ENV_L[time] + ', ' + ENV_L[weather], 1600);
 }
 // Rolle nachtrimmen während der Fahrt: Faktor der aktuellen Wattstufe um 1 % ändern und sofort senden (wird gespeichert)
@@ -773,7 +773,7 @@ function envCycle() {
   // Schönes Wetter hält 4–7 min, schlechtes (Regen, Nebel, Gewitter, Schnee) nur 1,5–3 min, danach klart es meist auf.
   const now = performance.now(), env = { ...S.env }; let msg = '';
   S.envNextAt ??= now + envGap(); S.wxNextAt ??= now + wxGap(env.weather);
-  if (autoT && now >= S.envNextAt) { S.envNextAt = now + envGap(); env.time = TIMES[(TIMES.indexOf(env.time) + 1) % 4]; msg = { morning: '🌅 Der Morgen bricht an', day: '☀️ Es wird Tag', evening: '🌇 Abendstimmung', night: '🌙 Die Nacht bricht herein' }[env.time]; }
+  if (autoT && now >= S.envNextAt) { S.envNextAt = now + envGap(); env.time = TIMES[(Math.max(0, TIMES.indexOf(env.time)) + 1) % TIMES.length]; msg = { dawn: '🌄 Die Morgendämmerung beginnt', morning: '🌅 Der Morgen bricht an', day: '☀️ Es wird Tag', afternoon: '🌤️ Nachmittagssonne', evening: '🌇 Abendstimmung', dusk: '🌆 Die Dämmerung setzt ein', night: '🌙 Die Nacht bricht herein' }[env.time]; }
   if (autoW && now >= S.wxNextAt) {
     const bad = BAD_WX.includes(env.weather);
     const opts = bad ? ['clear', 'clear', 'clear', 'cloudy', 'cloudy'] : ['clear', 'clear', 'cloudy', 'cloudy', 'cloudy', 'rain', 'rain', 'fog', 'storm', 'snow'].filter(w => w !== env.weather);
@@ -781,14 +781,14 @@ function envCycle() {
     msg += (msg ? ' · ' : '🌦️ ') + { clear: 'klarer Himmel', cloudy: 'Wolken ziehen auf', rain: 'es fängt an zu regnen', fog: 'Nebel zieht auf', storm: 'ein Gewitter zieht auf', snow: 'es beginnt zu schneien' }[env.weather];
   }
   if (!msg) return;
-  S.env = env; S.world.setEnv(env); updEnvPanel(); if (S.group?.isHost) S.live?.sendEnv(S.group.id, env);
+  S.env = env; S.world.setEnv(env, env.weather !== S.world.env?.weather ? 25 : 45); updEnvPanel(); if (S.group?.isHost) S.live?.sendEnv(S.group.id, env); // weich überblenden
   flash(msg, 3000);
 }
 function updEnvPanel() {
   const el = S.el;
   for (const b of $('#envTime', el).children) b.setAttribute('aria-pressed', String(b.dataset.v === (sel.time || 'auto')));
   for (const b of $('#envWeather', el).children) b.setAttribute('aria-pressed', String(b.dataset.v === (sel.weather || 'auto')));
-  $('#envNow', el).textContent = `Jetzt: ${ENV_L[S.env.time]}, ${ENV_L[S.env.weather]}${(sel.time || 'auto') === 'auto' || (sel.weather || 'auto') === 'auto' ? ' · Auto wechselt: Wetter alle paar Minuten, Tageszeit alle 8 bis 12 Minuten' : ''}`;
+  $('#envNow', el).textContent = `Jetzt: ${ENV_L[S.env.time]}, ${ENV_L[S.env.weather]}${(sel.time || 'auto') === 'auto' || (sel.weather || 'auto') === 'auto' ? ' · Auto wechselt: Wetter alle paar Minuten, Tageszeit alle 4 bis 7 Minuten mit weichem Übergang' : ''}`;
 }
 
 /* ---------- Große Karte und Beamen ---------- */
@@ -1047,7 +1047,7 @@ export function shortenWorkout(w, target) {
 }
 // Mitfahrer (Bots) fahren auch weiter, wenn du pausierst oder stehst – nur beim Rennen warten sie auf den Start
 const npcRun = () => S.state === 'riding' || (!S.race && !S.finished && !S.parked);
-function begin() { import('../ridedone.js').catch(() => { }); S.state = 'riding'; S.startWall = Date.now(); $('#startCard', S.el).hidden = true; flash(S.race ? '🏁 Rennen läuft!' : S.formMsg ? S.formMsg : S.planAdaptMsg ? `Plan angepasst: Intensität ${100 + S.wOff} %` : 'Los geht’s!', 1800); }
+function begin() { import('../ridedone.js').catch(() => { }); { const rn = S.route.name, go = () => { if (online?.user && !S?.offline) import('../push.js').then(P => P.pushLive(rn)).catch(() => { }); }; if (online.ready) go(); else { const off = bus.on('online', () => { off(); go(); }); setTimeout(() => off(), 30000); } } /* andere eigene Geräte (Handy) benachrichtigen */ import('../rideguard.js').then(G => G.guardRide(() => !!S && (S.parked || S.state === 'riding' || S.state === 'paused' || S.samples.length > 0), t => flash(t, 1800))).catch(() => { }); S.state = 'riding'; S.startWall = Date.now(); $('#startCard', S.el).hidden = true; flash(S.race ? '🏁 Rennen läuft!' : S.formMsg ? S.formMsg : S.planAdaptMsg ? `Plan angepasst: Intensität ${100 + S.wOff} %` : 'Los geht’s!', 1800); }
 
 let bannerT = 0;
 function flash(txt, ms = 1600) { const b = $('#banner', S?.el); if (!b) return; b.textContent = txt; b.classList.add('show'); requestAnimationFrame(layout); clearTimeout(bannerT); bannerT = setTimeout(() => b.classList.remove('show'), ms); }
@@ -1527,7 +1527,7 @@ function hud() {
   const el = S.el, R = S.route, f = (v, d = 1) => v.toFixed(d).replace('.', ',');
   const p3 = S.p3.length ? S.p3.slice(-30).reduce((a, b) => a + b, 0) / S.p3.slice(-30).length : 0;
   $('#hPw', el).textContent = Math.round(p3); $('#hWkg', el).textContent = f(p3 / profile.kg);
-  const zc = zoneColor(p3 / profile.ftp); $('#hPw', el).style.color = zc;
+  const zc = zoneColor(p3 / profile.ftp); $('#hPw', el).style.color = zc; { const es = live.est === 'hr' || live.est === 'cad'; $('#hPw', el).classList.toggle('est', es); if (es && !S.estUsed) { S.estUsed = live.est; flash(live.est === 'hr' ? '≈ Watt werden aus dem Puls geschätzt' : '≈ Watt werden aus der Trittfrequenz geschätzt', 2600); } }
   const zi = $('#hZone', el); zi.style.width = clamp(p3 / profile.ftp / 1.5 * 100, 0, 100) + '%'; zi.style.background = zc;
   $('#hHr', el).textContent = live.heart ?? '--'; $('#hCad', el).textContent = live.cadence != null ? Math.round(live.cadence) : '--';
   $('#hSpd', el).textContent = f(S.v * 3.6); $('#hDist', el).textContent = f(S.odo / 1000, 1);
@@ -1865,6 +1865,7 @@ addEventListener('pageshow', () => { if (document.visibilityState === 'visible')
 
 export function leave() {
   if (!S) return;
+  import('../rideguard.js').then(G => G.unguardRide()).catch(() => { });
   import('../ridesnap.js').then(m => m.clearSnap()).catch(() => { }); // Fahrt ist beendet, gespeichert oder verworfen
   if (window.__watchMod?.W.token) { const M = window.__watchMod; M.W.lastPush = 0; M.pushWatch({ state: 'ended', route: S.route.name, total: Math.round(S.route.total), d: Math.round(S.dist), odo: Math.round(S.odo), t: Math.round(S.t), asc: Math.round(S.asc), p: 0, v: 0, prof: S.route.prof }); }
   if (S.tvTok) import('../tvstream.js').then(T => T.stopSender());

@@ -2,7 +2,7 @@
 // Schnellstart: Dateien kommen sofort aus dem Cache und werden im Hintergrund aktualisiert (stale-while-revalidate).
 // Eine neue App-Version bekommt einen neuen Cache-Namen; beim Wechsel lädt die Seite einmal neu (siehe app.js),
 // damit nie Dateien aus zwei Versionen gemischt werden.
-const CACHE = 'indoorado-v306';
+const CACHE = 'indoorado-v307';
 self.addEventListener('install', e => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== 'indoorado-acct').map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
@@ -43,6 +43,7 @@ self.addEventListener('push', e => {
     : k === 'support' ? `./#/?pgo=admin${ac}`
     : k === 'abuse' ? `./#/?pgo=abuse${ac}`
     : k === 'supportreply' ? `./#/?pgo=account${ac}`
+    : k === 'live' ? `./#/?pgo=remote${ac}`
     : `./#/friends?open=${from}${ac}`;
   const acts = {
     join: call ? url : k === 'invite' ? `./#/?pinv=1&from=${from}&k=${encodeURIComponent(safe(inf.k))}&lobby=${encodeURIComponent(safe(inf.lobby))}&route=${encodeURIComponent(safe(inf.route))}&name=${encodeURIComponent(safe(d.name))}${ac}` : null,
@@ -80,7 +81,8 @@ self.addEventListener('push', e => {
         : k === 'msg' ? [{ action: 'open', title: 'Antworten' }]
         : missed ? [{ action: 'open', title: 'Chat öffnen' }]
         : k === 'friendreq' ? [{ action: 'acc', title: 'Annehmen' }, { action: 'open', title: 'Ansehen' }]
-        : k === 'invite' ? [{ action: 'join', title: 'Beitreten' }, { action: 'open', title: 'Ansehen' }] : [],
+        : k === 'invite' ? [{ action: 'join', title: 'Beitreten' }, { action: 'open', title: 'Ansehen' }]
+        : k === 'live' ? [{ action: 'open', title: 'Fernbedienung' }] : [],
     });
   }));
 });

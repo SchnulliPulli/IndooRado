@@ -160,7 +160,7 @@ function parseIbd(v) {
   const f = v.getUint16(0, true); let o = 2;
   if (!(f & 1)) { live.speedTrainer = v.getUint16(o, true) / 100; o += 2; }
   if (f & 2) o += 2;
-  if (f & 4) { live.cadTrainer = v.getUint16(o, true) / 2; o += 2; }
+  if (f & 4) { live.cadTrainer = v.getUint16(o, true) / 2; live.cadTrainerT = performance.now(); live.cadEst = false; o += 2; }
   if (f & 8) o += 2;
   if (f & 16) o += 3;
   if (f & 32) o += 2;

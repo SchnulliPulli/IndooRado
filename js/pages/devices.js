@@ -28,10 +28,31 @@ export async function render(el) {
     </div>
   </section>
   <section class="card form" id="devSet"></section>
+  <section class="card"><h2>👥 Duo-Fahrt</h2><p class="small muted">Zwei Fahrer mit je einer Rolle nebeneinander auf einem Bildschirm (Tablet oder Laptop). Auch ohne Wattmesser: Leistung aus Puls oder Trittfrequenz schätzen.</p><a class="btn" href="#/duo">Duo-Fahrt einrichten</a></section>
+  <section class="card form" id="estCard"></section>
   <section class="card" id="calCard"></section>
   <section class="card form"><h2>Weitere Sensoren</h2><div class="form" id="snCard"></div></section>
   <section class="card"><h2>Protokoll</h2><div class="log" id="log"></div></section>`;
   off.push(deviceCards($('#devs', el)));
+  // Ersatzmodi ohne Wattmesser: jeder Modus einzeln einschaltbar
+  const estCard = () => {
+    const box = $('#estCard', el); if (!box) return;
+    const ck = (k, t, d) => `<label class="chk"><input type="checkbox" data-est="${k}" ${profile[k] ? 'checked' : ''}><span><b>${t}</b><small class="muted">${d}</small></span></label>`;
+    box.innerHTML = `<h2>🩺 Ersatzmodi ohne Wattmesser</h2>
+      <p class="small muted">Für Fahrer ohne Leistungsmessung. Jeder Modus ist einzeln einschaltbar und greift nur, wenn keine echten Watt ankommen. Geschätzte Werte sind in der Fahrt mit „≈“ markiert und ungenauer als ein Wattmesser.</p>
+      ${ck('estHr', '❤️ Watt aus Puls schätzen', 'Nur mit Pulsgurt. Rechnet über deine Herzfrequenz-Reserve und FTP (Profil: Ruhe- und Maximalpuls). Der Puls reagiert 20–40 s verzögert, Sprints werden unterschätzt.')}
+      ${ck('estCad', '🔄 Watt aus Trittfrequenz schätzen', 'Nur mit Trittfrequenzsensor, z. B. an einer Rolle ohne Leistungsmessung. Gilt für eine feste Widerstandsstufe.')}
+      <label class="f" ${profile.estCad ? '' : 'hidden'} id="estW90L">Watt bei 90 U/min auf deiner Stufe<input class="inp" id="estW90" type="number" min="30" max="600" step="5" inputmode="numeric" value="${+profile.estW90 || 150}"><small class="muted">Schwerer eingestellt → höherer Wert. Tipp: Wert so wählen, dass ein lockeres Tempo bei 90 U/min etwa 60 % deiner FTP ergibt.</small></label>
+      ${ck('estPw', '⚡ Nur Watt (Trittfrequenz schätzen)', 'Für Trainer oder Wattmesser ohne Trittfrequenz: Kadenz wird aus den Watt geschätzt, damit Anzeige, Avatar und Auto-Pause funktionieren.')}
+      <p class="small" id="estNow"></p>`;
+    box.onchange = e => {
+      const k = e.target.dataset?.est;
+      if (k) { profile[k] = e.target.checked; saveProfile(); toast(e.target.checked ? 'Ersatzmodus an' : 'Ersatzmodus aus', 1000); if (k === 'estCad') $('#estW90L', box).hidden = !e.target.checked; return; }
+      if (e.target.id === 'estW90') { profile.estW90 = Math.max(30, Math.min(600, +e.target.value || 150)); saveProfile(); toast('Gespeichert', 900); }
+    };
+  };
+  estCard();
+  { const upd = () => { const n = $('#estNow', el); if (!n) return; n.textContent = live.est ? '≈ Gerade aktiv: ' + ({ hr: 'Watt aus Puls', cad: 'Watt aus Trittfrequenz', pw: 'Trittfrequenz aus Watt' }[live.est]) + (live.power ? ` · ${live.power} W` : '') : ''; }; const t = setInterval(() => { if (!el.isConnected) return clearInterval(t); upd(); }, 1000); }
   const devSet = () => {
     const box = $('#devSet', el); if (!box) return;
     const det = DB.byId(profile.trainerDetected), man = profile.trainerModel && profile.trainerModel !== 'auto' ? profile.trainerModel : 'auto', cur = man === 'auto' ? det : DB.byId(man);

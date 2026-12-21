@@ -11,7 +11,7 @@ const enc = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+
 export const vapid = () => String(O.config?.()?.vapid || '').trim();
 export const pushSupported = () => 'serviceWorker' in navigator && 'PushManager' in window && typeof Notification !== 'undefined' && (location.protocol === 'https:' || location.hostname === 'localhost');
 export const pushWanted = () => { try { return localStorage.getItem('vvPush') !== '0'; } catch (e) { return true; } }; // Standard: an (abschaltbar je Gerät)
-const prefs = () => ({ msg: profile.notif?.msg !== false, call: profile.notif?.call !== false, friendreq: profile.notif?.friendreq !== false, invite: profile.notif?.invite !== false });
+const prefs = () => ({ msg: profile.notif?.msg !== false, call: profile.notif?.call !== false, friendreq: profile.notif?.friendreq !== false, invite: profile.notif?.invite !== false, live: profile.notif?.live !== false });
 const rpc = async (n, a) => { const { data, error } = await (await O.client()).rpc(n, a); if (error) throw error; return data; };
 
 async function reg() { const r = await navigator.serviceWorker.getRegistration(); if (r) return r; return navigator.serviceWorker.ready; }
@@ -48,6 +48,17 @@ export async function refreshPush() { if (pushWanted() && pushSupported() && O.l
 // Absender: nach dem Senden einer Nachricht bzw. beim Anrufen den Empfänger benachrichtigen (Fehler sind egal)
 export async function pushTo(to, kind, room, info) {
   try { if (!O.loggedIn()) return; await (await O.client()).functions.invoke('push', { body: { to, kind, room, info } }); } catch (e) { }
+}
+
+// Eigene Fahrt hat begonnen: kurze Meldung an die anderen Geräte desselben Kontos (Handy), nicht an dieses Gerät.
+// Höchstens alle 10 min (Bremse auch in der Datenbank); Tippen öffnet die Fernbedienung.
+export async function pushLive(routeName) {
+  try {
+    if (!O.loggedIn() || profile.notif?.live === false) return;
+    const k = 'vvLivePush', last = +localStorage.getItem(k) || 0; if (Date.now() - last < 6e5) return; localStorage.setItem(k, String(Date.now()));
+    let skip = ''; try { skip = (await (await navigator.serviceWorker?.getRegistration())?.pushManager.getSubscription())?.endpoint || ''; } catch (e) { }
+    await (await O.client()).functions.invoke('push', { body: { to: O.online.user.id, kind: 'live', skip, info: { k: 'ride', routeName: String(routeName || '').slice(0, 40) } } });
+  } catch (e) { }
 }
 
 // Admin: VAPID-Schlüsselpaar im Browser erzeugen (verlässt das Gerät nicht)

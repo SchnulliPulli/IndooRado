@@ -20,7 +20,7 @@ function cleanLook(l = {}) {
 }
 export function clean(m) {
   if (!m || typeof m !== 'object' || typeof m.id !== 'string' || m.id.length > 40) return null;
-  const T = ['morning', 'day', 'evening', 'night'], W = ['clear', 'cloudy', 'rain', 'fog', 'storm', 'snow'];
+  const T = ['dawn', 'morning', 'day', 'afternoon', 'evening', 'dusk', 'night'], W = ['clear', 'cloudy', 'rain', 'fog', 'storm', 'snow'];
   const env = m.env && T.includes(m.env.time) && W.includes(m.env.weather) ? { time: m.env.time, weather: m.env.weather } : null;
   return { id: m.id, name: txt(m.name, 30) || 'Fahrer', d: num(m.d, 0, 1e6), v: num(m.v, 0, 30), p: num(m.p, 0, 2500), wkg: num(m.wkg, 0, 25), cad: num(m.cad, 0, 200, 0), look: cleanLook(m.look), env, pause: m.pause === true, odo: num(m.odo, 0, 1e7) };
 }
@@ -39,11 +39,12 @@ export function joinRoute(routeId, me) {
   current = api;
   if (!loggedIn() || !access().ok) { api.status = 'nologin'; return api; }
   if (online.profile?.public_profile === false || online.profile?.stealth) { api.status = 'private'; return api; } // privat bzw. unsichtbar: nicht senden
+  let tries = 0;
   const boot = async () => {
     await prevGone; if (closed) return;
     if (NET.standby) { api.status = 'standby'; api.onStatus?.('standby'); return; }
-    let sb; try { sb = await client(); await withTimeout(realtimeAuth(), 10000, 'Anmeldung'); await withTimeout(identReady(), 15000, 'Sitzung'); }
-    catch (e) { if (closed) return; console.warn('Live:', e.message); noteFail('Fahrt'); api.status = NET.standby ? 'standby' : 'error'; api.onStatus?.(api.status); if (!NET.standby) setTimeout(() => { if (!closed && !ch) boot(); }, 12000); return; }
+    let sb; try { sb = await client(); await Promise.all([withTimeout(realtimeAuth(), 10000, 'Anmeldung'), withTimeout(identReady(), 15000, 'Sitzung')]); } // gleichzeitig: schneller verfügbar nach dem Start
+    catch (e) { if (closed) return; console.warn('Live:', e.message); noteFail('Fahrt'); api.status = NET.standby ? 'standby' : 'error'; api.onStatus?.(api.status); if (!NET.standby) setTimeout(() => { if (!closed && !ch) boot(); }, [3000, 6000, 12000][Math.min(2, tries++)]); return; }
     if (closed) return;
     const topic = 'ride:' + String(routeId).replace(/[^\w:-]/g, '').slice(0, 60);
     // Die Bibliothek gibt einen noch offenen (oder gerade schließenden) Kanal gleichen Namens zurück, statt einen neuen anzulegen.
@@ -73,7 +74,7 @@ export function joinRoute(routeId, me) {
     // Gruppenfahrt: Tageszeit/Wetter vom Gastgeber
     ch.on('broadcast', { event: 'env' }, async ({ payload: env }) => {
       const r = await ID.open(env, { maxAge: 120e3 }); if (!r || (ID.ID.mode === 'on' && !r.ok)) return;
-      const m = { ...r.data, from: r.sid }; const T = ['morning', 'day', 'evening', 'night'], W = ['clear', 'cloudy', 'rain', 'fog', 'storm', 'snow'];
+      const m = { ...r.data, from: r.sid }; const T = ['dawn', 'morning', 'day', 'afternoon', 'evening', 'dusk', 'night'], W = ['clear', 'cloudy', 'rain', 'fog', 'storm', 'snow'];
       if (!m || typeof m.gid !== 'string' || typeof m.from !== 'string' || !T.includes(m.env?.time) || !W.includes(m.env?.weather)) return;
       api.onEnv?.(m.gid, { time: m.env.time, weather: m.env.weather }, m.from);
     });
@@ -88,7 +89,7 @@ export function joinRoute(routeId, me) {
     const sub = () => { const c = ch; let failed = false; try { c.subscribe(async (st, err) => {
       if (closed || c !== ch) return; // veralteter Kanal (nach Neuaufbau) oder Fahrt beendet
       if (st === 'SUBSCRIBED') {
-        setSt('on'); clearInterval(timer); failed = false; setTimeout(() => { if (!closed && c === ch && c.state === 'joined') noteOk(); }, 20000); // erst nach 20 s stabil zählt der Aufbau als geglückt import('./connlog.js').then(L => L.log('ok', 'Fahrt', 'Fahrt-Kanal verbunden'));
+        setSt('on'); api.wasOn = true; tries = 0; clearInterval(timer); failed = false; setTimeout(() => { if (!closed && c === ch && c.state === 'joined') noteOk(); }, 20000); // erst nach 20 s stabil zählt der Aufbau als geglückt import('./connlog.js').then(L => L.log('ok', 'Fahrt', 'Fahrt-Kanal verbunden'));
         try { await ch.track({ since: Date.now() }); } catch (e) { }
         // Allein auf der Strecke: nur alle 10 s senden (spart Echtzeit-Nachrichten), sobald jemand dazukommt: jede Sekunde
         let n = 0; const others = () => { try { return Object.keys(ch.presenceState?.() || {}).some(k => k !== sid); } catch (e) { return true; } };
@@ -98,7 +99,7 @@ export function joinRoute(routeId, me) {
       } else if ((st === 'CHANNEL_ERROR' || st === 'TIMED_OUT' || st === 'CLOSED') && !failed) {
         failed = true; clearInterval(timer); setSt('error'); import('./connlog.js').then(L => L.log('bad', 'Fahrt', 'Fahrt-Kanal: ' + st + (err ? ' – ' + err.message : ''))); if (err) console.warn('Live:', st, err.message);
         // Erst abwarten: meist verbindet die Bibliothek den Kanal selbst wieder. Nur einen weiterhin toten Kanal ersetzen.
-        setTimeout(async () => { if (closed || c !== ch) return; if (c.state === 'joined') { failed = false; return; } noteFail('Fahrt'); if (NET.standby) return; await purge(); await realtimeAuth().catch(() => { }); if (closed) return; ch = mk(); sub(); }, 12000);
+        setTimeout(async () => { if (closed || c !== ch) return; if (c.state === 'joined') { failed = false; return; } noteFail('Fahrt'); if (NET.standby) return; await purge(); await realtimeAuth().catch(() => { }); if (closed) return; ch = mk(); sub(); }, api.wasOn ? 12000 : 6000);
       }
     }); } catch (e) { setSt('error'); console.warn('Live:', e.message); setTimeout(async () => { if (closed || NET.standby) return; noteFail('Fahrt'); await purge(); ch = mk(); sub(); }, 5000); } };
     sub();

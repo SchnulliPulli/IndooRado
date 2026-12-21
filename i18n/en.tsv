@@ -5047,3 +5047,76 @@ Seitlage, Knie gebeugt, Arme vorne zusammen.	Lie on your side, knees bent, arms 
 Oberen Arm im Bogen zur anderen Seite öffnen.	Open the top arm in an arc to the other side.
 Blick folgt der Hand, langsam zurück.	Follow your hand with your eyes, return slowly.
 Knie bleiben zusammen am Boden.	Keep your knees together on the floor.
+Morgendämmerung	Dawn
+Nachmittag	Afternoon
+Abenddämmerung	Dusk
+Dämmerung früh	Early dawn
+Dämmerung	Twilight
+🌄 Die Morgendämmerung beginnt	🌄 Dawn is breaking
+🌤️ Nachmittagssonne	🌤️ Afternoon sun
+🌆 Die Dämmerung setzt ein	🌆 Twilight is setting in
+Auto wechselt: Wetter alle paar Minuten, Tageszeit alle # bis # Minuten mit weichem Übergang	Auto changes: weather every few minutes, time of day every # to # minutes with a smooth transition
+Automatisch (beginnt hell, wechselt alle # bis # min mit weichem Übergang)	Automatic (starts in daylight, changes every # to # min with a smooth transition)
+≈ Watt werden aus dem Puls geschätzt	≈ Watts are estimated from heart rate
+≈ Watt werden aus der Trittfrequenz geschätzt	≈ Watts are estimated from cadence
+🔒 Neuladen ist während der Fahrt gesperrt	🔒 Reloading is locked during the ride
+📱 Eigene Fahrt läuft	📱 Your own ride is running
+Meldung auf deinen anderen Geräten (z. B. Handy), sobald du an einem Gerät losfährst – mit Fernbedienung	Notification on your other devices (e.g. phone) as soon as you start riding on one device – with remote control
+📱 Deine Fahrt auf einem anderen Gerät läuft	📱 Your ride is running on another device
+Fernbedienung unter Start › Fernbedienung	Remote control under Start › Remote
+🩺 Ersatzmodi ohne Wattmesser	🩺 Fallback modes without a power meter
+Für Fahrer ohne Leistungsmessung. Jeder Modus ist einzeln einschaltbar und greift nur, wenn keine echten Watt ankommen. Geschätzte Werte sind in der Fahrt mit „≈“ markiert und ungenauer als ein Wattmesser.	For riders without power measurement. Each mode can be switched on separately and only kicks in when no real watts arrive. Estimated values are marked with “≈” during the ride and are less accurate than a power meter.
+❤️ Watt aus Puls schätzen	❤️ Estimate watts from heart rate
+Nur mit Pulsgurt. Rechnet über deine Herzfrequenz-Reserve und FTP (Profil: Ruhe- und Maximalpuls). Der Puls reagiert #–# s verzögert, Sprints werden unterschätzt.	Heart rate strap required. Uses your heart rate reserve and FTP (profile: resting and max heart rate). Heart rate lags #–# s behind, sprints are underestimated.
+🔄 Watt aus Trittfrequenz schätzen	🔄 Estimate watts from cadence
+Nur mit Trittfrequenzsensor, z. B. an einer Rolle ohne Leistungsmessung. Gilt für eine feste Widerstandsstufe.	Cadence sensor required, e.g. on a trainer without power measurement. Applies to one fixed resistance level.
+Watt bei # U/min auf deiner Stufe	Watts at # rpm on your level
+Schwerer eingestellt → höherer Wert. Tipp: Wert so wählen, dass ein lockeres Tempo bei # U/min etwa # % deiner FTP ergibt.	Harder setting → higher value. Tip: choose it so that an easy pace at # rpm gives about # % of your FTP.
+⚡ Nur Watt (Trittfrequenz schätzen)	⚡ Power only (estimate cadence)
+Für Trainer oder Wattmesser ohne Trittfrequenz: Kadenz wird aus den Watt geschätzt, damit Anzeige, Avatar und Auto-Pause funktionieren.	For trainers or power meters without cadence: cadence is estimated from watts so the display, avatar and auto-pause work.
+Ersatzmodus an	Fallback mode on
+Ersatzmodus aus	Fallback mode off
+≈ Gerade aktiv	≈ Active now
+Watt aus Puls	Watts from heart rate
+Watt aus Trittfrequenz	Watts from cadence
+Trittfrequenz aus Watt	Cadence from watts
+👥 Duo-Fahrt	👥 Duo ride
+Duo-Fahrt	Duo ride
+Zwei Fahrer mit je einer Rolle nebeneinander auf einem Bildschirm (Tablet oder Laptop). Auch ohne Wattmesser: Leistung aus Puls oder Trittfrequenz schätzen.	Two riders, each on their own trainer, side by side on one screen (tablet or laptop). Works without a power meter too: estimate power from heart rate or cadence.
+Duo-Fahrt einrichten	Set up duo ride
+Zwei Fahrer, ein Bildschirm: jeder fährt auf seiner eigenen Rolle, beide sehen sich nebeneinander auf derselben Strecke. Am besten auf einem Tablet oder Laptop im Querformat mit Chrome oder Edge (Bluetooth). Jeder Trainer kann nur mit einer App gleichzeitig verbunden sein.	Two riders, one screen: each rides on their own trainer and both see each other side by side on the same route. Best on a tablet or laptop in landscape with Chrome or Edge (Bluetooth). Each trainer can only be connected to one app at a time.
+Schnell (empfohlen für Tablets)	Fast (recommended for tablets)
+🚴 Fahrer #	🚴 Rider #
+Fahrer #	Rider #
+Geräte der App (unter „Geräte“ verbunden)	App devices (connected under “Devices”)
+Eigene Geräte für diesen Fahrer	Own devices for this rider
+⚡ Trainer/Wattmesser	⚡ Trainer/power meter
+❤️ Puls	❤️ Heart rate
+🔄 Trittfrequenz	🔄 Cadence
+Leistungsquelle	Power source
+Wattmessung (Trainer/Wattmesser)	Power measurement (trainer/power meter)
+≈ Watt aus Puls schätzen	≈ Estimate watts from heart rate
+≈ Watt aus Trittfrequenz schätzen	≈ Estimate watts from cadence
+Schätzungen nur für Fahrer ohne Wattmesser – sie sind ungenauer und werden in der Fahrt mit „≈“ markiert.	Estimates are only for riders without a power meter – they are less accurate and marked with “≈” during the ride.
+Maximalpuls	Max heart rate
+Watt bei # U/min (feste Widerstandsstufe)	Watts at # rpm (fixed resistance level)
+Nur Watt	Power only
+Trittfrequenz aus den Watt schätzen, falls kein Sensor sie liefert	Estimate cadence from watts if no sensor provides it
+Fahrt speichern	Save ride
+In dieses Profil	To this profile
+Familienprofil	Family profile
+Nicht speichern	Don’t save
+▶️ Duo-Fahrt starten	▶️ Start duo ride
+Geräte der App	App devices
+App-Geräte	App devices
+▶️ Weiter	▶️ Resume
+⏹ Beenden	⏹ End
+gleichauf	level
+🏁 Duo-Fahrt beenden?	🏁 End duo ride?
+gefahren.	ridden.
+Zu kurz oder kein Speicherziel – nichts gespeichert	Too short or no save target – nothing saved
+Nur ein Fahrer kann die Geräte der App nutzen – für den zweiten „Eigene Geräte“ wählen	Only one rider can use the app devices – choose “Own devices” for the second one
+Dieser Browser kann kein Bluetooth (Chrome oder Edge verwenden)	This browser has no Bluetooth (use Chrome or Edge)
+Blau	Blue
+Gelb	Yellow
+Lila	Purple

@@ -1143,14 +1143,52 @@ export class World {
       if (this.parts && this.parts.kind !== kind) { const n = this.parts.pts.geometry.attributes.position.count; this.scene.remove(this.parts.pts); this.parts.pts.geometry.dispose(); this.parts.pts.material.map?.dispose(); this.parts.pts.material.dispose(); this.parts = FX.makeParticles(this.scene, kind, n); }
     }
   }
-  setEnv({ time = 'day', weather = 'clear' } = {}) {
-    this.env = { time, weather };
-    const T = {
+  // fade: Sekunden für einen weichen Übergang (Himmel, Licht, Nebel, Wolken gleiten statt zu springen)
+  setEnv(e = {}, fade = 0) {
+    if (fade > 0 && this.env && !this.route.theme.indoor) {
+      const A = this.envSnap(); this.envFade = null; this.setEnvNow(e); const B = this.envSnap();
+      this.envFade = { A, B, t0: performance.now(), dur: fade * 1000 }; this.envApply(A, B, 0); return;
+    }
+    this.envFade = null; this.setEnvNow(e);
+  }
+  // Alle stufenlos veränderbaren Werte der Stimmung einsammeln bzw. gemischt zurückschreiben
+  envSnap() {
+    const u = this.skyMat.uniforms, cl = c => c.clone();
+    return { top: cl(u.top.value), hor: cl(u.hor.value), sunU: u.sun.value.clone(), bg: cl(this.scene.background), fogC: cl(this.scene.fog.color), fogN: this.scene.fog.near, fogF: this.scene.fog.far,
+      sunC: cl(this.sun.color), sunI0: this.sunI0 ?? this.sun.intensity, sunDir: this.sunDir.clone(), hemiC: cl(this.hemi.color), hemiI: this.hemi.intensity, expo: this.expoBase, dark: this.darkK || 0,
+      stars: this.stars.material.opacity, clouds: this.clouds.map(c => [c.material.opacity, cl(c.material.color)]), far: cl(this.far.material.color), dem: this.demFar ? cl(this.demFar.material.color) : null,
+      road2: this.roadMeshes?.[2] ? cl(this.roadMeshes[2].material.color) : null, lamp: this.lamp.intensity, water: this.water ? cl(this.water.material.color) : null, pud: this.puddles ? cl(this.puddles.material.color) : null, fxC: FX.U.clouds.value };
+  }
+  envApply(A, B, k) {
+    const C = (dst, a, b) => dst.copy(a).lerp(b, k), N = (a, b) => a + (b - a) * k, u = this.skyMat.uniforms;
+    C(u.top.value, A.top, B.top); C(u.hor.value, A.hor, B.hor); u.sun.value.copy(A.sunU).lerp(B.sunU, k);
+    C(this.scene.background, A.bg, B.bg); C(this.scene.fog.color, A.fogC, B.fogC); this.scene.fog.near = N(A.fogN, B.fogN); this.scene.fog.far = N(A.fogF, B.fogF);
+    C(this.sun.color, A.sunC, B.sunC); this.sunI0 = N(A.sunI0, B.sunI0); this.sun.intensity = this.sunI0; this.sunDir.copy(A.sunDir).lerp(B.sunDir, k).normalize();
+    C(this.hemi.color, A.hemiC, B.hemiC); this.hemi.intensity = this.hemiBase = N(A.hemiI, B.hemiI); this.expoBase = N(A.expo, B.expo); this.darkK = N(A.dark, B.dark);
+    this.stars.material.opacity = N(A.stars, B.stars);
+    this.clouds.forEach((c, i) => { const a = A.clouds[i], b = B.clouds[i]; if (!a || !b) return; c.material.opacity = N(a[0], b[0]); C(c.material.color, a[1], b[1]); });
+    C(this.far.material.color, A.far, B.far); if (A.dem && B.dem) C(this.demFar.material.color, A.dem, B.dem);
+    if (A.road2 && B.road2) C(this.roadMeshes[2].material.color, A.road2, B.road2); this.lamp.intensity = N(A.lamp, B.lamp);
+    if (A.water && B.water) C(this.water.material.color, A.water, B.water); if (A.pud && B.pud) C(this.puddles.material.color, A.pud, B.pud); FX.U.clouds.value = N(A.fxC, B.fxC);
+    this.fogBase = this.scene.background.clone(); this.skyBase = [u.top.value.clone(), u.hor.value.clone()];
+  }
+  envFadeTick() {
+    const F = this.envFade; if (!F) return; const x = Math.min(1, (performance.now() - F.t0) / F.dur), k = x * x * (3 - 2 * x);
+    this.envApply(F.A, F.B, k); if (x >= 1) { this.envFade = null; try { this.atmos?.env(this.env.time, this.env.weather); } catch (e) { } }
+  }
+  setEnvNow({ time = 'day', weather = 'clear', sub = null } = {}) {
+    // Feinere Tageszeiten (Dämmerung, Nachmittag) verhalten sich für den Rest der Welt wie ihre Grundzeit
+    const fine = sub || time; time = { dawn: 'morning', afternoon: 'day', dusk: 'evening' }[fine] || time;
+    this.env = { time, weather, sub: fine };
+    const T0 = {
+      dawn: { top: '#33457c', hor: '#e49a86', sun: [.82, .05, -.32], sunC: 0xff9878, sunI: .85, hemi: .55, expo: 1.0 },
+      afternoon: { top: '#4a82c8', hor: '#f2dcb0', sun: [-.4, .4, -.75], sunC: 0xffe0aa, sunI: 2.1, hemi: 1.0, expo: 1.03 },
+      dusk: { top: '#2a3b74', hor: '#d98a6e', sun: [-.82, .03, -.38], sunC: 0xff8a5e, sunI: .8, hemi: .55, expo: 1.0 },
       morning: { top: '#5b8fd0', hor: '#f6c9a0', sun: [.75, .16, -.4], sunC: 0xffc89a, sunI: 1.6, hemi: .8, expo: 1.0 },
       day: { top: null, hor: null, sun: [.45, .55, -.7], sunC: 0xfff1dc, sunI: 2.4, hemi: 1.15, expo: 1.05 },
       evening: { top: '#3b4e8a', hor: '#ff9a62', sun: [-.7, .12, -.5], sunC: 0xff9a5a, sunI: 1.5, hemi: .7, expo: .95 },
       night: { top: '#0a1224', hor: '#26355a', sun: [-.3, .6, .5], sunC: 0xa9bcff, sunI: .42, hemi: .38, expo: 1.02 }, // Nacht etwas heller (Mondlicht)
-    }[time] || {};
+    }, T = T0[fine] || T0[time] || T0.day;
     const top = T.top ? col(T.top) : this.baseTheme.sky[0].clone(), hor = T.hor ? col(T.hor) : this.baseTheme.sky[1].clone();
     const storm = weather === 'storm', snow = weather === 'snow', grey = col(storm ? '#5d646e' : snow ? '#c9ced4' : '#9aa3ad'), wet = weather === 'rain' || storm, cloudy = weather === 'cloudy' || wet || snow, fog = weather === 'fog';
     if (cloudy || fog) { const k = fog ? .75 : storm ? .88 : wet || snow ? .72 : .45; top.lerp(grey.clone().multiplyScalar(time === 'night' ? .12 : 1), k); hor.lerp(grey.clone().multiplyScalar(time === 'night' ? .2 : 1.05), k); }
@@ -1164,6 +1202,7 @@ export class World {
     this.hemi.intensity = T.hemi * (cloudy ? 1.1 : 1); this.sunI0 = this.sun.intensity;
     this.hemi.color.copy(time === 'night' ? col('#6b7da8') : col('#dfefff')); this.darkK = time === 'night' ? 1 : time === 'evening' ? .35 : 0;
     this.expoBase = T.expo; this.renderer.toneMappingExposure = T.expo;
+    if (fine === 'dawn' || fine === 'dusk') { this.darkK = .62; }
     this.stars.material.opacity = time === 'night' && !cloudy && !fog ? .9 : 0;
     for (const c of this.clouds) { c.material.opacity = cloudy ? .95 : time === 'night' ? .25 : .85; c.material.color.copy(cloudy ? col('#b9c0c8') : time === 'evening' ? col('#ffd2b0') : col('#ffffff')).multiplyScalar(time === 'night' ? .25 : 1); }
     if (this.demFar) this.demFar.material.color.setScalar(time === 'night' ? .35 : 1);
@@ -1174,6 +1213,7 @@ export class World {
     this.roadMeshes[2].material.color.setScalar(time === 'night' ? .55 : time === 'day' ? 1 : .75);
     this.lamp.intensity = time === 'night' ? 70 : time === 'evening' && (cloudy || fog) ? 18 : 0; // kräftiges Fahrradlicht
     if (this.water) this.water.material.color.setHex(time === 'night' ? 0x0a1c2c : cloudy ? 0x2f4f63 : 0x1f5f8f);
+    if (fine === 'dawn' || fine === 'dusk') { this.lamp.intensity = 38; this.stars.material.opacity = !cloudy && !fog ? .35 : 0; this.far.material.color.setScalar(.6); for (const c of this.clouds) c.material.color.copy(cloudy ? col('#8d939c') : col('#f3b8a0')).multiplyScalar(.8); }
     // Tiefsee: türkises Dämmerlicht von oben, dichter blauer Dunst, Lampe am Rad, kein Wetter
     if (this.route.theme.underwater) {
       this.skyMat.uniforms.top.value.set('#020a12'); this.skyMat.uniforms.hor.value.set('#0b4660'); this.skyMat.uniforms.sun.value.set(0, 0, 0);
@@ -1297,6 +1337,7 @@ export class World {
   }
   update(st, dt) {
     const R = this.route, d = st.dist;
+    if (this.envFade) this.envFadeTick();
     const L = st.lat ?? 1.5; this.place(this.rider.root, d, L); this.rider.root.visible = this.view !== 4;
     { const fk = this.forks?.at(d); if (fk) { const hh = R.headAt(d), o = this.rider.root.position; o.x += Math.cos(hh) * fk.off; o.z += Math.sin(hh) * fk.off; o.y += fk.y; this.rider.root.rotation.y -= fk.yaw; } } // Panoramaweg (Abzweig)
     if (st.yOff) this.rider.root.position.y += st.yOff; if (st.roll != null) this.rider.root.rotation.z = st.roll; if (st.pitch) this.rider.root.rotation.x += st.pitch; // Spiele: Wheelie, Sprung und Schräglage
