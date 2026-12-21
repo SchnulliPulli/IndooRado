@@ -111,9 +111,12 @@ export function totals(rides) {
 }
 
 // Leistungs-Management: CTL (42 Tage), ATL (7 Tage), TSB
+// Zusätzliche Tagesbelastung außerhalb des Rads (Krafttraining aus dem Gym-Begleiter), Tag → TSS
+export const EXTRA_LOAD = new Map();
 export function fitness(rides, days = 120) {
   const byDay = new Map();
   for (const r of rides) { const k = r.date.slice(0, 10); byDay.set(k, (byDay.get(k) || 0) + (r.sum.tss || 0)); }
+  for (const [k, v] of EXTRA_LOAD) byDay.set(k, (byDay.get(k) || 0) + v);
   const first = rides.length ? new Date(Math.min(...rides.map(r => +new Date(r.date)))) : new Date();
   const start = new Date(Math.min(+first, Date.now() - days * 864e5)); start.setHours(12, 0, 0, 0);
   const out = []; let ctl = 0, atl = 0;

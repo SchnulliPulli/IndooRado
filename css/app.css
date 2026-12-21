@@ -2616,3 +2616,20 @@ body.duoon #nav,body.duoon .topbar{visibility:hidden}
 .gcardhi>.row.between{flex-wrap:nowrap}.gcardhi>.row.between .gkick{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gcardhi>.row.between>small:last-child{flex:none}
 /* Gym-Begleiter nur mit Freischaltung durch einen Admin */
 html:not(.gymok) #nav a[data-k="gym"]{display:none!important}
+/* Gym-Trainer: Körperkarte, Rad & Kraft, Entlastung, Bestwert-Einblendung */
+.gbody{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:6px auto 4px;max-width:360px}
+.gbody figure{margin:0;text-align:center}.gbody figcaption{font-size:12px;color:var(--soft);margin-top:2px}
+.gbm{width:100%;height:auto;max-height:260px}.gbm .sil{fill:var(--panel2);stroke:var(--line);stroke-width:.8}.gbm path[data-m]{stroke:rgba(0,0,0,.35);stroke-width:.5;transition:fill .3s}
+.gbleg{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 12px;font-size:12px;color:var(--soft);margin:4px 0 8px}.gbleg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+.gcoach .gtipl{margin:6px 0;padding:8px 10px;border-radius:10px;background:var(--panel2);font-size:14.5px;line-height:1.35}
+.gcoach .gtipl.warn{background:rgba(245,197,66,.13);border:1px solid rgba(245,197,66,.35)}.gcoach .gtipl.ok{background:rgba(79,209,139,.10)}
+.gleg{font-weight:700;font-size:14px;padding:3px 10px;border-radius:12px;background:var(--panel2)}.gleg.ok{color:var(--ok)}.gleg.mid{color:var(--warn)}.gleg.bad{color:var(--hr)}
+.gdeload{background:linear-gradient(135deg,rgba(79,209,139,.14),var(--panel) 60%);border-color:rgba(79,209,139,.35)}
+.gprpop{position:fixed;left:50%;top:38%;z-index:400;transform:translate(-50%,-50%) scale(.6);opacity:0;pointer-events:auto;display:flex;flex-direction:column;align-items:center;gap:2px;padding:20px 28px;border-radius:22px;background:rgba(20,24,30,.94);border:2px solid #f5c542;box-shadow:0 10px 40px rgba(0,0,0,.5),0 0 40px rgba(245,197,66,.35);text-align:center;transition:transform .35s cubic-bezier(.2,1.6,.4,1),opacity .25s;min-width:240px}
+.gprpop.on{transform:translate(-50%,-50%) scale(1);opacity:1}
+.gprpop .gprm{font-size:56px;line-height:1;animation:gprbob 1s ease-in-out infinite alternate}.gprpop small{color:#f5c542;font-weight:700;text-transform:uppercase;letter-spacing:.6px}
+.gprpop b{font:700 34px/1.1 "Barlow Condensed",sans-serif;color:#fff}.gprpop span{color:#c9d2dc;font-size:14px}
+.gprc{position:absolute;left:50%;top:40%;width:0;height:0}.gprc i{position:absolute;width:8px;height:14px;border-radius:2px;background:var(--c);transform:rotate(var(--a)) translateY(0);opacity:0;animation:gprburst 1.2s ease-out forwards}
+@keyframes gprburst{0%{opacity:1;transform:rotate(var(--a)) translateY(0)}100%{opacity:0;transform:rotate(var(--a)) translateY(-150px) rotate(220deg)}}
+@keyframes gprbob{from{transform:translateY(0) rotate(-6deg)}to{transform:translateY(-6px) rotate(6deg)}}
+.gfield small{color:var(--soft);font-size:12px}

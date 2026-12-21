@@ -583,6 +583,7 @@ async function init() {
   bus.on('online', ev => { if (['SIGNED_IN', 'init', 'code', 'mfa', 'refresh'].includes(ev)) setTimeout(() => import('./invite.js').then(m => m.applyRef()).catch(() => { }), 1500); }); // Einladung annehmen: Freundschaftsanfrage an den Einladenden
   reconnectKnown().catch(() => { });
   import('./estimate.js').then(m => m.startEstimates()).catch(() => { }); // Ersatzmodi ohne Wattmesser (nur wenn eingeschaltet)
+  import('./gym/load.js').then(m => m.syncLoads()).catch(() => { }); // Krafttraining zählt in Fitness und Form mit
   // Barrierefreiheit: Sprunglink zum Inhalt (ohne den Hash-Router zu stören), Tastenkürzel-Übersicht mit ?
   const sk = document.getElementById('skipLink'); if (sk) sk.onclick = e => { e.preventDefault(); document.getElementById('view')?.focus(); };
   import('./shortcuts.js').then(m => m.initShortcuts());

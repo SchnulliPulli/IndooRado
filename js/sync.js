@@ -296,8 +296,8 @@ async function readState() { const b = await B().get('state.json'); if (!b) retu
 // Auswahl beim ersten Abgleich eines Geräts mit abweichenden Daten: je Datenart 'remote' (online übernehmen),
 // 'local' (dieses Gerät gewinnt, online wird überschrieben) oder 'merge' (beides behalten, bei Einstellungen gewinnt die neuere Seite)
 let CH = null;
-export const CATS = { profile: 'Profil, Avatar und Anzeige', settings: 'Einstellungen, Geräte, Tastenbelegung', progress: 'Level, XP, Abzeichen, Rekorde, Geister', plans: 'Trainingsplan und eigene Pläne', rides: 'Fahrten', routes: 'Eigene Strecken', workouts: 'Eigene Workouts' };
-const catOf = k => k === 'profile' ? 'profile' : ['progress', 'ghosts'].includes(k) ? 'progress' : ['plan', 'planHistory', 'customPlans'].includes(k) ? 'plans' : 'settings';
+export const CATS = { profile: 'Profil, Avatar und Anzeige', settings: 'Einstellungen, Geräte, Tastenbelegung', progress: 'Level, XP, Abzeichen, Rekorde, Geister', plans: 'Trainingsplan und eigene Pläne', rides: 'Fahrten', routes: 'Eigene Strecken', workouts: 'Eigene Workouts', gym: 'Gym-Begleiter (Trainings, Routinen, Körperwerte)' };
+const catOf = k => k === 'profile' ? 'profile' : ['progress', 'ghosts'].includes(k) ? 'progress' : ['plan', 'planHistory', 'customPlans'].includes(k) ? 'plans' : k === 'gym' ? 'gym' : 'settings';
 async function applyRemote(st, how) {
   const T = {}; for (const k of TOMBS) T[k] = new Set([...(st.kv[k] || []), ...await kv.get(k, [])]);
   const gone = T.deletedRides, goneW = T.deletedWorkouts, goneR = T.deletedRoutes, goneP = T.deletedPlans;
@@ -314,9 +314,20 @@ async function applyRemote(st, how) {
         const loc = await kv.get('customPlans', []), m = new Map(loc.map(c => [c.id, c]));
         for (const c of val || []) if (!m.has(c.id) || remoteWins) m.set(c.id, c);
         val = [...m.values()].filter(c => !goneP.has(c.id));
+      } else if (k === 'gym' && val && typeof val === 'object') {
+        // Gym-Begleiter je Eintrag zusammenführen: Trainings, Routinen, Körperwerte und eigene Übungen von beiden Geräten behalten,
+        // gelöschte entfernen; Einstellungen und Plan-Stand von der neueren Seite
+        const loc = await kv.get('gym', null);
+        if (loc && typeof loc === 'object') {
+          const gone = new Set([...(loc.gone || []), ...(val.gone || [])]), win = remoteWins ? val : loc, lose = remoteWins ? loc : val;
+          const mrg = (key, p, idk = 'id') => { const m = new Map((lose[key] || []).map(x => [x[idk], x])); for (const x of win[key] || []) m.set(x[idk], x); return [...m.values()].filter(x => !gone.has(p + x[idk])); };
+          val = { ...lose, ...win, logs: mrg('logs', 'l:'), routines: mrg('routines', 'r:'), body: mrg('body', 'b:', 'd'), custom: mrg('custom', 'c:'), favs: [...new Set([...(win.favs || [])])], gone: [...gone].slice(-2000) };
+          val.logs.sort((a, b) => a.start < b.start ? -1 : 1);
+        } else if (!remoteWins) continue;
       } else if (!remoteWins) continue;
       if (JSON.stringify(await db.get('kv', k)) !== JSON.stringify(val)) { await db.put('kv', val, k); changed++; }
-      if (remoteWins) kvT[k] = remoteT;
+      if (k === 'gym' && JSON.stringify(val) !== JSON.stringify(st.kv[k])) kvT[k] = Date.now(); // Zusammengeführtes geht beim nächsten Hochladen wieder hoch
+      else if (remoteWins) kvT[k] = remoteT;
     }
     for (const k of TOMBS) await db.put('kv', [...T[k]], k);
     if (CH?.routes === 'remote') { const ids = new Set((st.routes || []).map(x => x.id)); for (const r of await db.all('routes')) if (!r.builtin && !ids.has(r.id)) await db.del('routes', r.id); }

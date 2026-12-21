@@ -5,7 +5,7 @@ import { kv } from '../db.js';
 import { EX, MUSCLES, REGIONS, regionOf } from './data.js';
 import { program, sessionAt } from './programs.js';
 
-const DEF = () => ({ v: 1, routines: [], logs: [], body: [], custom: [], favs: [], prog: null, settings: { rest: 90, sound: true, vib: true, wake: true, rpe: false, bar: 20, plates: [25, 20, 15, 10, 5, 2.5, 1.25], equip: null, side: 'r', autoRest: true, prevFill: true } });
+const DEF = () => ({ v: 1, routines: [], logs: [], body: [], custom: [], favs: [], prog: null, settings: { rest: 90, sound: true, vib: true, wake: true, rpe: false, restNotif: false, loadPmc: true, bar: 20, plates: [25, 20, 15, 10, 5, 2.5, 1.25], equip: null, side: 'r', autoRest: true, prevFill: true } });
 export let G = DEF();
 let loaded = false;
 export async function load() {
@@ -18,6 +18,8 @@ let saveT = 0;
 export function save(now = false) { clearTimeout(saveT); const run = () => kv.set('gym', G); if (now) return run(); saveT = setTimeout(run, 250); }
 export const getActive = () => kv.get('gymActive', null);
 export const setActive = a => a ? kv.set('gymActive', a) : kv.del ? kv.del('gymActive') : kv.set('gymActive', null);
+// Gelöschte Einträge merken, damit der Abgleich sie auf anderen Geräten nicht zurückholt (l: Training, r: Routine, b: Körperwert, c: eigene Übung)
+export const forget = key => { G.gone = [...new Set([...(G.gone || []), key])].slice(-2000); };
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 export const ex = id => EX[id] || { id, n: 'Unbekannte Übung', m: [], s: [], eq: [], type: 'w', how: [] };
 export const muscleName = m => MUSCLES[m] || m;
@@ -80,7 +82,15 @@ export function suggest(id, dose) {
   const kg = Math.max(...work.map(s => +s.kg || 0)), top = work.filter(s => (+s.kg || 0) === kg);
   const allHi = d.hi && top.length >= d.sets && top.every(s => (+s.reps || 0) >= d.hi);
   if (e.type === 'r') { const r = Math.max(...work.map(s => +s.reps || 0)); return { ...base, kg: kg || '', reps: allHi ? r + 1 : (d.lo ? Math.max(d.lo, r) : r), why: allHi ? 'Alle Sätze geschafft – eine Wiederholung mehr' : '' }; }
+  // Wiederholungen im Tank (RIR, aus RPE umgerechnet) der Top-Sätze
+  const rirs = top.map(s => s.rir !== undefined && s.rir !== '' && s.rir != null ? +s.rir : s.rpe ? 10 - +s.rpe : null).filter(v => v != null), rirAvg = rirs.length ? rirs.reduce((a, b) => a + b, 0) / rirs.length : null;
+  if (allHi && kg && rirAvg != null && rirAvg >= 3) { const st = Math.min(stepOf(e) * 2, Math.max(stepOf(e), Math.round(kg * .1 / stepOf(e)) * stepOf(e))); return { ...base, kg: round(kg + st, stepOf(e) < 2 ? 1 : 1.25), reps: d.lo, why: `Alle Sätze locker geschafft (≈${Math.round(rirAvg)} im Tank) – +${fmtKg(st)} kg` }; }
   if (allHi && kg) return { ...base, kg: round(kg + stepOf(e), stepOf(e) < 2 ? 1 : 1.25), reps: d.lo, why: `Alle Sätze geschafft – +${fmtKg(stepOf(e))} kg` };
+  // Ziel deutlich verfehlt und nichts mehr im Tank: etwas leichter, sauber neu aufbauen
+  if (kg && d.lo && rirAvg != null && rirAvg <= .5 && top.every(s => (+s.reps || 0) < d.lo)) { const nk = Math.max(stepOf(e), round(kg * .92, stepOf(e))); return { ...base, kg: nk, reps: d.lo, why: `Letztes Mal zu schwer – ${fmtKg(nk)} kg und sauber wieder steigern` }; }
+  // Plateau: dreimal dasselbe Gewicht ohne mehr Wiederholungen
+  const h3 = history(id).slice(0, 3).map(x => { const w = x.sets.filter(s => s.t !== 'w'), k = Math.max(...w.map(s => +s.kg || 0)); return { k, r: Math.max(...w.filter(s => (+s.kg || 0) === k).map(s => +s.reps || 0)) }; });
+  if (kg && h3.length === 3 && h3.every(x => x.k === kg) && h3[0].r <= h3[2].r) { const nk = Math.max(stepOf(e), round(kg * .9, stepOf(e))); return { ...base, kg: nk, reps: d.hi || d.lo, why: `Plateau bei ${fmtKg(kg)} kg – mit ${fmtKg(nk)} kg und mehr Wiederholungen neu Anlauf nehmen` }; }
   return { ...base, kg: kg || '', reps: d.lo ? Math.min(d.hi, Math.max(d.lo, (Math.min(...top.map(s => +s.reps || 0)) || d.lo) + 1)) : '', why: kg ? 'Gleiches Gewicht, eine Wiederholung mehr' : '' };
 }
 // Hantelscheiben pro Seite

@@ -9,15 +9,19 @@ import * as C from '../gym/core.js';
 import { G, save, ex, fmtKg, fmtSec, uid } from '../gym/core.js';
 import { sheet, ask, thumb, exLine, muscLine, exRow, filterEx, catSeg, regSeg, pickExercises, showExercise, lineSvg, setTxt, phaseTag, equipOk } from '../gym/ui.js';
 import { startWorkout, openRun, closeRun, isOpen, platesSheet, platesHtml } from '../gym/run.js';
+import * as K from '../gym/coach.js';
+import { db } from '../db.js';
 
 const TABS = { today: 'gym', ex: 'gymex', plans: 'gymplans', log: 'gymlog', tools: 'gymtools' };
 const DAYS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 const wd = (d = new Date()) => (new Date(d).getDay() + 6) % 7;
+let rides = [], bike = null, bodyMode = 'rec';
 let host = null, sec = 'today', exState = { q: '', cat: 'all', region: '' }, logView = 'list', statEx = '', timer = null;
 
-export function leave() { closeRun(); stopTimer(); host = null; }
+export function leave() { host = null; closeRun(); stopTimer(); }
 export async function render(el, params = []) {
   host = el; sec = params[0] in TABS ? params[0] : 'today'; await C.load();
+  if (sec === 'today') await loadCoachData();
   if (sec === 'ex' && params[1] === 'reha') exState.cat = 'reha';
   el.innerHTML = `<div class="gym">${await runBanner()}<div data-body></div></div>`;
   el.onclick = onClick; el.oninput = onInput; el.onchange = onInput;
@@ -25,12 +29,18 @@ export async function render(el, params = []) {
   // Laufendes Training nach Neuladen direkt wieder öffnen
   if (sec === 'today' && (await C.getActive()) && sessionStorage.getItem('gymOpen') !== '0') openRun(refresh);
 }
+// Fahrten der letzten Tage und nächste Rad-Einheit aus dem Trainingsplan (für Erholung und Planungs-Tipps)
+async function loadCoachData() {
+  try { const since = new Date(Date.now() - 6 * 864e5).toISOString(); rides = (await db.all('rides')).filter(r => r.date >= since).map(r => ({ date: r.date, sum: { tss: r.sum?.tss || 0, dur: r.sum?.dur || 0 } })).sort((a, b) => b.date.localeCompare(a.date)); } catch (e) { rides = []; }
+  try { const P = await import('../plans.js'), W = await import('../workouts.js'); if (!P.plan.active) await P.loadPlan(); const w = P.nextWorkout();
+    bike = w ? { name: w.name, hard: (w.segs?.length ? W.stats(w).IF >= .85 : false) || /vo2|schwelle|threshold|sprint|anaerob|max/i.test(w.name) } : null; } catch (e) { bike = null; }
+}
 async function runBanner() {
   const a = await C.getActive(); if (!a) return '';
   const min = Math.round((Date.now() - new Date(a.start)) / 60000);
   return `<button class="gymbanner" data-resume><span class="gbpulse"></span><span><b>${esc(a.name)}</b><small>Training läuft seit ${min} min · tippen zum Fortsetzen</small></span><span>▶</span></button>`;
 }
-async function refresh() { if (!host) return; const b = host.querySelector('.gymbanner'); const nb = await runBanner(); if (b) b.outerHTML = nb || ''; else if (nb) host.querySelector('.gym').insertAdjacentHTML('afterbegin', nb); if (sec === 'today' || sec === 'log') draw(); }
+async function refresh() { if (!host?.querySelector('.gym')) return; const b = host.querySelector('.gymbanner'); const nb = await runBanner(); if (b) b.outerHTML = nb || ''; else if (nb) host.querySelector('.gym').insertAdjacentHTML('afterbegin', nb); if (sec === 'today' || sec === 'log') draw(); }
 async function draw() {
   const b = host?.querySelector('[data-body]'); if (!b) return;
   b.innerHTML = sec === 'today' ? today() : sec === 'ex' ? exercises() : sec === 'plans' ? plans() : sec === 'log' ? logPage() : tools();
@@ -59,9 +69,29 @@ function today() {
     <section class="card"><div class="row between"><h2>Diese Woche</h2><span class="small muted">${streak ? `🔥 ${streak} ${streak === 1 ? 'Woche' : 'Wochen'} in Folge` : ''}</span></div>
       <div class="gweek">${DAYS.map((d, i) => `<span class="${trained.has(i) ? 'on' : ''}${i === wd(now) ? ' now' : ''}"><small>${d}</small><i>${trained.has(i) ? '✓' : ''}</i></span>`).join('')}</div>
       <div class="gstats"><div><b class="num">${wlogs.length}</b><small>Trainings</small></div><div><b class="num">${wlogs.reduce((a, l) => a + C.workSets(l), 0)}</b><small>Sätze</small></div><div><b class="num">${fmtKg(Math.round(wlogs.reduce((a, l) => a + C.volume(l), 0) / 100) / 10)}</b><small>Tonnen</small></div><div><b class="num">${wlogs.reduce((a, l) => a + C.durMin(l), 0)}</b><small>Minuten</small></div></div></section>
-    <section class="card"><div class="row between"><h2>Muskeln · 7 Tage</h2><span class="small muted">Sätze, Ziel 10–20</span></div>${regionBars(reg)}</section>
+    ${coachCards(nx)}
+    ${bodyCard(reg)}
     ${recentPR.length ? `<section class="card"><h2>🏅 Neue Bestwerte</h2>${recentPR.map(t => `<div class="gprline">${esc(t)}</div>`).join('')}</section>` : ''}
     <section class="gquick"><button data-empty>⚡<span>Freies Training</span></button><button data-newroutine>➕<span>Routine bauen</span></button><a href="#/gymex">📚<span>Übungen</span></a><button data-bodyadd>⚖️<span>Gewicht eintragen</span></button><a href="#/gymtools">⏱️<span>Intervall-Timer</span></a><a href="#/gymex/reha">🩹<span>Schulter-Reha</span></a></section>`;
+}
+function coachCards(nx) {
+  const R = K.recovery(K.fatigue(rides)), dl = K.deloadAdvice();
+  const next = nx && !nx.done ? { name: nx.s.n, items: nx.s.items } : null, tip = K.planTip({ rides, bike, next, R });
+  const deload = dl.on ? `<section class="card gdeload"><div class="row between"><h2>🌿 Entlastungswoche</h2><small class="muted">noch ${dl.left} ${dl.left === 1 ? 'Tag' : 'Tage'}</small></div><p class="small">Alle Trainings aus Plänen und Routinen haben jetzt ein Drittel weniger Sätze und sind etwa 10 % leichter. So erholen sich Muskeln, Sehnen und Nerven – danach geht es stärker weiter.</p><button class="btn sm ghost" data-deload="0">Vorzeitig beenden</button></section>`
+    : dl.due ? `<section class="card gdeload"><h2>🌿 Zeit für eine Entlastungswoche</h2><p class="small">${esc(dl.why)}. Eine Woche mit weniger Sätzen und leichterem Gewicht beugt Plateaus und Überlastung vor.</p><div class="row"><button class="btn sm pri" data-deload="1">Entlastungswoche starten</button><button class="btn sm ghost" data-deload="later">Später</button></div></section>` : '';
+  const hideDl = sessionStorage.getItem('gymDlLater') === '1' && !dl.on;
+  return `${hideDl ? '' : deload}<section class="card gcoach"><div class="row between"><h2>🚴 Rad &amp; Kraft</h2><span class="gleg ${tip.legs < 50 ? 'bad' : tip.legs < 80 ? 'mid' : 'ok'}">🦵 ${tip.legs} %</span></div>
+    ${tip.tips.map(([k, t]) => `<p class="gtipl ${k}">${k === 'warn' ? '⚠️' : k === 'info' ? 'ℹ️' : '✅'} ${esc(t)}</p>`).join('')}
+    <p class="small muted">Beine erholt (aus Krafttraining${rides.length ? ' und deinen Fahrten' : ''})${tip.ride24 ? ` · Rad letzte 24 h: ${tip.ride24} TSS` : ''}${bike ? ` · nächste Rad-Einheit: ${esc(bike.name)}` : ''}</p></section>`;
+}
+function bodyCard(reg) {
+  const R = K.recovery(K.fatigue(rides)), V = K.muscleSets(7), vals = bodyMode === 'rec' ? R : V;
+  const low = K.MAP_MUSCLES.filter(m => R[m] < 80).sort((a, b) => R[a] - R[b]).slice(0, 4);
+  const legend = bodyMode === 'rec' ? `<div class="gbleg"><span><i style="background:#ef4458"></i>unter 50 %</span><span><i style="background:#f5c542"></i>50–80 %</span><span><i style="background:#4fd18b"></i>erholt</span></div>`
+    : `<div class="gbleg"><span><i style="background:rgba(255,106,61,.45)"></i>1–4</span><span><i style="background:#f5c542"></i>5–9</span><span><i style="background:#4fd18b"></i>10–20</span><span><i style="background:#ef4458"></i>über 20 Sätze</span></div>`;
+  return `<section class="card"><div class="row between"><h2>Muskeln</h2><div class="seg sm">${[['rec', 'Erholung'], ['vol', 'Sätze · 7 Tage']].map(([k, l]) => `<button aria-pressed="${bodyMode === k}" data-bmode="${k}">${l}</button>`).join('')}</div></div>
+    ${K.bodyMap(vals, bodyMode)}${legend}
+    ${bodyMode === 'rec' ? (low.length ? `<p class="small">Noch nicht ganz erholt: ${low.map(m => `<b>${esc(MUSCLES[m])}</b> ${R[m]} %`).join(' · ')}</p>` : '<p class="small">Alles erholt – freie Wahl! 💪</p>') : regionBars(reg)}</section>`;
 }
 function regionBars(reg) {
   return `<div class="gregs">${REGIONS.filter(r => r[0] !== 'mobility').map(([k, l, i]) => { const v = reg[k] || 0, w = Math.min(100, v / 20 * 100); return `<div class="greg"><span>${i} ${l}</span><div class="gregbar"><i style="width:${w}%" class="${v >= 10 ? 'ok' : v > 0 ? 'lo' : ''}"></i><em style="left:50%"></em></div><b class="num">${Math.round(v * 2) / 2}</b></div>`; }).join('')}</div>`;
@@ -165,7 +195,7 @@ function routineEditor(r0, tpl) {
     else if (e.target.closest('[data-rm]')) { r.items.splice(i, 1); drawEd(); }
     else if (e.target.closest('[data-addx]')) { const ids = await pickExercises(); if (ids?.length) { r.items.push(...ids.map(id => ({ ex: id, dose: ex(id).dose || '3×10', rest: ex(id).rest || G.settings.rest }))); drawEd(); } }
     else if (e.target.closest('[data-rsave]')) { if (!r.items.length) { toast('Bitte mindestens eine Übung hinzufügen'); return; } const j = G.routines.findIndex(x => x.id === r.id); if (j >= 0) G.routines[j] = r; else G.routines.push(r); save(); toast('Routine gespeichert'); S.close(); draw(); }
-    else if (e.target.closest('[data-rdel]')) { if (await ask('Routine löschen?', r.name, 'Löschen', true)) { G.routines = G.routines.filter(x => x.id !== r.id); save(); S.close(); draw(); } }
+    else if (e.target.closest('[data-rdel]')) { if (await ask('Routine löschen?', r.name, 'Löschen', true)) { G.routines = G.routines.filter(x => x.id !== r.id); C.forget('r:' + r.id); save(); S.close(); draw(); } }
     else if (e.target.closest('[data-rdup]')) { G.routines.push({ ...JSON.parse(JSON.stringify(r)), id: uid(), name: r.name + ' (Kopie)' }); save(); toast('Kopie angelegt'); S.close(); draw(); }
   });
 }
@@ -198,7 +228,7 @@ function logSheet(id) {
     <div class="row end gstick"><button class="btn danger ghost" data-ldel>Löschen</button><button class="btn" data-lroutine>Als Routine</button><button class="btn pri" data-lagain>Wiederholen</button></div>`, { cls: 'tall' });
   S.el.onclick = async e => {
     const xi = e.target.closest('[data-exinfo]'); if (xi) { showExercise(xi.dataset.exinfo); return; }
-    if (e.target.closest('[data-ldel]')) { if (await ask('Training löschen?', l.name, 'Löschen', true)) { G.logs = G.logs.filter(x => x.id !== id); save(); S.close(); draw(); } }
+    if (e.target.closest('[data-ldel]')) { if (await ask('Training löschen?', l.name, 'Löschen', true)) { G.logs = G.logs.filter(x => x.id !== id); C.forget('l:' + id); save(); S.close(); draw(); } }
     if (e.target.closest('[data-lagain]')) { S.close(); startWorkout(C.buildWorkout({ name: l.name, items: l.items.map(it => [it.ex, `${it.sets.filter(s => s.t !== 'w').length || it.sets.length}×${ex(it.ex).type === 't' ? (it.sets[0]?.sec || 30) + ' s' : it.sets.at(-1)?.reps || 10}`, it.rest]) }), refresh); }
     if (e.target.closest('[data-lroutine]')) { G.routines.push({ id: uid(), name: l.name, days: [], items: l.items.map(it => ({ ex: it.ex, dose: `${it.sets.filter(s => s.t !== 'w').length || it.sets.length}×${ex(it.ex).type === 't' ? (it.sets[0]?.sec || 30) + ' s' : it.sets.at(-1)?.reps || 10}`, rest: it.rest })) }); save(); toast('Als Routine gespeichert'); }
   };
@@ -271,7 +301,8 @@ function tools() {
     <section class="card"><h2>🔥 Aufwärmrechner</h2><label class="gfield">Arbeitsgewicht Langhantel (kg)<input class="ginput num" inputmode="decimal" data-wu value="100"></label><div data-wuout>${wuHtml(100)}</div></section>
     <section class="card"><h2>⚙️ Einstellungen</h2>
       <label class="gfield">Standard-Pause<select class="ginput" data-set="rest">${[45, 60, 90, 120, 150, 180].map(s => `<option value="${s}" ${st.rest === s ? 'selected' : ''}>${fmtSec(s)}</option>`).join('')}</select></label>
-      ${[['autoRest', 'Pausentimer nach jedem Satz automatisch starten'], ['sound', '🔊 Töne'], ['vib', '📳 Vibration'], ['wake', '☀️ Bildschirm während des Trainings anlassen'], ['rpe', 'RPE-Spalte (gefühlte Anstrengung 6–10) anzeigen']].map(([k, l]) => `<label class="check"><input type="checkbox" data-setb="${k}" ${st[k] ? 'checked' : ''}> ${l}</label>`).join('')}
+      ${[['autoRest', 'Pausentimer nach jedem Satz automatisch starten'], ['sound', '🔊 Töne'], ['vib', '📳 Vibration'], ['wake', '☀️ Bildschirm während des Trainings anlassen'], ['restNotif', '🔔 Pause im Sperrbildschirm anzeigen (Meldung mit Endzeit, Ton am Ende)'], ['loadPmc', '🚴 Krafttraining in Fitness und Form der Radfahrten einrechnen']].map(([k, l]) => `<label class="check"><input type="checkbox" data-setb="${k}" ${st[k] ? 'checked' : ''}> ${l}</label>`).join('')}
+      <label class="gfield">Anstrengung je Satz erfassen<select class="ginput" data-set="effort">${[['', 'Aus'], ['rir', 'RIR – Wiederholungen im Tank (empfohlen)'], ['rpe', 'RPE – gefühlte Anstrengung 6–10']].map(([v, l]) => `<option value="${v}" ${K.effMode() === v ? 'selected' : ''}>${l}</option>`).join('')}</select><small>Mit RIR oder RPE passt die App das Gewicht der nächsten Sätze und des nächsten Trainings automatisch an.</small></label>
       <label class="gfield">Langhantel-Stange (kg)<input class="ginput num" inputmode="decimal" data-set="bar" value="${st.bar}"></label>
       <div class="gfield">Verfügbare Scheiben (kg)<div class="gchips">${[25, 20, 15, 10, 5, 2.5, 2, 1.25, 1, 0.5].map(p => `<button class="gchipb${st.plates.includes(p) ? ' on' : ''}" data-plate="${p}">${fmtKg(p)}</button>`).join('')}</div></div>
       <div class="gfield">Meine Ausrüstung zuhause<div class="gchips">${Object.entries(EQUIP).filter(([k]) => !['none', 'machine', 'cable'].includes(k)).map(([k, [l, i]]) => `<button class="gchipb${have.includes(k) ? ' on' : ''}" data-equip="${k}">${i} ${l}</button>`).join('')}</div></div>
@@ -317,13 +348,15 @@ async function onClick(e) {
   if (q('[data-resume]')) { sessionStorage.removeItem('gymOpen'); openRun(refresh); return; }
   if (q('[data-exinfo]')) { const r = await showExercise(q('[data-exinfo]').dataset.exinfo); if (r === 'deleted') draw(); return; }
   if (q('[data-startnext]')) { startNext(); return; }
+  if (q('[data-bmode]')) { bodyMode = q('[data-bmode]').dataset.bmode; draw(); return; }
+  if (q('[data-deload]')) { const v = q('[data-deload]').dataset.deload; if (v === '1') { K.startDeload(); toast('🌿 Entlastungswoche gestartet'); } else if (v === '0') K.stopDeload(); else sessionStorage.setItem('gymDlLater', '1'); draw(); return; }
   if (q('[data-skipnext]')) { if (await ask('Einheit überspringen?', 'Der Plan springt zur nächsten Einheit.', 'Überspringen')) { G.prog.idx = (G.prog.idx || 0) + 1; save(); draw(); } return; }
   if (q('[data-empty]')) { startWorkout({ ...C.buildWorkout({ name: 'Freies Training', items: [] }) }, refresh); return; }
   if (q('[data-newroutine]')) { routineEditor(null); return; }
   if (q('[data-redit]')) { routineEditor(G.routines.find(r => r.id === q('[data-redit]').dataset.redit)); return; }
   if (q('[data-rstart]')) { startRoutine(q('[data-rstart]').dataset.rstart); return; }
   if (q('[data-bodyadd]')) { bodySheet(); return; }
-  if (q('[data-bdel]')) { G.body = G.body.filter(b => b.d !== q('[data-bdel]').dataset.bdel); save(); draw(); return; }
+  if (q('[data-bdel]')) { G.body = G.body.filter(b => b.d !== q('[data-bdel]').dataset.bdel); C.forget('b:' + q('[data-bdel]').dataset.bdel); save(); draw(); return; }
   if (q('[data-cat]')) { exState.cat = q('[data-cat]').dataset.cat; draw(); return; }
   if (q('[data-reg]')) { exState.region = q('[data-reg]').dataset.reg; draw(); return; }
   if (q('[data-newex]')) { newCustomEx(); return; }
@@ -350,8 +383,13 @@ async function onInput(e) {
   if (t.dataset.rm) { const kg = +host.querySelector('[data-rm="kg"]').value.replace(',', '.') || 0, r = +host.querySelector('[data-rm="reps"]').value || 0; host.querySelector('[data-rmout]').innerHTML = rmTable(kg, r); return; }
   if (t.dataset.pl) { const kg = +host.querySelector('[data-pl="kg"]').value.replace(',', '.') || 0, b = +host.querySelector('[data-pl="bar"]').value.replace(',', '.') || 0; host.querySelector('[data-plout]').innerHTML = platesHtml(kg, b); return; }
   if (t.dataset.wu != null) { host.querySelector('[data-wuout]').innerHTML = wuHtml(+t.value.replace(',', '.') || 0); return; }
-  if (t.dataset.set && e.type === 'change') { const k = t.dataset.set; G.settings[k] = k === 'side' ? t.value : +String(t.value).replace(',', '.') || G.settings[k]; save(); return; }
-  if (t.dataset.setb) { G.settings[t.dataset.setb] = t.checked; save(); return; }
+  if (t.dataset.set && e.type === 'change') { const k = t.dataset.set; G.settings[k] = k === 'side' || k === 'effort' ? t.value : +String(t.value).replace(',', '.') || G.settings[k]; save(); return; }
+  if (t.dataset.setb) {
+    const k = t.dataset.setb; G.settings[k] = t.checked; save();
+    if (k === 'restNotif' && t.checked) { const ok = 'Notification' in window && (Notification.permission === 'granted' || (await Notification.requestPermission()) === 'granted'); if (!ok) { G.settings.restNotif = false; t.checked = false; save(); toast('Mitteilungen sind für IndooRado blockiert – in den Browser- bzw. Handy-Einstellungen erlauben', 5000); } else toast('🔔 Pause erscheint jetzt im Sperrbildschirm'); }
+    if (k === 'loadPmc') import('../gym/load.js').then(m => m.syncLoads());
+    return;
+  }
   if (t.dataset.jsonin != null && t.files?.[0]) {
     try { const d = JSON.parse(await t.files[0].text()); if (d.format !== 'indoorado-gym') throw new Error('Keine Gym-Sicherung');
       if (!(await ask('Gym-Daten laden?', `${d.logs?.length || 0} Trainings und ${d.routines?.length || 0} Routinen. Vorhandene Einträge mit gleicher Kennung werden ersetzt.`, 'Laden'))) return;

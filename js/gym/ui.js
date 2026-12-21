@@ -108,7 +108,7 @@ export function showExercise(id, { onAdd } = {}) {
   S.el.onclick = ev => {
     if (ev.target.closest('[data-fav]')) { G.favs = fav() ? G.favs.filter(i => i !== id) : [...G.favs, id]; save(); ev.target.closest('[data-fav]').textContent = fav() ? '★ Favorit' : '☆ Favorit'; }
     if (ev.target.closest('[data-add]')) { onAdd(id); S.close(); }
-    if (ev.target.closest('[data-delx]')) { G.custom = G.custom.filter(c => c.id !== id); delete EX[id]; save(); toast('Übung gelöscht'); S.close('deleted'); }
+    if (ev.target.closest('[data-delx]')) { G.custom = G.custom.filter(c => c.id !== id); G.gone = [...new Set([...(G.gone || []), 'c:' + id])]; delete EX[id]; save(); toast('Übung gelöscht'); S.close('deleted'); }
   };
   return S.done;
 }
