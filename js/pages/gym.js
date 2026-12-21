@@ -50,7 +50,7 @@ function today() {
     const tot = totalSessions(nx.p), pc = Math.round(nx.idx / tot * 100);
     plan = `<section class="card gcardhi"><div class="row between"><small class="gkick">${nx.p.ico} ${esc(nx.p.n)} · Woche ${nx.week}/${totalWeeks(nx.p)}</small><small class="muted">${nx.idx}/${tot}</small></div>
       <div class="gpbar"><i style="width:${pc}%"></i></div><h2>Als Nächstes: ${esc(nx.s.n)}</h2>${nx.block.n ? `<p class="small muted">${esc(nx.block.n)}</p>` : ''}
-      <div class="gmini">${nx.s.items.map(([id, d]) => { const e = ex(id); return `<button class="gminirow" data-exinfo="${id}">${thumb(e)}<span>${exLine(e)}</span><small>${esc(d)}</small></button>`; }).join('')}</div>
+      <div class="gmini">${nx.s.items.map(([id, d]) => { const e = ex(id); return `<button class="gminirow" data-exinfo="${id}">${thumb(e)}<span class="gmn">${exLine(e)}</span><small>${esc(d)}</small></button>`; }).join('')}</div>
       <div class="row"><button class="btn pri big" data-startnext>▶ Training starten</button><button class="btn sm ghost" data-skipnext>Überspringen</button></div></section>`;
   } else plan = `<section class="card gcardhi"><h2>💪 Los geht’s</h2><p class="muted">Wähle einen fertigen Trainingsplan, baue eine eigene Routine oder starte einfach ein freies Training.</p><div class="row"><a class="btn pri" href="#/gymplans">Plan wählen</a><button class="btn" data-empty>Freies Training</button></div></section>`;
   return `<section class="pagehead"><div><h1>${hello}${profile.name && profile.name !== 'Fahrer' ? ', ' + esc(profile.name) : ''}!</h1><p class="muted">Dein Gym-Begleiter für Studio, Zuhause und Reha.</p></div></section>
@@ -123,7 +123,7 @@ function programSheet(id) {
   const S = sheet(`<div class="gphero"><span>${p.ico}</span><div><h2>${esc(p.n)}</h2><small>${p.perWeek}× pro Woche · ${totalWeeks(p)} Wochen · ${{ gym: 'Studio', home: 'Zuhause', reha: 'Reha' }[p.place]}</small></div></div>
     <p>${esc(p.desc)}</p>${p.reha ? `<p class="gwarn">⚠️ ${esc(REHA_INFO.important)}</p>` : ''}
     ${p.tips?.length ? `<ul class="gtips">${p.tips.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}
-    ${p.blocks.map(b => `${b.n ? `<h3 class="ggrp">${esc(b.n)}</h3>` : ''}${b.sessions.map(s => `<div class="gsess"><div class="row between"><b>${esc(s.n)}</b><button class="btn xs ghost" data-copy="${esc(s.n)}">Als Routine kopieren</button></div>${s.items.map(([eid, d]) => { const e = ex(eid); return `<button class="gminirow" data-exinfo="${eid}">${thumb(e)}<span>${exLine(e)}</span><small>${esc(d)}</small></button>`; }).join('')}</div>`).join('')}`).join('')}
+    ${p.blocks.map(b => `${b.n ? `<h3 class="ggrp">${esc(b.n)}</h3>` : ''}${b.sessions.map(s => `<div class="gsess"><div class="row between"><b>${esc(s.n)}</b><button class="btn xs ghost" data-copy="${esc(s.n)}">Als Routine kopieren</button></div>${s.items.map(([eid, d]) => { const e = ex(eid); return `<button class="gminirow" data-exinfo="${eid}">${thumb(e)}<span class="gmn">${exLine(e)}</span><small>${esc(d)}</small></button>`; }).join('')}</div>`).join('')}`).join('')}
     <div class="row end gstick">${act ? '<button class="btn" data-close>Schließen</button><button class="btn pri" data-go>Nächste Einheit starten</button>' : `<button class="btn" data-close>Schließen</button><button class="btn pri" data-pstart2>Plan starten</button>`}</div>`, { cls: 'tall' });
   S.el.onclick = async e => {
     const c = e.target.closest('[data-copy]'), xi = e.target.closest('[data-exinfo]');
@@ -193,7 +193,7 @@ function logSheet(id) {
   const S = sheet(`<h2>${esc(l.name)}</h2><p class="muted">${fmtDate(l.start)} · ${C.durMin(l)} min</p>
     <div class="gstats"><div><b class="num">${C.workSets(l)}</b><small>Sätze</small></div><div><b class="num">${fmtKg(Math.round(C.volume(l)))}</b><small>kg bewegt</small></div><div><b class="num">${l.items.length}</b><small>Übungen</small></div></div>
     ${l.prs?.length ? `<div class="gprs"><h3>🏅 Bestwerte</h3>${l.prs.map(t => `<div>${esc(t)}</div>`).join('')}</div>` : ''}
-    ${l.items.map(it => { const e = ex(it.ex); return `<div class="glogex"><button class="gminirow" data-exinfo="${it.ex}">${thumb(e)}<span>${exLine(e)}</span></button><div class="glsets">${it.sets.map((s, j) => `<span class="${s.t !== 'n' ? 'st-' + s.t : ''}">${j + 1}. ${setTxt(s, e)}${s.rpe ? ' @' + s.rpe : ''}</span>`).join('')}</div>${it.pain != null ? `<small>Schmerz: ${it.pain}/10</small>` : ''}${it.note ? `<small>📝 ${esc(it.note)}</small>` : ''}</div>`; }).join('')}
+    ${l.items.map(it => { const e = ex(it.ex); return `<div class="glogex"><button class="gminirow" data-exinfo="${it.ex}">${thumb(e)}<span class="gmn">${exLine(e)}</span></button><div class="glsets">${it.sets.map((s, j) => `<span class="${s.t !== 'n' ? 'st-' + s.t : ''}">${j + 1}. ${setTxt(s, e)}${s.rpe ? ' @' + s.rpe : ''}</span>`).join('')}</div>${it.pain != null ? `<small>Schmerz: ${it.pain}/10</small>` : ''}${it.note ? `<small>📝 ${esc(it.note)}</small>` : ''}</div>`; }).join('')}
     ${l.note ? `<p>📝 ${esc(l.note)}</p>` : ''}
     <div class="row end gstick"><button class="btn danger ghost" data-ldel>Löschen</button><button class="btn" data-lroutine>Als Routine</button><button class="btn pri" data-lagain>Wiederholen</button></div>`, { cls: 'tall' });
   S.el.onclick = async e => {

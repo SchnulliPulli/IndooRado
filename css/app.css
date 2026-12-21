@@ -2454,7 +2454,7 @@ body.is-admin[data-abuse]:not([data-abuse=""]) .admintab::after{content:'';posit
 @keyframes gpulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.7)}}
 .gmini{display:flex;flex-direction:column;gap:4px;margin:8px 0 12px}
 .gminirow{display:flex;align-items:center;gap:10px;background:none;border:0;padding:3px 0;text-align:left;color:var(--ink);width:100%}
-.gminirow span{flex:1;font-weight:500}.gminirow small{color:var(--soft);white-space:nowrap}
+.gminirow .gmn{flex:1;font-weight:500;line-height:1.25}.gminirow small{color:var(--soft);white-space:nowrap}
 .gthumb{flex:none;width:52px;height:42px;border-radius:9px;background:var(--panel2);display:grid;place-items:center;overflow:hidden;position:relative}
 .gthumb.img{background:#f4f6f9}.gthumb img{width:100%;height:100%;object-fit:contain}
 .gthumb.ico{font-size:22px}.gthumb .gfig{width:100%;height:100%}
@@ -2604,3 +2604,13 @@ html.ridelock, html.ridelock body { overscroll-behavior: none; }
 .duobar{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);display:flex;gap:8px;align-items:center;padding:6px 10px;border-radius:14px;background:rgba(8,12,20,.7);color:#fff;z-index:2}
 .duobar #duoT{font-size:20px;font-weight:800;min-width:70px;text-align:center}
 body.duoon #nav,body.duoon .topbar{visibility:hidden}
+
+/* Gym: einheitliche Vorschaubilder, Einstellungen untereinander, Timerfelder bündig */
+.gminirow{min-height:50px}.gminirow .gthumb{width:60px;height:46px}
+.gminirow .gnr{vertical-align:1px}
+.gym label.check{display:flex;align-items:center;gap:10px;padding:8px 0;font-size:15px;border-bottom:1px solid var(--line)}
+.gym label.check input{flex:none;width:20px;height:20px;accent-color:var(--acc)}
+.gtset{align-items:end}.gtset .gfield{justify-content:flex-end}
+@media(max-width:420px){.gtset{grid-template-columns:repeat(2,1fr)}}
+.gfeel{display:grid!important;grid-template-columns:repeat(5,1fr);gap:6px}.gfeel .gchipb{padding:6px 0;font-size:24px;text-align:center}
+.gcardhi>.row.between{flex-wrap:nowrap}.gcardhi>.row.between .gkick{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gcardhi>.row.between>small:last-child{flex:none}
