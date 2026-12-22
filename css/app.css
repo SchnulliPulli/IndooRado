@@ -2718,3 +2718,13 @@ input,textarea,[contenteditable],.selectable{-webkit-touch-callout:default}
 @media (max-width: 480px) { .gstats:has(> :nth-child(4):last-child) { grid-template-columns: repeat(4, 1fr); gap: 6px; } .gstats:has(> :nth-child(4):last-child) > div { padding: 9px 8px; } .grcf .btn.xs { min-height: 36px; } }
 .groutine + .row { margin-top: 12px; }
 @media (min-width: 701px) and (max-width: 1500px) { .wo-foot { gap: 4px; } .wo-foot #woTot { font-size: 11px; } .wo-foot span[title="Intensität"] { font-size: 0; } .wo-foot span[title="Intensität"] b { font-size: 11px; } .wo-foot span[title="Intensität"] b::after { content: "%"; } .wo-foot .btn.xs { min-width: 24px; padding: 2px 5px; } }
+/* Gym: Bewegungen abspielen (▶ im kleinen Bild, großer Abspieler in den Details) */
+.gplay { position: absolute; right: 0; bottom: 0; min-width: 24px; height: 24px; display: grid; place-items: center; font: 700 10px/1 system-ui, sans-serif; font-style: normal; color: #fff; background: rgba(20, 24, 28, .62); border-radius: 9px 0 9px 0; cursor: pointer; }
+.gplay::after { content: ''; position: absolute; inset: -12px 0 0 -14px; } .gthumb.play .gplay { background: var(--acc); }
+.gthumb.play > :not(.mv):not(.gplay) { display: none; } .gexcard .gplay { min-width: 34px; height: 34px; font-size: 13px; }
+.gthumb.big.img img { object-fit: contain; }
+.gpl { display: grid; grid-template-columns: 2fr 3fr; gap: 10px; align-items: stretch; } .gpl figure { margin: 0; min-width: 0; }
+.gplpic { display: flex; flex-direction: column; gap: 6px; border-radius: 14px; overflow: hidden; background: var(--panel2); justify-content: space-evenly; } .gplpic.one { background: #f4f6f9; justify-content: center; }
+.gplpic span { display: block; text-align: center; } .gplpic .gfig { width: min(100%, 150px); height: auto; display: block; margin: 0 auto; } .gplpic small { color: var(--soft); font-size: 12px; } .gplpic img { width: 100%; height: auto; display: block; }
+.gplstage { background: var(--panel2); border-radius: 14px 14px 0 0; cursor: pointer; } .gplstage .gfig { display: block; width: 100%; height: auto; max-height: 280px; }
+.gpctl { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 6px; background: var(--panel3); border-radius: 0 0 14px 14px; } .gpctl .btn { padding: 0; min-height: 38px; justify-content: center; } .gpctl .btn.on { box-shadow: inset 0 0 0 2px var(--acc); }

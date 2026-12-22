@@ -3,6 +3,7 @@
 // beim Beugen ihre Länge behalten. Koordinaten: x nach rechts, y nach oben, Boden bei y = 6, Figur schaut nach rechts.
 // Winkel in Grad: 0 = nach vorne (rechts), 90 = nach oben, -90 = nach unten, 180 = nach hinten.
 import { moreMoves, OWN } from './figmoves.js';
+import { rehaMoves } from './figreha.js';
 const TL = 26, UA = 14, FA = 13, TH = 18, SH = 18, LT = TH, LS = SH, HEAD = 5.5;
 const rad = d => d * Math.PI / 180;
 const pt = (p, a, l) => [p[0] + l * Math.cos(rad(a)), p[1] + l * Math.sin(rad(a))];
@@ -156,7 +157,7 @@ export const PAT = {
   hangraise: { k: [{ x: 60, y: 30, t: 92, W1: [62, 83], W2: [60, 83], eb: 'f', l1: -92, s1: -95, l2: -94, s2: -97 }, { x: 61, y: 32, t: 98, W1: [62, 83], W2: [60, 83], eb: 'f', l1: 15, s1: -80, l2: 13, s2: -82 }], p: PROP.bar(83) },
   twist: { k: [{ x: 58, y: 10, t: 125, A1: [82, 16], A2: [80, 16], kb: 'u', w1: [10, -10], w2: [9, -10] }, { x: 58, y: 10, t: 118, A1: [82, 16], A2: [80, 16], kb: 'u', w1: [3, -16], w2: [2, -16] }], g: 'medball' },
   deadbug: { k: [{ x: 56, y: 9.5, t: 180, a1: 92, f1: 92, a2: 88, f2: 88, l1: 90, s1: 0, l2: 88, s2: -2, ft1: 90, ft2: 90 }, { x: 56, y: 9.5, t: 180, a1: 170, f1: 172, a2: 88, f2: 88, l1: 90, s1: 0, l2: 8, s2: 6, ft1: 90, ft2: 90 }] },
-  birddog: { k: [quad(), quad({ a1: 178, f1: 178, l2: 2, s2: 2, ft2: -90 })] },
+  birddog: { k: [quad(), quad({ W1: undefined, a1: 178, f1: 178, l2: 2, s2: 2, ft2: -90 })] },
   mountain: { k: [plankHi({ A1: undefined, l1: -140, s1: -55 }), plankHi({ A2: undefined, l2: -140, s2: -55 })] },
   abwheel: { k: [{ x: 70, y: 25, t: 118, W1: [56, 10], W2: [54, 10], l1: -80, s1: 0, l2: -82, s2: 0, ft1: 0, ft2: 0 }, { x: 64, y: 14, t: 168, W1: [30, 10], W2: [28, 10], l1: -25, s1: 0, l2: -27, s2: 0, ft1: 0, ft2: 0 }], g: 'wheel' },
   pallof: { k: [stand({ w1: [7, -7], w2: [6, -7], eb: 'd', anchor: [110, 46] }), stand({ w1: [26, -6], w2: [25, -6], eb: 'd', anchor: [110, 46] })], p: PROP.wall(110) },
@@ -173,9 +174,10 @@ export const PAT = {
   catcow: { k: [quad({ hd: 30 }), quad({ hd: -50, y: 26 })] },
   child: { k: [{ x: 70, y: 13, t: 172, a1: 178, f1: 180, a2: 176, f2: 178, l1: -10, s1: -170, l2: -12, s2: -172, ft1: 0, ft2: 0, hd: -20 }, { x: 70, y: 13.5, t: 171, a1: 177, f1: 179, a2: 175, f2: 177, l1: -10, s1: -170, l2: -12, s2: -172, ft1: 0, ft2: 0, hd: -20 }] },
   quadst: { k: [stand({ A2: undefined, l2: -95, s2: 70, a2: -110, f2: -60 }), stand({ A2: undefined, l2: -105, s2: 75, a2: -115, f2: -60 })] },
-  tspine: { k: [quad(), quad({ a1: 92, f1: 92, hd: 40 })] },
+  tspine: { k: [quad(), quad({ W1: undefined, a1: 92, f1: 92, hd: 40 })] },
 };
 Object.assign(PAT, moreMoves({ PROP, stand, ly, floorSup, plankHi, plankLo, quad, hinge, squatLo, Y }));
+Object.assign(PAT, rehaMoves({ PROP, stand, floorSup, plankHi, quad, hinge, squatLo, Y }));
 // Bewegung einer Übung: eigene, wenn vorhanden, sonst das Muster aus der Übungsdatenbank
 export const patOf = e => OWN[e.id] || (PAT[e.id] ? e.id : e.pat);
 // Trainierte Körperteile einfärben: Muskel → Abschnitte der Figur (r Rumpf, o Oberarm, u Unterarm, s Oberschenkel, w Unterschenkel, h Hüfte)
