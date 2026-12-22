@@ -119,7 +119,7 @@ export async function render(el) {
     <div class="setup">
       <div>
         <h3 class="sub">Workout</h3>
-        <select id="woSel" class="inp"><option value="">Kein Workout, freie Fahrt</option>${planOpts()}${cats.map(c => `<optgroup label="${esc(c)}">${wos.filter(w => w.cat === c).map(w => `<option value="${esc(w.id)}" ${w.id === sel.workoutId ? 'selected' : ''}>${esc(w.name)} · ${fmtDur(wStats(w).dur)}</option>`).join('')}</optgroup>`).join('')}</select>
+        <select id="woSel" class="inp" aria-label="Workout"><option value="">Kein Workout, freie Fahrt</option>${planOpts()}${cats.map(c => `<optgroup label="${esc(c)}">${wos.filter(w => w.cat === c).map(w => `<option value="${esc(w.id)}" ${w.id === sel.workoutId ? 'selected' : ''}>${esc(w.name)} · ${fmtDur(wStats(w).dur)}</option>`).join('')}</optgroup>`).join('')}</select>
         <div class="wprev"><canvas id="woPrev"></canvas><div class="small muted" id="woInfo"></div></div>
         <div class="form" style="margin-top:14px">
           <label class="switch"><input type="checkbox" id="optNpc" ${sel.npcs !== false ? 'checked' : ''}><span></span> Mitfahrer auf der Strecke (Windschatten, Überholen)</label>
@@ -138,7 +138,7 @@ export async function render(el) {
     </div>
     <div class="row end" style="margin-top:14px"><a class="btn pri big" href="#/ride">${ICON.ride} Fahrt starten</a></div>
   </section></div>
-    <div class="hblk half" data-blk="week"><div class="card"><div class="row between"><h2>Diese Woche</h2><span class="row small"><a href="#/history/cal">📅 Kalender</a><a href="#/progress">Fortschritt</a></span></div>
+    <div class="hblk half" data-blk="week"><div class="card"><div class="row between"><h2>Diese Woche</h2><span class="row small hdlinks"><a href="#/history/cal">📅 Kalender</a><a href="#/progress">Fortschritt</a></span></div>
       ${weekCal(rides)}
       ${statTiles([[fmtKm(wkSum.d), 'km'], [fmtDur(wkSum.t), 'Fahrzeit'], [wkSum.tss, 'TSS'], [week.length, 'Fahrten'], [t.streak, 'Tage am Stück'], [Object.keys(progress.badges).length, 'Abzeichen']])}
     </div></div>

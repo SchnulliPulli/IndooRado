@@ -746,7 +746,7 @@ function buildMountains(w, R) {
       }
     }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals();
-    const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, fog: false, side: THREE.DoubleSide, depthWrite: false })); m.renderOrder = -5; return m;
+    const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, fog: false, side: THREE.DoubleSide })); m.renderOrder = -5; return m;
   };
   w.far.visible = false;
   w.farUltra = new THREE.Group(); w.farUltra.add(layer(4300, 1.2, .38, 3.1), layer(3300, .75, .18, 7.7)); w.farUltra.children[1].renderOrder = -4.5; w.scene.add(w.farUltra);
@@ -754,6 +754,7 @@ function buildMountains(w, R) {
 
 function updateExtras(P, st, dt, t, me) {
   const { R, w } = P, env = w.env || {}, night = env.time === 'night', dusk = env.time === 'evening', clear = !['cloudy', 'rain', 'storm', 'snow'].includes(env.weather) && env.weather !== 'fog';
+  if (w.farUltra) { const k = night ? .22 : 1; w.farK = w.farK == null ? k : w.farK + (k - w.farK) * Math.min(1, dt * .6); if (Math.abs((w.farKs ?? -1) - w.farK) > .002) { w.farKs = w.farK; for (const m of w.farUltra.children) m.material.color.setRGB(w.farK, w.farK + (1 - w.farK) * .03, w.farK + (1 - w.farK) * .1); } } // Berge nachts abdunkeln
   // Flugzeuge: fliegen über die Gegend, Kondensstreifen hinter den großen
   for (const p of P.planes) {
     p.t -= dt;

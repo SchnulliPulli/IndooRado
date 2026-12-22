@@ -350,7 +350,7 @@ async function renderAccount(el) {
   </section>
   <h2 class="accsec" id="accDiag">📶 Verbindung</h2>
   <section class="card form"><div class="row between"><h2>Verbindungstest</h2><button class="btn sm" id="dgGo">Test starten</button></div><p class="small muted">Prüft Schritt für Schritt Anmeldung, Profil, Zugang, Admin, Speicher und Live-Kanäle mit Dauer und genauer Fehlermeldung.</p><div id="dgOut" class="dglist small"></div></section>
-  <section class="card form" id="clCard"><div class="row between"><h2>📶 Verbindungsprotokoll</h2><span class="row"><select class="inp sm" id="clMin"><option value="10">10 min</option><option value="30" selected>30 min</option><option value="60">60 min</option><option value="120">2 h</option></select><button class="btn sm pri" id="clGo">Langzeittest starten</button></span></div>
+  <section class="card form" id="clCard"><div class="row between"><h2>📶 Verbindungsprotokoll</h2><span class="row"><select class="inp sm" id="clMin" aria-label="Dauer des Langzeittests"><option value="10">10 min</option><option value="30" selected>30 min</option><option value="60">60 min</option><option value="120">2 h</option></select><button class="btn sm pri" id="clGo">Langzeittest starten</button></span></div>
     <p class="small muted">Läuft immer im Hintergrund mit (auch während der Fahrt) und hält jeden Abriss mit Uhrzeit und Grund fest. Der Langzeittest fragt zusätzlich alle 10 Sekunden beim Server an und misst die Antwortzeit. Alles bleibt nur auf diesem Gerät.</p>
     <div class="kpis" id="clKpi"></div><div class="cllog" id="clLog"></div>
     <div class="row"><button class="btn sm" id="clCopy">📋 Protokoll kopieren</button><button class="btn sm ghost" id="clClear">Leeren</button></div></section>

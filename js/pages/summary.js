@@ -63,7 +63,7 @@ export async function render(el, [id], query) {
   const tile = (v, l) => [v, l];
   el.innerHTML = `
   ${isNew ? `<section class="celebrate card">
-      <div class="cel-xp"><b class="num">+${ride.xp}</b><span>XP</span></div>
+      <div class="cel-xp"><b class="num">+${ride.xp || 0}</b><span>XP</span></div>
       <div style="flex:1">${ride.lvAfter > ride.lvBefore ? `<div class="lvup">Level ${ride.lvAfter} erreicht!</div>` : ''}${levelBar()}
       ${ride.newBadges.length ? `<div class="badges-new">${ride.newBadges.map(b => { const B = BADGES.find(x => x.id === b); return `<span class="badge on">${ICON.trophy}${esc(B.name)}</span>`; }).join('')}</div>` : ''}
       ${ride.prs.length || ride.climbs.some(c => c.pr) ? `<div class="small" style="margin-top:6px">Neue Bestwerte: ${[...ride.prs.map(curveLabel), ...ride.climbs.filter(c => c.pr).map(c => c.name)].map(esc).join(', ')}</div>` : ''}
@@ -99,7 +99,7 @@ export async function render(el, [id], query) {
           ['Gesamtzeit', fmtDur(elapsed), elapsed > s.dur + 30 ? fmtDur(elapsed - s.dur) + ' Pause' : 'ohne Pause'],
           ...(ride.rideOns?.got || ride.overtakes ? [['Ride Ons', '👍 ' + (ride.rideOns?.got || 0), (ride.overtakes || 0) + ' überholt']] : []),
           ...(trophies ? [['Erfolge', '🏆 ' + trophies, 'Bestwerte und Abzeichen']] : []),
-          ...(!ride.imported ? [['XP', '+' + ride.xp, '']] : []),
+          ...(!ride.imported ? [['XP', '+' + (ride.xp || 0), '']] : []),
         ].map(([l, v, sub]) => `<div class="actcell"><span>${l}</span><b class="num">${v}</b>${sub ? `<small class="muted">${sub}</small>` : ''}</div>`).join('')}</div>
       </div>
       <div class="actmap"><canvas id="map"></canvas></div>
@@ -120,7 +120,7 @@ export async function render(el, [id], query) {
   <section class="grid2">
     <div class="card"><h2>Leistungskurve</h2><canvas id="curve" class="curvec"></canvas>
       <div class="legend small"><span><i style="background:#ff6a3d"></i>Diese Fahrt</span><span><i style="background:#94a1ad"></i>Bisherige Bestwerte</span></div>
-      <table class="tbl small"><tr>${CURVE.filter(k => s.curve[k]).map(k => `<th class="n">${curveLabel(k)}</th>`).join('')}</tr><tr>${CURVE.filter(k => s.curve[k]).map(k => `<td class="n ${ride.prs.includes(k) ? 'pr' : ''}">${s.curve[k]}</td>`).join('')}</tr></table></div>
+      <div class="scroll"><table class="tbl small"><tr>${CURVE.filter(k => s.curve[k]).map(k => `<th class="n">${curveLabel(k)}</th>`).join('')}</tr><tr>${CURVE.filter(k => s.curve[k]).map(k => `<td class="n ${ride.prs.includes(k) ? 'pr' : ''}">${s.curve[k]}</td>`).join('')}</tr></table></div></div>
   </section>
   <section class="grid2">
     <div class="card"><h2>Zeit in Leistungszonen</h2>${zoneBars(s.zones, ZONES, s.dur, z => z.n)}</div>

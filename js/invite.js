@@ -54,7 +54,7 @@ export function inviteCardHtml() {
     <div class="row invmail"><input class="inp" id="invMail" type="email" placeholder="E-Mail-Adresse" autocomplete="email" maxlength="200"><button class="btn pri" id="invSend">Einladen</button></div>
     <p class="small muted">Die Adresse geht nur an den Versanddienst für diese eine E-Mail; IndooRado speichert sie nicht (nur einen Prüfwert gegen doppelte Einladungen).</p>
     <h3 class="sub">Oder Link teilen</h3>
-    <div class="row invlink"><input class="inp" id="invLink" readonly value="…"><button class="btn" id="invCopy">📋 Kopieren</button></div>
+    <div class="row invlink"><input class="inp" id="invLink" aria-label="Einladungslink" readonly value="…"><button class="btn" id="invCopy">📋 Kopieren</button></div>
     <div class="row invshare"><button class="btn sm pri" data-sh="native" hidden>📤 Teilen …</button><button class="btn sm" data-sh="wa">WhatsApp</button><button class="btn sm" data-sh="tg">Telegram</button><button class="btn sm" data-sh="sig">Signal</button><button class="btn sm" data-sh="mail">E-Mail-Programm</button><button class="btn sm" data-sh="x">X</button><button class="btn sm" data-sh="fb">Facebook</button></div>
   </section>`;
 }

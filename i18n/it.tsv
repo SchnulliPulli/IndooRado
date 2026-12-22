@@ -1704,7 +1704,7 @@ Nachricht an die Admins …	Messaggio agli amministratori …
 Gesendet – die Admins melden sich	Inviato: gli amministratori ti risponderanno
 Die Antwort der Admins erscheint hier.	La risposta degli amministratori apparirà qui.
 💬 Nachrichten an die Admins	💬 Messaggi agli amministratori
-Links eine Unterhaltung wählen.	Scegli una conversazione a sinistra.
+Unterhaltung auswählen.	Scegli una conversazione.
 Antworten	Rispondi
 Stumm aufheben	Riattiva
 🔇 7 Tage stumm	🔇 Silenzia 7 giorni
@@ -3754,3 +3754,7 @@ Welche Dateien kann ich importieren?	Quali file posso importare?
 Zeitraum	Periodo
 Leuchtende Lichter (Bloom), weiche Schatten in Ecken und unter Bäumen, eigene Farbstimmung je Strecke, dunklere Bildränder und Tempolinien im Sprint. Nur auf Grafik „Hoch“ und „Ultra“; wirkt ab der nächsten Fahrt.	Luci brillanti (bloom), ombre morbide negli angoli e sotto gli alberi, atmosfera di colore per ogni percorso, bordi più scuri e linee di velocità nello sprint. Solo con grafica «Alta» e «Ultra»; attivo dalla prossima uscita.
 Echte Grashalme am Wegrand (ab Grafik „Hoch“), Wolkenschatten, Wind in Bäumen und Gras, Gegenlicht, Laub, Pollen und Staub, jubelnde Zuschauer am Gipfel, glänzende nasse Straße. Auf Grafik „Niedrig“ immer aus.	Veri fili d’erba a bordo strada (da grafica «Alta»), ombre delle nuvole, vento tra alberi ed erba, controluce, foglie, polline e polvere, spettatori esultanti in cima, strada bagnata lucida. Sempre disattivato con grafica «Bassa».
+Einladungslink	Link d’invito
+Rolle	Ruolo
+Seit	Dal
+Dauer des Langzeittests	Durata del test lungo

@@ -22,7 +22,7 @@ export function startTour(root = document, { onEnd, steps: list = STEPS, flag = 
   document.body.appendChild(box);
   let i = 0;
   const show = () => {
-    const st = steps[i], el = (st.near === false ? null : st.el.closest('.w, .hudw, .tbtn, .card')) || st.el, r = el.getBoundingClientRect(), pad = 6;
+    const st = steps[i], el = (st.near === false ? null : st.el.closest('.hbox.main, .w, .hudw, .tbtn, .card')) || st.el, r = el.getBoundingClientRect(), pad = 6;
     Object.assign(box.querySelector('.tour-hole').style, { left: r.left - pad + 'px', top: r.top - pad + 'px', width: r.width + pad * 2 + 'px', height: r.height + pad * 2 + 'px' });
     box.querySelector('.tour-t').textContent = st.t; box.querySelector('.tour-x').textContent = st.x; box.querySelector('.tour-n').textContent = `${i + 1} / ${steps.length}`;
     box.querySelector('[data-tour="next"]').textContent = i === steps.length - 1 ? last : 'Weiter';

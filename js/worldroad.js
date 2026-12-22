@@ -12,11 +12,15 @@ export function buildRoadFx(world) {
   const F = { puddles: [] };
   // Pfützen in der Fahrspur (immer da, bei Regen ohnehin mehr am Rand)
   if (EARTHLY(th) && (R.surface || 'asphalt') !== 'gym') {
-    const geo = new THREE.CircleGeometry(1, 22).rotateX(-Math.PI / 2), mat = new THREE.MeshPhongMaterial({ color: 0x9fb4c8, emissive: 0x4a5a6a, specular: 0xffffff, shininess: 220, transparent: true, opacity: .62, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 });
-    const rimMat = new THREE.MeshBasicMaterial({ color: 0x14181c, transparent: true, opacity: .35, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -5 }); F.mat = mat;
+    // Umriss unregelmäßig, Rand läuft weich aus (Alpha je Ecke) – sonst wirkt die Pfütze wie eine Betonscheibe
+    const mkGeo = (ph, grow) => { const N = 40, pos = [0, 0, 0], colr = [1, 1, 1, 1], ix = []; for (let r = 1; r <= 2; r++) for (let i = 0; i < N; i++) { const a = i / N * Math.PI * 2, k = (1 + .16 * Math.sin(a * 2 + ph) + .1 * Math.sin(a * 3 + ph * 2.3) + .06 * Math.sin(a * 5 + ph * 1.7)) * (r === 1 ? .8 : 1) * grow; pos.push(Math.cos(a) * k, 0, Math.sin(a) * k); colr.push(1, 1, 1, r === 1 ? .95 : 0); }
+      for (let i = 0; i < N; i++) { const j = (i + 1) % N, A = 1 + i, B = 1 + j, C = 1 + N + i, D = 1 + N + j; ix.push(0, B, A, A, B, D, A, D, C); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(colr, 4)); g.setAttribute('normal', new THREE.Float32BufferAttribute(pos.map((_, i) => i % 3 === 1 ? 1 : 0), 3)); g.setIndex(ix); return g; };
+    const geos = [0, 1.7, 3.1, 4.6].map(p => [mkGeo(p, 1), mkGeo(p, 1.12)]), mat = new THREE.MeshPhongMaterial({ vertexColors: true, color: 0x3a4854, emissive: 0x0c1014, specular: 0xffffff, shininess: 220, transparent: true, opacity: .62, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 });
+    const rimMat = new THREE.MeshBasicMaterial({ vertexColors: true, color: 0x14181c, transparent: true, opacity: .45, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -5 }); F.mat = mat;
     for (let d = 500 + q() * 300; d < R.total - 100; d += 420 + q() * 520) {
       if (R.tunnelAt?.(d, 10) || Math.abs(R.gradeAt(d)) > 7) continue;
-      const lat = .6 + q() * 1.6, h = R.headAt(d), m = new THREE.Mesh(geo, mat), rim = new THREE.Mesh(geo, rimMat); rim.scale.set(1.25, 1, 1.18); rim.position.y = -.004; m.add(rim); m.rotation.order = 'YXZ'; m.rotation.y = -h + q() * .5; m.rotation.x = Math.atan(R.gradeAt(d) / 100);
+      const lat = .6 + q() * 1.6, h = R.headAt(d), [ga, gb] = geos[F.puddles.length % 4], m = new THREE.Mesh(ga, mat), rim = new THREE.Mesh(gb, rimMat); rim.position.y = -.004; m.add(rim); m.rotation.order = 'YXZ'; m.rotation.y = -h + q() * .5; m.rotation.x = Math.atan(R.gradeAt(d) / 100);
       m.scale.set(.6 + q() * .5, 1, 1 + q() * 1.1); m.position.set(R.xAt(d) + Math.cos(h) * lat, R.eleAt(d) + .128, R.zAt(d) + Math.sin(h) * lat); m.renderOrder = 1; root.add(m); F.puddles.push({ d, lat, hit: false });
     }
   }
@@ -55,7 +59,7 @@ export function buildRoadFx(world) {
     dt = Math.min(dt || 0, .1); const dm = R.loop ? ((st.dist % R.total) + R.total) % R.total : st.dist, L = st.lat ?? 1.5;
     if (prev != null && dm > prev && dm - prev < 30) for (const p of F.puddles) if (prev < p.d && dm >= p.d && Math.abs(p.lat - L) < 1.3 && (st.v || 0) > 2.5 && !world.forks?.active?.(dm)) { splash(world.rider.root.position, st.v); world.onSet?.('splash', Math.min(1, st.v / 10)); }
     prev = dm;
-    if (F.mat && scene.fog && (F.tc = (F.tc || 0) - dt) <= 0) { F.tc = 1; F.mat.color.copy(scene.fog.color).lerp(new THREE.Color(0x2a3540), .45); F.mat.emissive.copy(scene.fog.color).multiplyScalar(.22); } // Himmel spiegeln
+    if (F.mat && scene.fog && (F.tc = (F.tc || 0) - dt) <= 0) { F.tc = 1; F.mat.color.copy(scene.fog.color).lerp(new THREE.Color(0x1c242c), .78); F.mat.emissive.copy(scene.fog.color).multiplyScalar(.07); } // Himmel spiegeln
     if (pts.visible) { sT += dt; for (let i = 0; i < N; i++) { pv[i * 3 + 1] -= 9.8 * dt; pp[i * 3] += pv[i * 3] * dt; pp[i * 3 + 1] += pv[i * 3 + 1] * dt; pp[i * 3 + 2] += pv[i * 3 + 2] * dt; } pg.attributes.position.needsUpdate = true; pts.material.opacity = Math.max(0, .9 - sT * 1.2); if (sT > .8) pts.visible = false; }
   };
   F.dispose = () => { scene.remove(root); root.traverse(o => { o.geometry?.dispose?.(); if (o.material && o.material !== world.vcMat) o.material.dispose?.(); }); };

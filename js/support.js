@@ -61,7 +61,7 @@ export async function userCard(box) {
 // Bereich in der Admin-Konsole
 export async function adminSection(box) {
   box.innerHTML = `<div class="row between"><h2>💬 Nachrichten an die Admins <span class="badge" id="supCnt" hidden></span></h2><button class="btn sm ghost" data-reload>↻</button></div>
-    <div class="supadm"><div class="suplist" id="supList"><div class="pageload"><div class="spinner"></div></div></div><div class="supthread" id="supThread"><p class="small muted">Links eine Unterhaltung wählen.</p></div></div>`;
+    <div class="supadm"><div class="suplist" id="supList"><div class="pageload"><div class="spinner"></div></div></div><div class="supthread" id="supThread"><p class="small muted">Unterhaltung auswählen.</p></div></div>`;
   const sb = await O.client(); let cur = null, rows = [];
   const list = box.querySelector('#supList'), th = box.querySelector('#supThread');
   const drawList = async () => {

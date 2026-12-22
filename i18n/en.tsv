@@ -2878,7 +2878,7 @@ Nachricht an die Admins …	Message to the admins …
 Gesendet – die Admins melden sich	Sent – the admins will get back to you
 Die Antwort der Admins erscheint hier.	The admins’ reply will appear here.
 💬 Nachrichten an die Admins	💬 Messages to the admins
-Links eine Unterhaltung wählen.	Choose a conversation on the left.
+Unterhaltung auswählen.	Choose a conversation.
 Stumm aufheben	Unmute
 🔇 7 Tage stumm	🔇 Mute 7 days
 🔇 Dauerhaft stumm	🔇 Mute permanently
@@ -5866,3 +5866,7 @@ Welche Dateien kann ich importieren?	Which files can I import?
 Zeitraum	Period
 Leuchtende Lichter (Bloom), weiche Schatten in Ecken und unter Bäumen, eigene Farbstimmung je Strecke, dunklere Bildränder und Tempolinien im Sprint. Nur auf Grafik „Hoch“ und „Ultra“; wirkt ab der nächsten Fahrt.	Glowing lights (bloom), soft shadows in corners and under trees, a colour mood for each route, darker edges and speed lines when sprinting. Only with “High” and “Ultra” graphics; takes effect from your next ride.
 Echte Grashalme am Wegrand (ab Grafik „Hoch“), Wolkenschatten, Wind in Bäumen und Gras, Gegenlicht, Laub, Pollen und Staub, jubelnde Zuschauer am Gipfel, glänzende nasse Straße. Auf Grafik „Niedrig“ immer aus.	Real blades of grass by the roadside (“High” graphics and up), cloud shadows, wind in trees and grass, backlight, leaves, pollen and dust, cheering spectators at the summit, shiny wet roads. Always off with “Low” graphics.
+Einladungslink	Invitation link
+Rolle	Role
+Seit	Since
+Dauer des Langzeittests	Duration of the long test

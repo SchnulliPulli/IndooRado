@@ -784,7 +784,7 @@ export class World {
       if (i < seg) { const b = i * 2; idx.push(b, b + 1, b + 2, b + 1, b + 3, b + 2); }
     }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(colr, 3)); g.setIndex(idx);
-    this.far = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, side: THREE.DoubleSide, depthWrite: false })); this.far.renderOrder = -5; this.scene.add(this.far);
+    this.far = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, side: THREE.DoubleSide })); this.far.renderOrder = -5; /* schreibt Tiefe, damit keine Sterne durch die Berge scheinen */ this.scene.add(this.far);
   }
   // Echtes Gelände in der Ferne: grobes Netz aus dem Höhenmodell (liegt etwas tiefer als die Nahkacheln)
   // Echte Gebäude (OpenStreetMap): Wände mit Fensterreihen, flache oder geneigte Dächer; je 600-m-Kachel eine Geometrie
@@ -1208,8 +1208,8 @@ export class World {
     if (fine === 'dawn' || fine === 'dusk') { this.darkK = .62; }
     this.stars.material.opacity = time === 'night' && !cloudy && !fog ? .9 : 0;
     for (const c of this.clouds) { c.material.opacity = cloudy ? .95 : time === 'night' ? .25 : .85; c.material.color.copy(cloudy ? col('#b9c0c8') : time === 'evening' ? col('#ffd2b0') : col('#ffffff')).multiplyScalar(time === 'night' ? .25 : 1); }
-    if (this.demFar) this.demFar.material.color.setScalar(time === 'night' ? .35 : 1);
-    this.far.material.color.setScalar(time === 'night' ? .38 : time === 'evening' || time === 'morning' ? .8 : 1);
+    if (this.demFar) { if (time === 'night') this.demFar.material.color.setRGB(.2, .23, .3); else this.demFar.material.color.setScalar(1); }
+    if (time === 'night') this.far.material.color.setRGB(.1, .125, .19); else this.far.material.color.setScalar(time === 'evening' || time === 'morning' ? .8 : 1);
     this.rain.visible = wet; this.snow.visible = snow; for (const m of [this.terrainMat, this.vegMat]) m?.emissive?.setHex(snow ? (time === 'night' ? 0x15181c : 0x4a5058) : 0); /* Schnee: Landschaft wie überzuckert */ if (this.puddles) { this.puddles.visible = wet; this.puddles.material.color.copy(hor).multiplyScalar(time === 'night' ? .25 : .32); } this.storm = storm ? (this.storm || { next: 4 + Math.random() * 6, flash: 0 }) : null;
     const rm = this.roadMeshes?.[0]?.material; if (rm?.specular) { rm.specular.setHex(wet && (this.route.surface || 'asphalt') === 'asphalt' ? 0x6a6a6a : 0x0b0b0b); rm.shininess = wet ? 80 : 20; }
     FX.U.clouds.value = time === 'night' || fog ? 0 : cloudy ? .6 : 1; FX.U.wind.value = wet ? 1.8 : cloudy ? 1.3 : 1;

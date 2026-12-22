@@ -8,6 +8,10 @@ import { program, totalSessions } from './programs.js';
 import { effMode, RIR_OPTS, autoAdjust, livePr, inDeload, applyDeload, gymTss, addWarmup, alternatives, hrKcal } from './coach.js';
 import { live, profile } from '../state.js';
 import { EQUIP } from './data.js';
+import { demo, devs } from '../ble.js';
+
+// Nur echter Puls: ohne Bluetooth (z. B. Safari) laufen Demo-Geräte mit – deren erfundener Puls gehört weder in die Anzeige noch ins Training
+const heartNow = () => demo.on && !(devs.hr && devs.hr !== 'demo') ? null : live.heart;
 
 let A = null, root = null, tick = 0, rest = null, tset = null, wake = null, onDone = null, saveT = 0;
 const persist = () => { clearTimeout(saveT); saveT = setTimeout(() => A && setActive(A), 300); };
@@ -60,7 +64,7 @@ function card(it, i) {
   const head = e.type === 't' ? '<span>Zeit</span>' : `${e.type === 'w' ? '<span>kg</span>' : '<span>+kg</span>'}<span>Wdh.</span>`;
   return `<section class="grcard${ssPrev ? ' ssin' : ''}${ssNext ? ' ssout' : ''}" data-i="${i}">
     ${ssPrev ? '' : it.ss ? '<div class="grss">Supersatz</div>' : ''}
-    <div class="grch"><button class="grthumb" data-info>${thumb(e)}</button><div class="grcn"><b data-info>${exLine(e)}</b><small>${esc(it.dose || '')}${it.rest ? ` · Pause ${fmtSec(it.rest)}` : ''}${it.tempo ? ` · Tempo ${esc(it.tempo)}` : ''}</small></div>${it.tempo ? `<button class="btn sm ghost${metro?.i === i ? ' on' : ''}" data-metro aria-label="Metronom">${metro?.i === i ? '⏸' : '🎵'}</button>` : ''}<button class="btn sm ghost" data-menu aria-label="Mehr">⋯</button></div>
+    <div class="grch"><button class="grthumb" data-info aria-label="Anleitung">${thumb(e)}</button><div class="grcn"><b data-info>${exLine(e)}</b><small>${esc(it.dose || '')}${it.rest ? ` · Pause ${fmtSec(it.rest)}` : ''}${it.tempo ? ` · Tempo ${esc(it.tempo)}` : ''}</small></div>${it.tempo ? `<button class="btn sm ghost${metro?.i === i ? ' on' : ''}" data-metro aria-label="Metronom">${metro?.i === i ? '⏸' : '🎵'}</button>` : ''}<button class="btn sm ghost" data-menu aria-label="Mehr">⋯</button></div>
     ${it.hint ? `<p class="grhint">📈 ${esc(it.hint)}</p>` : ''}${e.warn ? `<p class="gwarn sm">⚠️ ${esc(e.warn)}</p>` : ''}${G.exNotes?.[it.ex] && G.exNotes[it.ex] !== it.note ? `<p class="grnote pin">📌 ${esc(G.exNotes[it.ex])}</p>` : ''}${it.note ? `<p class="grnote">📝 ${esc(it.note)}</p>` : ''}${it.warm ? '<p class="grhint">🔥 Aufwärmen – locker, ohne Pause dazwischen</p>' : ''}
     <div class="grsets ${rpe ? 'rpe' : ''} t-${e.type}"><div class="grsh"><span>Satz</span><span>Vorher</span>${head}${eff === 'rir' ? '<span title="Wiederholungen im Tank">RIR</span>' : rpe ? '<span>RPE</span>' : ''}<span>✓</span></div>
     ${it.sets.map((s, j) => `<div class="grs${s.done ? ' done' : ''} st-${s.t}" data-j="${j}"><button class="grsn" data-type title="${TNAME[s.t]}">${setLabel(it, j)}</button><span class="grprev" data-prev>${prevOf(j)}</span>
@@ -79,7 +83,7 @@ function onTick() {
   if (!root || !A) return;
   const c = root.querySelector('[data-clock]'); if (c) c.textContent = fmtClock(elapsed());
   // Pulsgurt: Anzeige und alle 5 s ein Messwert
-  const hr = live.heart, hb = root.querySelector('[data-hr]'); if (hb) { hb.hidden = !hr; if (hr) hb.textContent = ` · ❤️ ${hr}`; }
+  const hr = heartNow(), hb = root.querySelector('[data-hr]'); if (hb) { hb.hidden = !hr; if (hr) hb.textContent = ` · ❤️ ${hr}`; }
   if (hr && (!A.hr?.length || Date.now() - A.hr.at(-1)[0] >= 5000)) { (A.hr ||= []).push([Date.now(), hr]); if (A.hr.length > 2400) A.hr.splice(0, 1); }
   circTick();
   const R = root.querySelector('[data-rest]'); const now = Date.now();

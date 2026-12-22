@@ -67,6 +67,7 @@ function gear(j, p, kind) {
   if (p.anchor) out.push(['line', W[0], p.anchor, p.lm ? 'bar' : p.cable ? 'cable' : 'band']);
   if (p.kneeband) out.push(['line', [j.K1[0] - 1, j.K1[1] + 1], p.kneeband, 'band']);
   if (p.legband) out.push(['line', j.K1, j.K2, 'band']);
+  if (p.belt) { out.push(['line', [j.H[0] + 3, j.H[1] - 2], [j.H[0] + 7, Math.max(9, j.H[1] - 17)], 'cable']); out.push(['circle', [j.H[0] + 7, Math.max(9, j.H[1] - 17)], 4.5, 'plate']); }
   if (p.stick) out.push(['line', [j.H[0] - 3, j.H[1] - 2], [j.Hd[0] - 6, j.Hd[1] + 5], 'bar']);
   if (p.sled) out.push(['line', [j.A1[0] - 4, j.A1[1] - 8], [j.A1[0] + 4, j.A1[1] + 8], 'bar']);
   return out;

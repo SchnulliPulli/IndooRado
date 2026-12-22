@@ -50,7 +50,8 @@ export function curveChart(canvas, series, labels) {
   const X = k => pad + (Math.log(k) - lx) / (rx - lx || 1) * (w - pad - 10 * d), Y = v => (h - bot) - v / mx * (h - bot - 8 * d);
   c.strokeStyle = 'rgba(255,255,255,.08)'; c.fillStyle = '#94a1ad'; c.font = FONT(d);
   for (let g = 0; g <= 4; g++) { const v = mx * g / 4, y = Y(v); c.beginPath(); c.moveTo(pad, y); c.lineTo(w, y); c.stroke(); c.fillText(Math.round(v), 4 * d, y + 4 * d); }
-  for (const k of keys) { const s = labels(k), tw = c.measureText(s).width; c.fillText(s, clamp(X(k) - tw / 2, pad, w - tw), h - 5 * d); }
+  // Beschriftung von hinten nach vorn: die längste Dauer steht immer da, was sich überlappen würde, entfällt
+  let free = w; for (const k of [...keys].reverse()) { const s = labels(k), tw = c.measureText(s).width, x = clamp(X(k) - tw / 2, pad, w - tw); if (x + tw > free) continue; c.fillText(s, x, h - 5 * d); free = x - 8 * d; }
   for (const s of series) {
     const ks = Object.keys(s.data).map(Number).sort((a, b) => a - b);
     c.strokeStyle = s.color; c.lineWidth = (s.width || 2) * d; c.setLineDash(s.dash ? [5 * d, 4 * d] : []);

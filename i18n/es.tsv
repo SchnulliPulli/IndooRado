@@ -1612,7 +1612,7 @@ Nachricht an die Admins …	Mensaje a los administradores …
 Gesendet – die Admins melden sich	Enviado: los administradores te responderán
 Die Antwort der Admins erscheint hier.	La respuesta de los administradores aparecerá aquí.
 💬 Nachrichten an die Admins	💬 Mensajes a los administradores
-Links eine Unterhaltung wählen.	Elige una conversación a la izquierda.
+Unterhaltung auswählen.	Elige una conversación.
 Antworten	Responder
 Stumm aufheben	Quitar silencio
 🔇 7 Tage stumm	🔇 Silenciar 7 días
@@ -3669,3 +3669,7 @@ Welche Dateien kann ich importieren?	¿Qué archivos puedo importar?
 Zeitraum	Periodo
 Leuchtende Lichter (Bloom), weiche Schatten in Ecken und unter Bäumen, eigene Farbstimmung je Strecke, dunklere Bildränder und Tempolinien im Sprint. Nur auf Grafik „Hoch“ und „Ultra“; wirkt ab der nächsten Fahrt.	Luces brillantes (bloom), sombras suaves en rincones y bajo los árboles, ambiente de color propio en cada ruta, bordes más oscuros y líneas de velocidad en el sprint. Solo con gráficos «Alto» y «Ultra»; se aplica desde la próxima salida.
 Echte Grashalme am Wegrand (ab Grafik „Hoch“), Wolkenschatten, Wind in Bäumen und Gras, Gegenlicht, Laub, Pollen und Staub, jubelnde Zuschauer am Gipfel, glänzende nasse Straße. Auf Grafik „Niedrig“ immer aus.	Briznas de hierba reales junto al camino (desde gráficos «Alto»), sombras de nubes, viento en árboles y hierba, contraluz, hojas, polen y polvo, público que anima en la cima, asfalto mojado brillante. Siempre desactivado con gráficos «Bajo».
+Einladungslink	Enlace de invitación
+Rolle	Rol
+Seit	Desde
+Dauer des Langzeittests	Duración de la prueba larga

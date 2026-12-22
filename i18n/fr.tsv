@@ -1695,7 +1695,7 @@ Nachricht an die Admins …	Message aux administrateurs …
 Gesendet – die Admins melden sich	Envoyé – les administrateurs te répondront
 Die Antwort der Admins erscheint hier.	La réponse des administrateurs apparaîtra ici.
 💬 Nachrichten an die Admins	💬 Messages aux administrateurs
-Links eine Unterhaltung wählen.	Choisis une conversation à gauche.
+Unterhaltung auswählen.	Choisis une conversation.
 Antworten	Répondre
 Stumm aufheben	Réactiver
 🔇 7 Tage stumm	🔇 Muet 7 jours
@@ -3747,3 +3747,7 @@ Welche Dateien kann ich importieren?	Quels fichiers puis-je importer ?
 Zeitraum	Période
 Leuchtende Lichter (Bloom), weiche Schatten in Ecken und unter Bäumen, eigene Farbstimmung je Strecke, dunklere Bildränder und Tempolinien im Sprint. Nur auf Grafik „Hoch“ und „Ultra“; wirkt ab der nächsten Fahrt.	Lumières éclatantes (bloom), ombres douces dans les coins et sous les arbres, ambiance de couleurs propre à chaque parcours, bords assombris et lignes de vitesse au sprint. Seulement en graphismes « Élevé » et « Ultra » ; actif dès la prochaine sortie.
 Echte Grashalme am Wegrand (ab Grafik „Hoch“), Wolkenschatten, Wind in Bäumen und Gras, Gegenlicht, Laub, Pollen und Staub, jubelnde Zuschauer am Gipfel, glänzende nasse Straße. Auf Grafik „Niedrig“ immer aus.	De vrais brins d’herbe au bord de la route (dès « Élevé »), ombres des nuages, vent dans les arbres et l’herbe, contre-jour, feuilles, pollen et poussière, spectateurs en liesse au sommet, route mouillée brillante. Toujours désactivé en graphismes « Bas ».
+Einladungslink	Lien d’invitation
+Rolle	Rôle
+Seit	Depuis
+Dauer des Langzeittests	Durée du test long

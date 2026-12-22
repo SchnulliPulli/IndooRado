@@ -2698,3 +2698,23 @@ input,textarea,[contenteditable],.selectable{-webkit-touch-callout:default}
 }
 #toasts{width:max-content;max-width:94vw}
 @media(max-width:560px){.pagehead>.row .btn:not(.sm){padding:9px 12px;font-size:14px}.pagehead>.row{gap:7px}}
+
+#adUsers .ulbl { display: none; }
+/* Admin-Nutzerliste am Handy: je Konto eine Karte statt seitlich scrollender Tabelle */
+@media (max-width: 700px) {
+  #adUsers, #adUsers tbody { display: block; width: 100%; }
+  #adUsers tr { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 12px 0; border-bottom: 1px solid var(--line, #ffffff1c); }
+  #adUsers tr:first-child { display: none; }
+  #adUsers td { display: block; padding: 0; border: 0; white-space: normal; }
+  #adUsers td:first-child { flex: 1 1 100%; font-weight: 600; } #adUsers td:first-child label { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; margin-right: 12px; font-weight: 400; }
+  #adUsers .uinfo { font-size: 13px; color: var(--soft); text-align: left; } #adUsers .ulbl { display: inline; }
+  #adUsers .actcell { flex: 1 1 100%; width: auto; } #adUsers .actcell .row { flex-wrap: wrap !important; justify-content: flex-start !important; gap: 8px; } #adUsers .actcell .btn { min-height: 36px; }
+}
+.hdlinks a { display: inline-flex; align-items: center; min-height: 32px; padding: 0 4px; }
+/* Zähler auf Orange: dunkle Schrift ist deutlich besser lesbar als weiße */
+.msgchip .mbadge, .msgbtn .mbadge, .cprow .cpbadge { color: #1d0d06; }
+.cltag { text-shadow: 0 0 2px #000a, 0 1px 2px #000a; } .cltag.sm { font-size: 11px; }
+.wo-foot { flex-wrap: nowrap; } .wo-foot #woTot { white-space: nowrap; font-size: 12px; } .wo-foot .row { flex-wrap: nowrap; }
+@media (max-width: 480px) { .gstats:has(> :nth-child(4):last-child) { grid-template-columns: repeat(4, 1fr); gap: 6px; } .gstats:has(> :nth-child(4):last-child) > div { padding: 9px 8px; } .grcf .btn.xs { min-height: 36px; } }
+.groutine + .row { margin-top: 12px; }
+@media (min-width: 701px) and (max-width: 1500px) { .wo-foot { gap: 4px; } .wo-foot #woTot { font-size: 11px; } .wo-foot span[title="Intensität"] { font-size: 0; } .wo-foot span[title="Intensität"] b { font-size: 11px; } .wo-foot span[title="Intensität"] b::after { content: "%"; } .wo-foot .btn.xs { min-width: 24px; padding: 2px 5px; } }
