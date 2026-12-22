@@ -21,6 +21,7 @@ jobs:
         with: { node-version: 22 }
       - run: bash tests/syntax.sh
       - run: node tests/ident.mjs
+      - run: node tests/gymfig.mjs
 
   browser:
     runs-on: ubuntu-latest
