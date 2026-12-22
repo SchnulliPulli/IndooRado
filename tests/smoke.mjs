@@ -8,6 +8,7 @@ const fails = [];
 const check = (ok, what) => { console.log((ok ? '✓ ' : '✗ ') + what); if (!ok) fails.push(what); };
 const b = await chromium.launch();
 for (const vp of [{ width: 1280, height: 800, n: 'Desktop' }, { width: 390, height: 844, n: 'Handy' }]) {
+  if (process.env.ONLY && process.env.ONLY !== vp.n) continue; // z. B. ONLY=Handy, um beide Hälften getrennt laufen zu lassen
   const p = await b.newPage({ viewport: vp }), errs = [];
   p.on('pageerror', e => errs.push(e.message));
   await p.addInitScript(() => { try { if (!localStorage.getItem('vvLang')) localStorage.setItem('vvLang', 'de'); } catch (e) { } }); // Sprachauswahl beim ersten Öffnen überspringen

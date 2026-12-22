@@ -24,7 +24,7 @@ const FMT = {
   volMaster: v => Math.round(v * 100) + ' %', volAmb: v => Math.round(v * 100) + ' %', volFx: v => Math.round(v * 100) + ' %', drinkEvery: v => v + ' min', shotEvery: v => v + ' min',
 };
 
-const sndRow = (k, l) => { const v = profile.snd?.[k] ?? 1; return `<div class="sndrow"><span>${l}</span><input type="range" min="0" max="1.5" step="0.05" value="${v}" data-snd="${k}"><b class="num" data-sv="${k}">${Math.round(v * 100)} %</b><button class="btn xs ghost" data-pv="${k}" title="Probehören">▶</button></div>`; };
+const sndRow = (k, l) => { const v = profile.snd?.[k] ?? 1; return `<div class="sndrow"><span>${l}</span><input type="range" min="0" max="1.5" step="0.05" value="${v}" data-snd="${k}" aria-label="${l}"><b class="num" data-sv="${k}">${Math.round(v * 100)} %</b><button class="btn xs ghost" data-pv="${k}" title="Probehören">▶</button></div>`; };
 
 export async function render(el, params = []) {
   const sec = params[0] === 'sound' ? 'sound' : 'view';
@@ -82,8 +82,8 @@ export async function render(el, params = []) {
       <div class="f">Akzentfarbe<div class="swatches" id="rsAcc">${ACCENTS.map(c => `<button style="background:${c}" data-c="${c}" aria-pressed="${(profile.hudAccent || '#ff6a3d') === c}" aria-label="Farbe ${c}"></button>`).join('')}<input type="color" id="rsAccC" value="${profile.hudAccent || '#ff6a3d'}" title="Eigene Farbe"></div></div>
       ${SEL('p', 'mapStyle', 'Karte (Minikarte und große Karte) bei echten Strecken', [['terrain', 'Gelände (gezeichnet, offline)'], ['osm', 'OpenStreetMap'], ['cyclosm', 'Radkarte (CyclOSM)'], ['topo', 'Topografisch (OpenTopoMap)']], 'terrain')}
       <p class="small muted">Echte Karten gibt es für importierte und geplante Strecken mit echtem Ort (GPX, Strava, Routenplaner). Strecken aus dem Routenplaner können eine eigene Einstellung haben (bei der Strecke änderbar). Nur mit Anmeldung und Einwilligung; die Kacheln kommen von OpenStreetMap-Servern.</p>
-      ${SW('p', 'post', 'Kino-Look', 'Leuchtende Lichter (Bloom), eigene Farbstimmung je Strecke, dunklere Bildränder und Tempolinien im Sprint. Nur auf Grafik „Hoch“ und „Ultra“; wirkt ab der nächsten Fahrt.')}
-      ${SW('p', 'living', 'Lebendige Welt', 'Wolkenschatten, Wind in Bäumen und Gras, Gegenlicht, Laub, Pollen und Staub, jubelnde Zuschauer am Gipfel, glänzende nasse Straße. Auf Grafik „Niedrig“ immer aus.')}
+      ${SW('p', 'post', 'Kino-Look', 'Leuchtende Lichter (Bloom), weiche Schatten in Ecken und unter Bäumen, eigene Farbstimmung je Strecke, dunklere Bildränder und Tempolinien im Sprint. Nur auf Grafik „Hoch“ und „Ultra“; wirkt ab der nächsten Fahrt.')}
+      ${SW('p', 'living', 'Lebendige Welt', 'Echte Grashalme am Wegrand (ab Grafik „Hoch“), Wolkenschatten, Wind in Bäumen und Gras, Gegenlicht, Laub, Pollen und Staub, jubelnde Zuschauer am Gipfel, glänzende nasse Straße. Auf Grafik „Niedrig“ immer aus.')}
       <details class="subfold"><summary>Weitere Anzeige-Optionen</summary><div class="subbody">
       ${RNG('p', 'hudOpacity', 'Deckkraft der Flächen', 0, 1, .05, hudOp, FMT.hudOpacity)}
       <div class="grid2 tight">

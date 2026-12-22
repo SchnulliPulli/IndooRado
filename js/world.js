@@ -4,6 +4,7 @@ import { vehicleGeos, CAR_KINDS } from './vehicles.js';
 import { rng, hash2, fbm, clamp, lerp, smooth } from './util.js';
 import * as FX from './worldfx.js';
 import { Post } from './worldpost.js';
+import { buildGrass, crown } from './worldgrass.js';
 import { buildVibe } from './worldvibe.js';
 import { buildRoadFx } from './worldroad.js';
 import { buildAtmos } from './worldatmos.js';
@@ -140,15 +141,14 @@ export function merge(geos) {
 // light: helle Krone und Stamm, damit Fantasiewelten sie beliebig einfärben können (Lollibäume, Korallen)
 function coniferGeo(light, whiteTrunk) {
   const parts = [colored(new THREE.CylinderGeometry(.18, .26, 2.4, 6).translate(0, 1.2, 0), whiteTrunk ? '#f4f4f4' : '#5b4030')];
-  [[3.6, 2.4, 1.6], [2.9, 2.6, 3.4], [2.1, 2.6, 5.1], [1.3, 2.2, 6.6]].forEach(([r, h, y], i) => parts.push(colored(new THREE.ConeGeometry(r, h, 8).translate(0, y + h / 2 - .6, 0), light ? (i % 2 ? '#e8e8e8' : '#d6d6d6') : i % 2 ? '#2f6a3a' : '#2a6034')));
+  [[3.6, 2.4, 1.6], [2.9, 2.6, 3.4], [2.1, 2.6, 5.1], [1.3, 2.2, 6.6]].forEach(([r, h, y], i) => parts.push(colored(new THREE.ConeGeometry(r, h, 8).translate(0, y + h / 2 - .6, 0), light ? (i % 2 ? '#e8e8e8' : '#d6d6d6') : ['#2c6238', '#33703f', '#3b7d47', '#46894f'][i])));
+  // Spitzen und Ränder der Äste etwas heller als die Innenseite
+  for (const g of parts.slice(1)) { const p = g.attributes.position, c = g.attributes.color; for (let i = 0; i < p.count; i++) { const e = Math.hypot(p.getX(i), p.getZ(i)), k = .8 + Math.min(.45, e * .16); c.setXYZ(i, Math.min(1, c.getX(i) * k), Math.min(1, c.getY(i) * k), Math.min(1, c.getZ(i) * k)); } }
   return merge(parts);
 }
 function leafyGeo(light, whiteTrunk) {
-  const crown = new THREE.IcosahedronGeometry(2.6, 1);
-  const p = crown.attributes.position; const r = rng(11);
-  for (let i = 0; i < p.count; i++) { const k = .85 + r() * .3; p.setXYZ(i, p.getX(i) * k, p.getY(i) * k * .9, p.getZ(i) * k); }
-  crown.computeVertexNormals();
-  return merge([colored(new THREE.CylinderGeometry(.22, .32, 3.4, 6).translate(0, 1.7, 0), whiteTrunk ? '#ffffff' : '#5d4433'), colored(crown.translate(0, 5, 0), light ? '#eeeeee' : '#4f8f3a'), colored(new THREE.IcosahedronGeometry(1.6, 0).translate(1.2, 4.2, .6), light ? '#dddddd' : '#5c9c42')]);
+  return merge([colored(new THREE.CylinderGeometry(.2, .34, 3.6, 6).translate(0, 1.8, 0), whiteTrunk ? '#ffffff' : '#6b5040'),
+    ...crown([[0, 5.1, 0, 2.35, 1], [1.45, 4.3, .7, 1.45, 1], [-1.3, 4.5, -.8, 1.5, 0], [.1, 6.5, -.3, 1.5, 0]], light ? '#eeeeee' : '#5a9c42')]);
 }
 function rockGeo() {
   const g = new THREE.DodecahedronGeometry(1, 0); const p = g.attributes.position; const r = rng(5);
@@ -169,7 +169,9 @@ function cactusGeo() {
     colored(new THREE.CylinderGeometry(.2, .2, 1, 8).rotateZ(Math.PI / 2).translate(.6, 1.9, 0), g), colored(new THREE.CylinderGeometry(.2, .2, 1.4, 8).translate(1.05, 2.6, 0), g), colored(new THREE.SphereGeometry(.2, 8, 6).translate(1.05, 3.3, 0), g),
     colored(new THREE.CylinderGeometry(.18, .18, .8, 8).rotateZ(Math.PI / 2).translate(-.5, 2.5, 0), g), colored(new THREE.CylinderGeometry(.18, .18, 1, 8).translate(-.85, 3, 0), g), colored(new THREE.SphereGeometry(.18, 8, 6).translate(-.85, 3.5, 0), g)]);
 }
-function tuftGeo() { return merge([colored(new THREE.ConeGeometry(.35, .9, 4).translate(0, .45, 0), '#5f9a46'), colored(new THREE.ConeGeometry(.25, .7, 4).translate(.3, .35, .2), '#6aa34c')]); }
+function tuftGeo() { // Staude aus schmalen, nach außen geneigten Halmen
+  return merge([0, 1, 2, 3, 4, 5, 6].map(i => { const a = i * 2.4, h = .55 + (i * 5 % 4) * .11, g = new THREE.ConeGeometry(.055, h, 3).translate(0, h / 2, 0); g.rotateZ(-.12 - (i % 3) * .16).rotateY(a); g.translate(Math.cos(a) * .09, 0, -Math.sin(a) * .09); return colored(g, ['#5f9a46', '#6aa34c', '#79ad52', '#568f40'][i % 4]); }));
+}
 
 /* ---------- Avatar ---------- */
 export const AV_DEFAULT = { pattern: 'plain', jersey2: '#ffffff', shorts: '#1b1e22', socks: '#f4f4f4', shoes: '#1b1e22', hair: '#3a2a1e', lens: '#20262c', helmetStyle: 'road', glasses: 'none', beard: false, ponytail: false, bottle: true, bottleColor: '#3fa7f5', extra: 'none', bike: 'road', head: 'human' };
@@ -436,6 +438,7 @@ export class World {
     if (this.living) { FX.cloudShadows(this.terrainMat); this.vegMat = new THREE.MeshLambertMaterial({ vertexColors: true }); FX.windSway(this.vegMat); }
     this.chunks = new Map(); this.queue = [];
     this.buildRoad(); this.buildInstances(); this.buildFar(); this.buildClouds(); this.buildProps(); this.buildTunnels();
+    if (this.living && (this.qKey === 'high' || this.qKey === 'ultra') && !opt.noPost && !route.theme.moon && !route.theme.noTufts) this.grass = buildGrass(this);
     if (this.living) { this.flare = FX.makeFlare(this.scene); this.parts = FX.makeParticles(this.scene, FX.particleKind(route.theme), this.qKey === 'ultra' ? 480 : this.qKey === 'high' ? 320 : 180); this.specs = FX.makeSpectators(this, route, this.vcMat); }
     if (route.realTerrain) { this.buildDemFar(); this.scene.fog.far = 7000; this.scene.fog.near = viewR * .6; }
     if (route.osm) this.buildOsm();
@@ -461,7 +464,7 @@ export class World {
     try { this.atmos = buildAtmos(this); } catch (e) { console.warn('Atmosphäre', e); }
     try { this.tv = buildDirector(this); } catch (e) { console.warn('TV-Regie', e); }
     // Nachbearbeitung (Bloom, Farbstimmung, Vignette, Sprint-Effekt) auf Hoch/Ultra, abschaltbar
-    if (Q.aa && this.qKey !== 'medium' && profile.post !== false && !opt.noPost) try { this.post = new Post(r, route.themeKey, { aa: Q.aa }); skyMat.uniforms.skyA.value = 0; } catch (e) { console.warn('Nachbearbeitung', e); this.post = null; }
+    if (Q.aa && this.qKey !== 'medium' && profile.post !== false && !opt.noPost) try { this.post = new Post(r, route.themeKey, { aa: Q.aa, ao: profile.ao !== false, aoN: this.qKey === 'ultra' ? 14 : 9 }); skyMat.uniforms.skyA.value = 0; } catch (e) { console.warn('Nachbearbeitung', e); this.post = null; }
     this.resize();
   }
   draw(dt = .016, sprint = 0) {
@@ -1187,7 +1190,7 @@ export class World {
       morning: { top: '#5b8fd0', hor: '#f6c9a0', sun: [.75, .16, -.4], sunC: 0xffc89a, sunI: 1.6, hemi: .8, expo: 1.0 },
       day: { top: null, hor: null, sun: [.45, .55, -.7], sunC: 0xfff1dc, sunI: 2.4, hemi: 1.15, expo: 1.05 },
       evening: { top: '#3b4e8a', hor: '#ff9a62', sun: [-.7, .12, -.5], sunC: 0xff9a5a, sunI: 1.5, hemi: .7, expo: .95 },
-      night: { top: '#0a1224', hor: '#26355a', sun: [-.3, .6, .5], sunC: 0xa9bcff, sunI: .42, hemi: .38, expo: 1.02 }, // Nacht etwas heller (Mondlicht)
+      night: { top: '#0a1224', hor: '#26355a', sun: [-.3, .6, .5], sunC: 0xa9bcff, sunI: .8, hemi: .85, expo: 1.12 }, // Nacht etwas heller (Mondlicht)
     }, T = T0[fine] || T0[time] || T0.day;
     const top = T.top ? col(T.top) : this.baseTheme.sky[0].clone(), hor = T.hor ? col(T.hor) : this.baseTheme.sky[1].clone();
     const storm = weather === 'storm', snow = weather === 'snow', grey = col(storm ? '#5d646e' : snow ? '#c9ced4' : '#9aa3ad'), wet = weather === 'rain' || storm, cloudy = weather === 'cloudy' || wet || snow, fog = weather === 'fog';
@@ -1351,6 +1354,9 @@ export class World {
     if (this.frameN % 90 === 0) {
       const max = Math.min(window.devicePixelRatio || 1, this.Q.pr), cur = this.renderer.getPixelRatio();
       let next = cur;
+      // erst die teuren Extras weglassen (weiche Schatten, dann das Grasfeld), bevor das Bild sehr unscharf wird
+      if (this.frameAvg > 24 && cur <= max - .29 && this.post?.aoK > 0) this.post.aoK = 0;
+      else if (this.frameAvg > 24 && cur <= max - .44 && this.grass) { this.scene.remove(this.grass.mesh); this.grass.mesh.geometry.dispose(); this.grass.mesh.material.dispose(); this.grass.mesh.dispose(); this.grass = null; }
       if (this.frameAvg > 24 && cur > .6) next = Math.max(.6, cur - .15);
       else if (this.frameAvg < 15 && cur < max) next = Math.min(max, cur + .1);
       if (next !== cur) { this.renderer.setPixelRatio(next); this.resize(); }
@@ -1383,6 +1389,7 @@ export class World {
     if (this.pickups) { const t = performance.now() / 1000; for (const p of this.pickups) if (p.visible) { p.position.y = p.userData.y + Math.sin(t * 2.2) * .15; p.userData.halo.rotation.y = t * 2; } }
     if (this.living) {
       const tt = performance.now() / 1000; FX.U.time.value = tt;
+      this.grass?.update(this.rider.root.position);
       FX.updateParticles(this.parts, this.camera, dt, st.v, this.rider.root.position.y);
       FX.updateSpectators(this.specs, R.loop ? ((d % R.total) + R.total) % R.total : d, tt, this.cheerK || 0);
       if (this.flare) FX.updateFlare(this.flare, this.camera, this.sunDir, this.env?.weather === 'clear' && this.env?.time !== 'night' && !R.tunnelAt(d, 25) && !this.photoHideFlare);

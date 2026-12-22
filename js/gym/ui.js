@@ -2,7 +2,7 @@
 import { esc, toast } from '../util.js';
 import { t, lang } from '../i18n.js';
 import { EX, EQUIP, REGIONS, RPARTS, HOME_DEFAULT, regionOf } from './data.js';
-import { figure } from './fig.js';
+import { figure, patOf } from './fig.js';
 import { G, save, ex, muscleName, history, bests, fmtKg, fmtSec, e1rm, isWork } from './core.js';
 
 // Blatt von unten (am Handy) bzw. Dialog in der Mitte; Rückgabe: { el, close, done }
@@ -26,7 +26,7 @@ export function ask(title, txt, ok = 'OK', danger = false) {
 export function thumb(e, { anim = false, big = false } = {}) {
   if (!e) return '<span class="gthumb"></span>';
   if (e.img) return `<span class="gthumb img${big ? ' big' : ''}"><img src="${e.img}" alt="" loading="lazy" decoding="async"></span>`;
-  if (e.pat) return `<span class="gthumb${big ? ' big' : ''}">${figure(e.pat, { still: !anim, frame: anim ? null : 1, gear: e.gear || undefined })}</span>`;
+  if (e.pat) return `<span class="gthumb${big ? ' big' : ''}">${figure(patOf(e), { muscles: e.m, still: !anim, frame: anim ? null : 1, gear: (patOf(e) === e.pat && e.gear) || undefined })}</span>`;
   return `<span class="gthumb ico${big ? ' big' : ''}">${EQUIP[e.eq?.[0]]?.[1] || '🏋️'}</span>`;
 }
 export const equipOk = (e, have = G.settings.equip || HOME_DEFAULT) => e.eq.every(q => q === 'none' || q === 'mat' || have.includes(q));

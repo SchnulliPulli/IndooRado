@@ -40,7 +40,7 @@ const PAGES = {
 const combo = (...parts) => async () => {
   const mods = await Promise.all(parts.map(([imp]) => imp()));
   return {
-    async render(el, params, q) { el.innerHTML = parts.map(() => '<div class="combo"></div>').join(''); const kids = [...el.children]; for (let i = 0; i < parts.length; i++) await mods[i].render(kids[i], parts[i][1] ?? params, q); },
+    async render(el, params, q) { el.innerHTML = parts.map(() => '<div class="combo"></div>').join(''); const kids = [...el.children]; for (let i = 0; i < parts.length; i++) { if (i && kids[0].querySelector('[data-gate]')) { kids[i].remove(); continue; } await mods[i].render(kids[i], parts[i][1] ?? params, q); } },
     leave() { for (const m of new Set(mods)) try { m.leave?.(); } catch (e) { } },
   };
 };

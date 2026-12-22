@@ -306,7 +306,7 @@ export const PROGRAMS = [
     tips: ['Typische Startgewichte: 12–16 kg für Frauen, 16–24 kg für Männer.'],
     blocks: [
       { weeks: 8, sessions: [
-        { n: 'Kettlebell A', items: [['swing', '5×15', 60], ['goblet', '4×10'], ['bottomsup', '3×6 pro Seite'], ['dbrow', '3×10 pro Seite'], ['windmill', '2×5 pro Seite']] },
+        { n: 'Kettlebell A', items: [['swing', '5×15', 60], ['goblet', '4×10'], ['bottomsup', '3×6 pro Seite'], ['kbrow', '3×10 pro Seite'], ['windmill', '2×5 pro Seite']] },
         { n: 'Kettlebell B', items: [['kbclean', '4×6 pro Seite'], ['tgu', '3×2 pro Seite'], ['revlunge', '3×8 pro Seite'], ['kbswing1', '3×10 pro Seite'], ['kbhalo', '2×8', 45]] },
         { n: 'Kettlebell Zirkel', items: [['swing', '4×20', 30], ['thruster', '4×10', 30], ['kbsnatch', '4×6 pro Seite'], ['carry', '4×40 s', 30], ['plank', '3×45 s', 30]] },
       ] },

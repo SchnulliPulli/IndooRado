@@ -13,7 +13,15 @@ export function cloudShadows(mat) {
   mat.onBeforeCompile = sh => {
     sh.uniforms.uTime = U.time; sh.uniforms.uClouds = U.clouds;
     sh.vertexShader = 'varying vec3 vWp;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vWp = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-    sh.fragmentShader = 'varying vec3 vWp;\nuniform float uTime;\nuniform float uClouds;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', `#include <opaque_fragment>
+    sh.fragmentShader = `varying vec3 vWp;\nuniform float uTime;\nuniform float uClouds;
+      float mH(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float mN(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return mix(mix(mH(i), mH(i+vec2(1.0,0.0)), f.x), mix(mH(i+vec2(0.0,1.0)), mH(i+vec2(1.0,1.0)), f.x), f.y); }
+` + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+      // Wiese lebendiger: große und kleine Flecken, trockenere Stellen leicht gelblich; Schnee und Fels bleiben ruhig
+      { float grn = clamp((max(vColor.r, vColor.g) / max(vColor.b, .01) - 1.15) * 1.6, 0.0, 1.0);
+        float a = mN(vWp.xz * .055), b = mN(vWp.xz * .31 + 7.0), d = mN(vWp.xz * 1.7);
+        diffuseColor.rgb *= mix(1.0, 1.3 * (.78 + .24 * a + .16 * b + .14 * d), grn);
+        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.22, 1.06, .72), grn * smoothstep(.5, .85, a * .6 + b * .4) * .8); }`).replace('#include <opaque_fragment>', `#include <opaque_fragment>
       vec2 cp = vWp.xz * 0.0045 + vec2(uTime * 0.018, uTime * 0.011);
       float c = sin(cp.x) * sin(cp.y * 1.3) + 0.55 * sin(cp.x * 2.3 + cp.y * 1.7 + 1.3) + 0.3 * sin(cp.y * 3.7 - cp.x * 1.1);
       gl_FragColor.rgb *= mix(1.0, 0.74, smoothstep(0.45, 0.95, c) * uClouds);`);

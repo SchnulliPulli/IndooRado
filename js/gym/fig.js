@@ -2,6 +2,7 @@
 // Eine Bewegung besteht aus 2–5 Schlüsselposen; dazwischen wird über die Gelenkwinkel interpoliert, damit Arme und Beine
 // beim Beugen ihre Länge behalten. Koordinaten: x nach rechts, y nach oben, Boden bei y = 6, Figur schaut nach rechts.
 // Winkel in Grad: 0 = nach vorne (rechts), 90 = nach oben, -90 = nach unten, 180 = nach hinten.
+import { moreMoves, OWN } from './figmoves.js';
 const TL = 26, UA = 14, FA = 13, TH = 18, SH = 18, HEAD = 5.5;
 const rad = d => d * Math.PI / 180;
 const pt = (p, a, l) => [p[0] + l * Math.cos(rad(a)), p[1] + l * Math.sin(rad(a))];
@@ -18,7 +19,8 @@ function ik(p, t, l1, l2, bend) {
 // Pose in Winkel auflösen (Hände/Füße als Ziele werden über die Kette in Winkel umgerechnet), damit die Interpolation stimmt
 const ST = { x: 60, y: 43, t: 90, a1: -88, f1: -88, a2: -92, f2: -92, l1: -88, s1: -90, l2: -92, s2: -90, hd: 0, tl: TL };
 function solve(p0) {
-  const p = { ...ST, ...p0 }, H = [p.x, p.y], S = pt(H, p.t, p.tl);
+  const p = { ...ST, hdx: 0, lean: 90, ...p0 }, H = [p.x, p.y], S = pt(H, p.t, p.tl);
+  if (p.front) { p.a2f ??= p.a1; p.f2f ??= p.f1; p.l2f ??= p.l1; p.s2f ??= p.s1; return p; }
   for (const i of [1, 2]) {
     const W = p['W' + i] || (p['w' + i] && [S[0] + p['w' + i][0], S[1] + p['w' + i][1]]);
     if (W) [p['a' + i], p['f' + i]] = ik(S, W, UA, FA, p['eb' + i] || p.eb || 'd');
@@ -31,17 +33,17 @@ function solve(p0) {
 function joints(p) {
   const H = [p.x, p.y];
   if (p.front) { // Vorderansicht: Arme und Beine spiegelbildlich
-    const S = pt(H, 90, p.tl), Sr = [S[0] + 7, S[1]], Sl = [S[0] - 7, S[1]], Hr = [H[0] + 4.5, H[1]], Hl = [H[0] - 4.5, H[1]];
+    const ln = p.lean ?? 90, S = pt(H, ln, p.tl), Sr = pt(S, ln - 90, 7), Sl = pt(S, ln + 90, 7), Hr = [H[0] + 4.5, H[1]], Hl = [H[0] - 4.5, H[1]];
     const Er = pt(Sr, p.a1, UA), Wr = pt(Er, p.f1, FA), El = pt(Sl, 180 - (p.a2f ?? p.a1), UA), Wl = pt(El, 180 - (p.f2f ?? p.f1), FA);
-    const Kr = pt(Hr, p.l1, TH), Ar = pt(Kr, p.s1, SH), Kl = pt(Hl, 180 - p.l1, TH), Al = pt(Kl, 180 - p.s1, SH);
-    return { H, S, Hd: pt(S, 90, HEAD + 2), seg: [[Hl, Hr], [Sl, Sr], [S, H], [Sr, Er], [Er, Wr], [Sl, El], [El, Wl], [Hr, Kr], [Kr, Ar], [Hl, Kl], [Kl, Al]], W1: Wr, W2: Wl, A1: Ar, A2: Al, far: [] };
+    const Kr = pt(Hr, p.l1, TH), Ar = pt(Kr, p.s1, SH), Kl = pt(Hl, 180 - (p.l2f ?? p.l1), TH), Al = pt(Kl, 180 - (p.s2f ?? p.s1), SH), Hd = pt(S, ln, HEAD + 2); Hd[0] += p.hdx || 0;
+    return { H, S, Hd, K1: Kr, K2: Kl, seg: [[Hl, Hr], [Sl, Sr], [S, H], [Sr, Er], [Er, Wr], [Sl, El], [El, Wl], [Hr, Kr], [Kr, Ar], [Hl, Kl], [Kl, Al]], W1: Wr, W2: Wl, A1: Ar, A2: Al, far: [] };
   }
-  const S = pt(H, p.t, p.tl), Hd = pt(S, p.t + p.hd, HEAD + 2);
+  const S = pt(H, p.t, p.tl), Hd = pt(S, p.t + p.hd, HEAD + 2); Hd[0] += p.hdx || 0;
   const E1 = pt(S, p.a1, UA), W1 = pt(E1, p.f1, FA), E2 = pt(S, p.a2, UA), W2 = pt(E2, p.f2, FA);
   const K1 = pt(H, p.l1, TH), A1 = pt(K1, p.s1, SH), K2 = pt(H, p.l2, TH), A2 = pt(K2, p.s2, SH);
   const T1 = pt(A1, p.ft1 ?? p.s1 + 90, 5), T2 = pt(A2, p.ft2 ?? p.s2 + 90, 5);
   // Reihenfolge: zuerst die hintere (blasse) Seite, dann Rumpf, dann die vordere Seite
-  return { H, S, Hd, seg: [[S, E2], [E2, W2], [H, K2], [K2, A2], [A2, T2], [S, H], [H, K1], [K1, A1], [A1, T1], [S, E1], [E1, W1]], far: [0, 1, 2, 3, 4], W1, W2, A1, A2 };
+  return { H, S, Hd, seg: [[S, E2], [E2, W2], [H, K2], [K2, A2], [A2, T2], [S, H], [H, K1], [K1, A1], [A1, T1], [S, E1], [E1, W1]], far: [0, 1, 2, 3, 4], W1, W2, A1, A2, K1, K2 };
 }
 const lerpP = (a, b, k) => { const o = { ...b }; for (const key in a) if (typeof a[key] === 'number' && typeof b[key] === 'number') o[key] = a[key] + (b[key] - a[key]) * k; return o; };
 const ease = k => k * k * (3 - 2 * k);
@@ -58,7 +60,14 @@ function gear(j, p, kind) {
   else if (kind === 'kb') out.push(['circle', [W[0][0], W[0][1] - 4], 4.2, 'plate']);
   else if (kind === 'medball') out.push(['circle', [(W[0][0] + W[1][0]) / 2, (W[0][1] + W[1][1]) / 2], 4.5, 'ball']);
   else if (kind === 'wheel') out.push(['circle', [W[0][0], W[0][1] - 3], 3.5, 'plate']);
-  if (p.anchor) out.push(['line', W[0], p.anchor, p.cable ? 'cable' : 'band']);
+  else if (kind === 'kbup') out.push(['circle', [W[0][0], W[0][1] + 4.5], 4.2, 'plate']);
+  else if (kind === 'pband') out.push(['line', W[0], W[1], 'band']);
+  else if (kind === 'mball' && p.bx != null) out.push(['circle', [p.bx, p.by], 5, 'ball']);
+  else if (kind === 'pez' && p.bx != null) out.push(['circle', [p.bx, p.by], 9, 'pez']);
+  if (p.anchor) out.push(['line', W[0], p.anchor, p.lm ? 'bar' : p.cable ? 'cable' : 'band']);
+  if (p.kneeband) out.push(['line', [j.K1[0] - 1, j.K1[1] + 1], p.kneeband, 'band']);
+  if (p.legband) out.push(['line', j.K1, j.K2, 'band']);
+  if (p.stick) out.push(['line', [j.H[0] - 3, j.H[1] - 2], [j.Hd[0] - 6, j.Hd[1] + 5], 'bar']);
   if (p.sled) out.push(['line', [j.A1[0] - 4, j.A1[1] - 8], [j.A1[0] + 4, j.A1[1] + 8], 'bar']);
   return out;
 }
@@ -92,7 +101,7 @@ export const PAT = {
   lunge: { k: [stand(), { x: 57, y: 25, t: 90, A1: [76, 7], A2: [38, 9], kb2: 'd', ft2: -150 }], g: 'db' },
   splitsquat: { k: [{ x: 58, y: 40, t: 88, A1: [73, 7], A2: [36, 24], kb2: 'd', ft2: 180 }, { x: 55, y: 26, t: 80, A1: [73, 7], A2: [36, 24], kb2: 'd', ft2: 180 }], g: 'db', p: PROP.box(22, 18, 15) },
   stepup: { k: [{ x: 60, y: 38, t: 92, A1: [76, 23], A2: [56, 7] }, { x: 72, y: 56, t: 90, A1: [76, 23], A2: [66, 26], kb2: 'f' }], g: 'db', p: PROP.box(64, 26, 16) },
-  legext: { k: [{ x: 46, y: 28, t: 98, l1: 0, s1: -92, l2: 2, s2: -94, a1: -70, f1: -60, a2: -72, f2: -62 }, { x: 46, y: 28, t: 98, l1: 0, s1: -8, l2: 2, s2: -10, a1: -70, f1: -60, a2: -72, f2: -62 }], p: PROP.seat(46, 26, '-6 26') },
+  legext: { k: [{ x: 46, y: 28, t: 98, l1: 0, s1: -92, l2: 2, s2: -94, a1: -70, f1: -60, a2: -72, f2: -62 }, { x: 46, y: 28, t: 98, l1: 0, s1: -8, l2: 2, s2: -10, a1: -70, f1: -60, a2: -72, f2: -62 }], p: PROP.seat(46, 26, '-6 -26') },
   legcurl: { k: [{ x: 56, y: 26, t: 180, l1: -2, s1: 0, l2: 0, s2: 2, a1: 180, f1: -90, a2: 182, f2: -92 }, { x: 56, y: 26, t: 180, l1: -2, s1: 105, l2: 0, s2: 107, a1: 180, f1: -90, a2: 182, f2: -92 }], p: PROP.bench(22, 60, 18) },
   hipthrust: { k: [{ x: 50, y: 12, t: 158, A1: [72, 7], A2: [70, 7], kb: 'u', w1: [12, -3], w2: [12, -3] }, { x: 52, y: 25, t: 178, A1: [72, 7], A2: [70, 7], kb: 'u', w1: [26, -1], w2: [26, -1] }], g: 'bb', p: PROP.bench(14, 20, 14) },
   bridge: { k: [floorSup({ a1: 0, f1: 0, a2: 0, f2: 0 }), floorSup({ y: 21, t: 158, a1: -10, f1: -5, a2: -10, f2: -5 })] },
@@ -161,8 +170,14 @@ export const PAT = {
   quadst: { k: [stand({ A2: undefined, l2: -95, s2: 70, a2: -110, f2: -60 }), stand({ A2: undefined, l2: -105, s2: 75, a2: -115, f2: -60 })] },
   tspine: { k: [quad(), quad({ a1: 92, f1: 92, hd: 40 })] },
 };
+Object.assign(PAT, moreMoves({ PROP, stand, ly, floorSup, plankHi, plankLo, quad, hinge, squatLo, Y }));
+// Bewegung einer Übung: eigene, wenn vorhanden, sonst das Muster aus der Übungsdatenbank
+export const patOf = e => OWN[e.id] || (PAT[e.id] ? e.id : e.pat);
+// Trainierte Körperteile einfärben: Muskel → Abschnitte der Figur (r Rumpf, o Oberarm, u Unterarm, s Oberschenkel, w Unterschenkel, h Hüfte)
+const HIT = { chest: 'r', lats: 'r', upperback: 'r', traps: 'r', scapula: 'r', lowerback: 'r', abs: 'r', obliques: 'r', shoulders: 'o', reardelts: 'o', rotator: 'o', biceps: 'o', triceps: 'o', forearms: 'u', glutes: 's', quads: 's', hams: 's', adductors: 's', hipflex: 's', calves: 'w' };
+const PART_S = ['o', 'u', 's', 'w', '', 'r', 's', 'w', '', 'o', 'u'], PART_F = ['', '', 'r', 'o', 'u', 'o', 'u', 's', 'w', 's', 'w'];
 // Animation erzeugen: interpolierte Bilder als SMIL-Werteliste
-export function figure(pat, { size = 0, cls = '', still = false, gear: gOver, frame = null } = {}) {
+export function figure(pat, { size = 0, cls = '', still = false, gear: gOver, frame = null, muscles = [] } = {}) {
   const P = PAT[pat]; if (!P) return '';
   let keys = P.k.map(solve); if (frame != null) { keys = [keys[frame % keys.length], keys[frame % keys.length]]; still = true; }
   const N = 14, frames = [];
@@ -177,7 +192,8 @@ export function figure(pat, { size = 0, cls = '', still = false, gear: gOver, fr
   const circ = (cl, get, r) => { const v = J.map(get); const cx = v.map(s => X(s[0])), cy = v.map(s => Y(s[1])); return `<circle class="${cl}" r="${r}" ${at('cx', cx)} ${at('cy', cy)}>${an('cx', cx)}${an('cy', cy)}</circle>`; };
   let body = '';
   const J0 = J[0], nseg = J0.seg.length;
-  for (let i = 0; i < nseg; i++) body += line(J0.far.includes(i) ? 'fs far' : 'fs', j => j.seg[i]);
+  const hit = new Set(muscles.map(m => HIT[m])), part = P.k[0].front ? PART_F : PART_S;
+  for (let i = 0; i < nseg; i++) body += line(`fs${J0.far.includes(i) ? ' far' : ''} q${part[i] || 'x'}${part[i] && hit.has(part[i]) ? ' hit' : ''}`, j => j.seg[i]);
   body += circ('fh', j => j.Hd, HEAD);
   // Geräte: Anzahl je Bild gleich, daher Index für Index animieren
   const G = frames.map((p, i) => gear(J[i], p, kind));
@@ -186,6 +202,11 @@ export function figure(pat, { size = 0, cls = '', still = false, gear: gOver, fr
     if (g[0] === 'line') { const v = G.map(x => [x[gi][1], x[gi][2]]); const x1 = v.map(s => X(s[0][0])), y1 = v.map(s => Y(s[0][1])), x2 = v.map(s => X(s[1][0])), y2 = v.map(s => Y(s[1][1])); geo += `<line class="g-${g[3]}" ${at('x1', x1)} ${at('y1', y1)} ${at('x2', x2)} ${at('y2', y2)}>${an('x1', x1)}${an('y1', y1)}${an('x2', x2)}${an('y2', y2)}</line>`; }
     else { const v = G.map(x => x[gi][1]); const cx = v.map(s => X(s[0])), cy = v.map(s => Y(s[1])); geo += `<circle class="g-${g[3]}" r="${g[2]}" ${at('cx', cx)} ${at('cy', cy)}>${an('cx', cx)}${an('cy', cy)}</circle>`; }
   });
-  const sz = size ? ` width="${size}" height="${Math.round(size * .82)}"` : '';
-  return `<svg class="gfig ${cls}" viewBox="0 -8 120 98"${sz} aria-hidden="true"><path d="M4 ${Y(6) + 1.5}H116" class="pg"/>${P.p || ''}${body}${geo}</svg>`;
+  const sz = size ? ` width="${size}" height="${Math.round(size * .875)}"` : '';
+  // Ausschnitt passend zur Bewegung: liegende Übungen werden größer gezeigt statt klein unter viel leerem Raum
+  let x0 = 999, x1 = -999, y0 = 999; const see = (x, y, r = 3) => { x0 = Math.min(x0, x - r); x1 = Math.max(x1, x + r); y0 = Math.min(y0, Y(y) - r); };
+  for (const p of P.k.map(solve)) { const j = joints(p); j.seg.forEach(s => s.forEach(q => see(q[0], q[1]))); see(j.Hd[0], j.Hd[1], HEAD + 2); gear(j, p, kind).forEach(g => { see(g[1][0], g[1][1], g[0] === 'circle' ? g[2] + 1 : 2); if (g[0] === 'line') see(g[2][0], g[2][1], 2); }); }
+  x0 = Math.max(0, x0 - 3); x1 = Math.min(120, x1 + 3); y0 = Math.max(-15, y0 - 3);
+  const vw = Math.min(120, Math.max(76, x1 - x0, (90 - y0) * 120 / 105)), vh = vw * 105 / 120, vx = Math.max(0, Math.min(120 - vw, (x0 + x1 - vw) / 2));
+  return `<svg class="gfig ${cls}" viewBox="${vx.toFixed(1)} ${(90 - vh).toFixed(1)} ${vw.toFixed(1)} ${vh.toFixed(1)}"${sz} aria-hidden="true"><path d="M4 ${Y(6) + 1.5}H116" class="pg"/>${P.p || ''}${body}${geo}</svg>`;
 }
