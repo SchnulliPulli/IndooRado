@@ -119,7 +119,17 @@ function nav() {
     } else { lb.className = 'btn sm loginbtn'; lb.title = 'Anmelden oder registrieren'; lb.href = '#/account'; lb.removeAttribute('role'); lb.innerHTML = ICON.profile + '<span>Anmelden</span>'; }
   };
   // Gym-Begleiter nur für Admins und vom Admin freigeschaltete Konten (Profilfeld „gym“)
-  const gymUpd = async () => { const O = await import('./online/client.js'); const p = O.loggedIn() ? O.online.profile : null; document.documentElement.classList.toggle('gymok', !!p && (p.role === 'admin' || p.gym === true)); };
+  // Merker „vvGymOk“: zuletzt sicher bestätigte Freischaltung – überbrückt Neuladen, langsames Netz und veraltete Profil-Kopien
+  const gymUpd = async () => {
+    const O = await import('./online/client.js'); const p = O.loggedIn() ? O.online.profile : null, H = document.documentElement;
+    const ok = !!p && (p.role === 'admin' || p.gym === true);
+    if (ok) { H.classList.add('gymok'); try { localStorage.setItem('vvGymOk', '1'); } catch (e) { } return; }
+    // Abgemeldet: sicher aus. Angemeldet, aber Profil (noch) ohne Freischaltung: nur aus, wenn kein bestätigter Merker da ist
+    if (O.online.ready && !O.loggedIn() && !O.hasStoredSession()) { try { localStorage.removeItem('vvGymOk'); } catch (e) { } H.classList.remove('gymok'); return; }
+    if (p && O.online.profileFresh) { try { localStorage.removeItem('vvGymOk'); } catch (e) { } H.classList.remove('gymok'); if (groupOf((location.hash.slice(2).split(/[/?]/)[0]) || '')?.k === 'gym') { toast('🏋️ Der Gym-Begleiter ist für dein Konto nicht mehr freigeschaltet', 4000); location.hash = '#/'; } return; }
+    let m = null; try { m = localStorage.getItem('vvGymOk'); } catch (e) { }
+    H.classList.toggle('gymok', m === '1' && O.hasStoredSession());
+  };
   window.__gymUpd = gymUpd;
   bus.on('online', loginUpd); bus.on('profile', loginUpd); bus.on('online', gymUpd); bus.on('profile', gymUpd); window.__loginUpd = loginUpd;
   // Nachrichten: Knopf in der Kopfleiste (und auf der Startseite) mit Anzahl Neuer, öffnet das Nachrichtenfenster
@@ -199,6 +209,8 @@ async function route() {
     const O = await import('./online/client.js');
     if (O.configured() && !O.online.ready && O.hasStoredSession()) await new Promise(r => { const o = bus.on('online', () => { o(); r(); }); setTimeout(() => { o(); r(); }, 10000); });
     await window.__gymUpd?.();
+    // Gespeichertes Profil sagt „nein“? Erst das frische Profil vom Server abwarten, bevor wir wegschicken
+    if (!document.documentElement.classList.contains('gymok') && O.loggedIn() && !O.online.profileFresh) { try { await O.withTimeout(O.refreshProfile(), 8000); } catch (e) { } await window.__gymUpd?.(); }
     if (!document.documentElement.classList.contains('gymok')) { toast('🏋️ Der Gym-Begleiter ist noch nicht für dein Konto freigeschaltet', 4000); history.replaceState(null, '', '#/'); k = wantsPhoneView() ? 'companion' : ''; }
   }
   // Handy-Ansicht: die Startseite ist dann die kompakte Ansicht (umschalten unter Einstellungen › App)

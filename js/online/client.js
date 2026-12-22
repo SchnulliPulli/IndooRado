@@ -177,13 +177,13 @@ function profCache(uid) { try { const p = JSON.parse(localStorage.getItem('vvPro
 // Nichts darf die Oberfläche ewig blockieren: Serveraufrufe mit Zeitlimit
 export const withTimeout = (p, ms = 8000, what = 'Server') => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error(what + ' antwortet nicht (Zeitüberschreitung)')), ms))]);
 async function refresh() {
-  const sb = online.client; if (!sb || !online.user) { online.profile = null; online.aal = null; return; }
+  const sb = online.client; if (!sb || !online.user) { online.profile = null; online.aal = null; online.profileFresh = false; return; }
   const [aal, prof] = await Promise.all([withTimeout(sb.auth.mfa.getAuthenticatorAssuranceLevel(), 8000, '2FA-Status'), withTimeout(sb.from('profiles').select('*').eq('id', online.user.id).maybeSingle(), 8000, 'Profil')]);
   online.aal = aal.data; online.profileError = prof.error?.message || null;
   let p = prof.data;
   // Kein Profil (Konto älter als die Datenbank-Einrichtung): einmal anlegen lassen
   if (!p) { await sb.rpc('ensure_profile'); ({ data: p } = await sb.from('profiles').select('*').eq('id', online.user.id).maybeSingle()); }
-  online.profile = p; if (p) try { localStorage.setItem('vvProf:' + online.user.id, JSON.stringify(p)); } catch (e) { }
+  online.profile = p; online.profileFresh = !!p; if (p) try { localStorage.setItem('vvProf:' + online.user.id, JSON.stringify(p)); } catch (e) { }
   if (p && (!p.last_seen || Date.now() - new Date(p.last_seen) > 5 * 60e3)) sb.from('profiles').update({ last_seen: new Date().toISOString() }).eq('id', online.user.id).then(() => { });
 }
 export const loggedIn = () => !!online.user;
@@ -240,7 +240,7 @@ export const nameMsg = k => NAME_MSG[k] || '';
 export async function nameAvailable(name) { try { const { data, error } = await (await client()).rpc('name_available', { p_name: String(name || '') }); return error ? null : data; } catch (e) { return null; } }
 const nameErr = e => { const k = e?.hint === 'name_taken' || (e?.code === '23505' && /name/i.test(e?.message + e?.details)) ? 'taken' : e?.hint === 'name_reserved' ? 'reserved' : e?.hint === 'name_offensive' ? 'offensive' : e?.hint === 'name_chars' ? 'chars' : e?.hint === 'name_short' ? 'short' : null; return k ? Object.assign(new Error(NAME_MSG[k]), { nameErr: k }) : e; };
 export async function updateProfile(patch) {
-  const { data, error } = await (await client()).from('profiles').update(patch).eq('id', online.user.id).select().single(); if (error) throw nameErr(error); online.profile = data; try { localStorage.setItem('vvProf:' + data.id, JSON.stringify(data)); } catch (e) { } return data;
+  const { data, error } = await (await client()).from('profiles').update(patch).eq('id', online.user.id).select().single(); if (error) throw nameErr(error); online.profile = data; online.profileFresh = true; try { localStorage.setItem('vvProf:' + data.id, JSON.stringify(data)); } catch (e) { } return data;
 }
 
 /* ---------- Konto verwalten ---------- */
