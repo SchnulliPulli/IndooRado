@@ -6,14 +6,27 @@
 // - Zuschauer an Gipfeln, die jubeln und hüpfen, wenn du vorbeikommst
 import * as THREE from 'three';
 
-export const U = { time: { value: 0 }, wind: { value: 1 }, clouds: { value: 1 } };
+export const U = { time: { value: 0 }, wind: { value: 1 }, clouds: { value: 1 }, wet: { value: 0 }, water: { value: .85 }, snow: { value: 0 }, cap: { value: 0 }, warm: { value: 0 } };
+// Spiegelnde Fläche: Der Alpha-Wert über 1 sagt der Nachbearbeitung, wie stark hier gespiegelt wird (nur auf deckenden Flächen)
+export function mirror(mat, u, key) {
+  mat.transparent = false; mat.opacity = 1;
+  mat.onBeforeCompile = sh => { sh.uniforms.uMir = u; sh.fragmentShader = 'uniform float uMir;\n' + sh.fragmentShader.replace('#include <dithering_fragment>', '#include <dithering_fragment>\n gl_FragColor.a = 1.0 + uMir;'); };
+  mat.customProgramCacheKey = () => 'mirror' + (key || ''); mat.needsUpdate = true;
+}
+// Häuserfenster leuchten abends, nachts und im Winter warm
+export function warmWindows(mat) {
+  mat.onBeforeCompile = sh => { sh.uniforms.uWarm = U.warm; sh.vertexShader = 'varying float vHs;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vHs = 0.0;\n #ifdef USE_INSTANCING\n vHs = fract(instanceMatrix[3].x * .731 + instanceMatrix[3].z * .377);\n #endif');
+    sh.fragmentShader = 'uniform float uWarm;\nvarying float vHs;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n { float w = 1.0 - smoothstep(.16, .3, texture2D(map, vMapUv).g); vec2 c = floor(vMapUv * 3.2); float on = step(.38, fract(sin(dot(c, vec2(12.9, 78.2)) + vHs * 40.0) * 437.5)); totalEmissiveRadiance += w * on * uWarm * vec3(1.0, .56, .2); }'); };
+  mat.customProgramCacheKey = () => 'warmwin'; mat.needsUpdate = true;
+}
 
 // Wolkenschatten im Gelände
 export function cloudShadows(mat) {
   mat.onBeforeCompile = sh => {
-    sh.uniforms.uTime = U.time; sh.uniforms.uClouds = U.clouds;
+    sh.uniforms.uTime = U.time; sh.uniforms.uClouds = U.clouds; sh.uniforms.uSnow = U.snow;
     sh.vertexShader = 'varying vec3 vWp;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vWp = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     sh.fragmentShader = `varying vec3 vWp;\nuniform float uTime;\nuniform float uClouds;
+uniform float uSnow;
       float mH(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float mN(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return mix(mix(mH(i), mH(i+vec2(1.0,0.0)), f.x), mix(mH(i+vec2(0.0,1.0)), mH(i+vec2(1.0,1.0)), f.x), f.y); }
 ` + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
@@ -24,7 +37,13 @@ export function cloudShadows(mat) {
         diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.22, 1.06, .72), grn * smoothstep(.5, .85, a * .6 + b * .4) * .8); }`).replace('#include <opaque_fragment>', `#include <opaque_fragment>
       vec2 cp = vWp.xz * 0.0045 + vec2(uTime * 0.018, uTime * 0.011);
       float c = sin(cp.x) * sin(cp.y * 1.3) + 0.55 * sin(cp.x * 2.3 + cp.y * 1.7 + 1.3) + 0.3 * sin(cp.y * 3.7 - cp.x * 1.1);
-      gl_FragColor.rgb *= mix(1.0, 0.74, smoothstep(0.45, 0.95, c) * uClouds);`);
+      gl_FragColor.rgb *= mix(1.0, 0.74, smoothstep(0.45, 0.95, c) * uClouds);
+      // Schnee: heller, bläulich in den Senken, dazu feine Windwellen und Glitzer, der beim Vorbeifahren aufblitzt
+      { float sn = uSnow * smoothstep(.55, .78, min(vColor.r, vColor.b));
+        if (sn > .01) { float w = mN(vWp.xz * vec2(.22, .6)) * .6 + mN(vWp.xz * 1.6) * .4, d = length(vViewPosition);
+          gl_FragColor.rgb *= mix(vec3(1.0), mix(vec3(1.02, 1.14, 1.34), vec3(1.46, 1.44, 1.42), smoothstep(.25, .72, w)), sn);
+          vec2 g = vWp.xz * 9.0, id = floor(g); float r = mH(id), tw = fract(r * 7.0 + dot(normalize(vViewPosition), vec3(5.0, 9.0, 3.0)) * 2.2 + uTime * .05);
+          float sp = step(.965, r) * smoothstep(.09, .0, abs(tw - .5)) * smoothstep(.34, .06, length(fract(g) - .5)) * smoothstep(26.0, 5.0, d); gl_FragColor.rgb += sn * sp * vec3(2.6, 2.8, 3.2); } }`);
   };
   mat.customProgramCacheKey = () => 'cloudshadow';
   mat.needsUpdate = true;
@@ -32,14 +51,17 @@ export function cloudShadows(mat) {
 // Wind: je höher über dem Boden, desto mehr Ausschlag; jede Pflanze schwingt etwas anders
 export function windSway(mat) {
   mat.onBeforeCompile = sh => {
-    sh.uniforms.uTime = U.time; sh.uniforms.uWind = U.wind;
+    sh.uniforms.uTime = U.time; sh.uniforms.uWind = U.wind; sh.uniforms.uCap = U.cap;
     sh.vertexShader = 'uniform float uTime;\nuniform float uWind;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       #ifdef USE_INSTANCING
         float ph = instanceMatrix[3].x * 0.17 + instanceMatrix[3].z * 0.13;
         float hh = max(position.y - 0.6, 0.0);
         transformed.x += (sin(uTime * 1.7 + ph) + 0.4 * sin(uTime * 4.1 + ph * 2.0)) * hh * 0.022 * uWind;
         transformed.z += cos(uTime * 1.3 + ph) * hh * 0.014 * uWind;
-      #endif`);
+      #endif
+      vSnY = normalize(mat3(modelMatrix) * normal).y; vSnH = position.y;`).replace('#include <common>', '#include <common>\nvarying float vSnY;\nvarying float vSnH;');
+    // Schneehauben: was nach oben zeigt, ist weiß
+    sh.fragmentShader = 'uniform float uCap;\nvarying float vSnY;\nvarying float vSnH;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.95, .97, 1.0), uCap * smoothstep(.12, .5, vSnY) * step(.8, vSnH));').replace('#include <opaque_fragment>', 'outgoingLight *= 1.0 + uCap * .35 * smoothstep(.12, .5, vSnY);\n#include <opaque_fragment>');
   };
   mat.customProgramCacheKey = () => 'windsway';
   mat.needsUpdate = true;

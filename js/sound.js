@@ -3,7 +3,7 @@
 import { profile } from './state.js';
 import { kv } from './db.js';
 
-let ctx = null, master, amb, fx, mus, nodes = null;
+let echo = null, ctx = null, master, amb, fx, mus, nodes = null;
 const now = () => ctx.currentTime;
 const V = k => profile.snd?.[k] ?? 1; // Einzelregler
 
@@ -13,6 +13,16 @@ export const SOUNDS = {
   fx: [['shift', 'Schalten'], ['beep', 'Countdown 5-4-3-2-1'], ['gate', 'Zieltor'], ['fanfare', 'Fanfaren: Gipfel, Sprint, Ziel'], ['levelup', 'Level-up'], ['pass', 'Überholen, Ride On'], ['traffic', 'Autos und Lkw'], ['warn', 'Warnungen'], ['whoosh', 'Beamen, Überspringen']],
 };
 
+// Raumklang: ang = Richtung in Bogenmaß (0 vorn, + rechts, ±π hinten). Mit Kopfhörern hört man auch vorn/hinten (HRTF).
+function place(node, pan = 0, ang = null) {
+  if (profile.sound3d !== false && ctx.createPanner) {
+    const a = ang ?? pan * 1.5, p = ctx.createPanner(); if (Math.abs(a) < .02 && ang == null) return node; p.panningModel = 'HRTF'; p.distanceModel = 'linear'; p.rolloffFactor = 0;
+    if (p.positionX) { p.positionX.value = Math.sin(a); p.positionY.value = 0; p.positionZ.value = -Math.cos(a); } else p.setPosition(Math.sin(a), 0, -Math.cos(a)); return node.connect(p);
+  }
+  if (!ctx.createStereoPanner) return node; const p = ctx.createStereoPanner(); p.pan.value = ang != null ? Math.sin(ang) : pan; return node.connect(p);
+}
+// Hall (Tunnel, Halle, Schlucht): Nachklang aus abklingendem Rauschen, wird nur bei Bedarf zugemischt
+function hall(sec = 2.1) { const n = Math.floor(ctx.sampleRate * sec), b = ctx.createBuffer(2, n, ctx.sampleRate); for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); let lp = 0; for (let i = 0; i < n; i++) { const k = i / n; lp += ((Math.random() * 2 - 1) - lp) * (.75 - k * .55); d[i] = lp * Math.pow(1 - k, 2.6); } } return b; }
 function noiseBuffer(type = 'white', sec = 2) {
   // Stereo, damit Rauschen breit klingt und nicht "in der Mitte klebt"
   const n = Math.floor(ctx.sampleRate * sec), b = ctx.createBuffer(2, n, ctx.sampleRate);
@@ -46,6 +56,7 @@ function build() {
   amb = ctx.createGain(); amb.connect(master);
   fx = ctx.createGain(); fx.connect(master);
   mus = ctx.createGain(); mus.connect(master);
+  { const cv = ctx.createConvolver(); cv.buffer = hall(); echo = ctx.createGain(); echo.gain.value = 0; amb.connect(cv); fx.connect(cv); cv.connect(echo).connect(master); }
   const white = noiseBuffer('white', 4), pink = noiseBuffer('pink', 5), brown = noiseBuffer('brown', 6);
   NB = { click: noiseBuffer('white', .02), hat: noiseBuffer('white', .08), snare: noiseBuffer('white', .25), whoosh: noiseBuffer('pink', .9) };
   // Reifen: tiefes Rollen plus feines Abrollgeräusch des Profils
@@ -91,6 +102,7 @@ export function update(st) {
   const wk = Math.max(0, (v - 4) / 10);
   set(N.wind.g.gain, Math.min(.3, wk * wk * .14) * N.gustV * (st.tunnel ? 1.6 : 1) * V('wind'), .6);
   set(N.wind.f.frequency, (st.tunnel ? 240 : 300) + Math.min(1, wk) * 700 * N.gustV, .6);
+  if (echo) set(echo.gain, st.tunnel ? .5 : st.theme === 'spin' ? .16 : 0, .5);
   // Reifen auf Asphalt (bei Regen nasser und heller)
   const wet = st.weather === 'rain' || st.weather === 'storm';
   set(N.roll.g.gain, Math.min(1, k * 1.1) * (wet ? .34 : .26) * V('roll'), .2);
@@ -106,7 +118,7 @@ export function update(st) {
     const dist = st.fauna[k]; if (dist > 120 || t < (N.an[k] || 0) || t < N.anyAn) continue;
     const near = Math.pow(1 - dist / 130, 1.2), cd = COOL[k] || [10, 20];
     N.an[k] = t + cd[0] + Math.random() * (cd[1] - cd[0]); N.anyAn = t + 1.2;
-    if (Math.random() < .85) animal(k, near, Math.random() * 1.4 - .7, t + Math.random() * .6);
+    if (Math.random() < .85) animal(k, near, Math.random() * 1.4 - .7, t + Math.random() * .6, st.dirs?.[k] ?? null);
   }
   // Dschungel: dauerndes Zirpen der Insekten, leicht schwankend
   set(N.insects.g.gain, st.theme === 'jungle' && !st.tunnel ? (.035 + Math.sin(t * .7) * .012) * V('insects') : 0, 1.2);
@@ -157,7 +169,7 @@ function tone(freq, start, dur, { type = 'sine', vol = .3, slide = 0, attack = .
   g.gain.setValueAtTime(0, start); g.gain.linearRampToValueAtTime(vol, start + attack); g.gain.exponentialRampToValueAtTime(.0001, start + dur);
   let node = o.connect(g);
   if (lp) { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lp; node = node.connect(f); }
-  if (pan && ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = pan; node = node.connect(p); }
+  if (pan) node = place(node, pan);
   node.connect(out); o.start(start); o.stop(start + dur + .05);
 }
 // Glocke: Grundton mit leisen Obertönen, klingt weicher als ein reiner Piepton
@@ -176,11 +188,11 @@ function click(start, vol = .08, freq = 3000) {
   const g = ctx.createGain(); g.gain.value = vol; s.connect(f).connect(g).connect(amb); s.start(start);
 }
 function moo(t) {
-  const o = ctx.createOscillator(), o2 = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain(), pan = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+  const o = ctx.createOscillator(), o2 = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain();
   o.type = 'sawtooth'; o2.type = 'sawtooth'; o.frequency.setValueAtTime(150, t); o.frequency.linearRampToValueAtTime(175, t + .35); o.frequency.linearRampToValueAtTime(118, t + 1.4); o2.frequency.setValueAtTime(152, t); o2.frequency.linearRampToValueAtTime(120, t + 1.4);
   f.type = 'lowpass'; f.frequency.setValueAtTime(500, t); f.frequency.linearRampToValueAtTime(900, t + .4); f.frequency.linearRampToValueAtTime(400, t + 1.4); f.Q.value = 4;
   const v = .14 * V('animals') * (moo.near ?? 1); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .15); g.gain.setValueAtTime(v, t + 1.1); g.gain.linearRampToValueAtTime(0, t + 1.5);
-  let n = f; o.connect(f); o2.connect(f); if (pan) { pan.pan.value = Math.random() * 1.4 - .7; f.connect(pan); n = pan; } n.connect(g).connect(amb);
+  o.connect(f); o2.connect(f); place(f, Math.random() * 1.4 - .7, moo.ang ?? null).connect(g).connect(amb);
   o.start(t); o2.start(t); o.stop(t + 1.6); o2.stop(t + 1.6);
 }
 function bird(t) {
@@ -192,7 +204,7 @@ function bird(t) {
     const f0 = kind === 2 && i === 1 ? base * .8 : base * (1 + (Math.random() - .5) * .08), f1 = kind === 1 ? f0 * 1.45 : kind === 2 ? f0 * .85 : f0 * 1.2;
     const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(f0, s); o.frequency.exponentialRampToValueAtTime(f1, s + d * .8);
     g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(vol, s + .012); g.gain.exponentialRampToValueAtTime(.0001, s + d);
-    let node = o.connect(g); if (ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = pan; node = node.connect(p); }
+    const node = place(o.connect(g), pan);
     node.connect(amb); o.start(s); o.stop(s + d + .02);
   }
 }
@@ -201,7 +213,7 @@ function bird(t) {
 // Abstand zwischen zwei Rufen derselben Art (s)
 const COOL = { dog: [7, 16], cat: [10, 24], pig: [6, 14], donkey: [16, 34], horse: [14, 30], sheep: [6, 15], cow: [9, 20], rooster: [22, 45], chicken: [5, 12], monkey: [4, 10], parrot: [3, 8], croc: [12, 26], hippo: [9, 20], camel: [12, 26], elephant: [16, 32], zebra: [12, 26], frog: [3, 7], plane: [25, 50], heli: [9, 10], siren: [7, 8], crowd: [8, 16], march: [5, 6], horn: [25, 50], raven: [5, 12], cannon: [.5, 1], gull: [4, 10], bell: [30, 60] };
 // Stimme: Grundton-Verlauf (pts: [Zeit, Hz]), Klangfarbe über Formant-Filter, Vibrato, Rauschanteil, Hüllkurve
-function voice(t, { pts, type = 'sawtooth', dur, vol, pan = 0, form = [], lp = 0, vib = 0, vibD = 0, noise = 0, nf = 1500, nq = 1 }) {
+function voice(t, { pts, type = 'sawtooth', dur, vol, pan = 0, ang = null, form = [], lp = 0, vib = 0, vibD = 0, noise = 0, nf = 1500, nq = 1 }) {
   const g = ctx.createGain(), o = ctx.createOscillator(); o.type = type;
   o.frequency.setValueAtTime(pts[0][1], t); for (const [dt, f] of pts.slice(1)) o.frequency.linearRampToValueAtTime(f, t + dt);
   if (vib) { const l = ctx.createOscillator(), lg = ctx.createGain(); l.frequency.value = vib; lg.gain.value = vibD; l.connect(lg).connect(o.frequency); l.start(t); l.stop(t + dur + .05); }
@@ -210,11 +222,11 @@ function voice(t, { pts, type = 'sawtooth', dur, vol, pan = 0, form = [], lp = 0
   else o.connect(g);
   if (noise) { const s = ctx.createBufferSource(); s.buffer = NB.snare; s.loop = true; const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = nf; f.Q.value = nq; const ng = ctx.createGain(); ng.gain.value = noise; s.connect(f).connect(ng).connect(g); s.start(t); s.stop(t + dur + .05); }
   let out = g; if (lp) { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lp; out = out.connect(f); }
-  if (ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = pan; out = out.connect(p); }
+  out = place(out, pan, ang);
   out.connect(amb); o.start(t); o.stop(t + dur + .05);
 }
-export function animal(kind, near = 1, pan = 0, t = now()) {
-  if (!ok()) return; const v = near * V('animals'), R = (a, b) => a + Math.random() * (b - a), P = { pan };
+export function animal(kind, near = 1, pan = 0, t = now(), ang = null) {
+  if (!ok()) return; const v = near * V('animals'), R = (a, b) => a + Math.random() * (b - a), P = { pan, ang };
   switch (kind) {
     case 'dog': { const n = 1 + (Math.random() * 3 | 0), b = R(420, 620); for (let i = 0; i < n; i++) voice(t + i * R(.28, .4), { ...P, pts: [[0, b], [.05, b * 1.35], [.15, b * .75]], dur: .17, vol: .2 * v, form: [[800, 3, 1], [1700, 5, .5]], noise: .5, nf: 1100 }); break; }
     case 'cat': voice(t, { ...P, pts: [[0, R(420, 520)], [.25, R(720, 820)], [.6, R(480, 540)]], dur: .7, vol: .12 * v, form: [[950, 4, 1], [2400, 6, .4]], vib: 6, vibD: 10 }); break;
@@ -222,7 +234,7 @@ export function animal(kind, near = 1, pan = 0, t = now()) {
     case 'donkey': for (let i = 0; i < 3; i++) { const s = t + i * .95; voice(s, { ...P, pts: [[0, 780], [.35, 980]], dur: .42, vol: .12 * v, form: [[1200, 4, 1]] }); voice(s + .45, { ...P, pts: [[0, 390], [.45, 310]], dur: .48, vol: .17 * v, form: [[620, 3, 1]], noise: .4, nf: 520 }); } break;
     case 'horse': voice(t, { ...P, pts: [[0, 850], [.22, 1300], [1.15, 560]], dur: 1.25, vol: .1 * v, vib: 17, vibD: 130, form: [[1400, 3, 1], [2600, 5, .3]] }); break;
     case 'sheep': voice(t, { ...P, pts: [[0, R(380, 460)], [.6, 360]], dur: .75, vol: .13 * v, vib: 9, vibD: 28, form: [[700, 5, 1], [1900, 6, .5]] }); break;
-    case 'cow': moo.near = v; moo(t); moo.near = 1; break;
+    case 'cow': moo.near = v; moo.ang = ang; moo(t); moo.near = 1; moo.ang = null; break;
     case 'rooster': [[600, .13], [900, .13], [820, .13]].forEach(([f, d], i) => voice(t + i * .14, { ...P, pts: [[0, f], [d, f * 1.05]], dur: d, vol: .09 * v, form: [[1500, 3, 1]] })); voice(t + .45, { ...P, pts: [[0, 1050], [.6, 720]], dur: .65, vol: .1 * v, form: [[1500, 3, 1]], vib: 12, vibD: 30 }); break;
     case 'chicken': for (let i = 0; i < 4; i++) voice(t + i * .16, { ...P, pts: [[0, 950], [.07, 1250]], dur: .09, vol: .06 * v, form: [[1600, 4, 1]] }); break;
     case 'monkey': { const n = 3 + (Math.random() * 3 | 0); for (let i = 0; i < n; i++) voice(t + i * .26, { ...P, type: 'triangle', pts: [[0, 330 + i * 40], [.18, 780 + i * 90]], dur: .22, vol: .16 * v, form: [[900, 3, 1]] }); voice(t + n * .26 + .05, { ...P, pts: [[0, 1250], [.14, 1800], [.42, 1050]], dur: .45, vol: .12 * v, form: [[2000, 4, 1]], vib: 25, vibD: 60 }); break; }
@@ -236,7 +248,7 @@ export function animal(kind, near = 1, pan = 0, t = now()) {
     case 'heli': { const s = ctx.createBufferSource(); s.buffer = NB.snare; s.loop = true; const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 520; const g = ctx.createGain(), am = ctx.createGain(), l = ctx.createOscillator(), lg = ctx.createGain(); l.type = 'square'; l.frequency.value = 17; lg.gain.value = .5; l.connect(lg).connect(am.gain); am.gain.value = .5;
       const vv = .35 * near * V('traffic'); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vv, t + .5); g.gain.setValueAtTime(vv, t + 9); g.gain.linearRampToValueAtTime(0, t + 10); s.connect(f).connect(am).connect(g).connect(amb); s.start(t); l.start(t); s.stop(t + 10.1); l.stop(t + 10.1); break; }
     case 'siren': for (let i = 0; i < 8; i++) voice(t + i * .5, { ...P, type: 'triangle', pts: [[0, i % 2 ? 870 : 650], [.45, i % 2 ? 870 : 650]], dur: .48, vol: .07 * near * V('traffic') }); break;
-    case 'crowd': { const s = ctx.createBufferSource(); s.buffer = NB.whoosh; s.loop = true; const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1100; f.Q.value = .6; const g = ctx.createGain(), vv = .28 * near * V('animals'); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vv * .5, t + .8); g.gain.linearRampToValueAtTime(vv, t + 2); g.gain.linearRampToValueAtTime(0, t + 4.5); s.connect(f).connect(g).connect(amb); s.start(t); s.stop(t + 4.6); break; }
+    case 'crowd': { const s = ctx.createBufferSource(); s.buffer = NB.whoosh; s.loop = true; const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1100; f.Q.value = .6; const g = ctx.createGain(), vv = .28 * near * V('animals'); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vv * .5, t + .8); g.gain.linearRampToValueAtTime(vv, t + 2); g.gain.linearRampToValueAtTime(0, t + 4.5); place(s.connect(f).connect(g), pan, ang).connect(amb); s.start(t); s.stop(t + 4.6); break; }
     case 'march': for (let i = 0; i < 10; i++) { voice(t + i * .5, { ...P, type: 'sine', pts: [[0, 95], [.12, 55]], dur: .16, vol: .35 * near * V('animals') }); voice(t + i * .5 + .25, { ...P, type: 'sine', pts: [[0, 70], [.08, 50]], dur: .08, vol: .12 * near * V('animals'), noise: .6, nf: 300 }); } break;
     case 'horn': voice(t, { ...P, pts: [[0, 104], [.4, 112], [2.4, 108]], dur: 2.6, vol: .18 * near * V('animals'), lp: 900, vib: 4, vibD: 2, form: [[420, 2, 1], [900, 3, .5]] }); break;
     case 'raven': for (let i = 0; i < 2 + (Math.random() * 2 | 0); i++) voice(t + i * .42, { ...P, pts: [[0, 560], [.25, 420]], dur: .3, vol: .12 * near * V('animals'), form: [[1200, 3, 1]], noise: .45, nf: 1400 }); break;
@@ -299,6 +311,12 @@ function bpmNow(S) {
 }
 // Stück: fest gewählt oder automatisch alle 32 Takte wechselnd
 function trackNow(S) { const t = profile.musicTrack ?? 'auto'; return t === 'auto' ? (M.track ?? 0) % S.tracks.length : Math.min(S.tracks.length - 1, +t || 0); }
+// Musik in Schichten: je mehr Watt, desto mehr Instrumente (0 Fläche, 1 Bass, 2 Bassdrum, 3 volles Schlagzeug, 4 Melodie, 5 Flow)
+const STEP_AT = [0, .3, .42, .56, .74];
+function layerNow() {
+  if (profile.musicLayers === false) return 9; M.iS = (M.iS ?? M.intensity) + (M.intensity - (M.iS ?? M.intensity)) * .35; // je Takt träge nachführen
+  let L = M.lay ?? 1; while (L < 4 && M.iS > STEP_AT[L + 1] + .02) L++; while (L > 0 && M.iS < STEP_AT[L] - .05) L--; return L;
+}
 function schedule() {
   if (!M.on || !ctx || ctx.state !== 'running') return;
   const S = STYLES[M.style]; if (!S) return;
@@ -307,21 +325,26 @@ function schedule() {
   while (M.next < now() + .4) {
     const s = M.step % 64, beat = s % 16, tr = S.tracks[trackNow(S)], [root, chord] = tr[Math.floor(s / 16)], hi = M.intensity;
     const t = M.next + (S.swing && s % 2 ? spb * S.swing : 0), on = (pat, i = beat) => pat && pat[i] === 'x';
+    if (beat === 0) { const L = layerNow(); if (M.lay != null && L > M.lay && L < 9) { const s2 = ctx.createBufferSource(), g = ctx.createGain(), f = ctx.createBiquadFilter(); s2.buffer = NB.whoosh; f.type = 'highpass'; f.frequency.value = 4500; g.gain.setValueAtTime(.09, t); g.gain.exponentialRampToValueAtTime(.0001, t + .85); s2.connect(f).connect(g).connect(mus); s2.start(t); } M.lay = L; }
+    const lay = M.lay ?? 9;
     if (beat === 0) pad(chord.map(c => root + 12 + c), t, spb * 16, S);
     if (drums) {
-      if (on(S.kick)) drum('kick', t, M.style === 'chill' || M.style === 'lofi' ? .25 : .45);
-      if (on(S.snare)) drum('snare', t, S.snareVol || .14);
-      if (on(S.hat) && hi >= (S.hatFrom || 0)) drum('hat', t, S.hatVol || .1);
+      if (lay >= 2 && on(S.kick)) drum('kick', t, M.style === 'chill' || M.style === 'lofi' ? .25 : .45);
+      if (lay >= 3 && on(S.snare)) drum('snare', t, S.snareVol || .14);
+      if (lay >= 3 && on(S.hat) && (lay < 9 || hi >= (S.hatFrom || 0))) drum('hat', t, S.hatVol || .1);
       if (S.hatFast && hi > S.hatFast && s % 2 === 1) drum('hat', t, .05);
       if (S.crackle && Math.random() < .12) drum('hat', t, .012);
     }
-    if (on(S.bass)) {
+    if (lay >= 1 && on(S.bass)) {
       const n = S.acid ? root - 12 + (s % 3 === 0 ? 12 : 0) : S.power ? root - 12 : root - 12;
       tone(NOTE(n), t, spb * (S.bassLen || 1.6), { type: S.bassWave, vol: S.bassVol || .1, out: mus, attack: S.bassLen > 4 ? .05 : .005, lp: S.acid ? 300 + hi * 2200 : 0 });
     }
-    if (S.power && on(S.bass)) for (const c of chord) tone(NOTE(root + c), t, spb * 1.4, { type: 'sawtooth', vol: .018, out: mus, lp: 1800 });
-    if (S.stab && on(S.stab)) for (const c of chord) tone(NOTE(root + 12 + c), t, spb * .9, { type: 'triangle', vol: .022, out: mus });
-    if (lead && S.lead === 'arp' && hi >= (S.leadFrom || 0)) tone(NOTE(root + 24 + chord[s % chord.length]), t, spb * .9, { type: S.leadWave || 'square', vol: .022 + Math.max(0, hi - .6) * .03, out: mus });
+    if (lay >= 2 && S.power && on(S.bass)) for (const c of chord) tone(NOTE(root + c), t, spb * 1.4, { type: 'sawtooth', vol: .018, out: mus, lp: 1800 });
+    if (lay >= 3 && S.stab && on(S.stab)) for (const c of chord) tone(NOTE(root + 12 + c), t, spb * .9, { type: 'triangle', vol: .022, out: mus });
+    if (lead && S.lead === 'arp' && (lay < 9 ? lay >= 4 : hi >= (S.leadFrom || 0))) tone(NOTE(root + 24 + chord[s % chord.length]), t, spb * .9, { type: S.leadWave || 'square', vol: .022 + Math.max(0, hi - .6) * .03, out: mus });
+    // Stile ohne eigene Melodie bekommen oben eine ruhige; im Flow kommt eine helle Stimme eine Oktave höher dazu
+    if (lead && lay === 4 && !S.lead && s % 2 === 0 && 'x.xx.x.x'[s / 2 % 8] === 'x') tone(NOTE(root + 24 + chord[(s / 2 * 3 + (s >> 4)) % chord.length]), t, spb * 2.4, { type: 'triangle', vol: .026, out: mus, attack: .01 });
+    if (M.flow && s % 2 === 0) tone(NOTE(root + 36 + chord[(s / 2) % chord.length]), t, spb * 3, { type: 'sine', vol: .02, out: mus, attack: .01, pan: s % 4 ? .6 : -.6 });
     if (lead && S.sparkle && s % 4 === 0 && Math.random() < S.sparkle) tone(NOTE(root + 24 + chord[Math.floor(Math.random() * chord.length)]), t, spb * 6, { type: 'sine', vol: .03, out: mus, attack: .02 });
     M.step++; M.next += spb;
     if (M.step % 512 === 0) M.track = (M.track || 0) + 1; // nach 32 Takten nächstes Stück
@@ -341,7 +364,7 @@ export const music = {
   async start() {
     const style = profile.music || 'off';
     this.stop(); if (style === 'off' || !ctx) return;
-    M.on = true; M.style = style; M.step = 0; M.next = 0; apply();
+    M.on = true; M.style = style; M.step = 0; M.next = 0; M.lay = null; M.iS = null; apply();
     if (style === 'own') { if (!(await playOwn())) M.on = false; return; }
     M.timer = setInterval(schedule, 100); schedule();
   },
@@ -352,6 +375,8 @@ export const music = {
   // Nächstes Stück (eigene Dateien) bzw. nächste Akkordfolge (erzeugte Musik)
   skip() { if (M.audio && M.list.length) M.audio.onended(); else if (M.on) { M.track = (M.track || 0) + 1; M.step = Math.ceil(M.step / 16) * 16; } },
   get trackName() { const S = STYLES[M.style]; return S ? `${S.n} · Stück ${trackNow(S) + 1}/${S.tracks.length} · ${Math.round(bpmNow(S))} BPM` : ''; },
+  set flow(v) { M.flow = !!v; },
+  get layer() { return M.lay; },
   get playing() { return M.on; },
   get bpm() { const S = STYLES[M.style]; return M.on && S ? bpmNow(S) : 0; },
 };
@@ -378,6 +403,11 @@ export const sound = {
   fanfare() { if (!ok() || !V('fanfare')) return; const t = now(), v = V('fanfare'); [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, t + i * .11, i === 5 ? .8 : .22, { type: 'sawtooth', vol: .07 * v, lp: 2400, attack: .015 })); [523, 659, 784].forEach((f, i) => tone(f, t + .55, 1.1, { type: 'triangle', vol: .1 * v, pan: (i - 1) * .4, attack: .02 })); },
   levelUp() { if (!ok() || !V('levelup')) return; const t = now(); [392, 523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, t + i * .09, .5, { type: 'triangle', vol: .2 * V('levelup') })); },
   pass() { if (!ok() || !V('pass')) return; const t = now(); bell(1175, t, .25, .06 * V('pass')); bell(1568, t + .08, .35, .05 * V('pass')); },
+  // Foto, Portal, Flow
+  shutter() { if (!ok() || !V('gate')) return; const t = now(); click(t, .3, 3800); click(t + .07, .22, 2400); },
+  portal() { if (!ok() || !V('whoosh')) return; const t = now(), v = V('whoosh'); tone(90, t, 2.2, { type: 'sawtooth', vol: .09 * v, slide: 9, lp: 1400, attack: .4 }); [523, 784, 1047, 1568, 2093].forEach((f, i) => tone(f, t + .5 + i * .16, 1.2, { type: 'sine', vol: .06 * v, attack: .05, pan: (i % 2 ? 1 : -1) * .7 })); },
+  flowUp() { if (!ok() || !V('gate')) return; const t = now(); [523, 659, 784, 1047, 1319, 1568].forEach((f, i) => tone(f, t + i * .07, .9, { type: 'triangle', vol: .08 * V('gate'), attack: .01, pan: (i - 2.5) * .25 })); },
+  roar(near = 1, ang = null) { if (!ok()) return; const t = now(); voice(t, { ang, pts: [[0, 120], [.3, 190], [1.5, 60]], dur: 1.7, vol: .3 * near * V('animals'), vib: 19, vibD: 24, form: [[420, 2, 1], [900, 3, .7]], noise: .9, nf: 600, nq: .7 }); },
   warn() { if (!ok() || !V('warn')) return; const t = now(); tone(523, t, .2, { type: 'triangle', vol: .16 * V('warn'), lp: 1800 }); tone(392, t + .22, .32, { type: 'triangle', vol: .16 * V('warn'), lp: 1800 }); },
   // Vorbeifahrendes Auto oder Lkw: Rauschen, das an- und abschwillt, darunter Motorbrummen; knapp = lauter
   carPass(kind = 'car', near = 1) {
@@ -385,10 +415,11 @@ export const sound = {
     const s = ctx.createBufferSource(); s.buffer = NB.whoosh; s.playbackRate.value = kind === 'truck' ? .6 : 1;
     const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = .8; f.frequency.setValueAtTime(kind === 'truck' ? 300 : 600, t); f.frequency.exponentialRampToValueAtTime(kind === 'truck' ? 900 : 1800, t + .45); f.frequency.exponentialRampToValueAtTime(250, t + 1.3);
     const g = ctx.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + .45); g.gain.exponentialRampToValueAtTime(.0001, t + 1.5);
-    s.connect(f).connect(g).connect(fx); s.start(t); s.stop(t + 1.6);
+    let out = fx; if (profile.sound3d !== false && ctx.createPanner) { const p = ctx.createPanner(); if (p.positionX) { p.panningModel = 'HRTF'; p.rolloffFactor = 0; p.positionX.value = -1; p.positionZ.setValueAtTime(4, t); p.positionZ.linearRampToValueAtTime(-6, t + 1.5); p.connect(fx); out = p; } }
+    s.connect(f).connect(g).connect(out); s.start(t); s.stop(t + 1.6);
     const o = ctx.createOscillator(), og = ctx.createGain(), lp = ctx.createBiquadFilter(); o.type = 'sawtooth'; o.frequency.setValueAtTime(kind === 'truck' ? 62 : 110, t); o.frequency.linearRampToValueAtTime(kind === 'truck' ? 50 : 85, t + 1.3);
     lp.type = 'lowpass'; lp.frequency.value = kind === 'truck' ? 260 : 420; og.gain.setValueAtTime(.0001, t); og.gain.exponentialRampToValueAtTime(v * .5, t + .4); og.gain.exponentialRampToValueAtTime(.0001, t + 1.4);
-    o.connect(lp).connect(og).connect(fx); o.start(t); o.stop(t + 1.5);
+    o.connect(lp).connect(og).connect(out); o.start(t); o.stop(t + 1.5);
   },
   horn(kind = 'car') { if (!ok() || !V('traffic')) return; const t = now(), b = kind === 'truck' ? 220 : 420; for (const [f, d] of [[b, 0], [b * 1.26, 0]]) tone(f, t + d, .45, { type: 'square', vol: .05 * V('traffic'), lp: 1600, attack: .01 }); },
   // Donner: erst ein scharfer Knall (nah) bzw. nur dumpfes Grollen (fern), dann langes Rollen

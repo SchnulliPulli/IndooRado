@@ -151,6 +151,8 @@ export async function render(el) {
       <div class="small muted">Wetter</div>
       <div class="seg sm" id="envWeather">${[['auto', 'Auto'], ['clear', 'Klar'], ['cloudy', 'Wolken'], ['rain', 'Regen'], ['storm', 'Gewitter'], ['snow', 'Schnee'], ['fog', 'Nebel']].map(([k, l]) => `<button data-v="${k}">${l}</button>`).join('')}</div>
       <div class="small muted" id="envNow"></div>
+      <div class="small muted">Grafikstil</div>
+      <div class="seg sm" id="envStyle">${[['none', 'Normal'], ['comic', '💥 Comic'], ['pixel', '👾 Retro-Pixel'], ['neon', '🌃 Neon'], ['aqua', '🎨 Aquarell'], ['mini', '🔍 Miniatur'], ['film', '🎞️ Stummfilm']].map(([k, l]) => `<button data-v="${k}">${l}</button>`).join('')}</div>
     </div>
     <div class="bigmap" id="bigMap" hidden>
       <div class="bigmap-card">
@@ -569,6 +571,7 @@ function bindUi() {
   $('#tEnv', el).onclick = () => { $('#envPanel', el).hidden = !$('#envPanel', el).hidden; };
   $('#envTime', el).onclick = e => { const b = e.target.closest('[data-v]'); if (b && groupLocked()) return; if (b) { sel.time = b.dataset.v; saveSel(); applyEnv(); } };
   $('#envWeather', el).onclick = e => { const b = e.target.closest('[data-v]'); if (b && groupLocked()) return; if (b) { sel.weather = b.dataset.v; saveSel(); applyEnv(); } };
+  $('#envStyle', el).onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; profile.artStyle = b.dataset.v; saveProfile(); S.world.setStyle(profile.artStyle); updEnvPanel(); };
   $('#tMap', el).onclick = openMap; $('#mini', el).onclick = openMap; $('#mini', el).style.pointerEvents = 'auto';
   $('#bmClose', el).onclick = closeMap;
   $('#bigMap', el).onclick = e => { if (e.target.id === 'bigMap') closeMap(); };
@@ -606,6 +609,7 @@ function bindUi() {
   S.offs.push(bus.on('shift', d => shift(d)));
   // Einstellungen aus dem Fenster über der Fahrt sofort übernehmen, soweit das ohne Neustart geht
   S.offs.push(bus.on('rideset', ({ k, v }) => {
+    if (k === 'artStyle') { S.world.setStyle(v); updEnvPanel(); return; }
     if (k === 'hudStyle' || k === 'hudOpacity' || k === 'hudAccent') { import('../hudlayout.js').then(H => H.applyTheme($('#rw', el))).catch(() => { }); return; } // Stil sofort übernehmen
     if (k === 'mapStyle') { S.osmMap = undefined; S.miniCache = null; return; }
     if (k === 'camView') S.world.view = VIEWS[v] ? +v : 0;
@@ -805,6 +809,7 @@ function updEnvPanel() {
   const el = S.el;
   for (const b of $('#envTime', el).children) b.setAttribute('aria-pressed', String(b.dataset.v === (sel.time || 'auto')));
   for (const b of $('#envWeather', el).children) b.setAttribute('aria-pressed', String(b.dataset.v === (sel.weather || 'auto')));
+  for (const b of $('#envStyle', el).children) b.setAttribute('aria-pressed', String(b.dataset.v === (profile.artStyle || 'none')));
   $('#envNow', el).textContent = `Jetzt: ${ENV_L[S.env.time]}, ${ENV_L[S.env.weather]}${(sel.time || 'auto') === 'auto' || (sel.weather || 'auto') === 'auto' ? ' · Auto wechselt: Wetter alle paar Minuten, Tageszeit alle 4 bis 7 Minuten mit weichem Übergang' : ''}`;
 }
 

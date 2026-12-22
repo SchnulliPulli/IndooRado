@@ -3,7 +3,8 @@ import * as THREE from 'three';
 import { vehicleGeos, CAR_KINDS } from './vehicles.js';
 import { rng, hash2, fbm, clamp, lerp, smooth } from './util.js';
 import * as FX from './worldfx.js';
-import { Post } from './worldpost.js';
+import { buildNear } from './worldnear.js';
+import { Post, STYLES } from './worldpost.js';
 import { buildGrass, crown } from './worldgrass.js';
 import { buildVibe } from './worldvibe.js';
 import { buildRoadFx } from './worldroad.js';
@@ -462,15 +463,43 @@ export class World {
     try { this.vibe = buildVibe(this); } catch (e) { console.warn('Stimmung', e); }
     try { this.roadFx = buildRoadFx(this); } catch (e) { console.warn('Straßen-Details', e); }
     try { this.atmos = buildAtmos(this); } catch (e) { console.warn('Atmosphäre', e); }
+    if (this.living && profile.nearStuff !== false && !opt.noPost) try { this.near = buildNear(this); } catch (e) { console.warn('Straßenrand', e); }
     try { this.tv = buildDirector(this); } catch (e) { console.warn('TV-Regie', e); }
+    this.initLook();
     // Nachbearbeitung (Bloom, Farbstimmung, Vignette, Sprint-Effekt) auf Hoch/Ultra, abschaltbar
-    if (Q.aa && this.qKey !== 'medium' && profile.post !== false && !opt.noPost) try { this.post = new Post(r, route.themeKey, { aa: Q.aa, ao: profile.ao !== false, aoN: this.qKey === 'ultra' ? 14 : 9 }); skyMat.uniforms.skyA.value = 0; } catch (e) { console.warn('Nachbearbeitung', e); this.post = null; }
+    if (Q.aa && this.qKey !== 'medium' && profile.post !== false && !opt.noPost) try { this.post = new Post(r, route.themeKey, { aa: Q.aa, ao: profile.ao !== false, aoN: this.qKey === 'ultra' ? 14 : 9, mb: profile.motionBlur !== false, ssr: profile.mirrors !== false }); this.dressMirrors(); skyMat.uniforms.skyA.value = 0; } catch (e) { console.warn('Nachbearbeitung', e); this.post = null; }
+    if (!opt.noPost) this.setStyle(profile.artStyle || 'none');
     this.resize();
   }
+  // Winterwelt (Schnee, Hauben, Eis, warmes Licht) und Kennzeichnung spiegelnder Flächen
+  initLook() {
+    const th = this.route.theme; this.winterly = th.particles === 'snow' && !th.moon; this.ice = this.winterly && !!th.lake;
+    FX.U.snow.value = this.winterly || (th.snow < 9000) ? 1 : 0; FX.U.cap.value = this.winterly ? 1 : 0;
+    if (this.inst?.wall && this.living) FX.warmWindows(this.inst.wall.material);
+  }
+  dressMirrors() {
+    if (this.profile.mirrors === false) return; const R = this.route;
+    if (this.water) FX.mirror(this.water.material, FX.U.water, 'w'); if (this.lakeMat) FX.mirror(this.lakeMat, FX.U.water, 'w');
+    if (this.roadMeshes?.[0] && (R.surface || 'asphalt') === 'asphalt') FX.mirror(this.roadMeshes[0].material, FX.U.wet, 'r');
+    // Pfützen liegen durchsichtig auf der Straße: ihren Spiegelwert zum Untergrund addieren
+    for (const m of [this.puddles?.material, this.roadFx?.mat]) if (m) { m.blending = THREE.CustomBlending; m.blendSrc = THREE.SrcAlphaFactor; m.blendDst = THREE.OneMinusSrcAlphaFactor; m.blendSrcAlpha = THREE.OneFactor; m.blendDstAlpha = THREE.OneFactor; m.needsUpdate = true; }
+    this.mirrored = true;
+  }
+  // Grafikstil (Comic, Pixel, Neon …) umschalten, auch mitten in der Fahrt; auf „Mittel“ und „Niedrig“ mit schlanker Nachbearbeitung
+  setStyle(k = 'none') {
+    if (this.route.theme.indoor && k === 'neon') k = 'none';
+    if (this.post && !this.post.lite) { this.post.setStyle(k); return; }
+    if (k === 'none' || !STYLES[k]) { if (this.post?.lite) { this.post.dispose(); this.post = null; this.skyMat.uniforms.skyA.value = 1; this.renderer.setRenderTarget(null); } return; }
+    try { if (!this.post) { this.post = new Post(this.renderer, this.route.themeKey, { lite: true, ao: false }); this.skyMat.uniforms.skyA.value = 0; } this.post.setStyle(k); } catch (e) { console.warn('Grafikstil', e); this.post = null; this.skyMat.uniforms.skyA.value = 1; }
+  }
+  // Schärfentiefe: im Fotomodus, bei Zeitlupe und in der Wiederholung
+  dofNow() { if (this.profile?.dof === false || this.fx === false) return 0; return this.photo ? this.photo.dof ?? .8 : this.repOn ? .75 : (this.slowmo || 1) < .9 ? .7 : 0; }
   draw(dt = .016, sprint = 0) {
-    if (this.post) { try { this.post.render(this.scene, this.camera, { dt, sprint: this.fx === false ? 0 : sprint, dark: this.darkK || 0, pulse: this.fx === false ? 0 : this.beatK || 0, rays: this.fx === false ? null : this.atmos?.rays, drops: this.atmos?.drops || 0 }); return; } catch (e) { console.warn('Nachbearbeitung aus', e); this.post.dispose?.(); this.post = null; this.skyMat.uniforms.skyA.value = 1; this.renderer.setRenderTarget(null); } }
+    if (this.post) { try { this.post.render(this.scene, this.camera, { dt, sprint: this.fx === false ? 0 : sprint, dark: this.darkK || 0, pulse: this.fx === false ? 0 : this.beatK || 0, rays: this.fx === false ? null : this.atmos?.rays, drops: this.atmos?.drops || 0, sky: this.skyMat.uniforms, mb: this.fx === false || this.photo || this.calmMode() ? 0 : 1, rider: this.riderMid(), dof: this.dofNow(), foc: this.camera.position.distanceTo(this.rider.root.position), flow: this.flowK || 0 }); return; } catch (e) { console.warn('Nachbearbeitung aus', e); this.post.dispose?.(); this.post = null; this.skyMat.uniforms.skyA.value = 1; this.renderer.setRenderTarget(null); } }
     this.renderer.render(this.scene, this.camera);
   }
+  calmMode() { return this.profile?.reduceMotion === true || (this.profile?.reduceMotion !== false && (this._rm ??= matchMedia?.('(prefers-reduced-motion: reduce)').matches)); }
+  riderMid() { return (this._mid ||= new THREE.Vector3()).copy(this.rider.root.position).setY(this.rider.root.position.y + 1); }
   resize() {
     const w = this.canvas.clientWidth || 1, h = this.canvas.clientHeight || 1;
     this.renderer.setSize(w, h, false); this.camera.aspect = w / h; this.camera.updateProjectionMatrix();
@@ -1216,6 +1245,9 @@ export class World {
     this.roadMeshes[2].material.color.setScalar(time === 'night' ? .55 : time === 'day' ? 1 : .75);
     this.lamp.intensity = time === 'night' ? 70 : time === 'evening' && (cloudy || fog) ? 18 : 0; // kräftiges Fahrradlicht
     if (this.water) this.water.material.color.setHex(time === 'night' ? 0x0a1c2c : cloudy ? 0x2f4f63 : 0x1f5f8f);
+    if (this.water && this.ice) this.water.material.color.setHex(time === 'night' ? 0x2c4258 : cloudy ? 0x9fb6c4 : 0xb4d2e2); // zugefroren
+    FX.U.wet.value = wet ? .85 : 0; FX.U.water.value = this.ice ? .55 : .9; FX.U.warm.value = time === 'night' ? 1.3 : time === 'evening' ? .9 : this.winterly ? .5 : cloudy ? .25 : 0;
+    FX.U.snow.value = this.winterly || snow || this.route.theme.snow < 9000 ? 1 : 0; FX.U.cap.value = this.winterly ? 1 : snow ? .7 : 0;
     if (fine === 'dawn' || fine === 'dusk') { this.lamp.intensity = 38; this.stars.material.opacity = !cloudy && !fog ? .35 : 0; this.far.material.color.setScalar(.6); for (const c of this.clouds) c.material.color.copy(cloudy ? col('#8d939c') : col('#f3b8a0')).multiplyScalar(.8); }
     // Tiefsee: türkises Dämmerlicht von oben, dichter blauer Dunst, Lampe am Rad, kein Wetter
     if (this.route.theme.underwater) {
@@ -1263,18 +1295,18 @@ export class World {
   setColors(p) { this.rider.setColors(p); }
   // Tiere in Hörweite: { Art: Abstand in m } für die Geräusche
   faunaNear(d) {
-    const R = this.route, out = {}, add = (k, dist) => { if (dist < (out[k] ?? 1e9)) out[k] = dist; }, gap = x => { let g = Math.abs(x - d); if (R.loop) g = Math.min(g, R.total - g); return g; };
+    const R = this.route, out = {}, dirs = this.faunaDirs = {}, add = (k, dist, off = 0, ahead = 0) => { if (dist < (out[k] ?? 1e9)) { out[k] = dist; if (off || ahead) dirs[k] = Math.atan2(off, ahead); } }, sg = x => { let g = x - d; if (R.loop) { if (g > R.total / 2) g -= R.total; if (g < -R.total / 2) g += R.total; } return g; }, gap = x => { let g = Math.abs(x - d); if (R.loop) g = Math.min(g, R.total - g); return g; };
     // Kombi-Strecken: Tiere aller Zonen (Meter der Zone + Zonenbeginn); Dauergeräusche nur in der Zone, in der man gerade ist
     for (const { life: L, off = 0, V } of this.zparts || [{ life: this.life }]) { if (!L) continue; const g0 = x => gap(x + off);
-      for (const s of L.src || []) { const g = g0(s.d); if (g < 140) add(s.k, Math.hypot(g, s.off)); }
+      for (const s of L.src || []) { const g = g0(s.d); if (g < 140) add(s.k, Math.hypot(g, s.off), s.off, sg(s.d + off)); }
       if (!V || (d >= off - 150 && d <= off + V.total + 150)) for (const [k, v] of Object.entries(L.ambient || {})) add(k, v);
-      for (const wk of L.walkers || []) if (wk.snd) { const g = g0(wk.d); if (g < 140) add(wk.snd, Math.hypot(g, Math.abs(wk.off))); }
+      for (const wk of L.walkers || []) if (wk.snd) { const g = g0(wk.d); if (g < 140) add(wk.snd, Math.hypot(g, Math.abs(wk.off)), wk.off, sg(wk.d + off)); }
       if (L.boom && performance.now() - L.boom < 600 && L.lastShip) { const g = g0(L.lastShip.d); add('cannon', Math.max(20, Math.hypot(g, L.lastShip.off) / 3)); }
-      for (const c of L.caravan || []) { const g = g0(c.d); if (g < 140) add('camel', Math.hypot(g, Math.abs(c.off))); } }
+      for (const c of L.caravan || []) { const g = g0(c.d); if (g < 140) add('camel', Math.hypot(g, Math.abs(c.off)), c.off, sg(c.d + off)); } }
     if (this.cows) for (const c of this.cows) { const g = gap(c); if (g < 140) add('cow', g + 15); }
     for (const s of this.plus?.sfx || []) if (s.o.visible) { const p = s.o.position, dd = Math.hypot(p.x - R.xAt(d), (p.y - R.eleAt(d)) * .5, p.z - R.zAt(d)); if (dd < (s.k === 'plane' ? 3000 : 400)) add(s.k, s.k === 'plane' ? dd / 30 : s.k === 'heli' ? dd / 4 : dd / 3); }
     if (this.plus?.animals) { const x = R.xAt(d), z = R.zAt(d), SND = { horse: 'horse', sheep: 'sheep', zebra: 'zebra', elephant: 'elephant', camel: 'camel' };
-      for (const a of this.plus.animals) { const k = SND[a.kind]; if (!k) continue; const dd = Math.hypot(a.p.x - x, a.p.z - z); if (dd < 130) add(k, dd); } }
+      for (const a of this.plus.animals) { const k = SND[a.kind]; if (!k) continue; const ax = a.p.x - x, az = a.p.z - z, dd = Math.hypot(ax, az), hh = R.headAt(d); if (dd < 130) add(k, dd, ax * Math.cos(hh) + az * Math.sin(hh), ax * Math.sin(hh) - az * Math.cos(hh)); } }
     return out;
   }
   // Power-ups: schwebende, leuchtende Symbole über der Fahrspur
@@ -1339,13 +1371,13 @@ export class World {
     obj.rotation.x = b > a ? Math.atan2(R.eleAt(b) - R.eleAt(a), b - a) : Math.atan(R.gradeAt(d) / 100);
   }
   update(st, dt) {
-    const R = this.route, d = st.dist;
+    const R = this.route, d = st.dist; this.repOn = !!st.replay;
     if (this.envFade) this.envFadeTick();
     const L = st.lat ?? 1.5; this.place(this.rider.root, d, L); this.rider.root.visible = this.view !== 4;
     { const fk = this.forks?.at(d); if (fk) { const hh = R.headAt(d), o = this.rider.root.position; o.x += Math.cos(hh) * fk.off; o.z += Math.sin(hh) * fk.off; o.y += fk.y; this.rider.root.rotation.y -= fk.yaw; } } // Panoramaweg (Abzweig)
     if (st.yOff) this.rider.root.position.y += st.yOff; if (st.roll != null) this.rider.root.rotation.z = st.roll; if (st.pitch) this.rider.root.rotation.x += st.pitch; // Spiele: Wheelie, Sprung und Schräglage
     this.rider.update(st.crank, st.v, dt, R.gradeAt(d));
-    this.plus?.update(st, dt); this.sets?.update(st, dt); this.chase?.update(st, dt); if (!st.replay) { this.boss?.update(st, dt); this.tracks?.update(st, dt); } this.pet?.update(st, dt); this.effort?.update(st, dt); this.spin?.update(st, dt); this.vibe?.update(st, dt); this.fun?.update(st, dt); this.roadFx?.update(st, dt); this.photos?.update(st, dt); if (this.zparts) this.zoneUpdate(st, dt); else { this.life?.update(st, dt); this.style?.update(st, dt); this.wonders?.update(st, dt); }
+    this.near?.update(st, dt); this.village?.update(st, dt); this.events?.update(st, dt); this.safari?.update(st, dt); this.portal?.update(st, dt); this.plus?.update(st, dt); this.sets?.update(st, dt); this.chase?.update(st, dt); if (!st.replay) { this.boss?.update(st, dt); this.tracks?.update(st, dt); } this.pet?.update(st, dt); this.effort?.update(st, dt); this.spin?.update(st, dt); this.vibe?.update(st, dt); this.fun?.update(st, dt); this.roadFx?.update(st, dt); this.photos?.update(st, dt); if (this.zparts) this.zoneUpdate(st, dt); else { this.life?.update(st, dt); this.style?.update(st, dt); this.wonders?.update(st, dt); }
     if (this.pacer && st.pacerDist != null) { this.place(this.pacer.root, st.pacerDist, .6); this.pacer.update(st.pacerCrank, st.pacerV, dt, R.gradeAt(st.pacerDist)); }
     if (this.fghosts && st.fghosts) this.fghosts.forEach((g, i) => { const f = st.fghosts[i]; if (!f) return; g.root.visible = f.show; if (f.show) { this.place(g.root, f.d, f.lat); g.update(f.crank, f.v, dt, R.gradeAt(f.d)); } });
     if (this.ghost && st.ghostDist != null) { this.place(this.ghost.root, st.ghostDist, 2.4); this.ghost.update(st.crank * 1.02, st.v, dt, R.gradeAt(st.ghostDist)); }
@@ -1355,7 +1387,8 @@ export class World {
       const max = Math.min(window.devicePixelRatio || 1, this.Q.pr), cur = this.renderer.getPixelRatio();
       let next = cur;
       // erst die teuren Extras weglassen (weiche Schatten, dann das Grasfeld), bevor das Bild sehr unscharf wird
-      if (this.frameAvg > 24 && cur <= max - .29 && this.post?.aoK > 0) this.post.aoK = 0;
+      if (this.frameAvg > 24 && cur <= max - .14 && this.post?.mb) this.post.mb = false;
+      else if (this.frameAvg > 24 && cur <= max - .29 && this.post?.aoK > 0) { this.post.aoK = 0; this.post.ssr = false; }
       else if (this.frameAvg > 24 && cur <= max - .44 && this.grass) { this.scene.remove(this.grass.mesh); this.grass.mesh.geometry.dispose(); this.grass.mesh.material.dispose(); this.grass.mesh.dispose(); this.grass = null; }
       if (this.frameAvg > 24 && cur > .6) next = Math.max(.6, cur - .15);
       else if (this.frameAvg < 15 && cur < max) next = Math.min(max, cur + .1);
@@ -1522,7 +1555,7 @@ export class World {
     this.renderer.renderLists?.dispose?.();
     this.renderer.dispose();
     try { this.renderer.forceContextLoss(); } catch (e) { }
-    for (const k of ['boss', 'pet', 'effort', 'tracks', 'film']) { this[k]?.dispose(); this[k] = null; } this.vibe?.dispose(); this.vibe = null; this.atmos?.dispose(); this.atmos = null; this.tv = null; this.fun?.dispose(); this.fun = null; this.roadFx?.dispose(); this.roadFx = null; this.forks?.dispose(); this.forks = null; this.route?.setBranches?.([]); this.photos?.dispose(); this.photos = null; this.spin?.dispose(); this.spin = null; this.sets?.dispose(); this.sets = null; this.chase?.dispose(); this.chase = null;
+    for (const k of ['near', 'village', 'events', 'safari', 'portal', 'boss', 'pet', 'effort', 'tracks', 'film']) { this[k]?.dispose(); this[k] = null; } this.vibe?.dispose(); this.vibe = null; this.atmos?.dispose(); this.atmos = null; this.tv = null; this.fun?.dispose(); this.fun = null; this.roadFx?.dispose(); this.roadFx = null; this.forks?.dispose(); this.forks = null; this.route?.setBranches?.([]); this.photos?.dispose(); this.photos = null; this.spin?.dispose(); this.spin = null; this.sets?.dispose(); this.sets = null; this.chase?.dispose(); this.chase = null;
     this.npcs = []; this.boats = null; this.plus = null;
   }
 }

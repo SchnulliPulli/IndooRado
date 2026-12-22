@@ -7,10 +7,11 @@ import { sound, music, SOUNDS, MUSIC } from '../sound.js';
 import { say, voices, voiceId, voiceAvailable, VOICE_TOPICS } from '../voice.js';
 import { kv } from '../db.js';
 import { autoQuality } from '../world.js';
+import { STYLE_N } from '../worldpost.js';
 
 // Bausteine: Schalter, Auswahl, Schieberegler. o = 'p' (Profil) oder 's' (Fahrt-Auswahl)
 // Wird nur beim Start einer Fahrt gelesen: im Fenster über der Fahrt ausgegraut
-const NEXT_RIDE = ['mode', 'setPieces', 'funMode', 'forks', 'photoSpots', 'pacer', 'ghost', 'adaptive', 'time', 'weather', 'living', 'post', 'traffic', 'windPhys', 'gameInWorkouts', 'askForm', 'fsOnRide', 'streetImgs', 'seasonMode', 'effort', 'tracks'];
+const NEXT_RIDE = ['mode', 'setPieces', 'funMode', 'forks', 'photoSpots', 'pacer', 'ghost', 'adaptive', 'time', 'weather', 'living', 'post', 'traffic', 'windPhys', 'gameInWorkouts', 'askForm', 'fsOnRide', 'streetImgs', 'seasonMode', 'effort', 'tracks', 'motionBlur', 'mirrors', 'nearStuff'];
 const get = (o, k, d) => (o === 's' ? sel : profile)[k] ?? d;
 const SW = (o, k, label, hint = '', d = true) => `<label class="switch"><input type="checkbox" data-o="${o}" data-k="${k}" ${get(o, k, d) !== false && get(o, k, d) ? 'checked' : ''}><span></span> <div class="swt">${label}${hint ? `<small class="muted">${hint}</small>` : ''}</div></label>`;
 const SEL = (o, k, label, opts, d) => `<label class="f">${label}<select class="inp" data-o="${o}" data-k="${k}">${opts.map(([v, l]) => `<option value="${v}" ${String(get(o, k, d)) === String(v) ? 'selected' : ''}>${l}</option>`).join('')}</select></label>`;
@@ -38,6 +39,7 @@ export async function render(el, params = []) {
   <section class="grid2">
     <div class="card form"><h2>Ton</h2>
       ${SW('p', 'soundOn', 'Ton an', 'In der Fahrt auch mit Taste M')}
+      ${SW('p', 'sound3d', 'Raumklang', 'Tiere, Zuschauer und Autos klingen aus ihrer Richtung, Tunnel hallen. Am besten mit Kopfhörern')}
       ${RNG('p', 'volMaster', 'Gesamtlautstärke', 0, 1, .05, profile.volMaster, FMT.volMaster)}
       ${RNG('p', 'volAmb', 'Umgebung gesamt', 0, 1, .05, profile.volAmb, FMT.volAmb)}
       ${RNG('p', 'volFx', 'Effekte gesamt', 0, 1, .05, profile.volFx, FMT.volFx)}
@@ -49,6 +51,7 @@ export async function render(el, params = []) {
       ${SEL('p', 'musicTrack', 'Stück', [['auto', 'Automatisch wechseln (alle 32 Takte)'], ['0', 'Stück 1'], ['1', 'Stück 2'], ['2', 'Stück 3 (falls vorhanden)']], 'auto')}
       ${SEL('p', 'musicTempo', 'Tempo', [['style', 'Wie der Stil vorgibt'], ['cadence', 'Im Takt meiner Trittfrequenz'], ['fixed', 'Festes Tempo (Regler unten)']], 'style')}
       ${RNG('p', 'musicBpm', 'Festes Tempo', 60, 180, 2, profile.musicBpm ?? 120, FMT.musicBpm)}
+      ${SW('p', 'musicLayers', 'Musik wächst mit deiner Leistung', 'Locker gefahren hörst du nur Flächen und Bass, mit mehr Watt kommen Schlagzeug und Melodie dazu')}
       ${SW('p', 'musicDrums', 'Schlagzeug', 'Aus = nur Flächen und Bass')}
       ${SW('p', 'musicLead', 'Melodie und Arpeggios')}
       </div></details>
@@ -102,6 +105,14 @@ export async function render(el, params = []) {
       ${SW('p', 'fx', 'Tempo-Effekte', 'Sichtfeld weitet sich bei hohem Tempo, Tempolinien bei schnellen Abfahrten')}
       ${SW('p', 'roughShake', 'Ruckeln auf Kopfsteinpflaster und Schotter', 'Die Kamera rüttelt auf rauem Belag mit, je schneller, desto mehr')}
       </div></details>
+    </div>
+    <div class="card form"><h2>Look und Effekte</h2>
+      ${SEL('p', 'artStyle', 'Grafikstil', Object.entries(STYLE_N), 'none')}
+      <p class="small muted" style="margin:-4px 0 10px">Umschalten geht auch mitten in der Fahrt über „Wetter“. Läuft ab Grafik „Niedrig“, kostet dort aber etwas Leistung.</p>
+      ${SW('p', 'mirrors', 'Spiegelungen', 'Himmel, Häuser und Bäume spiegeln sich in Seen, Pfützen und nasser Straße. Nur Grafik „Hoch“ und „Ultra“ mit Kino-Look')}
+      ${SW('p', 'motionBlur', 'Bewegungsunschärfe', 'Was nah vorbeirauscht, verwischt wie im Film, dein Fahrer bleibt scharf. Nur „Hoch“ und „Ultra“; schaltet sich bei zu wenig Leistung selbst ab')}
+      ${SW('p', 'dof', 'Tiefenunschärfe', 'Weicher Hintergrund in Zeitlupe, Wiederholung und Fotomodus. Nur „Hoch“ und „Ultra“')}
+      ${SW('p', 'nearStuff', 'Belebter Straßenrand', 'Gräser, Blumen, Steine, Zäune oder Schneestangen direkt neben dir machen Tempo sichtbar')}
     </div>
     <div class="card form"><h2>Kamera</h2>
       ${SEL('p', 'camView', 'Standardansicht', [[0, 'Verfolger'], [1, 'Weit'], [2, 'Seite'], [3, 'Vogel'], [4, 'Fahrer (Ich-Perspektive)'], [6, 'Rückblick (nach hinten aufs Feld)']], 0)}

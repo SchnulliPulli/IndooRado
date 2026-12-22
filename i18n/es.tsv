@@ -4074,3 +4074,24 @@ Nur wenn du es unter Online › Neuigkeiten einschaltest, sehen deine bestätigt
 Wer mitmacht, sieht von den anderen Beteiligten Anzeigenamen, Avatar, die Kilometer für dieses Vorhaben und bei Staffeln die Etappenzeit. Du kannst jederzeit aussteigen, dann werden deine Angaben dort gelöscht. Rechtsgrundlage: Art. # Abs. # lit. b DSGVO.	Quienes participan ven de los demás el nombre visible, el avatar, los kilómetros de este proyecto y, en los relevos, el tiempo de etapa. Puedes salir cuando quieras; entonces se borran tus datos de ahí. Base jurídica: art. #.#.b RGPD.
 Kilometer	Kilómetros
 Zielwert	Valor objetivo
+Look und Effekte	Aspecto y efectos
+Grafikstil	Estilo gráfico
+💥 Comic	💥 Cómic
+👾 Retro-Pixel	👾 Píxel retro
+🌃 Neon	🌃 Neón
+🎨 Aquarell	🎨 Acuarela
+🔍 Miniatur	🔍 Miniatura
+🎞️ Stummfilm	🎞️ Cine mudo
+Umschalten geht auch mitten in der Fahrt über „Wetter“. Läuft ab Grafik „Niedrig“, kostet dort aber etwas Leistung.	También puedes cambiarlo durante la ruta en «Tiempo». Funciona desde gráficos «Bajo», aunque ahí cuesta algo de rendimiento.
+Spiegelungen	Reflejos
+Himmel, Häuser und Bäume spiegeln sich in Seen, Pfützen und nasser Straße. Nur Grafik „Hoch“ und „Ultra“ mit Kino-Look	El cielo, las casas y los árboles se reflejan en lagos, charcos y asfalto mojado. Solo gráficos «Alto» y «Ultra» con aspecto de cine
+Bewegungsunschärfe	Desenfoque de movimiento
+Was nah vorbeirauscht, verwischt wie im Film, dein Fahrer bleibt scharf. Nur „Hoch“ und „Ultra“; schaltet sich bei zu wenig Leistung selbst ab	Lo que pasa cerca se difumina como en el cine y tu ciclista sigue nítido. Solo «Alto» y «Ultra»; se apaga solo si falta rendimiento
+Tiefenunschärfe	Profundidad de campo
+Weicher Hintergrund in Zeitlupe, Wiederholung und Fotomodus. Nur „Hoch“ und „Ultra“	Fondo suave en cámara lenta, repetición y modo foto. Solo «Alto» y «Ultra»
+Belebter Straßenrand	Arcenes con vida
+Gräser, Blumen, Steine, Zäune oder Schneestangen direkt neben dir machen Tempo sichtbar	Hierbas, flores, piedras, vallas o postes de nieve justo a tu lado hacen visible la velocidad
+Musik wächst mit deiner Leistung	La música crece con tu potencia
+Locker gefahren hörst du nur Flächen und Bass, mit mehr Watt kommen Schlagzeug und Melodie dazu	Rodando suave solo oyes fondos y bajo; con más vatios se suman batería y melodía
+Raumklang	Sonido espacial
+Tiere, Zuschauer und Autos klingen aus ihrer Richtung, Tunnel hallen. Am besten mit Kopfhörern	Animales, público y coches suenan desde su dirección y los túneles resuenan. Mejor con auriculares
