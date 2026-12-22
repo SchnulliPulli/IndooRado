@@ -3734,3 +3734,397 @@ Schritt zurück	Stap terug
 Schritt vor	Stap vooruit
 Abspielen oder anhalten	Afspelen of pauzeren
 Zeitlupe	Slow motion
+Weltreise	Wereldreis
+Weltreise: neue Stempel	Wereldreis: nieuwe stempels
+Weltreise geschafft	Wereldreis voltooid
+Neuer Bestwert über §	Nieuw record over §
+Bestzeit: §	Beste tijd: §
+Dein Team hat ein Gebiet erobert!	Je team heeft een gebied veroverd!
+Staffel „§“ ist im Ziel!	Estafette ‘§’ is gefinisht!
+Gemeinsam am Ziel: §	Samen aan de finish: §
+Etappe geschafft! Der Stab in „§“ geht weiter	Etappe gehaald! Het stokje in ‘§’ gaat verder
+Putzen und ölen	Poetsen en oliën
+Kette läuft wieder leise	De ketting loopt weer stil
+Neue Reifen aufziehen	Nieuwe banden monteren
+Frische Reifen montiert	Nieuwe banden gemonteerd
+Beläge wechseln	Remblokken vervangen
+Bremsen greifen wieder	De remmen grijpen weer
+Bremsen	Remmen
+Kette reinigen und ölen	Ketting reinigen en oliën
+Kette auf Verschleiß messen	Kettingslijtage meten
+Reifen prüfen und aufpumpen	Banden controleren en oppompen
+Bremsbeläge prüfen	Remblokken controleren
+Schrauben und Schaltung prüfen	Bouten en versnelling controleren
+Sehr stabil	Zeer stabiel
+Dein Puls bleibt bei gleicher Leistung fast gleich. Deine Grundlage trägt diese Dauer gut.	Je hartslag blijft bijna gelijk bij hetzelfde vermogen. Je basis draagt deze duur goed.
+Leichte Drift	Lichte drift
+Der Puls steigt in der zweiten Hälfte etwas. Normal bei Hitze, wenig Trinken oder Müdigkeit, sonst hilft mehr ruhiges Grundlagentraining.	Je hartslag stijgt iets in de tweede helft. Normaal bij hitte, weinig drinken of vermoeidheid; anders helpt meer rustige duurtraining.
+Deutliche Drift	Duidelijke drift
+Der Puls läuft bei gleicher Leistung weg. Diese Dauer oder Härte ist gerade noch viel. Fahr ruhiger, trink mehr und nutze einen Ventilator.	Je hartslag loopt weg bij hetzelfde vermogen. Deze duur of intensiteit is nu nog veel. Rij rustiger, drink meer en gebruik een ventilator.
+Ausdauer-Check	Duurcheck
+Puls-Drift	Hartslagdrift
+Erste Hälfte	Eerste helft
+Zweite Hälfte	Tweede helft
+Hinweis: Die Leistung war recht ungleichmäßig (Intervalle, Anstiege). Am aussagekräftigsten ist der Wert bei gleichmäßigen Fahrten.	Let op: het vermogen was vrij onregelmatig (intervallen, klimmen). De waarde zegt het meest bij gelijkmatige ritten.
+Lass deine Kilometer reisen, zum Beispiel von Hamburg nach Rom, mit Stempeln und Postkarten.	Laat je kilometers reizen, bijvoorbeeld van Hamburg naar Rome, met stempels en ansichtkaarten.
+Reise wählen	Reis kiezen
+Geschafft! Wähle deine nächste Reise.	Gelukt! Kies je volgende reis.
+Nächster Halt	Volgende stop
+Dein echtes Rad braucht Pflege	Je echte fiets heeft onderhoud nodig
+Ab in die Werkstatt	Naar de werkplaats
+Dein virtuelles Rad rollt schwerer: §	Je virtuele fiets rolt zwaarder: §
+Dein Jahresrückblick # ist da	Je jaaroverzicht # is er
+Deine Bilder zum Ansehen und Teilen	Je beelden om te bekijken en te delen
+ist gefahren	heeft gefietst
+hat einen Rekord aufgestellt	heeft een record gezet
+hat ein Abzeichen bekommen	heeft een badge verdiend
+hat auf Weltreise einen neuen Ort erreicht	heeft op wereldreis een nieuwe plaats bereikt
+Strecke, Workout, Distanz, Dauer und Höhenmeter. Kein Puls, keine Wattwerte.	Route, workout, afstand, duur en hoogtemeters. Geen hartslag, geen watts.
+Rekorde	Records
+Dass du einen Bestwert oder eine Bestzeit geschafft hast, ohne Zahlen	Dat je een record of beste tijd hebt gehaald, zonder cijfers
+Name des Abzeichens	Naam van de badge
+Erreichte Orte	Bereikte plaatsen
+vor # Std.	# u geleden
+vor # Tg.	# d geleden
+Neuigkeiten	Nieuws
+Was deine Freunde fahren	Wat je vrienden fietsen
+Was sollen Freunde von dir sehen?	Wat mogen vrienden van je zien?
+Standardmäßig teilst du nichts. Nur bestätigte Freunde sehen deine Einträge. Schaltest du etwas aus, werden die Einträge dazu gelöscht.	Standaard deel je niets. Alleen bevestigde vrienden zien je berichten. Zet je iets uit, dan worden die berichten verwijderd.
+Einige Einträge sind geteilt	Sommige berichten worden gedeeld
+Du teilst gerade nichts	Je deelt nu niets
+Eintrag löschen	Bericht verwijderen
+Eintrag löschen?	Bericht verwijderen?
+Applaus	Applaus
+Kommentieren	Reageren
+Kommentar löschen	Reactie verwijderen
+Kurzer Kommentar …	Korte reactie …
+Ältere anzeigen	Oudere tonen
+Noch keine Neuigkeiten. Sobald du oder deine Freunde etwas teilen, erscheint es hier.	Nog geen nieuws. Zodra jij of je vrienden iets delen, verschijnt het hier.
+Freunde sehen ihn dann nicht mehr. Die Fahrt selbst bleibt.	Vrienden zien het dan niet meer. De rit zelf blijft.
+Diese Funktion fehlt noch in der Datenbank: Datenbankschema im SQL-Editor erneut ausführen.	Deze functie ontbreekt nog in de database: voer het databaseschema opnieuw uit in de SQL-editor.
+Zusammen	Samen
+Zusammen unterwegs	Samen onderweg
+Jeder fährt, wann er Zeit hat. Gespeicherte Fahrten zählen automatisch.	Iedereen fietst wanneer het uitkomt. Opgeslagen ritten tellen automatisch mee.
+Staffel über Tage	Meerdaagse estafette
+Einer fährt seine Etappe und übergibt den Stab an den Nächsten. Der bekommt eine Meldung.	Iemand rijdt een etappe en geeft het stokje door aan de volgende, die een melding krijgt.
+Gemeinsame Weltreise	Samen op wereldreis
+Alle Kilometer der Gruppe zählen zusammen, bis ihr am Ziel seid.	Alle kilometers van de groep tellen samen tot jullie er zijn.
+Noch kein gemeinsames Vorhaben. Starte oben eins mit deinen Freunden.	Nog geen gezamenlijk plan. Start er hierboven een met je vrienden.
+Du bist dabei!	Je doet mee!
+Aussteigen? Jemand anderes führt das Vorhaben weiter.	Stoppen? Iemand anders neemt het over.
+Aussteigen?	Stoppen?
+Aussteigen	Stoppen
+Deine Kilometer in diesem Vorhaben gehen verloren.	Je kilometers in dit plan gaan verloren.
+§ entfernen?	§ verwijderen?
+Danach ist der Nächste an der Reihe.	Daarna is de volgende aan de beurt.
+Geschafft	Gelukt
+geschafft	gelukt
+# km je Etappe	# km per etappe
+Ein Freund	Een vriend
+§ lädt dich ein.	§ nodigt je uit.
+Mitmachen	Meedoen
+Du hast den Stab!	Jij hebt het stokje!
+Fahr mindestens # km am Stück und speichere die Fahrt. Gewertet wird deine Zeit bis dahin.	Rij minstens # km aan één stuk en sla de rit op. Je tijd tot dat punt telt.
+Gerade dran	Nu aan de beurt
+Warten auf Zusagen	Wachten op reacties
+Gesamtzeit bisher	Totale tijd tot nu toe
+Etappe fahren	Etappe rijden
+Gemeinsame Vorhaben gehen nur mit bestätigten Freunden.	Gezamenlijke plannen werken alleen met bevestigde vrienden.
+Neue Staffel	Nieuwe estafette
+Neue gemeinsame Reise	Nieuwe gezamenlijke reis
+Neues Vorhaben	Nieuw plan
+Länge jeder Etappe	Lengte van elke etappe
+z. B. Feierabend-Staffel	bijv. Estafette na het werk
+Wer ist dabei?	Wie doet mee?
+Reihenfolge wie angetippt, du beginnst.	Volgorde zoals aangetikt, jij begint.
+Höchstens # Freunde	Maximaal # vrienden
+Bitte mindestens einen Freund auswählen	Kies minstens één vriend
+Eingeladen!	Uitgenodigd!
+Alle Beteiligten sehen Namen, Kilometer und Etappenzeit der anderen in diesem Vorhaben.	Alle deelnemers zien namen, kilometers en etappetijden van de anderen in dit plan.
+Alle Beteiligten sehen Namen und Kilometer der anderen in diesem Vorhaben.	Alle deelnemers zien namen en kilometers van de anderen in dit plan.
+Jeder gefahrene Kilometer bringt dich weiter	Elke kilometer brengt je verder
+Wohin soll es gehen?	Waar gaat het heen?
+Wähle unten eine Reise. Ab dann zählt jede gespeicherte Fahrt, egal auf welcher Strecke. In jedem Ort bekommst du einen Stempel und eine Postkarte.	Kies hieronder een reis. Vanaf dan telt elke opgeslagen rit, op welke route ook. In elke plaats krijg je een stempel en een ansichtkaart.
+Alle Reisen	Alle reizen
+Du kannst jederzeit wechseln, der Stand jeder Reise bleibt erhalten.	Je kunt altijd wisselen, de stand van elke reis blijft bewaard.
+Mit Freunden gemeinsam reisen	Samen met vrienden reizen
+Postkarten	Ansichtkaarten
+Postkarte	Ansichtkaart
+Postkarte ansehen	Ansichtkaart bekijken
+Deine erste Postkarte wartet am Anfang der ersten Reise.	Je eerste ansichtkaart wacht aan het begin van je eerste reis.
+Weiterreisen	Verder reizen
+Die Karte konnte nicht geladen werden.	De kaart kon niet worden geladen.
+Gute Reise!	Goede reis!
+Geschafft! Du bist am Ziel.	Gelukt! Je bent er.
+Such dir unten die nächste Reise aus.	Kies hieronder je volgende reis.
+Das Bild konnte nicht erstellt werden	De afbeelding kon niet worden gemaakt
+# Orte	# plaatsen
+# von # Orten	# van # plaatsen
+# von # km	# van # km
+Gebiete	Gebieden
+Team gegen Team	Team tegen team
+Jede Woche neu, ab Montag	Elke week nieuw, vanaf maandag
+Jedes Feld gehört zu einer Strecke. Fahr sie, dann zählen deine Kilometer für dein Team. Das Team mit den meisten Kilometern besitzt das Feld.	Elk veld hoort bij een route. Rij die en je kilometers tellen voor je team. Het team met de meeste kilometers bezit het veld.
+Karte der Gebiete	Kaart van de gebieden
+Noch frei: Die ersten Kilometer holen das Feld.	Nog vrij: de eerste kilometers pakken het veld.
+Hier fahren	Hier fietsen
+Noch hat kein Team ein Feld erobert.	Nog geen team heeft een veld veroverd.
+Stand dieser Woche	Stand van deze week
+# Feld	# veld
+# Felder	# velden
+Tippe auf ein Feld, um die Strecke zu sehen. Mitmachen können alle, die in einem Team sind.	Tik op een veld om de route te zien. Iedereen in een team kan meedoen.
+Festlegen	Instellen
+Jahresziel	Jaardoel
+Jahresziel #	Jaardoel #
+Setz dir ein Ziel für das Jahr, zum Beispiel # km. Die App zeigt dir, ob du im Plan liegst.	Stel een doel voor het jaar, bijvoorbeeld # km. De app laat zien of je op schema ligt.
+Hier solltest du heute sein	Hier zou je vandaag moeten zijn
+Ziel erreicht! Alles Weitere ist Zugabe.	Doel bereikt! Al het andere is bonus.
+Im Plan: § voraus.	Op schema: § voorsprong.
+Noch § bis zum Plan.	Nog § tot je schema.
+Im Plan: § voraus. Ab jetzt pro Woche: §.	Op schema: § voorsprong. Vanaf nu per week: §.
+Noch § bis zum Plan. Ab jetzt pro Woche: §.	Nog § tot je schema. Vanaf nu per week: §.
+Was zählt?	Wat telt?
+Kein Ziel	Geen doel
+Bitte ein Ziel eintragen	Vul een doel in
+Ziel gesetzt!	Doel ingesteld!
+Dein Jahr auf dem Rad	Jouw jaar op de fiets
+# Fahrten an # Tagen	# ritten op # dagen
+So weit bist du gefahren	Zo ver heb je gefietst
+Das ist wie #-mal von Hamburg nach Rom.	Dat is als # keer van Hamburg naar Rome.
+Das ist wie # Marathons.	Dat is als # marathons.
+Längste Fahrt: # km	Langste rit: # km
+Zeit im Sattel	Tijd in het zadel
+Im Schnitt § pro Fahrt	Gemiddeld § per rit
+Längste Serie: # Tage am Stück	Langste reeks: # dagen op rij
+So hoch bist du geklettert	Zo hoog heb je geklommen
+Das sind # Mount Everest.	Dat is # keer de Mount Everest.
+Dein stärkster Monat	Je sterkste maand
+# km in einem Monat	# km in één maand
+Deine Lieblingsstrecken	Je favoriete routes
+Deine Höhepunkte	Je hoogtepunten
+Beste # Minute	Beste # minuut
+Beste # Minuten	Beste # minuten
+Neue Abzeichen	Nieuwe badges
+Auf ein starkes #!	Op een sterk #!
+Jahresrückblick	Jaaroverzicht
+Noch keine Fahrten gespeichert. Nach deiner ersten Fahrt beginnt hier deine Geschichte.	Nog geen ritten opgeslagen. Na je eerste rit begint hier je verhaal.
+Bilder gespeichert	Afbeeldingen opgeslagen
+Alle teilen	Alles delen
+Dieses Bild	Deze afbeelding
+Einladen	Uitnodigen
+Reise	Reis
+eingeladen	uitgenodigd
+fährt	fietst
+wartet	wacht
+Losfahren	Vertrekken
+Noch einmal	Nog een keer
+# gesammelt	# verzameld
+# von # geschafft	# van # voltooid
+Spielmodi	Spelmodi
+Boss-Kampf	Eindbaasgevecht
+Triff in den Angriffen die Zielwatt, dann verliert der Boss Energie.	Haal tijdens de aanvallen het doelvermogen, dan verliest de eindbaas energie.
+Triff in den Angriffen die Zielwatt, dann verliert der Boss Energie. Schon #× besiegt.	Haal tijdens de aanvallen het doelvermogen, dan verliest de eindbaas energie. Al #× verslagen.
+Mit deinem gewählten Workout: Jedes harte Intervall ist ein Angriff.	Met je gekozen workout: elk zwaar interval is een aanval.
+ca. # min	ca. # min
+Los	Start
+Ausscheidungsrennen	Afvalkoers
+Neun am Start, alle zwei Minuten fliegt der Letzte raus.	Negen aan de start, elke twee minuten valt de laatste af.
+Neun am Start, alle zwei Minuten fliegt der Letzte raus. Schon #× gewonnen.	Negen aan de start, elke twee minuten valt de laatste af. Al #× gewonnen.
+Teamzeitfahren	Ploegentijdrit
+Mit drei Teamkollegen im Windschatten abwechseln, die Teamzeit zählt.	Wissel met drie ploeggenoten af in de slipstream, de ploegtijd telt.
+Mit drei Teamkollegen im Windschatten abwechseln, die Teamzeit zählt. Bestzeit §.	Wissel met drie ploeggenoten af in de slipstream, de ploegtijd telt. Beste tijd §.
+Wer ist zuerst im Ziel?	Wie is het eerst bij de finish?
+Allein gegen die Uhr, ohne Windschatten.	Alleen tegen de klok, zonder slipstream.
+Ausscheidungsrennen und Teamzeitfahren laufen ohne Workout. Mit echten Mitfahrern startest du sie als Gruppenfahrt in der	Afvalkoers en ploegentijdrit gaan zonder workout. Met echte medefietsers start je ze als groepsrit in de
+§ ist gewachsen: §	§ is gegroeid: §
+Akku fast leer: Wenn du unter der Schwelle fährst, lädt er wieder auf	Accu bijna leeg: rij onder je drempel en hij laadt weer op
+Drache Glutschwinge	Draak Gloedvleugel
+Riese Granitfaust	Reus Granietvuist
+Krake Tintenarm	Kraak Inktarm
+Yeti Frostpranke	Yeti IJsklauw
+Jedes harte Intervall im Ziel zieht ihm Energie ab. Tritt los!	Elk zwaar interval op doel kost hem energie. Trappen maar!
+Erst einrollen. Wenn die Angriffs-Leiste kommt: Zielwatt treffen, dann verliert er Energie. Tritt los!	Eerst inrijden. Als de aanvalsbalk komt: haal het doelvermogen, dan verliest hij energie. Trappen maar!
+Angriff! # W für # s	Aanval! # W gedurende # s
+Angriff! # Watt für # Sekunden	Aanval! # watt gedurende # seconden
+Ziel # W	Doel # W
+Einrollen	Inrijden
+Angriff in #:#	Aanval over #:#
+Erholen	Herstellen
+nächster Angriff in #:#	volgende aanval over #:#
+Volltreffer! § hat noch # % Energie	Voltreffer! § heeft nog # % energie
+§ schlägt zurück und erholt sich etwas	§ slaat terug en herstelt iets
+§ entkommt mit # % Energie – beim nächsten Mal klappt es!	§ ontsnapt met # % energie – volgende keer lukt het!
+# XP Boss besiegt	# XP eindbaas verslagen
+§ besiegt! +# XP	§ verslagen! +# XP
+§ besiegt!	§ verslagen!
+Boss besiegt	Eindbaas verslagen
+Boss entkommen	Eindbaas ontsnapt
+Alle zwei Minuten scheidet der Letzte der Gruppe aus. Wer übrig bleibt, gewinnt. Tritt los!	Elke twee minuten valt de laatste van de groep af. Wie overblijft, wint. Trappen maar!
+Neun am Start. Alle zwei Minuten scheidet der Letzte aus. Wer übrig bleibt, gewinnt. Tritt los!	Negen aan de start. Elke twee minuten valt de laatste af. Wie overblijft, wint. Trappen maar!
+§ ist raus	§ ligt eruit
+noch # im Rennen	nog # in koers
+Du hast alle überstanden!	Je hebt iedereen overleefd!
+Ausgeschieden	Afgevallen
+Platz # von #	Plaats # van #
+Alle anderen sind raus.	Alle anderen liggen eruit.
+Du kannst einfach weiterfahren oder die Fahrt beenden.	Je kunt gewoon doorrijden of de rit beëindigen.
+Dauer §, # km, +# XP.	Duur §, # km, +# XP.
+Warten auf Mitfahrer	Wachten op medefietsers
+Du bist Letzter: noch # s!	Je bent laatste: nog # s!
+Achtung, du bist Letzter. Noch # Sekunden	Let op, je bent laatste. Nog # seconden
+# m bis zum Vorletzten	# m tot de voorlaatste
+# m Vorsprung nach hinten	# m voorsprong op de laatste
+Bleibt zusammen und wechselt euch vorne ab: Die Zeit stoppt, wenn der Letzte (höchstens der Vierte) im Ziel ist. Tritt los!	Blijf samen en wissel elkaar op kop af: de tijd stopt als de laatste (hoogstens de vierde) finisht. Trappen maar!
+Bleibt zusammen und wechselt euch vorne ab: Die Zeit stoppt, wenn der Letzte (höchstens der Vierte) im Ziel ist. Bestzeit §. Tritt los!	Blijf samen en wissel elkaar op kop af: de tijd stopt als de laatste (hoogstens de vierde) finisht. Beste tijd §. Trappen maar!
+Drei Teamkollegen fahren mit dir. Vorne ziehst du, dahinter sparst du im Windschatten. Bleib dran – die Teamzeit zählt. Tritt los!	Drie ploeggenoten rijden met je mee. Op kop trek je, daarachter spaar je in de slipstream. Blijf erbij – de ploegtijd telt. Trappen maar!
+Drei Teamkollegen fahren mit dir. Vorne ziehst du, dahinter sparst du im Windschatten. Bleib dran – die Teamzeit zählt. Bestzeit §. Tritt los!	Drie ploeggenoten rijden met je mee. Op kop trek je, daarachter spaar je in de slipstream. Blijf erbij – de ploegtijd telt. Beste tijd §. Trappen maar!
+Du bist vorne: Zieh das Team!	Je rijdt op kop: trek de ploeg!
+Du bist vorne. Zieh das Team!	Je rijdt op kop. Trek de ploeg!
+Abgelöst: ausscheren und hinten in den Windschatten	Afgelost: stuur uit en ga achteraan in de slipstream
+Abgelöst. Hinten einreihen	Afgelost. Sluit achteraan aan
+Zeit für einen Wechsel: Lass den Nächsten nach vorn	Tijd om te wisselen: laat de volgende naar voren
+Das Team reißt auseinander: vorne etwas rausnehmen	De ploeg breekt: haal op kop wat gas terug
+Anschluss halten: Der Windschatten hilft	Blijf aansluiten: de slipstream helpt
+Platz # im Team	Plaats # in de ploeg
+Team # m lang	Ploeg # m lang
+Du führst	Jij rijdt op kop
+Wechsel in # s	Wissel over # s
+# m Lücke: Ran ans Hinterrad!	# m gat: kruip in het wiel!
+dicht auffahren	dicht aansluiten
+du führst in # s	jij op kop over # s
+Position #	Positie #
+Bestzeit §	Beste tijd §
+# XP Teamzeitfahren	# XP ploegentijdrit
+Teamzeit §	Ploegtijd §
+neue Bestzeit	nieuwe beste tijd
+neue Bestzeit!	nieuwe beste tijd!
+Im Ziel! Die Zeit läuft, bis dein Team da ist …	Gefinisht! De tijd loopt tot je ploeg er is …
+Rund um den Bodensee	Rond het Bodenmeer
+Konstanz	Konstanz
+Von Berlin an die Nordsee	Van Berlijn naar de Noordzee
+Berlin	Berlijn
+Hamburg	Hamburg
+Von Hamburg nach Rom	Van Hamburg naar Rome
+Hannover	Hannover
+München	München
+Verona	Verona
+Florenz	Florence
+Rom	Rome
+Den Rhein entlang	Langs de Rijn
+Chur	Chur
+Basel	Bazel
+Straßburg	Straatsburg
+Mainz	Mainz
+Koblenz	Koblenz
+Köln	Keulen
+Rotterdam	Rotterdam
+Von Wien nach Paris	Van Wenen naar Parijs
+Wien	Wenen
+Salzburg	Salzburg
+Stuttgart	Stuttgart
+Paris	Parijs
+Auf dem Jakobsweg	Over de Camino
+Santiago de Compostela	Santiago de Compostela
+Zum Nordkap	Naar de Noordkaap
+Kopenhagen	Kopenhagen
+Göteborg	Göteborg
+Nordkap	Noordkaap
+Die Donau bis zum Schwarzen Meer	De Donau tot de Zwarte Zee
+Passau	Passau
+Budapest	Boedapest
+Belgrad	Belgrado
+Durch Japan	Door Japan
+Tokio	Tokio
+Quer durch Amerika	Dwars door Amerika
+New York	New York
+Von Kairo nach Kapstadt	Van Caïro naar Kaapstad
+Kairo	Caïro
+Assuan	Aswan
+Khartum	Khartoem
+Addis Abeba	Addis Abeba
+Sansibar	Zanzibar
+Kapstadt	Kaapstad
+Auf der Seidenstraße	Over de Zijderoute
+Istanbul	Istanbul
+Tiflis	Tbilisi
+Baku	Bakoe
+Aschgabat	Asjchabad
+Samarkand	Samarkand
+Peking	Peking
+Quer durch Australien	Dwars door Australië
+Hund	Hond
+Papagei	Papegaai
+Eule	Uil
+Baby	Baby
+Jungtier	Jong dier
+Halbstark	Puber
+Ausgewachsen	Volwassen
+Champion	Kampioen
+Legende	Legende
+Halsband	Halsband
+Halstuch	Halsdoek
+Rennbrille	Racebril
+Goldkette	Gouden ketting
+Du bist dran! § übergibt dir den Stab	Jouw beurt! § geeft je het stokje
+§ lädt dich zu einem gemeinsamen Vorhaben ein	§ nodigt je uit voor een gezamenlijk plan
+Staffel und gemeinsame Reisen	Estafette en gezamenlijke reizen
+wenn du den Staffelstab bekommst oder eingeladen wirst (nur angemeldet)	als je het stokje krijgt of wordt uitgenodigd (alleen ingelogd)
+Akku	Accu
+Akku (W′bal)	Accu (W′bal)
+Akku: deine Kraft über der Schwelle (W′bal)	Accu: je kracht boven de drempel (W′bal)
+Keins	Geen
+Begleittier	Maatje
+Läuft oder fliegt in jeder Fahrt neben dir her und wächst mit euren gemeinsamen Kilometern. Jedes Tier behält seinen Stand.	Rent of vliegt elke rit naast je mee en groeit met jullie gezamenlijke kilometers. Elk dier houdt zijn stand.
+Weltreise, Bosse, Begleittier und mehr	Wereldreis, eindbazen, maatje en meer
+Fahr mit Pulsgurt mindestens # Minuten gleichmäßig. Dann siehst du hier, ob dein Puls bei gleicher Leistung stabil bleibt.	Rij minstens # minuten gelijkmatig met een hartslagband. Dan zie je hier of je hartslag stabiel blijft bij hetzelfde vermogen.
+Puls-Drift bei gleichmäßigen Fahrten, im Schnitt § %. Unter # % ist sehr stabil, über # % war die Fahrt für deine Grundlage noch lang oder hart.	Hartslagdrift bij gelijkmatige ritten, gemiddeld § %. Onder # % is zeer stabiel, boven # % was de rit nog lang of zwaar voor je basis.
+Ziel erreicht! # km in §	Finish bereikt! # km in §
+Akku-Anzeige	Accuweergave
+Zeigt live, wie viel Kraft du über deiner Schwelle noch hast. Über der FTP leert sich der Akku, darunter lädt er wieder. Berechnet aus deinen Bestwerten	Toont live hoeveel kracht je nog hebt boven je drempel. Boven FTP loopt de accu leeg, eronder laadt hij weer op. Berekend uit je beste waarden
+Jahreszeit der Landschaft	Seizoen van het landschap
+Automatisch nach dem Datum	Automatisch op datum
+Frühling mit Blüten	Lente met bloesem
+Herbst mit buntem Laub	Herfst met gekleurde bladeren
+Winter mit Schnee	Winter met sneeuw
+Aus (Strecke wie gebaut)	Uit (route zoals gebouwd)
+Sichtbare Anstrengung	Zichtbare inspanning
+Dein Fahrer schwitzt und atmet schwerer, wird bei Regen und Schotter schmutzig, und bei Kälte siehst du den Atem	Je renner zweet en ademt zwaarder, wordt vies bij regen en gravel, en bij kou zie je de adem
+Reifenspuren	Bandensporen
+In Schnee, Sand und Matsch hinterlassen du und deine Mitfahrer Spuren	Jij en je medefietsers laten sporen achter in sneeuw, zand en modder
+Zeitlupen-Wiederholung mit Zielfoto	Slowmotion-herhaling met finishfoto
+Nach Sprint und Zieleinlauf	Na sprint en finish
+Nur im Ziel	Alleen bij de finish
+Pflege	Onderhoud
+Verschleiß an	Slijtage aan
+Kette, Reifen und Bremsen am virtuellen Rad nutzen sich ab, bei Regen und auf Schotter schneller. Ab der Hälfte rollt es spürbar schwerer. Pflegen kostet nichts und bringt ab der Hälfte # XP.	Ketting, banden en remmen van de virtuele fiets slijten, sneller bij regen en op gravel. Vanaf de helft rolt hij merkbaar zwaarder. Onderhoud kost niets en levert vanaf de helft # XP op.
+Zustand # %	Staat # %
+Mein echtes Rad	Mijn echte fiets
+Erinnern	Herinneren
+Erledigt	Gedaan
+Abstand in Kilometern	Interval in kilometers
+Zählt alle Fahrten seit der letzten Pflege, auch importierte. Den Abstand kannst du anpassen. Es sind Richtwerte, im Zweifel gilt die Anleitung deines Rads.	Telt alle ritten sinds het laatste onderhoud, ook geïmporteerde. Je kunt het interval aanpassen. Het zijn richtwaarden; bij twijfel geldt de handleiding van je fiets.
+Auf Wunsch erinnert dich die App nach Kilometern, wann Kette, Reifen, Bremsen und Schrauben am echten Rad dran sind.	Als je wilt, herinnert de app je op basis van kilometers wanneer ketting, banden, remmen en bouten van je echte fiets aan de beurt zijn.
+Erledigt, ab jetzt wird neu gezählt	Gedaan, de teller begint opnieuw
+Ausscheidungsrennen (alle zwei Minuten fliegt der Letzte raus)	Afvalkoers (elke twee minuten valt de laatste af)
+Teamzeitfahren (abwechseln, die Teamzeit zählt)	Ploegentijdrit (afwisselen, de ploegtijd telt)
+(Startseite oder bei der Strecke):	(startpagina of bij de route):
+in drei Stufen,	in drie niveaus,
+(alle zwei Minuten fliegt der Letzte raus) und	(elke twee minuten valt de laatste af) en
+. Mit echten Mitfahrern als Art der Gruppenfahrt in der Lobby.	. Met echte medefietsers als type groepsrit in de lobby.
+(Fahrten › Weltreise): Jeder gespeicherte Kilometer bringt dich weiter, mit Stempeln und Postkarten.	(Ritten › Wereldreis): elke opgeslagen kilometer brengt je verder, met stempels en ansichtkaarten.
+(Online): gemeinsame Weltreise und	(Online): samen op wereldreis en
+. Wer seine Etappe geschafft hat, übergibt den Stab automatisch, der Nächste bekommt eine Meldung.	. Wie de etappe heeft gehaald, geeft het stokje automatisch door; de volgende krijgt een melding.
+(Online): Fahrten, Rekorde und Abzeichen von Freunden mit Applaus und Kommentar. Du teilst nur, was du dort einschaltest.	(Online): ritten, records en badges van vrienden, met applaus en reacties. Je deelt alleen wat je daar inschakelt.
+(Online › Events & Teams): Teams erobern jede Woche Felder, indem sie die Strecke dazu fahren.	(Online › Events & teams): teams veroveren elke week velden door de bijbehorende route te rijden.
+in der Fahrt: wie viel Kraft du über deiner Schwelle noch hast.	tijdens de rit: hoeveel kracht je nog hebt boven je drempel.
+in der Auswertung: ob dein Puls bei gleicher Leistung wegdriftet.	in de analyse: of je hartslag wegdrijft bij hetzelfde vermogen.
+(Fortschritt & Saison): Kette, Reifen und Bremsen nutzen sich ab. Auf Wunsch mit Erinnerungen für dein echtes Rad.	(Voortgang & seizoen): ketting, banden en remmen slijten. Desgewenst met herinneringen voor je echte fiets.
+auf der Startseite und	op de startpagina en
+unter Fortschritt, als Bilder zum Teilen.	onder Voortgang, als afbeeldingen om te delen.
+(Einstellungen › Avatar) wächst mit euren Kilometern. Jahreszeiten, Anstrengung, Reifenspuren und Zeitlupe stellst du unter Fahrt & Ton ein.	(Instellingen › Avatar) groeit met jullie kilometers. Seizoenen, inspanning, bandensporen en slow motion stel je in onder Rit & geluid.
+Bei Event-Anmeldungen wird gespeichert, dass du angemeldet bist (andere sehen nur die Zahl der Anmeldungen). Beim Gebietskampf werden je Woche die Kilometer deines Teams je Strecke gespeichert (öffentlich ist nur die Teamsumme); einzelne Einträge werden nach # Tagen, Teamsummen nach # Wochen gelöscht. In einem Team sehen die anderen Mitglieder deinen Anzeigenamen (bei privatem Profil „Privates Mitglied“), dein Level und deine Kilometer der letzten # Tage.	Bij aanmelding voor een event wordt opgeslagen dat je bent aangemeld (anderen zien alleen het aantal aanmeldingen). Bij de gebiedenstrijd worden per week de kilometers van je team per route opgeslagen (alleen het teamtotaal is openbaar); losse gegevens worden na # dagen verwijderd, teamtotalen na # weken. In een team zien de andere leden je weergavenaam (‘Privélid’ bij een privéprofiel), je level en je kilometers van de laatste # dagen.
+Neuigkeiten (freiwillig)	Nieuws (vrijwillig)
+Nur wenn du es unter Online › Neuigkeiten einschaltest, sehen deine bestätigten Freunde Einträge zu deinen Fahrten (Strecke, Workout, Distanz, Dauer, Höhenmeter), Rekorden, Abzeichen oder Orten der Weltreise, dazu Applaus und Kommentare. Puls und Leistung sind nie dabei. Schaltest du eine Art aus, werden die Einträge dazu gelöscht, sonst nach # Tagen.	Alleen als je het onder Online › Nieuws inschakelt, zien je bevestigde vrienden berichten over je ritten (route, workout, afstand, duur, hoogtemeters), records, badges of plaatsen van de wereldreis, plus applaus en reacties. Hartslag en vermogen staan er nooit in. Zet je een soort uit, dan worden die berichten verwijderd, anders na # dagen.
+Wer mitmacht, sieht von den anderen Beteiligten Anzeigenamen, Avatar, die Kilometer für dieses Vorhaben und bei Staffeln die Etappenzeit. Du kannst jederzeit aussteigen, dann werden deine Angaben dort gelöscht. Rechtsgrundlage: Art. # Abs. # lit. b DSGVO.	Wie meedoet, ziet van de andere deelnemers de weergavenaam, avatar, de kilometers voor dit plan en bij estafettes de etappetijd. Je kunt altijd stoppen, dan worden je gegevens daar verwijderd. Rechtsgrond: art. # lid # onder b AVG.
+Kilometer	Kilometers
+Zielwert	Streefwaarde

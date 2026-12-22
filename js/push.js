@@ -11,7 +11,7 @@ const enc = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+
 export const vapid = () => String(O.config?.()?.vapid || '').trim();
 export const pushSupported = () => 'serviceWorker' in navigator && 'PushManager' in window && typeof Notification !== 'undefined' && (location.protocol === 'https:' || location.hostname === 'localhost');
 export const pushWanted = () => { try { return localStorage.getItem('vvPush') !== '0'; } catch (e) { return true; } }; // Standard: an (abschaltbar je Gerät)
-const prefs = () => ({ msg: profile.notif?.msg !== false, call: profile.notif?.call !== false, friendreq: profile.notif?.friendreq !== false, invite: profile.notif?.invite !== false, live: profile.notif?.live !== false });
+const prefs = () => ({ msg: profile.notif?.msg !== false, call: profile.notif?.call !== false, friendreq: profile.notif?.friendreq !== false, invite: profile.notif?.invite !== false, live: profile.notif?.live !== false, relay: profile.notif?.relay !== false });
 const rpc = async (n, a) => { const { data, error } = await (await O.client()).rpc(n, a); if (error) throw error; return data; };
 
 async function reg() { const r = await navigator.serviceWorker.getRegistration(); if (r) return r; return navigator.serviceWorker.ready; }

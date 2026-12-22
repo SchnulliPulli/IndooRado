@@ -5,6 +5,7 @@ import { deviceCards, levelBar, rideRow, statTiles, ICON } from '../components.j
 import { listRoutes, quickStats, THEMES } from '../routes.js';
 import { listWorkouts, stats as wStats, drawWorkout, getWorkout } from '../workouts.js';
 import { db } from '../db.js';
+import * as HC from '../homecards.js';
 import { totals, fitness, estimateFtp } from '../analysis.js';
 import { saveProfile } from '../state.js';
 import { seasonOf, seasonState, tokensFree } from '../season.js';
@@ -64,7 +65,7 @@ function featuredRoute(r) {
       <p class="small fr-desc">${esc(r.desc || '')}</p>
       <div class="fr-stats num"><span><b>${fmtKm(st.dist)}</b> km</span><span><b>${Math.round(st.asc)}</b> hm</span>${best ? `<span>Bestzeit <b>${fmtDur(best.time)}</b></span>` : ''}</div>
       <div class="fr-prof">${routeSvg(r, 600, 60)}</div>
-      <div class="row"><a class="btn pri" href="#/ride">${ICON.ride} Fahren</a><button class="btn" data-race>🏁 Rennen gegen Bots</button><button class="btn" data-tt>⏱️ Zeitfahren</button></div></div>
+      <div class="row"><a class="btn pri" href="#/ride">${ICON.ride} Fahren</a><button class="btn" data-race>🏁 Rennen gegen Bots</button><button class="btn" data-modes>🎮 Spielmodi</button></div></div>
   </section>`;
 }
 // Woche als Kalender: Balken = Trainingsbelastung (TSS) je Tag
@@ -99,6 +100,7 @@ export async function render(el) {
   ${(() => { const e = estimateFtp(rides); if (!e || Math.abs(e.ftp - profile.ftp) < Math.max(8, profile.ftp * .04) || profile.ftpHintOff === e.ftp) return ''; const up = e.ftp > profile.ftp;
     return `<section class="card ftphint ${up ? 'up' : 'down'}" role="status"><div><b>${up ? '📈 Du bist stärker geworden!' : '📉 Deine FTP ist vielleicht zu hoch'}</b><div class="small muted">Geschätzte FTP <b>${e.ftp} W</b> statt ${profile.ftp} W · ${e.from} (${new Date(e.date).toLocaleDateString(document.documentElement.lang)})${e.sure ? '' : ' · ohne 20-min-Wert etwas ungenauer'}. Die FTP bestimmt deine Trainingszonen und Workout-Watt.</div></div>
       <div class="row"><button class="btn sm pri" data-ftpset="${e.ftp}">Auf ${e.ftp} W setzen</button><button class="btn sm" data-ftpno="${e.ftp}">Nein danke</button></div></section>`; })()}
+  ${profile.kid ? '' : (h => h ? `<section class="card hints">${h}</section>` : '')(HC.hintsHtml(rides))}
   <div class="homegrid" id="homeGrid">
   <div class="hblk" data-blk="today">${todayCard(rides)}</div>
   <div class="hblk" data-blk="daily">${(() => { const c = daily(), st = dailyState(), n = dailyStreak(); return `<section class="card dailycard ${st?.ok ? 'done' : ''}"><div class="row between"><div><div class="small muted">🗓️ Tagesherausforderung · für alle gleich, morgen neu${n ? ' · 🔥 ' + n + ' Tage in Folge' : ''}</div><h2 style="margin:2px 0">${esc(c.text)}</h2><p class="small muted" style="margin:0">${st?.ok ? '✅ Geschafft in ' + fmtDur(st.time) + '. Schneller geht immer!' : st ? 'Versucht: ' + fmtDur(st.time) + '. Noch ein Anlauf?' : '+150 XP beim ersten Erfolg des Tages'}</p></div><button class="btn ${st?.ok ? '' : 'pri'}" data-daily>${st?.ok ? 'Nochmal' : 'Annehmen'}</button></div></section>`; })()}
@@ -138,6 +140,8 @@ export async function render(el) {
     </div>
     <div class="row end" style="margin-top:14px"><a class="btn pri big" href="#/ride">${ICON.ride} Fahrt starten</a></div>
   </section></div>
+    <div class="hblk half" data-blk="trip"><div class="card">${HC.tripCardHtml()}</div></div>
+    <div class="hblk half" data-blk="goal"><div class="card">${HC.yearGoalHtml(rides)}</div></div>
     <div class="hblk half" data-blk="week"><div class="card"><div class="row between"><h2>Diese Woche</h2><span class="row small hdlinks"><a href="#/history/cal">📅 Kalender</a><a href="#/progress">Fortschritt</a></span></div>
       ${weekCal(rides)}
       ${statTiles([[fmtKm(wkSum.d), 'km'], [fmtDur(wkSum.t), 'Fahrzeit'], [wkSum.tss, 'TSS'], [week.length, 'Fahrten'], [t.streak, 'Tage am Stück'], [Object.keys(progress.badges).length, 'Abzeichen']])}
@@ -164,6 +168,8 @@ export async function render(el) {
     const fs = e.target.closest('[data-ftpset]'); if (fs) { profile.ftp = +fs.dataset.ftpset; saveProfile(); bus.emit('toast', 'FTP auf ' + profile.ftp + ' W gesetzt'); render(el); return; }
     const fn = e.target.closest('[data-ftpno]'); if (fn) { profile.ftpHintOff = +fn.dataset.ftpno; saveProfile(); render(el); return; }
     if (e.target.closest('[data-race]')) { sessionStorage.setItem('raceNext', '1'); location.hash = '#/ride'; return; }
+    if (e.target.closest('[data-modes]')) { import('../ridemodes.js').then(m => m.openModes()); return; }
+    if (e.target.closest('[data-yg]')) { HC.editYearGoal(() => render(el)); return; }
     if (e.target.closest('[data-daily]')) { sel.routeId = daily().routeId; saveSel(); sessionStorage.setItem('dailyNext', '1'); location.hash = '#/ride'; return; }
     if (e.target.closest('[data-tt]')) { sessionStorage.setItem('ttNext', '1'); location.hash = '#/ride'; return; }
     const b = e.target.closest('[data-plansel],[data-plango]'); if (!b) return;
@@ -193,7 +199,7 @@ export async function render(el) {
 export function leave() { off.forEach(f => f()); off = []; }
 
 /* ---------- Startseite anpassen: Felder ein-/ausblenden und Reihenfolge (Begrüßung, Hinweise und „Fahrt einrichten“ bleiben) ---------- */
-const BLOCKS = [['today', '💡 Empfehlung für heute'], ['daily', '🗓️ Tagesherausforderung'], ['route', '🗺️ Gewählte Strecke'], ['plan', '📅 Trainingsplan'], ['missions', '🎯 Wochenmissionen'], ['devices', '🔌 Geräte'], ['setup', '🚴 Fahrt einrichten'], ['week', '📊 Diese Woche'], ['recent', '🕘 Letzte Fahrten']];
+const BLOCKS = [['today', '💡 Empfehlung für heute'], ['daily', '🗓️ Tagesherausforderung'], ['route', '🗺️ Gewählte Strecke'], ['plan', '📅 Trainingsplan'], ['missions', '🎯 Wochenmissionen'], ['devices', '🔌 Geräte'], ['setup', '🚴 Fahrt einrichten'], ['trip', '🌍 Weltreise'], ['goal', '🎯 Jahresziel'], ['week', '📊 Diese Woche'], ['recent', '🕘 Letzte Fahrten']];
 const FIXED = ['setup']; // lässt sich verschieben, aber nicht ausblenden
 const homeCfg = () => { const c = profile.homeLayout || {}, known = BLOCKS.map(b => b[0]); const order = [...(c.order || []).filter(k => known.includes(k)), ...known.filter(k => !(c.order || []).includes(k))]; return { order, hidden: (c.hidden || []).filter(k => !FIXED.includes(k)) }; };
 function applyHome(el) {

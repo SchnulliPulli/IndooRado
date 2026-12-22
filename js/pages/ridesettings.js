@@ -10,7 +10,7 @@ import { autoQuality } from '../world.js';
 
 // Bausteine: Schalter, Auswahl, Schieberegler. o = 'p' (Profil) oder 's' (Fahrt-Auswahl)
 // Wird nur beim Start einer Fahrt gelesen: im Fenster über der Fahrt ausgegraut
-const NEXT_RIDE = ['mode', 'setPieces', 'funMode', 'forks', 'photoSpots', 'pacer', 'ghost', 'adaptive', 'time', 'weather', 'living', 'post', 'traffic', 'windPhys', 'gameInWorkouts', 'askForm', 'fsOnRide', 'streetImgs'];
+const NEXT_RIDE = ['mode', 'setPieces', 'funMode', 'forks', 'photoSpots', 'pacer', 'ghost', 'adaptive', 'time', 'weather', 'living', 'post', 'traffic', 'windPhys', 'gameInWorkouts', 'askForm', 'fsOnRide', 'streetImgs', 'seasonMode', 'effort', 'tracks'];
 const get = (o, k, d) => (o === 's' ? sel : profile)[k] ?? d;
 const SW = (o, k, label, hint = '', d = true) => `<label class="switch"><input type="checkbox" data-o="${o}" data-k="${k}" ${get(o, k, d) !== false && get(o, k, d) ? 'checked' : ''}><span></span> <div class="swt">${label}${hint ? `<small class="muted">${hint}</small>` : ''}</div></label>`;
 const SEL = (o, k, label, opts, d) => `<label class="f">${label}<select class="inp" data-o="${o}" data-k="${k}">${opts.map(([v, l]) => `<option value="${v}" ${String(get(o, k, d)) === String(v) ? 'selected' : ''}>${l}</option>`).join('')}</select></label>`;
@@ -92,6 +92,7 @@ export async function render(el, params = []) {
       </div>
       <label class="switch"><input type="checkbox" id="rsFit" ${profile.hudLayout?.large?.fit || profile.hudLayout?.small?.fit ? 'checked' : ''}><span></span> <div class="swt">Anzeigen an Fenstergröße anpassen<small class="muted">Werte, Workout und Fahrerliste wachsen und schrumpfen mit dem Fenster, z. B. am großen Fernseher</small></div></label>
       <div class="row"><button class="btn sm ghost danger" id="rsReset">Anordnung zurücksetzen</button></div>
+      ${SW('p', 'wbal', '🔋 Akku-Anzeige', 'Zeigt live, wie viel Kraft du über deiner Schwelle noch hast. Über der FTP leert sich der Akku, darunter lädt er wieder. Berechnet aus deinen Bestwerten')}
       ${SW('p', 'hudSub', 'Zweite Datenzeile', 'Ø Leistung, NP, kJ, kcal und XP unter den Hauptwerten (sonst nur in der Auswertung)', false)}
       ${SW('p', 'hudClock', 'Uhrzeit anzeigen', 'Kleines Uhr-Widget über Steigung und Höhenmetern')}
       ${SW('p', 'xpPops', 'XP-Einblendungen', 'Kurze „+XP“-Hinweise, z. B. beim Überholen')}
@@ -104,6 +105,9 @@ export async function render(el, params = []) {
     </div>
     <div class="card form"><h2>Kamera</h2>
       ${SEL('p', 'camView', 'Standardansicht', [[0, 'Verfolger'], [1, 'Weit'], [2, 'Seite'], [3, 'Vogel'], [4, 'Fahrer (Ich-Perspektive)'], [6, 'Rückblick (nach hinten aufs Feld)']], 0)}
+      ${SEL('p', 'seasonMode', 'Jahreszeit der Landschaft', [['auto', 'Automatisch nach dem Datum'], ['spring', 'Frühling mit Blüten'], ['summer', 'Sommer'], ['autumn', 'Herbst mit buntem Laub'], ['winter', 'Winter mit Schnee'], ['off', 'Aus (Strecke wie gebaut)']], 'auto')}
+      ${SW('p', 'effort', 'Sichtbare Anstrengung', 'Dein Fahrer schwitzt und atmet schwerer, wird bei Regen und Schotter schmutzig, und bei Kälte siehst du den Atem')}
+      ${SW('p', 'tracks', 'Reifenspuren', 'In Schnee, Sand und Matsch hinterlassen du und deine Mitfahrer Spuren')}
       ${SW('p', 'setPieces', 'Strecken-Höhepunkte', 'An festen Stellen jeder Strecke passiert etwas: Zug, Herde, Lawine, Vulkan, Schiff, Ballone, Rakete … und am Gipfel oder nach dem Tunnel schwenkt die Kamera kurz über die Aussicht')}
       ${SW('p', 'forks', 'Abzweige mit Wahl', 'Nur bei freien Fahrten: An Gabelungen wählst du zwischen Hauptstraße und kurvigem Panoramaweg mit Holzbrücke. Gleiches Höhenprofil, Wertung bleibt gleich')}
       ${SW('p', 'funMode', 'Fun-Modus', 'Nur bei freien Fahrten: Boost-Ringe, Sprungrampen mit Zeitlupen-Kamera, eine Gänse-Eskorte und Wortspiel-Schilder am Rand. Rein optisch, Tempo und Wertung bleiben gleich')}
@@ -112,6 +116,7 @@ export async function render(el, params = []) {
       ${SW('p', 'tvCam', 'TV-Regie-Kamera', 'Die Kamera wechselt ab und zu selbst die Einstellung wie bei einer Übertragung: Hubschrauber, Straßenrand, Kurve, tiefe Abfahrtskamera, Motorrad von vorn. In Workouts seltener und ruhiger')}
       ${SW('p', 'gateCam', 'Kameraschwenk am Zieltor', 'Kurz von vorn auf dich, wenn ein Intervall endet')}
       ${SW('p', 'sprintCam', 'Kameraschwenk beim Sprint', 'Zu Beginn einer Sprintwertung kurz von vorn')}
+      ${SEL('p', 'replay', 'Zeitlupen-Wiederholung mit Zielfoto', [['all', 'Nach Sprint und Zieleinlauf'], ['finish', 'Nur im Ziel'], ['off', 'Aus']], 'all')}
       ${SW('p', 'droneCam', 'Drohnenflug im Stand und am Ziel', 'Stehst du länger als ein paar Sekunden, kreist die Kamera langsam um dich und zeigt die Landschaft; beim Losfahren gleitet sie zurück. Auf der 3D-Ansicht kannst du die Kamera außerdem jederzeit mit Finger oder Maus drehen und zoomen')}
       ${SW('p', 'steerTilt', 'Lenken durch Neigen (Tablet)', 'Gerät nach links oder rechts kippen wechselt die Spur, z. B. in den Windschatten. Am Computer: Pfeiltasten ← →', false)}
       ${SW('p', 'fsOnRide', 'Beim Fahrtstart ins Vollbild', 'Im Browser. Die installierte App bleibt mit der Einstellung darunter ohnehin im Vollbild', false)}

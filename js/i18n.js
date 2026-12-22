@@ -30,8 +30,19 @@ const num = /\d+(?:[.,]\d+)?/g;
 const LEAD = /^[^\p{L}\d#(„"]+/u, TRAIL = /[^\p{L}\d#)“"!?.…]+$/u;
 function look(s) {
   const nums = []; const k = s.replace(num, m => { nums.push(m); return '#'; });
-  let v = D.get(k); if (v == null) { v = FB?.get(k); if (v != null) MISS?.fb?.add(k); } if (v == null) return null;
+  let v = D.get(k); if (v == null) { v = FB?.get(k); if (v != null) MISS?.fb?.add(k); } if (v == null) return pattern(s);
   let i = 0; return v.replace(/#/g, () => nums[i++] ?? '#');
+}
+// Vorlagen mit freiem Text: „§“ im Wörterbuch steht für einen beliebigen Teil (Name, Zeit, Strecke), „#“ für eine Zahl
+let PAT = null;
+function pattern(s) {
+  PAT ||= [...D].filter(([k]) => k.includes('§')).map(([k, v]) => [new RegExp('^' + k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/#/g, '(\\d+(?:[.,]\\d+)?)').replace(/§/g, '((?:(?! · ).)+?)') + '$', 'u'), k.match(/[#§]/g), v]).sort((a, b) => b[2].length - a[2].length);
+  for (const [re, kinds, v] of PAT) {
+    const m = s.match(re); if (!m) continue; const got = { '#': [], '§': [] };
+    kinds.forEach((c, i) => got[c].push(c === '§' ? m[i + 1].split(', ').map(x => core(x) ?? x).join(', ') : m[i + 1]));
+    return v.replace(/[#§]/g, c => got[c].shift() ?? c);
+  }
+  return null;
 }
 function core(s) {
   const r = look(s); if (r != null) return r;

@@ -39,6 +39,16 @@ const T = [
     <li><b>Trainingsbuddy</b> (Mehr › Buddy): fährt locker neben dir her und plaudert ein wenig.</li>    <li><b>🐇 Pace-Partner</b> (⋯ in der Fahrt): eine Gruppe mit festem W/kg zum Mitfahren. <b>🏆 Tour de IndooRado</b> (Online › Events): fünf Etappen pro Woche mit gelbem, rotem und grünem Trikot. <b>👑 Bergkönig:</b> Bestzeit je Anstieg, angezeigt am Fuß des Anstiegs.</li>
     <li><b>🙋 Gesten</b> an echte Mitfahrer, <b>Wind</b> mit Böen (Fahrt &amp; Ton), <b>🎙️ Sprachsteuerung</b> (⋯ › Weitere › Sprache): Die App hört zu, solange der Knopf leuchtet. Du sprichst einfach einen Befehl, ohne Aktivierungswort: „Pause“ bzw. „weiter“, „schwerer“/„leichter“ (Gang bzw. Intensität), „nächstes Intervall“, „Intervall zurück“, „Foto“, „Kamera“, „Ride On“, „Musik“, „links“/„rechts“. Oben erscheint, was erkannt wurde, oder „nicht verstanden“. Die Erkennung macht der Browser (Chrome/Edge am besten, braucht Internet; Chrome schickt den Ton dazu an Google). In der eingestellten App-Sprache klappt es auch auf Englisch, Spanisch, Französisch, Italienisch und Niederländisch. Tipp: kurze, deutliche Befehle, laute Musik oder Lüfter direkt am Mikrofon stören.</li>
 </ul>`],
+  ['neu', '🌍', 'Weltreise, Bosse, Begleittier und mehr', `<ul class="tips">
+    <li><b>🎮 Spielmodi</b> (Startseite oder bei der Strecke): <b>Boss-Kampf</b> in drei Stufen, <b>Ausscheidungsrennen</b> (alle zwei Minuten fliegt der Letzte raus) und <b>Teamzeitfahren</b>. Mit echten Mitfahrern als Art der Gruppenfahrt in der Lobby.</li>
+    <li><b>🌍 Weltreise</b> (Fahrten › Weltreise): Jeder gespeicherte Kilometer bringt dich weiter, mit Stempeln und Postkarten.</li>
+    <li><b>🤝 Zusammen</b> (Online): gemeinsame Weltreise und <b>Staffel über Tage</b>. Wer seine Etappe geschafft hat, übergibt den Stab automatisch, der Nächste bekommt eine Meldung.</li>
+    <li><b>📰 Neuigkeiten</b> (Online): Fahrten, Rekorde und Abzeichen von Freunden mit Applaus und Kommentar. Du teilst nur, was du dort einschaltest.</li>
+    <li><b>🗺️ Gebiete</b> (Online › Events &amp; Teams): Teams erobern jede Woche Felder, indem sie die Strecke dazu fahren.</li>
+    <li><b>🔋 Akku</b> in der Fahrt: wie viel Kraft du über deiner Schwelle noch hast. <b>🫀 Ausdauer-Check</b> in der Auswertung: ob dein Puls bei gleicher Leistung wegdriftet.</li>
+    <li><b>🧰 Pflege</b> (Fortschritt &amp; Saison): Kette, Reifen und Bremsen nutzen sich ab. Auf Wunsch mit Erinnerungen für dein echtes Rad.</li>
+    <li><b>🎯 Jahresziel</b> auf der Startseite und <b>📖 Jahresrückblick</b> unter Fortschritt, als Bilder zum Teilen.</li>
+    <li><b>🐾 Begleittier</b> (Einstellungen › Avatar) wächst mit euren Kilometern. Jahreszeiten, Anstrengung, Reifenspuren und Zeitlupe stellst du unter Fahrt &amp; Ton ein.</li></ul>`],
   ['training', '🏋️', 'Workouts, Pläne und FTP', `<ul class="tips">
     <li>Workout-Ziele sind Prozent deiner FTP – ändert sich die FTP, passt sich alles an. Jedes Intervall zeigt Kadenz-Ziel und Tipp, ein Countdown piept vor dem Wechsel.</li>
     <li><b>Adaptiv</b>: bricht die Kadenz ein, sinkt der Widerstand kurz; ist der Puls lange am Anschlag, sinkt die Intensität. Mit + und − änderst du die Intensität in 2-%-Schritten.</li>

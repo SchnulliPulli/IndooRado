@@ -5877,3 +5877,395 @@ Schritt zurück	Step back
 Schritt vor	Step forward
 Abspielen oder anhalten	Play or pause
 Zeitlupe	Slow motion
+Weltreise	World tour
+Weltreise: neue Stempel	World tour: new stamps
+Weltreise geschafft	World tour completed
+Neuer Bestwert über §	New best over §
+Bestzeit: §	Best time: §
+Dein Team hat ein Gebiet erobert!	Your team has captured a territory!
+Staffel „§“ ist im Ziel!	Relay “§” has finished!
+Gemeinsam am Ziel: §	You made it together: §
+Etappe geschafft! Der Stab in „§“ geht weiter	Stage done! The baton in “§” moves on
+Putzen und ölen	Clean and oil
+Kette läuft wieder leise	The chain runs quietly again
+Neue Reifen aufziehen	Fit new tyres
+Frische Reifen montiert	New tyres fitted
+Beläge wechseln	Change the pads
+Bremsen greifen wieder	The brakes bite again
+Bremsen	Brakes
+Kette reinigen und ölen	Clean and oil the chain
+Kette auf Verschleiß messen	Check the chain for wear
+Reifen prüfen und aufpumpen	Check and inflate the tyres
+Bremsbeläge prüfen	Check the brake pads
+Schrauben und Schaltung prüfen	Check bolts and gears
+Sehr stabil	Very stable
+Dein Puls bleibt bei gleicher Leistung fast gleich. Deine Grundlage trägt diese Dauer gut.	Your heart rate stays almost the same at the same power. Your base carries this duration well.
+Leichte Drift	Slight drift
+Der Puls steigt in der zweiten Hälfte etwas. Normal bei Hitze, wenig Trinken oder Müdigkeit, sonst hilft mehr ruhiges Grundlagentraining.	Your heart rate rises a little in the second half. That is normal in heat, when you drink little or are tired; otherwise more easy base training helps.
+Deutliche Drift	Clear drift
+Der Puls läuft bei gleicher Leistung weg. Diese Dauer oder Härte ist gerade noch viel. Fahr ruhiger, trink mehr und nutze einen Ventilator.	Your heart rate runs away at the same power. This duration or intensity is still a lot for now. Ride easier, drink more and use a fan.
+Ausdauer-Check	Endurance check
+Puls-Drift	Heart rate drift
+Erste Hälfte	First half
+Zweite Hälfte	Second half
+Hinweis: Die Leistung war recht ungleichmäßig (Intervalle, Anstiege). Am aussagekräftigsten ist der Wert bei gleichmäßigen Fahrten.	Note: your power was rather uneven (intervals, climbs). The value is most meaningful on steady rides.
+Lass deine Kilometer reisen, zum Beispiel von Hamburg nach Rom, mit Stempeln und Postkarten.	Let your kilometres travel, for example from Hamburg to Rome, with stamps and postcards.
+Reise wählen	Choose a trip
+Geschafft! Wähle deine nächste Reise.	Done! Choose your next trip.
+Nächster Halt	Next stop
+Dein echtes Rad braucht Pflege	Your real bike needs some care
+Ab in die Werkstatt	Off to the workshop
+Dein virtuelles Rad rollt schwerer: §	Your virtual bike rolls harder: §
+Dein Jahresrückblick # ist da	Your # year in review is here
+Deine Bilder zum Ansehen und Teilen	Your pictures to view and share
+ist gefahren	went for a ride
+hat einen Rekord aufgestellt	set a record
+hat ein Abzeichen bekommen	earned a badge
+hat auf Weltreise einen neuen Ort erreicht	reached a new place on the world tour
+Strecke, Workout, Distanz, Dauer und Höhenmeter. Kein Puls, keine Wattwerte.	Route, workout, distance, duration and elevation gain. No heart rate, no watts.
+Rekorde	Records
+Dass du einen Bestwert oder eine Bestzeit geschafft hast, ohne Zahlen	That you set a personal best or a best time, without numbers
+Name des Abzeichens	Name of the badge
+Erreichte Orte	Places reached
+vor # Std.	# h ago
+vor # Tg.	# d ago
+Neuigkeiten	News
+Was deine Freunde fahren	What your friends are riding
+Was sollen Freunde von dir sehen?	What should friends see of you?
+Standardmäßig teilst du nichts. Nur bestätigte Freunde sehen deine Einträge. Schaltest du etwas aus, werden die Einträge dazu gelöscht.	By default you share nothing. Only confirmed friends see your posts. If you switch something off, its posts are deleted.
+Einige Einträge sind geteilt	Some posts are shared
+Du teilst gerade nichts	You are sharing nothing right now
+Eintrag löschen	Delete post
+Eintrag löschen?	Delete post?
+Applaus	Applause
+Kommentieren	Comment
+Kommentar löschen	Delete comment
+Kurzer Kommentar …	Short comment …
+Ältere anzeigen	Show older
+Noch keine Neuigkeiten. Sobald du oder deine Freunde etwas teilen, erscheint es hier.	No news yet. As soon as you or your friends share something, it appears here.
+Freunde sehen ihn dann nicht mehr. Die Fahrt selbst bleibt.	Friends will no longer see it. The ride itself stays.
+Diese Funktion fehlt noch in der Datenbank: Datenbankschema im SQL-Editor erneut ausführen.	This feature is still missing in the database: run the database schema again in the SQL editor.
+Zusammen	Together
+Zusammen unterwegs	On the road together
+Jeder fährt, wann er Zeit hat. Gespeicherte Fahrten zählen automatisch.	Everyone rides when they have time. Saved rides count automatically.
+Staffel über Tage	Multi-day relay
+Einer fährt seine Etappe und übergibt den Stab an den Nächsten. Der bekommt eine Meldung.	One person rides their stage and hands the baton to the next, who gets a notification.
+Gemeinsame Weltreise	Shared world tour
+Alle Kilometer der Gruppe zählen zusammen, bis ihr am Ziel seid.	All the group's kilometres add up until you reach the destination.
+Noch kein gemeinsames Vorhaben. Starte oben eins mit deinen Freunden.	No shared project yet. Start one with your friends above.
+Du bist dabei!	You're in!
+Aussteigen? Jemand anderes führt das Vorhaben weiter.	Leave? Someone else will take over the project.
+Aussteigen?	Leave?
+Aussteigen	Leave
+Deine Kilometer in diesem Vorhaben gehen verloren.	Your kilometres in this project will be lost.
+§ entfernen?	Remove §?
+Danach ist der Nächste an der Reihe.	Then it's the next person's turn.
+Geschafft	Done
+geschafft	done
+# km je Etappe	# km per stage
+Ein Freund	A friend
+§ lädt dich ein.	§ invites you.
+Mitmachen	Join
+Du hast den Stab!	You have the baton!
+Fahr mindestens # km am Stück und speichere die Fahrt. Gewertet wird deine Zeit bis dahin.	Ride at least # km in one go and save the ride. Your time up to that point counts.
+Gerade dran	Current turn
+Warten auf Zusagen	Waiting for replies
+Gesamtzeit bisher	Total time so far
+Etappe fahren	Ride the stage
+Gemeinsame Vorhaben gehen nur mit bestätigten Freunden.	Shared projects only work with confirmed friends.
+Neue Staffel	New relay
+Neue gemeinsame Reise	New shared trip
+Neues Vorhaben	New project
+Länge jeder Etappe	Length of each stage
+Name	Name
+z. B. Feierabend-Staffel	e.g. After-work relay
+Wer ist dabei?	Who's in?
+Reihenfolge wie angetippt, du beginnst.	Order as tapped, you start.
+Höchstens # Freunde	At most # friends
+Bitte mindestens einen Freund auswählen	Please choose at least one friend
+Eingeladen!	Invited!
+Alle Beteiligten sehen Namen, Kilometer und Etappenzeit der anderen in diesem Vorhaben.	Everyone taking part sees the others' names, kilometres and stage time in this project.
+Alle Beteiligten sehen Namen und Kilometer der anderen in diesem Vorhaben.	Everyone taking part sees the others' names and kilometres in this project.
+Jeder gefahrene Kilometer bringt dich weiter	Every kilometre you ride takes you further
+Wohin soll es gehen?	Where to?
+Wähle unten eine Reise. Ab dann zählt jede gespeicherte Fahrt, egal auf welcher Strecke. In jedem Ort bekommst du einen Stempel und eine Postkarte.	Choose a trip below. From then on every saved ride counts, whatever the route. In every place you get a stamp and a postcard.
+Alle Reisen	All trips
+Du kannst jederzeit wechseln, der Stand jeder Reise bleibt erhalten.	You can switch at any time; the progress of every trip is kept.
+Mit Freunden gemeinsam reisen	Travel together with friends
+Postkarten	Postcards
+Postkarte	Postcard
+Postkarte ansehen	View postcard
+Deine erste Postkarte wartet am Anfang der ersten Reise.	Your first postcard is waiting at the start of your first trip.
+Weiterreisen	Continue trip
+Die Karte konnte nicht geladen werden.	The map could not be loaded.
+Gute Reise!	Have a good trip!
+Geschafft! Du bist am Ziel.	Done! You've reached your destination.
+Such dir unten die nächste Reise aus.	Pick your next trip below.
+Das Bild konnte nicht erstellt werden	The picture could not be created
+# Orte	# places
+# von # Orten	# of # places
+# von # km	# of # km
+Gebiete	Territories
+Team gegen Team	Team vs team
+Jede Woche neu, ab Montag	New every week, from Monday
+Jedes Feld gehört zu einer Strecke. Fahr sie, dann zählen deine Kilometer für dein Team. Das Team mit den meisten Kilometern besitzt das Feld.	Each field belongs to a route. Ride it and your kilometres count for your team. The team with the most kilometres owns the field.
+Karte der Gebiete	Territory map
+Noch frei: Die ersten Kilometer holen das Feld.	Still free: the first kilometres take the field.
+Hier fahren	Ride here
+Noch hat kein Team ein Feld erobert.	No team has captured a field yet.
+Stand dieser Woche	This week's standings
+# Feld	# field
+# Felder	# fields
+Tippe auf ein Feld, um die Strecke zu sehen. Mitmachen können alle, die in einem Team sind.	Tap a field to see its route. Everyone who is in a team can take part.
+Festlegen	Set
+Jahresziel	Yearly goal
+Jahresziel #	Yearly goal #
+Setz dir ein Ziel für das Jahr, zum Beispiel # km. Die App zeigt dir, ob du im Plan liegst.	Set yourself a goal for the year, for example # km. The app shows whether you're on track.
+Hier solltest du heute sein	You should be here today
+Ziel erreicht! Alles Weitere ist Zugabe.	Goal reached! Everything else is a bonus.
+Im Plan: § voraus.	On track: § ahead.
+Noch § bis zum Plan.	§ behind plan.
+Im Plan: § voraus. Ab jetzt pro Woche: §.	On track: § ahead. From now on per week: §.
+Noch § bis zum Plan. Ab jetzt pro Woche: §.	§ behind plan. From now on per week: §.
+Was zählt?	What counts?
+Kein Ziel	No goal
+Bitte ein Ziel eintragen	Please enter a goal
+Ziel gesetzt!	Goal set!
+Dein Jahr auf dem Rad	Your year on the bike
+# Fahrten an # Tagen	# rides on # days
+So weit bist du gefahren	This is how far you rode
+Das ist wie #-mal von Hamburg nach Rom.	That's like # times from Hamburg to Rome.
+Das ist wie # Marathons.	That's like # marathons.
+Längste Fahrt: # km	Longest ride: # km
+Zeit im Sattel	Time in the saddle
+Im Schnitt § pro Fahrt	§ per ride on average
+Längste Serie: # Tage am Stück	Longest streak: # days in a row
+So hoch bist du geklettert	This is how high you climbed
+Das sind # Mount Everest.	That's # Mount Everests.
+Dein stärkster Monat	Your strongest month
+# km in einem Monat	# km in one month
+Deine Lieblingsstrecken	Your favourite routes
+Deine Höhepunkte	Your highlights
+Beste # Minute	Best # minute
+Beste # Minuten	Best # minutes
+Neue Abzeichen	New badges
+Auf ein starkes #!	Here's to a strong #!
+Jahresrückblick	Year in review
+Noch keine Fahrten gespeichert. Nach deiner ersten Fahrt beginnt hier deine Geschichte.	No rides saved yet. After your first ride your story begins here.
+Bilder gespeichert	Pictures saved
+Alle teilen	Share all
+Dieses Bild	This picture
+Reise	Trip
+eingeladen	invited
+wartet	waiting
+Losfahren	Set off
+Noch einmal	Once more
+# gesammelt	# collected
+# von # geschafft	# of # completed
+Spielmodi	Game modes
+Boss-Kampf	Boss fight
+Triff in den Angriffen die Zielwatt, dann verliert der Boss Energie.	Hit the target watts during the attacks and the boss loses energy.
+Triff in den Angriffen die Zielwatt, dann verliert der Boss Energie. Schon #× besiegt.	Hit the target watts during the attacks and the boss loses energy. Already defeated #×.
+Mit deinem gewählten Workout: Jedes harte Intervall ist ein Angriff.	With your chosen workout: every hard interval is an attack.
+ca. # min	approx. # min
+Los	Go
+Ausscheidungsrennen	Elimination race
+Neun am Start, alle zwei Minuten fliegt der Letzte raus.	Nine at the start, every two minutes the last rider is out.
+Neun am Start, alle zwei Minuten fliegt der Letzte raus. Schon #× gewonnen.	Nine at the start, every two minutes the last rider is out. Already won #×.
+Teamzeitfahren	Team time trial
+Mit drei Teamkollegen im Windschatten abwechseln, die Teamzeit zählt.	Take turns in the slipstream with three teammates; the team time counts.
+Mit drei Teamkollegen im Windschatten abwechseln, die Teamzeit zählt. Bestzeit §.	Take turns in the slipstream with three teammates; the team time counts. Best time §.
+Wer ist zuerst im Ziel?	Who reaches the finish first?
+Allein gegen die Uhr, ohne Windschatten.	Alone against the clock, no slipstream.
+Ausscheidungsrennen und Teamzeitfahren laufen ohne Workout. Mit echten Mitfahrern startest du sie als Gruppenfahrt in der	Elimination race and team time trial run without a workout. With real riders you start them as a group ride in the
+§ ist gewachsen: §	§ has grown: §
+Akku fast leer: Wenn du unter der Schwelle fährst, lädt er wieder auf	Battery almost empty: ride below threshold and it recharges
+Drache Glutschwinge	Emberwing the Dragon
+Riese Granitfaust	Granite Fist the Giant
+Krake Tintenarm	Ink Arm the Kraken
+Yeti Frostpranke	Frostpaw the Yeti
+Jedes harte Intervall im Ziel zieht ihm Energie ab. Tritt los!	Every hard interval on target drains its energy. Start pedalling!
+Erst einrollen. Wenn die Angriffs-Leiste kommt: Zielwatt treffen, dann verliert er Energie. Tritt los!	Warm up first. When the attack bar appears: hit the target watts and it loses energy. Start pedalling!
+Angriff! # W für # s	Attack! # W for # s
+Angriff! # Watt für # Sekunden	Attack! # watts for # seconds
+Ziel # W	Target # W
+Einrollen	Warm-up
+Angriff in #:#	Attack in #:#
+Erholen	Recover
+nächster Angriff in #:#	next attack in #:#
+Volltreffer! § hat noch # % Energie	Direct hit! § has # % energy left
+§ schlägt zurück und erholt sich etwas	§ strikes back and recovers a little
+§ entkommt mit # % Energie – beim nächsten Mal klappt es!	§ escapes with # % energy – next time you'll get it!
+# XP Boss besiegt	# XP boss defeated
+§ besiegt! +# XP	§ defeated! +# XP
+§ besiegt!	§ defeated!
+Boss besiegt	Boss defeated
+Boss entkommen	Boss escaped
+Alle zwei Minuten scheidet der Letzte der Gruppe aus. Wer übrig bleibt, gewinnt. Tritt los!	Every two minutes the last of the group is out. Whoever is left wins. Start pedalling!
+Neun am Start. Alle zwei Minuten scheidet der Letzte aus. Wer übrig bleibt, gewinnt. Tritt los!	Nine at the start. Every two minutes the last rider is out. Whoever is left wins. Start pedalling!
+§ ist raus	§ is out
+noch # im Rennen	# left in the race
+Du hast alle überstanden!	You outlasted everyone!
+Ausgeschieden	Eliminated
+Alle anderen sind raus.	Everyone else is out.
+Du kannst einfach weiterfahren oder die Fahrt beenden.	You can simply keep riding or end the ride.
+Dauer §, # km, +# XP.	Duration §, # km, +# XP.
+Warten auf Mitfahrer	Waiting for riders
+Du bist Letzter: noch # s!	You're last: # s left!
+Achtung, du bist Letzter. Noch # Sekunden	Careful, you're last. # seconds left
+# m bis zum Vorletzten	# m to the next rider
+# m Vorsprung nach hinten	# m ahead of the last
+Bleibt zusammen und wechselt euch vorne ab: Die Zeit stoppt, wenn der Letzte (höchstens der Vierte) im Ziel ist. Tritt los!	Stay together and take turns at the front: the clock stops when the last rider (at most the fourth) finishes. Start pedalling!
+Bleibt zusammen und wechselt euch vorne ab: Die Zeit stoppt, wenn der Letzte (höchstens der Vierte) im Ziel ist. Bestzeit §. Tritt los!	Stay together and take turns at the front: the clock stops when the last rider (at most the fourth) finishes. Best time §. Start pedalling!
+Drei Teamkollegen fahren mit dir. Vorne ziehst du, dahinter sparst du im Windschatten. Bleib dran – die Teamzeit zählt. Tritt los!	Three teammates ride with you. At the front you pull, behind you save energy in the slipstream. Stay with them – the team time counts. Start pedalling!
+Drei Teamkollegen fahren mit dir. Vorne ziehst du, dahinter sparst du im Windschatten. Bleib dran – die Teamzeit zählt. Bestzeit §. Tritt los!	Three teammates ride with you. At the front you pull, behind you save energy in the slipstream. Stay with them – the team time counts. Best time §. Start pedalling!
+Du bist vorne: Zieh das Team!	You're at the front: pull the team!
+Du bist vorne. Zieh das Team!	You're at the front. Pull the team!
+Abgelöst: ausscheren und hinten in den Windschatten	Relieved: pull out and slip in at the back
+Abgelöst. Hinten einreihen	Relieved. Line up at the back
+Zeit für einen Wechsel: Lass den Nächsten nach vorn	Time to switch: let the next rider through
+Das Team reißt auseinander: vorne etwas rausnehmen	The team is splitting: ease off at the front
+Anschluss halten: Der Windschatten hilft	Stay in touch: the slipstream helps
+Platz # im Team	Place # in the team
+Team # m lang	Team # m long
+Du führst	You're leading
+Wechsel in # s	Switch in # s
+# m Lücke: Ran ans Hinterrad!	# m gap: get on the wheel!
+dicht auffahren	close up
+du führst in # s	you lead in # s
+Position #	Position #
+Bestzeit §	Best time §
+# XP Teamzeitfahren	# XP team time trial
+Teamzeit §	Team time §
+neue Bestzeit	new best time
+neue Bestzeit!	new best time!
+Im Ziel! Die Zeit läuft, bis dein Team da ist …	Finished! The clock runs until your team is in …
+Rund um den Bodensee	Around Lake Constance
+Konstanz	Constance
+Von Berlin an die Nordsee	From Berlin to the North Sea
+Berlin	Berlin
+Hamburg	Hamburg
+Von Hamburg nach Rom	From Hamburg to Rome
+Hannover	Hanover
+München	Munich
+Verona	Verona
+Florenz	Florence
+Rom	Rome
+Den Rhein entlang	Along the Rhine
+Chur	Chur
+Basel	Basel
+Straßburg	Strasbourg
+Mainz	Mainz
+Koblenz	Koblenz
+Köln	Cologne
+Rotterdam	Rotterdam
+Von Wien nach Paris	From Vienna to Paris
+Wien	Vienna
+Salzburg	Salzburg
+Stuttgart	Stuttgart
+Paris	Paris
+Auf dem Jakobsweg	On the Way of St James
+Santiago de Compostela	Santiago de Compostela
+Zum Nordkap	To the North Cape
+Kopenhagen	Copenhagen
+Göteborg	Gothenburg
+Nordkap	North Cape
+Die Donau bis zum Schwarzen Meer	The Danube to the Black Sea
+Passau	Passau
+Budapest	Budapest
+Belgrad	Belgrade
+Durch Japan	Across Japan
+Tokio	Tokyo
+Quer durch Amerika	Across America
+New York	New York
+Von Kairo nach Kapstadt	From Cairo to Cape Town
+Kairo	Cairo
+Assuan	Aswan
+Khartum	Khartoum
+Addis Abeba	Addis Ababa
+Sansibar	Zanzibar
+Kapstadt	Cape Town
+Auf der Seidenstraße	On the Silk Road
+Istanbul	Istanbul
+Tiflis	Tbilisi
+Baku	Baku
+Aschgabat	Ashgabat
+Samarkand	Samarkand
+Peking	Beijing
+Quer durch Australien	Across Australia
+Hund	Dog
+Papagei	Parrot
+Eule	Owl
+Baby	Baby
+Jungtier	Youngster
+Halbstark	Teenager
+Ausgewachsen	Fully grown
+Champion	Champion
+Legende	Legend
+Halsband	Collar
+Halstuch	Bandana
+Rennbrille	Racing glasses
+Goldkette	Gold chain
+Du bist dran! § übergibt dir den Stab	Your turn! § hands you the baton
+§ lädt dich zu einem gemeinsamen Vorhaben ein	§ invites you to a shared project
+Staffel und gemeinsame Reisen	Relay and shared trips
+wenn du den Staffelstab bekommst oder eingeladen wirst (nur angemeldet)	when you get the baton or are invited (signed in only)
+Akku	Battery
+Akku (W′bal)	Battery (W′bal)
+Akku: deine Kraft über der Schwelle (W′bal)	Battery: your power above threshold (W′bal)
+Keins	None
+Begleittier	Companion animal
+Läuft oder fliegt in jeder Fahrt neben dir her und wächst mit euren gemeinsamen Kilometern. Jedes Tier behält seinen Stand.	Runs or flies beside you on every ride and grows with the kilometres you share. Every animal keeps its progress.
+Weltreise, Bosse, Begleittier und mehr	World tour, bosses, companion and more
+Fahr mit Pulsgurt mindestens # Minuten gleichmäßig. Dann siehst du hier, ob dein Puls bei gleicher Leistung stabil bleibt.	Ride steadily for at least # minutes with a heart rate strap. Then you'll see here whether your heart rate stays stable at the same power.
+Puls-Drift bei gleichmäßigen Fahrten, im Schnitt § %. Unter # % ist sehr stabil, über # % war die Fahrt für deine Grundlage noch lang oder hart.	Heart rate drift on steady rides, § % on average. Below # % is very stable; above # % the ride was still long or hard for your base.
+Ziel erreicht! # km in §	Finish reached! # km in §
+Akku-Anzeige	Battery display
+Zeigt live, wie viel Kraft du über deiner Schwelle noch hast. Über der FTP leert sich der Akku, darunter lädt er wieder. Berechnet aus deinen Bestwerten	Shows live how much power you have left above your threshold. Above FTP the battery drains, below it recharges. Calculated from your best values
+Jahreszeit der Landschaft	Season of the landscape
+Automatisch nach dem Datum	Automatic by date
+Frühling mit Blüten	Spring with blossom
+Herbst mit buntem Laub	Autumn with colourful leaves
+Winter mit Schnee	Winter with snow
+Aus (Strecke wie gebaut)	Off (route as built)
+Sichtbare Anstrengung	Visible effort
+Dein Fahrer schwitzt und atmet schwerer, wird bei Regen und Schotter schmutzig, und bei Kälte siehst du den Atem	Your rider sweats and breathes harder, gets dirty in rain and on gravel, and in the cold you see their breath
+Reifenspuren	Tyre tracks
+In Schnee, Sand und Matsch hinterlassen du und deine Mitfahrer Spuren	You and your fellow riders leave tracks in snow, sand and mud
+Zeitlupen-Wiederholung mit Zielfoto	Slow-motion replay with photo finish
+Nach Sprint und Zieleinlauf	After sprints and the finish
+Nur im Ziel	Only at the finish
+Pflege	Care
+Verschleiß an	Wear on
+Kette, Reifen und Bremsen am virtuellen Rad nutzen sich ab, bei Regen und auf Schotter schneller. Ab der Hälfte rollt es spürbar schwerer. Pflegen kostet nichts und bringt ab der Hälfte # XP.	Chain, tyres and brakes on the virtual bike wear out, faster in rain and on gravel. From halfway it rolls noticeably harder. Care costs nothing and earns # XP from halfway.
+Zustand # %	Condition # %
+Mein echtes Rad	My real bike
+Erinnern	Remind me
+Erledigt	Done
+Abstand in Kilometern	Interval in kilometres
+Zählt alle Fahrten seit der letzten Pflege, auch importierte. Den Abstand kannst du anpassen. Es sind Richtwerte, im Zweifel gilt die Anleitung deines Rads.	Counts all rides since the last service, including imported ones. You can adjust the interval. These are guide values; if in doubt, your bike's manual applies.
+Auf Wunsch erinnert dich die App nach Kilometern, wann Kette, Reifen, Bremsen und Schrauben am echten Rad dran sind.	If you like, the app reminds you by kilometres when the chain, tyres, brakes and bolts of your real bike are due.
+Erledigt, ab jetzt wird neu gezählt	Done, counting starts again now
+Ausscheidungsrennen (alle zwei Minuten fliegt der Letzte raus)	Elimination race (every two minutes the last rider is out)
+Teamzeitfahren (abwechseln, die Teamzeit zählt)	Team time trial (take turns, the team time counts)
+(Startseite oder bei der Strecke):	(home page or on the route):
+in drei Stufen,	in three levels,
+(alle zwei Minuten fliegt der Letzte raus) und	(every two minutes the last rider is out) and
+. Mit echten Mitfahrern als Art der Gruppenfahrt in der Lobby.	. With real riders, choose it as the type of group ride in the lobby.
+(Fahrten › Weltreise): Jeder gespeicherte Kilometer bringt dich weiter, mit Stempeln und Postkarten.	(Rides › World tour): every saved kilometre takes you further, with stamps and postcards.
+(Online): gemeinsame Weltreise und	(Online): shared world tour and
+. Wer seine Etappe geschafft hat, übergibt den Stab automatisch, der Nächste bekommt eine Meldung.	. Whoever finishes their stage passes the baton automatically; the next person gets a notification.
+(Online): Fahrten, Rekorde und Abzeichen von Freunden mit Applaus und Kommentar. Du teilst nur, was du dort einschaltest.	(Online): friends' rides, records and badges with applause and comments. You only share what you switch on there.
+(Online › Events & Teams): Teams erobern jede Woche Felder, indem sie die Strecke dazu fahren.	(Online › Events & teams): teams capture fields every week by riding the matching route.
+in der Fahrt: wie viel Kraft du über deiner Schwelle noch hast.	during the ride: how much power you have left above your threshold.
+in der Auswertung: ob dein Puls bei gleicher Leistung wegdriftet.	in the analysis: whether your heart rate drifts at the same power.
+(Fortschritt & Saison): Kette, Reifen und Bremsen nutzen sich ab. Auf Wunsch mit Erinnerungen für dein echtes Rad.	(Progress & season): chain, tyres and brakes wear out. With reminders for your real bike if you like.
+auf der Startseite und	on the home page and
+unter Fortschritt, als Bilder zum Teilen.	under Progress, as pictures to share.
+(Einstellungen › Avatar) wächst mit euren Kilometern. Jahreszeiten, Anstrengung, Reifenspuren und Zeitlupe stellst du unter Fahrt & Ton ein.	(Settings › Avatar) grows with your kilometres. Seasons, effort, tyre tracks and slow motion are set under Ride & sound.
+Bei Event-Anmeldungen wird gespeichert, dass du angemeldet bist (andere sehen nur die Zahl der Anmeldungen). Beim Gebietskampf werden je Woche die Kilometer deines Teams je Strecke gespeichert (öffentlich ist nur die Teamsumme); einzelne Einträge werden nach # Tagen, Teamsummen nach # Wochen gelöscht. In einem Team sehen die anderen Mitglieder deinen Anzeigenamen (bei privatem Profil „Privates Mitglied“), dein Level und deine Kilometer der letzten # Tage.	When you sign up for an event, we store that you are registered (others only see the number of sign-ups). For the territory battle, your team's kilometres per route are stored each week (only the team total is public); individual entries are deleted after # days, team totals after # weeks. In a team, the other members see your display name (“Private member” if your profile is private), your level and your kilometres of the last # days.
+Neuigkeiten (freiwillig)	News (optional)
+Nur wenn du es unter Online › Neuigkeiten einschaltest, sehen deine bestätigten Freunde Einträge zu deinen Fahrten (Strecke, Workout, Distanz, Dauer, Höhenmeter), Rekorden, Abzeichen oder Orten der Weltreise, dazu Applaus und Kommentare. Puls und Leistung sind nie dabei. Schaltest du eine Art aus, werden die Einträge dazu gelöscht, sonst nach # Tagen.	Only if you switch it on under Online › News do your confirmed friends see posts about your rides (route, workout, distance, duration, elevation gain), records, badges or places on the world tour, plus applause and comments. Heart rate and power are never included. If you switch a type off, its posts are deleted; otherwise after # days.
+Wer mitmacht, sieht von den anderen Beteiligten Anzeigenamen, Avatar, die Kilometer für dieses Vorhaben und bei Staffeln die Etappenzeit. Du kannst jederzeit aussteigen, dann werden deine Angaben dort gelöscht. Rechtsgrundlage: Art. # Abs. # lit. b DSGVO.	Everyone taking part sees the other participants' display name, avatar, kilometres for this project and, for relays, the stage time. You can leave at any time; your data there is then deleted. Legal basis: Art. #(#)(b) GDPR.
+Kilometer	Kilometres
+Zielwert	Target

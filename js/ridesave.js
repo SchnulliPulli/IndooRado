@@ -64,6 +64,8 @@ export async function saveRide(S) {
   if (S.mp?.met.size) ride.mp = { riders: [...S.mp.met].slice(0, 20), together: Math.round(S.mp.together), won: S.mp.won, lost: S.mp.lost, roGot: S.mp.roGot, roGiven: S.mp.roGiven, goal: S.mp.goalDone ? S.mp.goal : null };
   if (S.bonusXp) { xp += S.bonusXp; xpParts.push(['Extras: Glocken, Tagesherausforderung, Zeitfahren', S.bonusXp]); }
   if (S.race?.result) { const rx = raceXp(S.race.result); xp += rx; xpParts.push([`Rennen: Platz ${S.race.result.place} von ${S.race.result.of}`, rx]); }
+  const AR = await import('./afterride.js');
+  for (const [l, v] of await AR.afterLocal(ride, S)) { xp += v; xpParts.push([l, v]); }
   // Routen-Abzeichen: einmal pro Strecke für die ganze Strecke bzw. eine volle Runde
   progress.routeBadges ||= {};
   if (!S.beamed && (S.finished || S.lap >= 1) && !progress.routeBadges[S.route.id]) { progress.routeBadges[S.route.id] = { date: start, rideId: id }; xp += 100; xpParts.push(['🏅 Routen-Abzeichen ' + S.route.name, 100]); ride.routeBadge = S.route.name; }
@@ -93,6 +95,7 @@ export async function saveRide(S) {
   for (const s of S.shots) await db.put('shots', { id: id + '-' + (k++), rideId: id, blob: s.blob, caption: s.caption, t: s.t, d: s.d });
   await saveProgress();
   bus.emit('rideSaved', id);
+  AR.afterOnline(ride).catch(e => console.warn('Online-Wertung', e));
   import('./league.js').then(m => m.leagueAdd(xp)).catch(() => { }); // Wochenliga
   return id;
 }

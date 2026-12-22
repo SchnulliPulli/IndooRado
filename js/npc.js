@@ -49,6 +49,7 @@ export function stepField(R, field, me, dt, running) {
   for (const n of field) {
     // Echte Mitfahrer (online): nur mit ihrem gemeldeten Tempo weiterrechnen, keine Physik, kein Neu-Einsetzen
     if (n.remote) { n.d += n.v * dt; if (R.loop) n.d = ((n.d % R.total) + R.total) % R.total; else n.d = Math.min(n.d, R.total); n.crank += n.cadence / 60 * Math.PI * 2 * dt; n.gap = gapOf(R, n.d, me.d); continue; }
+    if (n.team) continue; // Teamzeitfahren: ridex.js führt die Kollegen
     if (!running) { n.v *= Math.pow(.3, dt); continue; }
     // Rennen: im Ziel locker ausrollen
     if (n.race && n.fin != null) { n.v = Math.max(0, n.v - dt * .8); n.d += n.v * dt; if (R.loop) n.d = ((n.d % R.total) + R.total) % R.total; else n.d = Math.min(n.d, R.total); n.crank += n.v > 1 ? n.cadence / 60 * Math.PI * 2 * dt * .5 : 0; n.gap = gapOf(R, n.d, me.d); continue; }

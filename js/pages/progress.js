@@ -1,6 +1,8 @@
 // Fortschritt: Level, Abzeichen, Summen, Wochen, Fitnessverlauf, Leistungskurve, FTP
 import { $, esc, fmtKm, fmtDur, fmtT, fmtDate, toast } from '../util.js';
 import { db } from '../db.js';
+import { endurance, verdict } from '../endure.js';
+import { yearGoalHtml, editYearGoal } from './yearreview.js';
 import { profile, progress } from '../state.js';
 import { totals, fitness, bestCurve, BADGES, curveLabel, CURVE } from '../analysis.js';
 import { barChart, multiChart, curveChart } from '../charts.js';
@@ -19,12 +21,14 @@ export async function render(el) {
   for (let i = 11; i >= 0; i--) { const s = new Date(+monday - i * 7 * 864e5), e = +s + 7 * 864e5; const l = rides.filter(r => +new Date(r.date) >= +s && +new Date(r.date) < e); weeks.push({ l: 'KW' + kw(s), h: l.reduce((a, r) => a + r.sum.dur, 0) / 3600, km: l.reduce((a, r) => a + r.sum.dist, 0) / 1000, tss: l.reduce((a, r) => a + r.sum.tss, 0), hl: i === 0 }); }
   const climbRows = Object.entries(progress.climbBest).map(([k, v]) => { const [rid, cid] = k.split(':'); const r = BUILTIN.find(x => x.id === rid); return { route: r?.name || 'Eigene Strecke', name: r?.climbNames?.[+cid] || 'Anstieg ' + (+cid + 1), ...v }; });
   el.innerHTML = `
-  <section class="pagehead"><h1>Fortschritt</h1><div class="row"><a class="btn sm" href="#/report/week/0">📄 Wochenbericht</a><a class="btn sm" href="#/report/month/0">📄 Monatsbericht</a></div></section>
+  <section class="pagehead"><h1>Fortschritt</h1><div class="row"><a class="btn sm" href="#/report/week/0">📄 Wochenbericht</a><a class="btn sm" href="#/report/month/0">📄 Monatsbericht</a><a class="btn sm" href="#/yearreview">📖 Jahresrückblick</a></div></section>
   <section class="card">${levelBar()}<div style="margin-top:12px">${statTiles([[t.rides, 'Fahrten'], [fmtKm(t.dist), 'km gesamt'], [fmtDur(t.dur), 'Fahrzeit'], [Math.round(t.asc).toLocaleString(document.documentElement.lang), 'Höhenmeter'], [Math.round(t.kj).toLocaleString(document.documentElement.lang), 'kJ'], [t.streak, 'Tage am Stück']])}</div></section>
   <section class="mason">
     <div class="card" id="lgCard"><h2>🏆 Wochenliga</h2><div class="spinner"></div></div>
     <div class="card" id="albumCard" hidden></div>
     <div class="card">${riderType(b90, profile.ftp)}</div>
+    <div class="card" id="ygCard">${yearGoalHtml(rides)}</div>
+    ${endurTrend(rides)}
     <div class="card"><h2>🔥 Serie</h2><div class="tiles">${[[t.streak, 'Tage am Stück'], ['🧊 ' + frz, 'Serien-Schutz']].map(([v, l]) => `<div class="tile"><b class="num">${v}</b><span>${l}</span></div>`).join('')}</div><p class="small muted">Serien-Schutz überbrückt automatisch einen Tag ohne Fahrt, damit deine Serie (und der XP-Bonus bis +50 %) nicht reißt. Du bekommst einen für jede Woche mit mindestens 3 Fahrtagen, höchstens 2 auf Vorrat.</p></div>
     <div class="card"><div class="row between"><h2>Wochen</h2><div class="seg sm" id="wkSeg"><button data-k="h" aria-pressed="true">Stunden</button><button data-k="km" aria-pressed="false">km</button><button data-k="tss" aria-pressed="false">TSS</button></div></div><canvas id="wk" class="barc"></canvas></div>
     <div class="card"><h2>Form</h2>
@@ -47,6 +51,7 @@ export async function render(el) {
   multiChart($('#fit', el), { x: fit.map((_, i) => i), xFmt: v => { const d = fit[Math.round(v)]; return d ? new Date(d.day).toLocaleDateString(document.documentElement.lang, { day: 'numeric', month: 'short' }) : ''; }, tracks: [{ label: 'CTL / ATL', y: fit.map(f => f.ctl), color: '#3fa7f5', min: 0, max: Math.max(10, ...fit.map(f => Math.max(f.ctl, f.atl))) }, { label: 'TSB', y: fit.map(f => f.tsb), color: '#4fd18b' }] });
   const a = {}, r = {}; for (const k in all) a[k] = all[k].w; for (const k in recent) r[k] = recent[k].w;
   curveChart($('#curve', el), [{ data: a, color: '#94a1ad', dash: true }, { data: r, color: '#ff6a3d' }], curveLabel);
+  $('#ygCard', el)?.addEventListener('click', e => { if (e.target.closest('[data-yg]')) editYearGoal(() => render(el)); });
   $('#ftpEst', el)?.addEventListener('click', async () => { await applyFtp(est, 'Schätzung 20 min'); toast('FTP auf ' + est + ' W gesetzt'); render(el); });
 }
 function kw(d) { const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); const day = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - day); const y = new Date(Date.UTC(t.getUTCFullYear(), 0, 1)); return Math.ceil(((t - y) / 864e5 + 1) / 7); }
@@ -65,6 +70,14 @@ function riderType(best, ftp) {
     <p class="small muted">Stärke: ${strong.d[2]}. Ausbaufähig: ${weak.d[2]} – passendes Workout: <a href="#/workouts">${weak.d[5]}</a>. Grundlage: Bestwerte der letzten 90 Tage im Verhältnis zu deiner FTP (${ftp} W).</p>`;
 }
 
+// Ausdauer-Check im Verlauf: Puls-Drift der letzten passenden Fahrten
+function endurTrend(rides) {
+  const L = []; for (const r of [...rides].sort((a, b) => b.date.localeCompare(a.date))) { if (r.demoDevices || (r.sum?.dur || 0) < 1300 || !r.sum.avgHr) continue; const e = endurance(r.samples); if (e?.steady) L.push({ r, e }); if (L.length >= 8) break; }
+  if (!L.length) return '<div class="card"><h2>🫀 Ausdauer-Check</h2><p class="small muted">Fahr mit Pulsgurt mindestens 25 Minuten gleichmäßig. Dann siehst du hier, ob dein Puls bei gleicher Leistung stabil bleibt.</p></div>';
+  const last = L[0].e, avg = L.reduce((a, x) => a + x.e.drift, 0) / L.length, f = v => v.toFixed(1).replace('.', ',').replace('-', '−'), mx = Math.max(10, ...L.map(x => Math.abs(x.e.drift)));
+  return `<div class="card"><div class="row between"><h2>🫀 Ausdauer-Check</h2><span class="small muted">${verdict(last.drift)[1]}</span></div><div class="edl">${L.map(({ r, e }) => `<a class="edr ${verdict(e.drift)[0]}" href="#/summary/${esc(r.id)}"><span class="small muted">${fmtDate(r.date, { day: '2-digit', month: '2-digit' })}</span><span class="edb"><i style="width:${Math.max(3, Math.max(0, e.drift) / mx * 100).toFixed(0)}%"></i></span><b class="num">${f(e.drift)} %</b></a>`).join('')}</div>
+    <p class="small muted">Puls-Drift bei gleichmäßigen Fahrten, im Schnitt ${f(avg)} %. Unter 5 % ist sehr stabil, über 10 % war die Fahrt für deine Grundlage noch lang oder hart.</p></div>`;
+}
 // Fotoalbum: Bilder von den Fotospots, je Strecke gesammelt (nur auf diesem Gerät)
 async function album(box) {
   if (!box) return; const { kv } = await import('../db.js'), A = await kv.get('photoAlbum', {}), list = Object.entries(A);

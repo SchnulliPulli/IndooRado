@@ -3765,3 +3765,397 @@ Schritt zurück	Passo indietro
 Schritt vor	Passo avanti
 Abspielen oder anhalten	Riproduci o pausa
 Zeitlupe	Rallentatore
+Weltreise	Giro del mondo
+Weltreise: neue Stempel	Giro del mondo: nuovi timbri
+Weltreise geschafft	Giro del mondo completato
+Neuer Bestwert über §	Nuovo record su §
+Bestzeit: §	Miglior tempo: §
+Dein Team hat ein Gebiet erobert!	La tua squadra ha conquistato un territorio!
+Staffel „§“ ist im Ziel!	La staffetta «§» è al traguardo!
+Gemeinsam am Ziel: §	Insieme al traguardo: §
+Etappe geschafft! Der Stab in „§“ geht weiter	Tappa completata! Il testimone di «§» va avanti
+Putzen und ölen	Pulire e oliare
+Kette läuft wieder leise	La catena è di nuovo silenziosa
+Neue Reifen aufziehen	Montare gomme nuove
+Frische Reifen montiert	Gomme nuove montate
+Beläge wechseln	Cambiare le pastiglie
+Bremsen greifen wieder	I freni tornano a mordere
+Bremsen	Freni
+Kette reinigen und ölen	Pulire e oliare la catena
+Kette auf Verschleiß messen	Misurare l'usura della catena
+Reifen prüfen und aufpumpen	Controllare e gonfiare le gomme
+Bremsbeläge prüfen	Controllare le pastiglie dei freni
+Schrauben und Schaltung prüfen	Controllare viti e cambio
+Sehr stabil	Molto stabile
+Dein Puls bleibt bei gleicher Leistung fast gleich. Deine Grundlage trägt diese Dauer gut.	Il battito resta quasi uguale a parità di potenza. La tua base regge bene questa durata.
+Leichte Drift	Leggera deriva
+Der Puls steigt in der zweiten Hälfte etwas. Normal bei Hitze, wenig Trinken oder Müdigkeit, sonst hilft mehr ruhiges Grundlagentraining.	Il battito sale un po' nella seconda metà. È normale con il caldo, bevendo poco o da stanchi; altrimenti aiuta più allenamento di base tranquillo.
+Deutliche Drift	Deriva marcata
+Der Puls läuft bei gleicher Leistung weg. Diese Dauer oder Härte ist gerade noch viel. Fahr ruhiger, trink mehr und nutze einen Ventilator.	Il battito scappa a parità di potenza. Questa durata o intensità è ancora tanta. Pedala più piano, bevi di più e usa un ventilatore.
+Ausdauer-Check	Test di resistenza
+Puls-Drift	Deriva cardiaca
+Erste Hälfte	Prima metà
+Zweite Hälfte	Seconda metà
+Hinweis: Die Leistung war recht ungleichmäßig (Intervalle, Anstiege). Am aussagekräftigsten ist der Wert bei gleichmäßigen Fahrten.	Nota: la potenza era piuttosto irregolare (intervalli, salite). Il valore è più affidabile nelle uscite costanti.
+Lass deine Kilometer reisen, zum Beispiel von Hamburg nach Rom, mit Stempeln und Postkarten.	Fai viaggiare i tuoi chilometri, per esempio da Amburgo a Roma, con timbri e cartoline.
+Reise wählen	Scegli un viaggio
+Geschafft! Wähle deine nächste Reise.	Fatto! Scegli il prossimo viaggio.
+Nächster Halt	Prossima tappa
+Dein echtes Rad braucht Pflege	La tua bici vera ha bisogno di cure
+Ab in die Werkstatt	Si va in officina
+Dein virtuelles Rad rollt schwerer: §	La tua bici virtuale scorre peggio: §
+Dein Jahresrückblick # ist da	Il tuo riepilogo del # è pronto
+Deine Bilder zum Ansehen und Teilen	Le tue immagini da guardare e condividere
+ist gefahren	ha pedalato
+hat einen Rekord aufgestellt	ha stabilito un record
+hat ein Abzeichen bekommen	ha ottenuto un distintivo
+hat auf Weltreise einen neuen Ort erreicht	ha raggiunto un nuovo luogo nel giro del mondo
+Strecke, Workout, Distanz, Dauer und Höhenmeter. Kein Puls, keine Wattwerte.	Percorso, allenamento, distanza, durata e dislivello. Niente battito, niente watt.
+Rekorde	Record
+Dass du einen Bestwert oder eine Bestzeit geschafft hast, ohne Zahlen	Che hai fatto un record o un miglior tempo, senza numeri
+Name des Abzeichens	Nome del distintivo
+Erreichte Orte	Luoghi raggiunti
+vor # Std.	# h fa
+vor # Tg.	# g fa
+Neuigkeiten	Novità
+Was deine Freunde fahren	Cosa pedalano i tuoi amici
+Was sollen Freunde von dir sehen?	Cosa vuoi mostrare agli amici?
+Standardmäßig teilst du nichts. Nur bestätigte Freunde sehen deine Einträge. Schaltest du etwas aus, werden die Einträge dazu gelöscht.	Di base non condividi nulla. Solo gli amici confermati vedono i tuoi post. Se disattivi qualcosa, i relativi post vengono cancellati.
+Einige Einträge sind geteilt	Alcuni post sono condivisi
+Du teilst gerade nichts	Ora non condividi nulla
+Eintrag löschen	Elimina post
+Eintrag löschen?	Eliminare il post?
+Applaus	Applauso
+Kommentieren	Commenta
+Kommentar löschen	Elimina commento
+Kurzer Kommentar …	Breve commento …
+Ältere anzeigen	Mostra precedenti
+Noch keine Neuigkeiten. Sobald du oder deine Freunde etwas teilen, erscheint es hier.	Ancora nessuna novità. Appena tu o i tuoi amici condividete qualcosa, appare qui.
+Freunde sehen ihn dann nicht mehr. Die Fahrt selbst bleibt.	Gli amici non lo vedranno più. L'uscita resta.
+Diese Funktion fehlt noch in der Datenbank: Datenbankschema im SQL-Editor erneut ausführen.	Questa funzione manca ancora nel database: esegui di nuovo lo schema nell'editor SQL.
+Zusammen	Insieme
+Zusammen unterwegs	Insieme in viaggio
+Jeder fährt, wann er Zeit hat. Gespeicherte Fahrten zählen automatisch.	Ognuno pedala quando ha tempo. Le uscite salvate contano automaticamente.
+Staffel über Tage	Staffetta su più giorni
+Einer fährt seine Etappe und übergibt den Stab an den Nächsten. Der bekommt eine Meldung.	Una persona pedala la sua tappa e passa il testimone alla successiva, che riceve un avviso.
+Gemeinsame Weltreise	Giro del mondo insieme
+Alle Kilometer der Gruppe zählen zusammen, bis ihr am Ziel seid.	Tutti i chilometri del gruppo si sommano fino alla meta.
+Noch kein gemeinsames Vorhaben. Starte oben eins mit deinen Freunden.	Ancora nessun progetto comune. Avviane uno qui sopra con i tuoi amici.
+Du bist dabei!	Ci sei!
+Aussteigen? Jemand anderes führt das Vorhaben weiter.	Uscire? Qualcun altro porterà avanti il progetto.
+Aussteigen?	Uscire?
+Aussteigen	Esci
+Deine Kilometer in diesem Vorhaben gehen verloren.	I tuoi chilometri in questo progetto andranno persi.
+§ entfernen?	Rimuovere §?
+Danach ist der Nächste an der Reihe.	Poi tocca alla persona successiva.
+Geschafft	Fatto
+geschafft	fatto
+# km je Etappe	# km per tappa
+Ein Freund	Un amico
+§ lädt dich ein.	§ ti invita.
+Mitmachen	Partecipa
+Du hast den Stab!	Hai il testimone!
+Fahr mindestens # km am Stück und speichere die Fahrt. Gewertet wird deine Zeit bis dahin.	Pedala almeno # km di fila e salva l'uscita. Conta il tuo tempo fino a quel punto.
+Gerade dran	Tocca a
+Warten auf Zusagen	In attesa di conferme
+Gesamtzeit bisher	Tempo totale finora
+Etappe fahren	Pedala la tappa
+Gemeinsame Vorhaben gehen nur mit bestätigten Freunden.	I progetti comuni funzionano solo con amici confermati.
+Neue Staffel	Nuova staffetta
+Neue gemeinsame Reise	Nuovo viaggio insieme
+Neues Vorhaben	Nuovo progetto
+Länge jeder Etappe	Lunghezza di ogni tappa
+z. B. Feierabend-Staffel	es. Staffetta del dopolavoro
+Wer ist dabei?	Chi partecipa?
+Reihenfolge wie angetippt, du beginnst.	Ordine secondo i tocchi, inizi tu.
+Höchstens # Freunde	Al massimo # amici
+Bitte mindestens einen Freund auswählen	Scegli almeno un amico
+Eingeladen!	Invitati!
+Alle Beteiligten sehen Namen, Kilometer und Etappenzeit der anderen in diesem Vorhaben.	Tutti i partecipanti vedono nomi, chilometri e tempi di tappa degli altri in questo progetto.
+Alle Beteiligten sehen Namen und Kilometer der anderen in diesem Vorhaben.	Tutti i partecipanti vedono nomi e chilometri degli altri in questo progetto.
+Jeder gefahrene Kilometer bringt dich weiter	Ogni chilometro ti porta più avanti
+Wohin soll es gehen?	Dove si va?
+Wähle unten eine Reise. Ab dann zählt jede gespeicherte Fahrt, egal auf welcher Strecke. In jedem Ort bekommst du einen Stempel und eine Postkarte.	Scegli un viaggio qui sotto. Da lì conta ogni uscita salvata, su qualsiasi percorso. In ogni luogo ricevi un timbro e una cartolina.
+Alle Reisen	Tutti i viaggi
+Du kannst jederzeit wechseln, der Stand jeder Reise bleibt erhalten.	Puoi cambiare quando vuoi, i progressi di ogni viaggio restano.
+Mit Freunden gemeinsam reisen	Viaggiare con gli amici
+Postkarten	Cartoline
+Postkarte	Cartolina
+Postkarte ansehen	Guarda la cartolina
+Deine erste Postkarte wartet am Anfang der ersten Reise.	La tua prima cartolina ti aspetta all'inizio del primo viaggio.
+Weiterreisen	Continua il viaggio
+Die Karte konnte nicht geladen werden.	Impossibile caricare la mappa.
+Gute Reise!	Buon viaggio!
+Geschafft! Du bist am Ziel.	Fatto! Sei arrivato a destinazione.
+Such dir unten die nächste Reise aus.	Scegli qui sotto il prossimo viaggio.
+Das Bild konnte nicht erstellt werden	Impossibile creare l'immagine
+# Orte	# luoghi
+# von # Orten	# di # luoghi
+# von # km	# di # km
+Gebiete	Territori
+Team gegen Team	Squadra contro squadra
+Jede Woche neu, ab Montag	Nuovo ogni settimana, da lunedì
+Jedes Feld gehört zu einer Strecke. Fahr sie, dann zählen deine Kilometer für dein Team. Das Team mit den meisten Kilometern besitzt das Feld.	Ogni casella appartiene a un percorso. Pedalalo e i tuoi chilometri contano per la squadra. La squadra con più chilometri possiede la casella.
+Karte der Gebiete	Mappa dei territori
+Noch frei: Die ersten Kilometer holen das Feld.	Ancora libera: i primi chilometri la conquistano.
+Hier fahren	Pedala qui
+Noch hat kein Team ein Feld erobert.	Nessuna squadra ha ancora conquistato una casella.
+Stand dieser Woche	Classifica della settimana
+# Feld	# casella
+# Felder	# caselle
+Tippe auf ein Feld, um die Strecke zu sehen. Mitmachen können alle, die in einem Team sind.	Tocca una casella per vedere il percorso. Può partecipare chi è in una squadra.
+Festlegen	Imposta
+Jahresziel	Obiettivo annuale
+Jahresziel #	Obiettivo annuale #
+Setz dir ein Ziel für das Jahr, zum Beispiel # km. Die App zeigt dir, ob du im Plan liegst.	Fissa un obiettivo per l'anno, per esempio # km. L'app ti mostra se sei in linea.
+Hier solltest du heute sein	Oggi dovresti essere qui
+Ziel erreicht! Alles Weitere ist Zugabe.	Obiettivo raggiunto! Tutto il resto è un extra.
+Im Plan: § voraus.	In linea: § di vantaggio.
+Noch § bis zum Plan.	Ti mancano § per essere in linea.
+Im Plan: § voraus. Ab jetzt pro Woche: §.	In linea: § di vantaggio. Da ora a settimana: §.
+Noch § bis zum Plan. Ab jetzt pro Woche: §.	Ti mancano § per essere in linea. Da ora a settimana: §.
+Was zählt?	Cosa conta?
+Kein Ziel	Nessun obiettivo
+Bitte ein Ziel eintragen	Inserisci un obiettivo
+Ziel gesetzt!	Obiettivo fissato!
+Dein Jahr auf dem Rad	Il tuo anno in bici
+# Fahrten an # Tagen	# uscite in # giorni
+So weit bist du gefahren	Ecco quanta strada hai fatto
+Das ist wie #-mal von Hamburg nach Rom.	È come # volte da Amburgo a Roma.
+Das ist wie # Marathons.	È come # maratone.
+Längste Fahrt: # km	Uscita più lunga: # km
+Zeit im Sattel	Tempo in sella
+Im Schnitt § pro Fahrt	§ in media per uscita
+Längste Serie: # Tage am Stück	Serie più lunga: # giorni di fila
+So hoch bist du geklettert	Ecco quanto hai scalato
+Das sind # Mount Everest.	Sono # Everest.
+Dein stärkster Monat	Il tuo mese migliore
+# km in einem Monat	# km in un mese
+Deine Lieblingsstrecken	I tuoi percorsi preferiti
+Deine Höhepunkte	I tuoi momenti migliori
+Beste # Minute	Miglior # minuto
+Beste # Minuten	Migliori # minuti
+Neue Abzeichen	Nuovi distintivi
+Auf ein starkes #!	A un grande #!
+Jahresrückblick	Riepilogo dell'anno
+Noch keine Fahrten gespeichert. Nach deiner ersten Fahrt beginnt hier deine Geschichte.	Ancora nessuna uscita salvata. Dopo la prima uscita, qui inizia la tua storia.
+Bilder gespeichert	Immagini salvate
+Alle teilen	Condividi tutte
+Dieses Bild	Questa immagine
+Einladen	Invita
+Reise	Viaggio
+eingeladen	invitato
+fährt	pedala
+wartet	in attesa
+Losfahren	Partire
+Noch einmal	Ancora una volta
+# gesammelt	# raccolte
+# von # geschafft	# di # completati
+Spielmodi	Modalità di gioco
+Boss-Kampf	Sfida al boss
+Triff in den Angriffen die Zielwatt, dann verliert der Boss Energie.	Centra i watt obiettivo negli attacchi e il boss perde energia.
+Triff in den Angriffen die Zielwatt, dann verliert der Boss Energie. Schon #× besiegt.	Centra i watt obiettivo negli attacchi e il boss perde energia. Già sconfitto #×.
+Mit deinem gewählten Workout: Jedes harte Intervall ist ein Angriff.	Con l'allenamento scelto: ogni intervallo duro è un attacco.
+ca. # min	circa # min
+Los	Via
+Ausscheidungsrennen	Corsa a eliminazione
+Neun am Start, alle zwei Minuten fliegt der Letzte raus.	Nove al via, ogni due minuti l'ultimo è fuori.
+Neun am Start, alle zwei Minuten fliegt der Letzte raus. Schon #× gewonnen.	Nove al via, ogni due minuti l'ultimo è fuori. Già vinta #×.
+Teamzeitfahren	Cronosquadre
+Mit drei Teamkollegen im Windschatten abwechseln, die Teamzeit zählt.	Alternati in scia con tre compagni, conta il tempo di squadra.
+Mit drei Teamkollegen im Windschatten abwechseln, die Teamzeit zählt. Bestzeit §.	Alternati in scia con tre compagni, conta il tempo di squadra. Miglior tempo §.
+Wer ist zuerst im Ziel?	Chi arriva primo al traguardo?
+Allein gegen die Uhr, ohne Windschatten.	Da solo contro il tempo, senza scia.
+Ausscheidungsrennen und Teamzeitfahren laufen ohne Workout. Mit echten Mitfahrern startest du sie als Gruppenfahrt in der	Corsa a eliminazione e cronosquadre si fanno senza allenamento. Con ciclisti reali le avvii come uscita di gruppo nella
+§ ist gewachsen: §	§ è cresciuto: §
+Akku fast leer: Wenn du unter der Schwelle fährst, lädt er wieder auf	Batteria quasi scarica: pedalando sotto soglia si ricarica
+Drache Glutschwinge	Drago Alabrace
+Riese Granitfaust	Gigante Pugno di Granito
+Krake Tintenarm	Kraken Braccio d'Inchiostro
+Yeti Frostpranke	Yeti Zampagelo
+Jedes harte Intervall im Ziel zieht ihm Energie ab. Tritt los!	Ogni intervallo duro centrato gli toglie energia. Pedala!
+Erst einrollen. Wenn die Angriffs-Leiste kommt: Zielwatt treffen, dann verliert er Energie. Tritt los!	Prima scaldati. Quando appare la barra d'attacco: centra i watt obiettivo e perde energia. Pedala!
+Angriff! # W für # s	Attacco! # W per # s
+Angriff! # Watt für # Sekunden	Attacco! # watt per # secondi
+Ziel # W	Obiettivo # W
+Einrollen	Riscaldamento
+Angriff in #:#	Attacco tra #:#
+Erholen	Recupera
+nächster Angriff in #:#	prossimo attacco tra #:#
+Volltreffer! § hat noch # % Energie	Centro! A § resta il # % di energia
+§ schlägt zurück und erholt sich etwas	§ contrattacca e recupera un po'
+§ entkommt mit # % Energie – beim nächsten Mal klappt es!	§ fugge con il # % di energia – la prossima volta ce la fai!
+# XP Boss besiegt	# XP boss sconfitto
+§ besiegt! +# XP	§ sconfitto! +# XP
+§ besiegt!	§ sconfitto!
+Boss besiegt	Boss sconfitto
+Boss entkommen	Il boss è fuggito
+Alle zwei Minuten scheidet der Letzte der Gruppe aus. Wer übrig bleibt, gewinnt. Tritt los!	Ogni due minuti l'ultimo del gruppo è fuori. Vince chi resta. Pedala!
+Neun am Start. Alle zwei Minuten scheidet der Letzte aus. Wer übrig bleibt, gewinnt. Tritt los!	Nove al via. Ogni due minuti l'ultimo è fuori. Vince chi resta. Pedala!
+§ ist raus	§ è fuori
+noch # im Rennen	ancora # in gara
+Du hast alle überstanden!	Hai resistito a tutti!
+Ausgeschieden	Eliminato
+Platz # von #	Posto # di #
+Alle anderen sind raus.	Tutti gli altri sono fuori.
+Du kannst einfach weiterfahren oder die Fahrt beenden.	Puoi continuare a pedalare o terminare l'uscita.
+Dauer §, # km, +# XP.	Durata §, # km, +# XP.
+Warten auf Mitfahrer	In attesa di altri ciclisti
+Du bist Letzter: noch # s!	Sei ultimo: ancora # s!
+Achtung, du bist Letzter. Noch # Sekunden	Attenzione, sei ultimo. Ancora # secondi
+# m bis zum Vorletzten	# m al penultimo
+# m Vorsprung nach hinten	# m di vantaggio sull'ultimo
+Bleibt zusammen und wechselt euch vorne ab: Die Zeit stoppt, wenn der Letzte (höchstens der Vierte) im Ziel ist. Tritt los!	Restate insieme e datevi il cambio davanti: il tempo si ferma quando arriva l'ultimo (al massimo il quarto). Pedala!
+Bleibt zusammen und wechselt euch vorne ab: Die Zeit stoppt, wenn der Letzte (höchstens der Vierte) im Ziel ist. Bestzeit §. Tritt los!	Restate insieme e datevi il cambio davanti: il tempo si ferma quando arriva l'ultimo (al massimo il quarto). Miglior tempo §. Pedala!
+Drei Teamkollegen fahren mit dir. Vorne ziehst du, dahinter sparst du im Windschatten. Bleib dran – die Teamzeit zählt. Tritt los!	Tre compagni pedalano con te. Davanti tiri, dietro risparmi in scia. Resta attaccato – conta il tempo di squadra. Pedala!
+Drei Teamkollegen fahren mit dir. Vorne ziehst du, dahinter sparst du im Windschatten. Bleib dran – die Teamzeit zählt. Bestzeit §. Tritt los!	Tre compagni pedalano con te. Davanti tiri, dietro risparmi in scia. Resta attaccato – conta il tempo di squadra. Miglior tempo §. Pedala!
+Du bist vorne: Zieh das Team!	Sei davanti: tira la squadra!
+Du bist vorne. Zieh das Team!	Sei davanti. Tira la squadra!
+Abgelöst: ausscheren und hinten in den Windschatten	Cambio: spostati e mettiti in scia dietro
+Abgelöst. Hinten einreihen	Cambio. Mettiti in coda
+Zeit für einen Wechsel: Lass den Nächsten nach vorn	È ora del cambio: fai passare il prossimo
+Das Team reißt auseinander: vorne etwas rausnehmen	La squadra si spezza: rallenta un po' davanti
+Anschluss halten: Der Windschatten hilft	Resta attaccato: la scia aiuta
+Platz # im Team	Posto # in squadra
+Team # m lang	Squadra lunga # m
+Du führst	Sei in testa
+Wechsel in # s	Cambio tra # s
+# m Lücke: Ran ans Hinterrad!	Buco di # m: attaccati alla ruota!
+dicht auffahren	avvicinati
+du führst in # s	tocca a te tra # s
+Position #	Posizione #
+Bestzeit §	Miglior tempo §
+# XP Teamzeitfahren	# XP cronosquadre
+Teamzeit §	Tempo di squadra §
+neue Bestzeit	nuovo miglior tempo
+neue Bestzeit!	nuovo miglior tempo!
+Im Ziel! Die Zeit läuft, bis dein Team da ist …	Al traguardo! Il tempo corre finché arriva la squadra …
+Rund um den Bodensee	Intorno al lago di Costanza
+Konstanz	Costanza
+Von Berlin an die Nordsee	Da Berlino al Mare del Nord
+Berlin	Berlino
+Hamburg	Amburgo
+Von Hamburg nach Rom	Da Amburgo a Roma
+Hannover	Hannover
+München	Monaco di Baviera
+Verona	Verona
+Florenz	Firenze
+Rom	Roma
+Den Rhein entlang	Lungo il Reno
+Chur	Coira
+Basel	Basilea
+Straßburg	Strasburgo
+Mainz	Magonza
+Koblenz	Coblenza
+Köln	Colonia
+Rotterdam	Rotterdam
+Von Wien nach Paris	Da Vienna a Parigi
+Wien	Vienna
+Salzburg	Salisburgo
+Stuttgart	Stoccarda
+Paris	Parigi
+Auf dem Jakobsweg	Sul Cammino di Santiago
+Santiago de Compostela	Santiago di Compostela
+Zum Nordkap	A Capo Nord
+Kopenhagen	Copenaghen
+Göteborg	Göteborg
+Nordkap	Capo Nord
+Die Donau bis zum Schwarzen Meer	Il Danubio fino al Mar Nero
+Passau	Passavia
+Budapest	Budapest
+Belgrad	Belgrado
+Durch Japan	Attraverso il Giappone
+Tokio	Tokyo
+Quer durch Amerika	Attraverso l'America
+New York	New York
+Von Kairo nach Kapstadt	Dal Cairo a Città del Capo
+Kairo	Il Cairo
+Assuan	Assuan
+Khartum	Khartum
+Addis Abeba	Addis Abeba
+Sansibar	Zanzibar
+Kapstadt	Città del Capo
+Auf der Seidenstraße	Sulla Via della Seta
+Istanbul	Istanbul
+Tiflis	Tbilisi
+Baku	Baku
+Aschgabat	Ashgabat
+Samarkand	Samarcanda
+Peking	Pechino
+Quer durch Australien	Attraverso l'Australia
+Hund	Cane
+Papagei	Pappagallo
+Eule	Gufo
+Baby	Cucciolo
+Jungtier	Giovane
+Halbstark	Adolescente
+Ausgewachsen	Adulto
+Champion	Campione
+Legende	Leggenda
+Halsband	Collare
+Halstuch	Bandana
+Rennbrille	Occhiali da corsa
+Goldkette	Catena d'oro
+Du bist dran! § übergibt dir den Stab	Tocca a te! § ti passa il testimone
+§ lädt dich zu einem gemeinsamen Vorhaben ein	§ ti invita a un progetto comune
+Staffel und gemeinsame Reisen	Staffette e viaggi insieme
+wenn du den Staffelstab bekommst oder eingeladen wirst (nur angemeldet)	quando ricevi il testimone o un invito (solo con accesso)
+Akku	Batteria
+Akku (W′bal)	Batteria (W′bal)
+Akku: deine Kraft über der Schwelle (W′bal)	Batteria: la tua forza sopra soglia (W′bal)
+Keins	Nessuno
+Begleittier	Animale compagno
+Läuft oder fliegt in jeder Fahrt neben dir her und wächst mit euren gemeinsamen Kilometern. Jedes Tier behält seinen Stand.	Corre o vola accanto a te in ogni uscita e cresce con i chilometri fatti insieme. Ogni animale conserva i suoi progressi.
+Weltreise, Bosse, Begleittier und mehr	Giro del mondo, boss, animale compagno e altro
+Fahr mit Pulsgurt mindestens # Minuten gleichmäßig. Dann siehst du hier, ob dein Puls bei gleicher Leistung stabil bleibt.	Pedala costante per almeno # minuti con la fascia cardio. Qui vedrai se il battito resta stabile a parità di potenza.
+Puls-Drift bei gleichmäßigen Fahrten, im Schnitt § %. Unter # % ist sehr stabil, über # % war die Fahrt für deine Grundlage noch lang oder hart.	Deriva cardiaca nelle uscite costanti, in media § %. Sotto il # % è molto stabile; oltre il # % l'uscita era ancora lunga o dura per la tua base.
+Ziel erreicht! # km in §	Traguardo raggiunto! # km in §
+Akku-Anzeige	Indicatore batteria
+Zeigt live, wie viel Kraft du über deiner Schwelle noch hast. Über der FTP leert sich der Akku, darunter lädt er wieder. Berechnet aus deinen Bestwerten	Mostra in diretta quanta forza ti resta sopra soglia. Sopra la FTP la batteria si scarica, sotto si ricarica. Calcolato dai tuoi record
+Jahreszeit der Landschaft	Stagione del paesaggio
+Automatisch nach dem Datum	Automatica in base alla data
+Frühling mit Blüten	Primavera in fiore
+Herbst mit buntem Laub	Autunno con foglie colorate
+Winter mit Schnee	Inverno con neve
+Aus (Strecke wie gebaut)	Spenta (percorso originale)
+Sichtbare Anstrengung	Sforzo visibile
+Dein Fahrer schwitzt und atmet schwerer, wird bei Regen und Schotter schmutzig, und bei Kälte siehst du den Atem	Il tuo ciclista suda e respira più forte, si sporca con pioggia e ghiaia, e col freddo si vede il fiato
+Reifenspuren	Tracce delle gomme
+In Schnee, Sand und Matsch hinterlassen du und deine Mitfahrer Spuren	Tu e i tuoi compagni lasciate tracce su neve, sabbia e fango
+Zeitlupen-Wiederholung mit Zielfoto	Replay al rallentatore con fotofinish
+Nach Sprint und Zieleinlauf	Dopo sprint e arrivo
+Nur im Ziel	Solo all'arrivo
+Pflege	Cura
+Verschleiß an	Usura attiva
+Kette, Reifen und Bremsen am virtuellen Rad nutzen sich ab, bei Regen und auf Schotter schneller. Ab der Hälfte rollt es spürbar schwerer. Pflegen kostet nichts und bringt ab der Hälfte # XP.	Catena, gomme e freni della bici virtuale si consumano, più in fretta con pioggia e ghiaia. Da metà in poi scorre sensibilmente peggio. La cura non costa nulla e da metà in poi dà # XP.
+Zustand # %	Stato # %
+Mein echtes Rad	La mia bici vera
+Erinnern	Ricordami
+Erledigt	Fatto
+Abstand in Kilometern	Intervallo in chilometri
+Zählt alle Fahrten seit der letzten Pflege, auch importierte. Den Abstand kannst du anpassen. Es sind Richtwerte, im Zweifel gilt die Anleitung deines Rads.	Conta tutte le uscite dall'ultima cura, anche importate. Puoi regolare l'intervallo. Sono valori indicativi: nel dubbio vale il manuale della tua bici.
+Auf Wunsch erinnert dich die App nach Kilometern, wann Kette, Reifen, Bremsen und Schrauben am echten Rad dran sind.	Se vuoi, l'app ti ricorda in base ai chilometri quando tocca a catena, gomme, freni e viti della bici vera.
+Erledigt, ab jetzt wird neu gezählt	Fatto, da ora si riparte a contare
+Ausscheidungsrennen (alle zwei Minuten fliegt der Letzte raus)	Corsa a eliminazione (ogni due minuti l'ultimo è fuori)
+Teamzeitfahren (abwechseln, die Teamzeit zählt)	Cronosquadre (cambi, conta il tempo di squadra)
+(Startseite oder bei der Strecke):	(pagina iniziale o sul percorso):
+in drei Stufen,	in tre livelli,
+(alle zwei Minuten fliegt der Letzte raus) und	(ogni due minuti l'ultimo è fuori) e
+. Mit echten Mitfahrern als Art der Gruppenfahrt in der Lobby.	. Con ciclisti reali, come tipo di uscita di gruppo nella lobby.
+(Fahrten › Weltreise): Jeder gespeicherte Kilometer bringt dich weiter, mit Stempeln und Postkarten.	(Uscite › Giro del mondo): ogni chilometro salvato ti porta avanti, con timbri e cartoline.
+(Online): gemeinsame Weltreise und	(Online): giro del mondo insieme e
+. Wer seine Etappe geschafft hat, übergibt den Stab automatisch, der Nächste bekommt eine Meldung.	. Chi completa la tappa passa il testimone automaticamente; la persona successiva riceve un avviso.
+(Online): Fahrten, Rekorde und Abzeichen von Freunden mit Applaus und Kommentar. Du teilst nur, was du dort einschaltest.	(Online): uscite, record e distintivi degli amici, con applausi e commenti. Condividi solo ciò che attivi lì.
+(Online › Events & Teams): Teams erobern jede Woche Felder, indem sie die Strecke dazu fahren.	(Online › Eventi e squadre): ogni settimana le squadre conquistano caselle pedalando il percorso relativo.
+in der Fahrt: wie viel Kraft du über deiner Schwelle noch hast.	durante l'uscita: quanta forza ti resta sopra soglia.
+in der Auswertung: ob dein Puls bei gleicher Leistung wegdriftet.	nell'analisi: se il battito deriva a parità di potenza.
+(Fortschritt & Saison): Kette, Reifen und Bremsen nutzen sich ab. Auf Wunsch mit Erinnerungen für dein echtes Rad.	(Progressi e stagione): catena, gomme e freni si consumano. Se vuoi, con promemoria per la tua bici vera.
+auf der Startseite und	nella pagina iniziale e
+unter Fortschritt, als Bilder zum Teilen.	in Progressi, come immagini da condividere.
+(Einstellungen › Avatar) wächst mit euren Kilometern. Jahreszeiten, Anstrengung, Reifenspuren und Zeitlupe stellst du unter Fahrt & Ton ein.	(Impostazioni › Avatar) cresce con i vostri chilometri. Stagioni, sforzo, tracce e rallentatore si regolano in Uscita e suono.
+Bei Event-Anmeldungen wird gespeichert, dass du angemeldet bist (andere sehen nur die Zahl der Anmeldungen). Beim Gebietskampf werden je Woche die Kilometer deines Teams je Strecke gespeichert (öffentlich ist nur die Teamsumme); einzelne Einträge werden nach # Tagen, Teamsummen nach # Wochen gelöscht. In einem Team sehen die anderen Mitglieder deinen Anzeigenamen (bei privatem Profil „Privates Mitglied“), dein Level und deine Kilometer der letzten # Tage.	Quando ti iscrivi a un evento salviamo che sei iscritto (gli altri vedono solo il numero di iscrizioni). Per la battaglia dei territori vengono salvati ogni settimana i chilometri della tua squadra per percorso (pubblico è solo il totale della squadra); le singole voci vengono cancellate dopo # giorni, i totali di squadra dopo # settimane. In una squadra gli altri membri vedono il tuo nome visualizzato («Membro privato» se il profilo è privato), il tuo livello e i chilometri degli ultimi # giorni.
+Neuigkeiten (freiwillig)	Novità (facoltativo)
+Nur wenn du es unter Online › Neuigkeiten einschaltest, sehen deine bestätigten Freunde Einträge zu deinen Fahrten (Strecke, Workout, Distanz, Dauer, Höhenmeter), Rekorden, Abzeichen oder Orten der Weltreise, dazu Applaus und Kommentare. Puls und Leistung sind nie dabei. Schaltest du eine Art aus, werden die Einträge dazu gelöscht, sonst nach # Tagen.	Solo se lo attivi in Online › Novità, i tuoi amici confermati vedono post sulle tue uscite (percorso, allenamento, distanza, durata, dislivello), record, distintivi o luoghi del giro del mondo, con applausi e commenti. Battito e potenza non sono mai inclusi. Se disattivi un tipo, i relativi post vengono cancellati, altrimenti dopo # giorni.
+Wer mitmacht, sieht von den anderen Beteiligten Anzeigenamen, Avatar, die Kilometer für dieses Vorhaben und bei Staffeln die Etappenzeit. Du kannst jederzeit aussteigen, dann werden deine Angaben dort gelöscht. Rechtsgrundlage: Art. # Abs. # lit. b DSGVO.	Chi partecipa vede degli altri il nome visualizzato, l'avatar, i chilometri per questo progetto e, nelle staffette, il tempo di tappa. Puoi uscire in qualsiasi momento: i tuoi dati lì vengono cancellati. Base giuridica: art. # par. # lett. b GDPR.
+Kilometer	Chilometri
+Zielwert	Valore obiettivo

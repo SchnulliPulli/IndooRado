@@ -3758,3 +3758,397 @@ Schritt zurück	Pas en arrière
 Schritt vor	Pas en avant
 Abspielen oder anhalten	Lire ou mettre en pause
 Zeitlupe	Ralenti
+Weltreise	Tour du monde
+Weltreise: neue Stempel	Tour du monde : nouveaux tampons
+Weltreise geschafft	Tour du monde terminé
+Neuer Bestwert über §	Nouveau record sur §
+Bestzeit: §	Meilleur temps : §
+Dein Team hat ein Gebiet erobert!	Ton équipe a conquis un territoire !
+Staffel „§“ ist im Ziel!	Le relais « § » est arrivé !
+Gemeinsam am Ziel: §	Arrivés ensemble : §
+Etappe geschafft! Der Stab in „§“ geht weiter	Étape terminée ! Le témoin de « § » continue
+Putzen und ölen	Nettoyer et huiler
+Kette läuft wieder leise	La chaîne tourne à nouveau en silence
+Neue Reifen aufziehen	Monter des pneus neufs
+Frische Reifen montiert	Pneus neufs montés
+Beläge wechseln	Changer les plaquettes
+Bremsen greifen wieder	Les freins mordent à nouveau
+Bremsen	Freins
+Kette reinigen und ölen	Nettoyer et huiler la chaîne
+Kette auf Verschleiß messen	Mesurer l'usure de la chaîne
+Reifen prüfen und aufpumpen	Vérifier et gonfler les pneus
+Bremsbeläge prüfen	Vérifier les plaquettes de frein
+Schrauben und Schaltung prüfen	Vérifier la visserie et les vitesses
+Sehr stabil	Très stable
+Dein Puls bleibt bei gleicher Leistung fast gleich. Deine Grundlage trägt diese Dauer gut.	Ta fréquence cardiaque reste presque la même à puissance égale. Ton endurance de base tient bien cette durée.
+Leichte Drift	Légère dérive
+Der Puls steigt in der zweiten Hälfte etwas. Normal bei Hitze, wenig Trinken oder Müdigkeit, sonst hilft mehr ruhiges Grundlagentraining.	Le pouls monte un peu dans la seconde moitié. C'est normal s'il fait chaud, si tu bois peu ou en cas de fatigue ; sinon, davantage d'endurance tranquille aide.
+Deutliche Drift	Dérive nette
+Der Puls läuft bei gleicher Leistung weg. Diese Dauer oder Härte ist gerade noch viel. Fahr ruhiger, trink mehr und nutze einen Ventilator.	Le pouls s'envole à puissance égale. Cette durée ou cette intensité est encore beaucoup pour l'instant. Roule plus tranquillement, bois plus et utilise un ventilateur.
+Ausdauer-Check	Bilan d'endurance
+Puls-Drift	Dérive cardiaque
+Erste Hälfte	Première moitié
+Zweite Hälfte	Seconde moitié
+Hinweis: Die Leistung war recht ungleichmäßig (Intervalle, Anstiege). Am aussagekräftigsten ist der Wert bei gleichmäßigen Fahrten.	Remarque : la puissance était assez irrégulière (intervalles, montées). La valeur est plus parlante sur des sorties régulières.
+Lass deine Kilometer reisen, zum Beispiel von Hamburg nach Rom, mit Stempeln und Postkarten.	Fais voyager tes kilomètres, par exemple de Hambourg à Rome, avec tampons et cartes postales.
+Reise wählen	Choisir un voyage
+Geschafft! Wähle deine nächste Reise.	C'est fait ! Choisis ton prochain voyage.
+Nächster Halt	Prochain arrêt
+Dein echtes Rad braucht Pflege	Ton vrai vélo a besoin d'entretien
+Ab in die Werkstatt	Direction l'atelier
+Dein virtuelles Rad rollt schwerer: §	Ton vélo virtuel roule moins bien : §
+Dein Jahresrückblick # ist da	Ta rétrospective # est là
+Deine Bilder zum Ansehen und Teilen	Tes images à regarder et à partager
+ist gefahren	a roulé
+hat einen Rekord aufgestellt	a établi un record
+hat ein Abzeichen bekommen	a obtenu un badge
+hat auf Weltreise einen neuen Ort erreicht	a atteint une nouvelle étape du tour du monde
+Strecke, Workout, Distanz, Dauer und Höhenmeter. Kein Puls, keine Wattwerte.	Parcours, séance, distance, durée et dénivelé. Pas de pouls, pas de watts.
+Rekorde	Records
+Dass du einen Bestwert oder eine Bestzeit geschafft hast, ohne Zahlen	Que tu as battu un record ou un meilleur temps, sans chiffres
+Name des Abzeichens	Nom du badge
+Erreichte Orte	Lieux atteints
+vor # Std.	il y a # h
+vor # Tg.	il y a # j
+Neuigkeiten	Actualités
+Was deine Freunde fahren	Ce que roulent tes amis
+Was sollen Freunde von dir sehen?	Que doivent voir tes amis ?
+Standardmäßig teilst du nichts. Nur bestätigte Freunde sehen deine Einträge. Schaltest du etwas aus, werden die Einträge dazu gelöscht.	Par défaut, tu ne partages rien. Seuls tes amis confirmés voient tes publications. Si tu désactives un élément, ses publications sont supprimées.
+Einige Einträge sind geteilt	Certaines publications sont partagées
+Du teilst gerade nichts	Tu ne partages rien pour le moment
+Eintrag löschen	Supprimer la publication
+Eintrag löschen?	Supprimer la publication ?
+Applaus	Applaudissements
+Kommentieren	Commenter
+Kommentar löschen	Supprimer le commentaire
+Kurzer Kommentar …	Petit commentaire …
+Ältere anzeigen	Afficher les plus anciennes
+Noch keine Neuigkeiten. Sobald du oder deine Freunde etwas teilen, erscheint es hier.	Pas encore d'actualités. Dès que toi ou tes amis partagez quelque chose, cela s'affiche ici.
+Freunde sehen ihn dann nicht mehr. Die Fahrt selbst bleibt.	Tes amis ne la verront plus. La sortie elle-même est conservée.
+Diese Funktion fehlt noch in der Datenbank: Datenbankschema im SQL-Editor erneut ausführen.	Cette fonction manque encore dans la base de données : exécute à nouveau le schéma dans l'éditeur SQL.
+Zusammen	Ensemble
+Zusammen unterwegs	En route ensemble
+Jeder fährt, wann er Zeit hat. Gespeicherte Fahrten zählen automatisch.	Chacun roule quand il a le temps. Les sorties enregistrées comptent automatiquement.
+Staffel über Tage	Relais sur plusieurs jours
+Einer fährt seine Etappe und übergibt den Stab an den Nächsten. Der bekommt eine Meldung.	Une personne roule son étape et passe le témoin à la suivante, qui reçoit une notification.
+Gemeinsame Weltreise	Tour du monde à plusieurs
+Alle Kilometer der Gruppe zählen zusammen, bis ihr am Ziel seid.	Tous les kilomètres du groupe s'additionnent jusqu'à l'arrivée.
+Noch kein gemeinsames Vorhaben. Starte oben eins mit deinen Freunden.	Pas encore de projet commun. Lances-en un ci-dessus avec tes amis.
+Du bist dabei!	Tu participes !
+Aussteigen? Jemand anderes führt das Vorhaben weiter.	Quitter ? Quelqu'un d'autre reprendra le projet.
+Aussteigen?	Quitter ?
+Aussteigen	Quitter
+Deine Kilometer in diesem Vorhaben gehen verloren.	Tes kilomètres dans ce projet seront perdus.
+§ entfernen?	Retirer § ?
+Danach ist der Nächste an der Reihe.	Ensuite, c'est au tour de la personne suivante.
+Geschafft	Réussi
+geschafft	réussi
+# km je Etappe	# km par étape
+Ein Freund	Un ami
+§ lädt dich ein.	§ t'invite.
+Mitmachen	Participer
+Du hast den Stab!	Tu as le témoin !
+Fahr mindestens # km am Stück und speichere die Fahrt. Gewertet wird deine Zeit bis dahin.	Roule au moins # km d'une traite et enregistre la sortie. Ton temps jusque-là compte.
+Gerade dran	C'est au tour de
+Warten auf Zusagen	En attente de réponses
+Gesamtzeit bisher	Temps total jusqu'ici
+Etappe fahren	Rouler l'étape
+Gemeinsame Vorhaben gehen nur mit bestätigten Freunden.	Les projets communs ne fonctionnent qu'avec des amis confirmés.
+Neue Staffel	Nouveau relais
+Neue gemeinsame Reise	Nouveau voyage à plusieurs
+Neues Vorhaben	Nouveau projet
+Länge jeder Etappe	Longueur de chaque étape
+z. B. Feierabend-Staffel	p. ex. Relais d'après-travail
+Wer ist dabei?	Qui participe ?
+Reihenfolge wie angetippt, du beginnst.	Ordre selon tes choix, tu commences.
+Höchstens # Freunde	# amis au maximum
+Bitte mindestens einen Freund auswählen	Choisis au moins un ami
+Eingeladen!	Invitations envoyées !
+Alle Beteiligten sehen Namen, Kilometer und Etappenzeit der anderen in diesem Vorhaben.	Tous les participants voient les noms, kilomètres et temps d'étape des autres dans ce projet.
+Alle Beteiligten sehen Namen und Kilometer der anderen in diesem Vorhaben.	Tous les participants voient les noms et kilomètres des autres dans ce projet.
+Jeder gefahrene Kilometer bringt dich weiter	Chaque kilomètre te fait avancer
+Wohin soll es gehen?	Où aller ?
+Wähle unten eine Reise. Ab dann zählt jede gespeicherte Fahrt, egal auf welcher Strecke. In jedem Ort bekommst du einen Stempel und eine Postkarte.	Choisis un voyage ci-dessous. Dès lors, chaque sortie enregistrée compte, quel que soit le parcours. Dans chaque lieu, tu reçois un tampon et une carte postale.
+Alle Reisen	Tous les voyages
+Du kannst jederzeit wechseln, der Stand jeder Reise bleibt erhalten.	Tu peux changer à tout moment, la progression de chaque voyage est conservée.
+Mit Freunden gemeinsam reisen	Voyager avec des amis
+Postkarten	Cartes postales
+Postkarte	Carte postale
+Postkarte ansehen	Voir la carte postale
+Deine erste Postkarte wartet am Anfang der ersten Reise.	Ta première carte postale t'attend au début du premier voyage.
+Weiterreisen	Continuer le voyage
+Die Karte konnte nicht geladen werden.	La carte n'a pas pu être chargée.
+Gute Reise!	Bon voyage !
+Geschafft! Du bist am Ziel.	C'est fait ! Tu es à destination.
+Such dir unten die nächste Reise aus.	Choisis ton prochain voyage ci-dessous.
+Das Bild konnte nicht erstellt werden	L'image n'a pas pu être créée
+# Orte	# lieux
+# von # Orten	# lieux sur #
+# von # km	# sur # km
+Gebiete	Territoires
+Team gegen Team	Équipe contre équipe
+Jede Woche neu, ab Montag	Nouveau chaque semaine, dès lundi
+Jedes Feld gehört zu einer Strecke. Fahr sie, dann zählen deine Kilometer für dein Team. Das Team mit den meisten Kilometern besitzt das Feld.	Chaque case correspond à un parcours. Roule-le et tes kilomètres comptent pour ton équipe. L'équipe avec le plus de kilomètres possède la case.
+Karte der Gebiete	Carte des territoires
+Noch frei: Die ersten Kilometer holen das Feld.	Encore libre : les premiers kilomètres prennent la case.
+Hier fahren	Rouler ici
+Noch hat kein Team ein Feld erobert.	Aucune équipe n'a encore conquis de case.
+Stand dieser Woche	Classement de la semaine
+# Feld	# case
+# Felder	# cases
+Tippe auf ein Feld, um die Strecke zu sehen. Mitmachen können alle, die in einem Team sind.	Touche une case pour voir le parcours. Toutes les personnes membres d'une équipe peuvent participer.
+Festlegen	Définir
+Jahresziel	Objectif annuel
+Jahresziel #	Objectif annuel #
+Setz dir ein Ziel für das Jahr, zum Beispiel # km. Die App zeigt dir, ob du im Plan liegst.	Fixe-toi un objectif pour l'année, par exemple # km. L'appli te montre si tu es dans les temps.
+Hier solltest du heute sein	Tu devrais en être là aujourd'hui
+Ziel erreicht! Alles Weitere ist Zugabe.	Objectif atteint ! Tout le reste est du bonus.
+Im Plan: § voraus.	Dans les temps : § d'avance.
+Noch § bis zum Plan.	Il te manque § pour être dans les temps.
+Im Plan: § voraus. Ab jetzt pro Woche: §.	Dans les temps : § d'avance. Désormais par semaine : §.
+Noch § bis zum Plan. Ab jetzt pro Woche: §.	Il te manque § pour être dans les temps. Désormais par semaine : §.
+Was zählt?	Qu'est-ce qui compte ?
+Kein Ziel	Pas d'objectif
+Bitte ein Ziel eintragen	Indique un objectif
+Ziel gesetzt!	Objectif fixé !
+Dein Jahr auf dem Rad	Ton année à vélo
+# Fahrten an # Tagen	# sorties en # jours
+So weit bist du gefahren	Voilà la distance parcourue
+Das ist wie #-mal von Hamburg nach Rom.	C'est comme # fois Hambourg–Rome.
+Das ist wie # Marathons.	C'est comme # marathons.
+Längste Fahrt: # km	Plus longue sortie : # km
+Zeit im Sattel	Temps en selle
+Im Schnitt § pro Fahrt	§ en moyenne par sortie
+Längste Serie: # Tage am Stück	Plus longue série : # jours d'affilée
+So hoch bist du geklettert	Voilà ce que tu as grimpé
+Das sind # Mount Everest.	Cela fait # Everest.
+Dein stärkster Monat	Ton meilleur mois
+# km in einem Monat	# km en un mois
+Deine Lieblingsstrecken	Tes parcours préférés
+Deine Höhepunkte	Tes temps forts
+Beste # Minute	Meilleure # minute
+Beste # Minuten	Meilleures # minutes
+Neue Abzeichen	Nouveaux badges
+Auf ein starkes #!	À une belle année # !
+Jahresrückblick	Rétrospective de l'année
+Noch keine Fahrten gespeichert. Nach deiner ersten Fahrt beginnt hier deine Geschichte.	Aucune sortie enregistrée. Après ta première sortie, ton histoire commence ici.
+Bilder gespeichert	Images enregistrées
+Alle teilen	Tout partager
+Dieses Bild	Cette image
+Einladen	Inviter
+Reise	Voyage
+eingeladen	invité
+fährt	roule
+wartet	en attente
+Losfahren	Partir
+Noch einmal	Encore une fois
+# gesammelt	# collectées
+# von # geschafft	# sur # terminés
+Spielmodi	Modes de jeu
+Boss-Kampf	Combat de boss
+Triff in den Angriffen die Zielwatt, dann verliert der Boss Energie.	Atteins les watts cibles pendant les attaques et le boss perd de l'énergie.
+Triff in den Angriffen die Zielwatt, dann verliert der Boss Energie. Schon #× besiegt.	Atteins les watts cibles pendant les attaques et le boss perd de l'énergie. Déjà vaincu #×.
+Mit deinem gewählten Workout: Jedes harte Intervall ist ein Angriff.	Avec ta séance choisie : chaque intervalle dur est une attaque.
+ca. # min	env. # min
+Los	C'est parti
+Ausscheidungsrennen	Course à élimination
+Neun am Start, alle zwei Minuten fliegt der Letzte raus.	Neuf au départ, toutes les deux minutes le dernier est éliminé.
+Neun am Start, alle zwei Minuten fliegt der Letzte raus. Schon #× gewonnen.	Neuf au départ, toutes les deux minutes le dernier est éliminé. Déjà gagné #×.
+Teamzeitfahren	Contre-la-montre par équipes
+Mit drei Teamkollegen im Windschatten abwechseln, die Teamzeit zählt.	Relaie-toi dans l'aspiration avec trois coéquipiers, le temps d'équipe compte.
+Mit drei Teamkollegen im Windschatten abwechseln, die Teamzeit zählt. Bestzeit §.	Relaie-toi dans l'aspiration avec trois coéquipiers, le temps d'équipe compte. Meilleur temps §.
+Wer ist zuerst im Ziel?	Qui sera le premier à l'arrivée ?
+Allein gegen die Uhr, ohne Windschatten.	Seul contre la montre, sans aspiration.
+Ausscheidungsrennen und Teamzeitfahren laufen ohne Workout. Mit echten Mitfahrern startest du sie als Gruppenfahrt in der	La course à élimination et le contre-la-montre par équipes se font sans séance. Avec de vrais cyclistes, lance-les comme sortie de groupe dans la
+§ ist gewachsen: §	§ a grandi : §
+Akku fast leer: Wenn du unter der Schwelle fährst, lädt er wieder auf	Batterie presque vide : roule sous le seuil et elle se recharge
+Drache Glutschwinge	Dragon Aile-de-braise
+Riese Granitfaust	Géant Poing-de-granit
+Krake Tintenarm	Kraken Bras-d'encre
+Yeti Frostpranke	Yéti Patte-de-givre
+Jedes harte Intervall im Ziel zieht ihm Energie ab. Tritt los!	Chaque intervalle dur dans la cible lui retire de l'énergie. Pédale !
+Erst einrollen. Wenn die Angriffs-Leiste kommt: Zielwatt treffen, dann verliert er Energie. Tritt los!	Échauffe-toi d'abord. Quand la barre d'attaque apparaît : atteins les watts cibles et il perd de l'énergie. Pédale !
+Angriff! # W für # s	Attaque ! # W pendant # s
+Angriff! # Watt für # Sekunden	Attaque ! # watts pendant # secondes
+Ziel # W	Cible # W
+Einrollen	Échauffement
+Angriff in #:#	Attaque dans #:#
+Erholen	Récupère
+nächster Angriff in #:#	prochaine attaque dans #:#
+Volltreffer! § hat noch # % Energie	En plein dans le mille ! § a encore # % d'énergie
+§ schlägt zurück und erholt sich etwas	§ contre-attaque et récupère un peu
+§ entkommt mit # % Energie – beim nächsten Mal klappt es!	§ s'échappe avec # % d'énergie – la prochaine fois sera la bonne !
+# XP Boss besiegt	# XP boss vaincu
+§ besiegt! +# XP	§ vaincu ! +# XP
+§ besiegt!	§ vaincu !
+Boss besiegt	Boss vaincu
+Boss entkommen	Le boss s'est échappé
+Alle zwei Minuten scheidet der Letzte der Gruppe aus. Wer übrig bleibt, gewinnt. Tritt los!	Toutes les deux minutes, le dernier du groupe est éliminé. Celui qui reste gagne. Pédale !
+Neun am Start. Alle zwei Minuten scheidet der Letzte aus. Wer übrig bleibt, gewinnt. Tritt los!	Neuf au départ. Toutes les deux minutes, le dernier est éliminé. Celui qui reste gagne. Pédale !
+§ ist raus	§ est éliminé
+noch # im Rennen	encore # en course
+Du hast alle überstanden!	Tu as survécu à tous !
+Ausgeschieden	Éliminé
+Platz # von #	Place # sur #
+Alle anderen sind raus.	Tous les autres sont éliminés.
+Du kannst einfach weiterfahren oder die Fahrt beenden.	Tu peux simplement continuer ou terminer la sortie.
+Dauer §, # km, +# XP.	Durée §, # km, +# XP.
+Warten auf Mitfahrer	En attente de cyclistes
+Du bist Letzter: noch # s!	Tu es dernier : encore # s !
+Achtung, du bist Letzter. Noch # Sekunden	Attention, tu es dernier. Encore # secondes
+# m bis zum Vorletzten	# m jusqu'à l'avant-dernier
+# m Vorsprung nach hinten	# m d'avance sur le dernier
+Bleibt zusammen und wechselt euch vorne ab: Die Zeit stoppt, wenn der Letzte (höchstens der Vierte) im Ziel ist. Tritt los!	Restez ensemble et relayez-vous en tête : le chrono s'arrête quand le dernier (au plus le quatrième) arrive. Pédale !
+Bleibt zusammen und wechselt euch vorne ab: Die Zeit stoppt, wenn der Letzte (höchstens der Vierte) im Ziel ist. Bestzeit §. Tritt los!	Restez ensemble et relayez-vous en tête : le chrono s'arrête quand le dernier (au plus le quatrième) arrive. Meilleur temps §. Pédale !
+Drei Teamkollegen fahren mit dir. Vorne ziehst du, dahinter sparst du im Windschatten. Bleib dran – die Teamzeit zählt. Tritt los!	Trois coéquipiers roulent avec toi. Devant tu tires, derrière tu économises dans l'aspiration. Reste avec eux – le temps d'équipe compte. Pédale !
+Drei Teamkollegen fahren mit dir. Vorne ziehst du, dahinter sparst du im Windschatten. Bleib dran – die Teamzeit zählt. Bestzeit §. Tritt los!	Trois coéquipiers roulent avec toi. Devant tu tires, derrière tu économises dans l'aspiration. Reste avec eux – le temps d'équipe compte. Meilleur temps §. Pédale !
+Du bist vorne: Zieh das Team!	Tu es en tête : emmène l'équipe !
+Du bist vorne. Zieh das Team!	Tu es en tête. Emmène l'équipe !
+Abgelöst: ausscheren und hinten in den Windschatten	Relayé : écarte-toi et prends l'aspiration derrière
+Abgelöst. Hinten einreihen	Relayé. Place-toi derrière
+Zeit für einen Wechsel: Lass den Nächsten nach vorn	C'est l'heure du relais : laisse passer le suivant
+Das Team reißt auseinander: vorne etwas rausnehmen	L'équipe se disloque : lève un peu le pied en tête
+Anschluss halten: Der Windschatten hilft	Garde le contact : l'aspiration aide
+Platz # im Team	Place # dans l'équipe
+Team # m lang	Équipe sur # m
+Du führst	Tu mènes
+Wechsel in # s	Relais dans # s
+# m Lücke: Ran ans Hinterrad!	Écart de # m : prends la roue !
+dicht auffahren	colle à la roue
+du führst in # s	tu mènes dans # s
+Position #	Position #
+Bestzeit §	Meilleur temps §
+# XP Teamzeitfahren	# XP contre-la-montre par équipes
+Teamzeit §	Temps d'équipe §
+neue Bestzeit	nouveau meilleur temps
+neue Bestzeit!	nouveau meilleur temps !
+Im Ziel! Die Zeit läuft, bis dein Team da ist …	Arrivé ! Le chrono tourne jusqu'à ce que ton équipe soit là …
+Rund um den Bodensee	Le tour du lac de Constance
+Konstanz	Constance
+Von Berlin an die Nordsee	De Berlin à la mer du Nord
+Berlin	Berlin
+Hamburg	Hambourg
+Von Hamburg nach Rom	De Hambourg à Rome
+Hannover	Hanovre
+München	Munich
+Verona	Vérone
+Florenz	Florence
+Rom	Rome
+Den Rhein entlang	Le long du Rhin
+Chur	Coire
+Basel	Bâle
+Straßburg	Strasbourg
+Mainz	Mayence
+Koblenz	Coblence
+Köln	Cologne
+Rotterdam	Rotterdam
+Von Wien nach Paris	De Vienne à Paris
+Wien	Vienne
+Salzburg	Salzbourg
+Stuttgart	Stuttgart
+Paris	Paris
+Auf dem Jakobsweg	Sur le chemin de Compostelle
+Santiago de Compostela	Saint-Jacques-de-Compostelle
+Zum Nordkap	Vers le cap Nord
+Kopenhagen	Copenhague
+Göteborg	Göteborg
+Nordkap	Cap Nord
+Die Donau bis zum Schwarzen Meer	Le Danube jusqu'à la mer Noire
+Passau	Passau
+Budapest	Budapest
+Belgrad	Belgrade
+Durch Japan	À travers le Japon
+Tokio	Tokyo
+Quer durch Amerika	À travers l'Amérique
+New York	New York
+Von Kairo nach Kapstadt	Du Caire au Cap
+Kairo	Le Caire
+Assuan	Assouan
+Khartum	Khartoum
+Addis Abeba	Addis-Abeba
+Sansibar	Zanzibar
+Kapstadt	Le Cap
+Auf der Seidenstraße	Sur la route de la soie
+Istanbul	Istanbul
+Tiflis	Tbilissi
+Baku	Bakou
+Aschgabat	Achgabat
+Samarkand	Samarcande
+Peking	Pékin
+Quer durch Australien	À travers l'Australie
+Hund	Chien
+Papagei	Perroquet
+Eule	Chouette
+Baby	Bébé
+Jungtier	Jeune
+Halbstark	Ado
+Ausgewachsen	Adulte
+Champion	Champion
+Legende	Légende
+Halsband	Collier
+Halstuch	Foulard
+Rennbrille	Lunettes de course
+Goldkette	Chaîne en or
+Du bist dran! § übergibt dir den Stab	À toi ! § te passe le témoin
+§ lädt dich zu einem gemeinsamen Vorhaben ein	§ t'invite à un projet commun
+Staffel und gemeinsame Reisen	Relais et voyages à plusieurs
+wenn du den Staffelstab bekommst oder eingeladen wirst (nur angemeldet)	quand tu reçois le témoin ou une invitation (connecté uniquement)
+Akku	Batterie
+Akku (W′bal)	Batterie (W′bal)
+Akku: deine Kraft über der Schwelle (W′bal)	Batterie : ta force au-dessus du seuil (W′bal)
+Keins	Aucun
+Begleittier	Animal de compagnie
+Läuft oder fliegt in jeder Fahrt neben dir her und wächst mit euren gemeinsamen Kilometern. Jedes Tier behält seinen Stand.	Court ou vole à tes côtés à chaque sortie et grandit avec vos kilomètres communs. Chaque animal garde sa progression.
+Weltreise, Bosse, Begleittier und mehr	Tour du monde, boss, animal de compagnie et plus
+Fahr mit Pulsgurt mindestens # Minuten gleichmäßig. Dann siehst du hier, ob dein Puls bei gleicher Leistung stabil bleibt.	Roule régulièrement au moins # minutes avec une ceinture cardiaque. Tu verras ici si ton pouls reste stable à puissance égale.
+Puls-Drift bei gleichmäßigen Fahrten, im Schnitt § %. Unter # % ist sehr stabil, über # % war die Fahrt für deine Grundlage noch lang oder hart.	Dérive cardiaque sur les sorties régulières, § % en moyenne. Moins de # % est très stable ; plus de # %, la sortie était encore longue ou dure pour ta base.
+Ziel erreicht! # km in §	Arrivée ! # km en §
+Akku-Anzeige	Affichage de la batterie
+Zeigt live, wie viel Kraft du über deiner Schwelle noch hast. Über der FTP leert sich der Akku, darunter lädt er wieder. Berechnet aus deinen Bestwerten	Montre en direct la force qu'il te reste au-dessus du seuil. Au-dessus de la FTP la batterie se vide, en dessous elle se recharge. Calculé à partir de tes records
+Jahreszeit der Landschaft	Saison du paysage
+Automatisch nach dem Datum	Automatique selon la date
+Frühling mit Blüten	Printemps en fleurs
+Herbst mit buntem Laub	Automne aux feuilles colorées
+Winter mit Schnee	Hiver avec neige
+Aus (Strecke wie gebaut)	Désactivée (parcours d'origine)
+Sichtbare Anstrengung	Effort visible
+Dein Fahrer schwitzt und atmet schwerer, wird bei Regen und Schotter schmutzig, und bei Kälte siehst du den Atem	Ton cycliste transpire et respire plus fort, se salit sous la pluie et sur le gravier, et par temps froid on voit son souffle
+Reifenspuren	Traces de pneus
+In Schnee, Sand und Matsch hinterlassen du und deine Mitfahrer Spuren	Toi et tes compagnons laissez des traces dans la neige, le sable et la boue
+Zeitlupen-Wiederholung mit Zielfoto	Ralenti avec photo-finish
+Nach Sprint und Zieleinlauf	Après le sprint et l'arrivée
+Nur im Ziel	Seulement à l'arrivée
+Pflege	Entretien
+Verschleiß an	Usure activée
+Kette, Reifen und Bremsen am virtuellen Rad nutzen sich ab, bei Regen und auf Schotter schneller. Ab der Hälfte rollt es spürbar schwerer. Pflegen kostet nichts und bringt ab der Hälfte # XP.	La chaîne, les pneus et les freins du vélo virtuel s'usent, plus vite sous la pluie et sur le gravier. À partir de la moitié, il roule nettement moins bien. L'entretien est gratuit et rapporte # XP à partir de la moitié.
+Zustand # %	État # %
+Mein echtes Rad	Mon vrai vélo
+Erinnern	Me rappeler
+Erledigt	Fait
+Abstand in Kilometern	Intervalle en kilomètres
+Zählt alle Fahrten seit der letzten Pflege, auch importierte. Den Abstand kannst du anpassen. Es sind Richtwerte, im Zweifel gilt die Anleitung deines Rads.	Compte toutes les sorties depuis le dernier entretien, importées comprises. Tu peux ajuster l'intervalle. Ce sont des valeurs indicatives ; en cas de doute, le manuel de ton vélo fait foi.
+Auf Wunsch erinnert dich die App nach Kilometern, wann Kette, Reifen, Bremsen und Schrauben am echten Rad dran sind.	Si tu veux, l'appli te rappelle selon les kilomètres quand la chaîne, les pneus, les freins et la visserie de ton vrai vélo sont à revoir.
+Erledigt, ab jetzt wird neu gezählt	Fait, le compteur repart de zéro
+Ausscheidungsrennen (alle zwei Minuten fliegt der Letzte raus)	Course à élimination (le dernier est éliminé toutes les deux minutes)
+Teamzeitfahren (abwechseln, die Teamzeit zählt)	Contre-la-montre par équipes (relais, le temps d'équipe compte)
+(Startseite oder bei der Strecke):	(page d'accueil ou page du parcours) :
+in drei Stufen,	en trois niveaux,
+(alle zwei Minuten fliegt der Letzte raus) und	(le dernier est éliminé toutes les deux minutes) et
+. Mit echten Mitfahrern als Art der Gruppenfahrt in der Lobby.	. Avec de vrais cyclistes, comme type de sortie de groupe dans le salon.
+(Fahrten › Weltreise): Jeder gespeicherte Kilometer bringt dich weiter, mit Stempeln und Postkarten.	(Sorties › Tour du monde) : chaque kilomètre enregistré te fait avancer, avec tampons et cartes postales.
+(Online): gemeinsame Weltreise und	(En ligne) : tour du monde à plusieurs et
+. Wer seine Etappe geschafft hat, übergibt den Stab automatisch, der Nächste bekommt eine Meldung.	. Quand une étape est terminée, le témoin passe automatiquement et la personne suivante reçoit une notification.
+(Online): Fahrten, Rekorde und Abzeichen von Freunden mit Applaus und Kommentar. Du teilst nur, was du dort einschaltest.	(En ligne) : sorties, records et badges de tes amis, avec applaudissements et commentaires. Tu ne partages que ce que tu y actives.
+(Online › Events & Teams): Teams erobern jede Woche Felder, indem sie die Strecke dazu fahren.	(En ligne › Événements et équipes) : les équipes conquièrent des cases chaque semaine en roulant le parcours correspondant.
+in der Fahrt: wie viel Kraft du über deiner Schwelle noch hast.	pendant la sortie : la force qu'il te reste au-dessus du seuil.
+in der Auswertung: ob dein Puls bei gleicher Leistung wegdriftet.	dans l'analyse : si ton pouls dérive à puissance égale.
+(Fortschritt & Saison): Kette, Reifen und Bremsen nutzen sich ab. Auf Wunsch mit Erinnerungen für dein echtes Rad.	(Progression et saison) : la chaîne, les pneus et les freins s'usent. Avec des rappels pour ton vrai vélo si tu veux.
+auf der Startseite und	sur la page d'accueil et
+unter Fortschritt, als Bilder zum Teilen.	sous Progression, en images à partager.
+(Einstellungen › Avatar) wächst mit euren Kilometern. Jahreszeiten, Anstrengung, Reifenspuren und Zeitlupe stellst du unter Fahrt & Ton ein.	(Paramètres › Avatar) grandit avec vos kilomètres. Saisons, effort, traces de pneus et ralenti se règlent sous Sortie et son.
+Bei Event-Anmeldungen wird gespeichert, dass du angemeldet bist (andere sehen nur die Zahl der Anmeldungen). Beim Gebietskampf werden je Woche die Kilometer deines Teams je Strecke gespeichert (öffentlich ist nur die Teamsumme); einzelne Einträge werden nach # Tagen, Teamsummen nach # Wochen gelöscht. In einem Team sehen die anderen Mitglieder deinen Anzeigenamen (bei privatem Profil „Privates Mitglied“), dein Level und deine Kilometer der letzten # Tage.	Lors d'une inscription à un événement, nous enregistrons que tu es inscrit (les autres ne voient que le nombre d'inscriptions). Pour la bataille des territoires, les kilomètres de ton équipe par parcours sont enregistrés chaque semaine (seul le total de l'équipe est public) ; les entrées individuelles sont supprimées après # jours, les totaux d'équipe après # semaines. Dans une équipe, les autres membres voient ton nom affiché (« Membre privé » si ton profil est privé), ton niveau et tes kilomètres des # derniers jours.
+Neuigkeiten (freiwillig)	Actualités (facultatif)
+Nur wenn du es unter Online › Neuigkeiten einschaltest, sehen deine bestätigten Freunde Einträge zu deinen Fahrten (Strecke, Workout, Distanz, Dauer, Höhenmeter), Rekorden, Abzeichen oder Orten der Weltreise, dazu Applaus und Kommentare. Puls und Leistung sind nie dabei. Schaltest du eine Art aus, werden die Einträge dazu gelöscht, sonst nach # Tagen.	Seulement si tu l'actives sous En ligne › Actualités, tes amis confirmés voient des publications sur tes sorties (parcours, séance, distance, durée, dénivelé), records, badges ou lieux du tour du monde, ainsi que les applaudissements et commentaires. Le pouls et la puissance n'y figurent jamais. Si tu désactives un type, ses publications sont supprimées, sinon après # jours.
+Wer mitmacht, sieht von den anderen Beteiligten Anzeigenamen, Avatar, die Kilometer für dieses Vorhaben und bei Staffeln die Etappenzeit. Du kannst jederzeit aussteigen, dann werden deine Angaben dort gelöscht. Rechtsgrundlage: Art. # Abs. # lit. b DSGVO.	Les participants voient des autres le nom affiché, l'avatar, les kilomètres pour ce projet et, pour les relais, le temps d'étape. Tu peux quitter à tout moment ; tes données y sont alors supprimées. Base juridique : art. #, par. #, point b RGPD.
+Kilometer	Kilomètres
+Zielwert	Valeur cible

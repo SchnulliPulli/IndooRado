@@ -2,6 +2,7 @@
 import { $, esc, fmtKm, fmtDur, fmtT, fmtDate, toast, bus, dialog, appFullscreen } from '../util.js';
 import { profile, sel, saveSel, progress, levelOf, loadState } from '../state.js';
 import { db } from '../db.js';
+import * as HC from '../homecards.js';
 import { totals, fitness } from '../analysis.js';
 import { planProgress, loadPlan } from '../plans.js';
 import { listWorkouts, stats as wStats, getWorkout } from '../workouts.js';
@@ -56,6 +57,7 @@ export async function render(el) {
       <details class="compsel"><summary>${chosen ? `🏋️ ${esc(chosen.name)}` : '🚴 Freie Fahrt'}${route ? ` · ${esc(route.name)}` : ''}<span class="small">Ändern</span></summary>
       <label class="f">Workout für die nächste Fahrt<select class="inp" id="cWo"><option value="">Freie Fahrt</option>${pr ? `<optgroup label="Plan ${esc(pr.p.name)}">${pr.p.all.filter(w => w.id === sel.workoutId || w.id === next?.id).map(w => `<option value="${w.id}" ${w.id === sel.workoutId ? 'selected' : ''}>W${w.week} ${esc(w.name)}</option>`).join('')}</optgroup>` : ''}${[...new Set(wos.map(w => w.cat))].map(c => `<optgroup label="${esc(c)}">${wos.filter(w => w.cat === c).map(w => `<option value="${w.id}" ${w.id === sel.workoutId ? 'selected' : ''}>${esc(w.name)} · ${fmtDur(wStats(w).dur)}</option>`).join('')}</optgroup>`).join('')}</select></label>
       <label class="f">Strecke<select class="inp" id="cRoute">${routes.map(r => `<option value="${r.id}" ${r.id === sel.routeId ? 'selected' : ''}>${esc(r.name)} · ${fmtKm(quickStats(r).dist)} km</option>`).join('')}</select></label>
+      <button class="btn sm" data-modes>🎮 Spielmodi</button>
       <p class="small muted">${nas ? 'Die Auswahl wird über den Cloud-Speicher an IndooRado auf dem PC übertragen und ist dort beim nächsten Öffnen bereit.' : 'Die Auswahl gilt auf diesem Gerät.'}</p>
       </details>
     </div>
@@ -64,6 +66,10 @@ export async function render(el) {
       <div class="tiles comptiles">${[[fmtKm(week.reduce((a, r) => a + r.sum.dist, 0)), 'km'], [fmtDur(week.reduce((a, r) => a + r.sum.dur, 0)), 'Fahrzeit'], [week.reduce((a, r) => a + r.sum.tss, 0), 'TSS'], [t.streak, 'Tage Serie']].map(([v, l]) => `<div class="tile"><b class="num">${v}</b><span>${l}</span></div>`).join('')}</div>
       <div class="tiles comptiles three">${[[Math.round(f.ctl), 'Fitness'], [Math.round(f.atl), 'Ermüdung'], [(f.tsb > 0 ? '+' : '') + Math.round(f.tsb), 'Frische']].map(([v, l]) => `<div class="tile"><b class="num">${v}</b><span>${l}</span></div>`).join('')}</div>
     </div>
+
+    ${(h => h ? `<div class="card hints">${h}</div>` : '')(HC.hintsHtml(rides))}
+    <div class="card">${HC.tripCardHtml()}</div>
+    <div class="card">${HC.yearGoalHtml(rides)}</div>
 
     <div class="card"><h2>Missionen</h2>${missionState(rides).map(m => `<div class="mission ${m.done ? 'done' : ''}"><span class="mi">${m.done ? '✅' : m.icon}</span><div style="flex:1"><div class="small"><b>${esc(m.text)}</b></div><div class="bar"><i style="width:${(m.frac * 100).toFixed(0)}%"></i></div></div></div>`).join('')}</div>
 
@@ -87,6 +93,8 @@ export async function render(el) {
   // Langes Halten auf der Fernbedienung: kein Kontextmenü (Kopieren/Teilen) auf dem Handy
   el.addEventListener('contextmenu', e => { if (e.target.closest('.remote')) e.preventDefault(); });
   el.onclick = async e => {
+    if (e.target.closest('[data-yg]')) { HC.editYearGoal(() => render(el)); return; }
+    if (e.target.closest('[data-modes]')) { import('../ridemodes.js').then(m => m.openModes()); return; }
     const lt = e.target.closest('[data-lt]'); if (lt) { lvTab(lt.dataset.lt); return; }
     if (e.target.closest('#rmFull')) { rmFull(el, !$('#cRemote', el).classList.contains('rmfull')); return; } // ✕ im Vollbild: normale Ansicht, sonst Vollbild öffnen
     const rm = e.target.closest('[data-rm]'); if (rm?.dataset.rm === 'demo:brake') return; // läuft über Gedrückthalten (siehe oben)

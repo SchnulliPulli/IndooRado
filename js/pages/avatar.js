@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { $, esc, toast } from '../util.js';
 import { profile, saveProfile, progress, levelOf } from '../state.js';
 import { UNLOCKS } from '../game.js';
+import { PETS, PET_NAMES, PET_STEPS, PET_STAGE, PET_GEAR, petStage, buildPet, animPet } from '../worldpet.js';
 import { seasonColors } from '../season.js';
 import { Rider, AV_DEFAULT } from '../world.js';
 
@@ -38,6 +39,7 @@ export async function render(el) {
       <div class="row avviews"><button class="btn xs" data-cam="front">Vorne</button><button class="btn xs" data-cam="side">Seite</button><button class="btn xs" data-cam="back">Hinten</button><button class="btn xs" data-cam="face">Kopf</button><label class="switch sm"><input type="checkbox" id="avSpin" checked><span></span> Treten</label></div></div>
     <div class="avpanel">
       <div class="card form"><h2>Fahrzeug und Figur</h2>${chips('bike')}<h3 class="sub">Wer fährt?</h3>${chips('head')}<p class="small muted">Weitere Räder und Tiere gibt es mit höherem Level, ein paar nur für Entdecker.</p></div>
+      <div class="card form" id="petCard">${petHtml()}</div>
       <div class="card form"><h2>Trikot</h2>${unlockRow('jersey', 'Grundfarbe')}${chips('pattern')}${colorRow('jersey2', 'Musterfarbe', NEUTRAL, av.jersey2)}${colorRow('shorts', 'Hose', NEUTRAL, av.shorts)}</div>
       <div class="card form"><h2>Kopf</h2>${chips('helmetStyle')}${unlockRow('helmet', 'Helmfarbe')}${chips('glasses')}${colorRow('lens', 'Glasfarbe', ['#20262c', '#3fa7f5', '#ff6a3d', '#f5c542', '#ff4fa3', '#4fd18b'], av.lens)}
         <div class="f">Hautton<div class="swatches" data-k="skin">${SKINS.map(c => `<button style="background:${c}" data-c="${c}" aria-pressed="${profile.skin === c}"></button>`).join('')}</div></div>
@@ -67,6 +69,7 @@ export async function render(el) {
     if (!R?.alive || !document.body.contains(cv)) return;
     const dt = Math.min(.05, (now - R.last) / 1000); R.last = now;
     if (R.spin) R.crank += 85 / 60 * Math.PI * 2 * dt;
+    if (R.pet) { const y = R.pet.position.y; R.pet.rotation.set(0, 0, 0); animPet(R.pet, now / 1000, R.spin ? 5 : 0, dt); R.pet.position.y = y; }
     R.rider.update(R.crank, R.spin ? 8 : 0, dt, 0);
     const cp = Math.cos(R.pitch); cam.position.set(R.target.x + Math.sin(R.yaw) * cp * R.dist, R.target.y + Math.sin(R.pitch) * R.dist, R.target.z + Math.cos(R.yaw) * cp * R.dist); cam.lookAt(R.target);
     rr.render(scene, cam); requestAnimationFrame(loop);
@@ -86,6 +89,11 @@ export async function render(el) {
   el.querySelector('.avviews').onclick = e => { const b = e.target.closest('[data-cam]'); if (!b) return; const [y, p, d, ty] = CAMS[b.dataset.cam]; Object.assign(R, { yaw: y, pitch: p, dist: d }); R.target.y = ty; };
   $('#avSpin', el).onchange = e => R.spin = e.target.checked;
 
+  // Begleittier: Auswahl, Name, Vorschau neben dem Rad
+  const showPet = () => { if (!R) return; if (R.pet) { scene.remove(R.pet); R.pet = null; } const p = profile.pet; if (p?.kind && p.show !== false) { R.pet = buildPet(p.kind, petStage(progress.petKm?.[p.kind] || 0)); R.pet.position.set(.85, R.pet.userData.fly ? 1.25 : 0, -.15); scene.add(R.pet); } }; showPet();
+  $('#petCard', el).onclick = e => { const b = e.target.closest('[data-pet]'); if (!b) return; const k = b.dataset.pet; profile.pet = k ? { ...(profile.pet?.kind === k ? profile.pet : {}), kind: k, show: true } : { ...(profile.pet || {}), show: false }; saveProfile(); $('#petCard', el).innerHTML = petHtml(); showPet(); };
+  $('#petCard', el).onchange = e => { if (e.target.id === 'petName') { profile.pet.name = e.target.value.trim().slice(0, 16); saveProfile(); toast('Gespeichert', 900); } };
+
   // Änderungen
   const save = (rebuild = true) => { saveProfile(); if (rebuild) build(); else R.rider.setColors(profile); };
   const isAv = k => k in AV_DEFAULT;
@@ -103,5 +111,11 @@ export async function render(el) {
     const cols = UNLOCKS.filter(u => u.lv <= lv).map(u => u.c); profile.jersey = pick(cols); profile.helmet = pick(cols); profile.bikeColor = pick(cols);
     saveProfile(); render(el); toast('Neuer Look 🎲', 1200);
   };
+}
+function petHtml() {
+  const p = profile.pet || {}, on = p.kind && p.show !== false, km = progress.petKm?.[p.kind] || 0, s = petStage(km), nx = PET_STEPS[s + 1];
+  return `<h2>🐾 Begleittier</h2><div class="chips-row">${[['', 'Keins'], ...Object.entries(PETS).map(([k, [i, n]]) => [k, `${i} ${n}`])].map(([k, l]) => `<button class="chipbtn ${(on ? p.kind : '') === k ? 'on' : ''}" data-pet="${k}">${l}</button>`).join('')}</div>
+    ${on ? `<label class="f">Name<input class="inp" id="petName" maxlength="16" value="${esc(p.name || PET_NAMES[p.kind])}" autocomplete="off"></label><div class="row between small"><span><b>${PET_STAGE[s]}</b>${PET_GEAR[s] ? ` · ${PET_GEAR[s]}` : ''}</span><span class="num muted">${nx ? `${km.toFixed(1).replace('.', ',')} / ${nx} km` : Math.round(km) + ' km'}</span></div><div class="bar"><i style="width:${(nx ? (km - PET_STEPS[s]) / (nx - PET_STEPS[s]) * 100 : 100).toFixed(1)}%"></i></div>` : ''}
+    <p class="small muted">Läuft oder fliegt in jeder Fahrt neben dir her und wächst mit euren gemeinsamen Kilometern. Jedes Tier behält seinen Stand.</p>`;
 }
 export function leave() { if (R) { R.alive = false; try { R.rr.dispose(); R.rr.forceContextLoss(); } catch (e) { } R = null; } }

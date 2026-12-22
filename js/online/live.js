@@ -22,7 +22,7 @@ export function clean(m) {
   if (!m || typeof m !== 'object' || typeof m.id !== 'string' || m.id.length > 40) return null;
   const T = ['dawn', 'morning', 'day', 'afternoon', 'evening', 'dusk', 'night'], W = ['clear', 'cloudy', 'rain', 'fog', 'storm', 'snow'];
   const env = m.env && T.includes(m.env.time) && W.includes(m.env.weather) ? { time: m.env.time, weather: m.env.weather } : null;
-  return { id: m.id, name: txt(m.name, 30) || 'Fahrer', d: num(m.d, 0, 1e6), v: num(m.v, 0, 30), p: num(m.p, 0, 2500), wkg: num(m.wkg, 0, 25), cad: num(m.cad, 0, 200, 0), look: cleanLook(m.look), env, pause: m.pause === true, odo: num(m.odo, 0, 1e7) };
+  return { id: m.id, name: txt(m.name, 30) || 'Fahrer', d: num(m.d, 0, 1e6), v: num(m.v, 0, 30), p: num(m.p, 0, 2500), wkg: num(m.wkg, 0, 25), cad: num(m.cad, 0, 200, 0), look: cleanLook(m.look), env, pause: m.pause === true, odo: num(m.odo, 0, 1e7), lat: m.lat == null ? null : num(m.lat, -4, 4), gid: m.gid ? txt(m.gid, 24) : null };
 }
 
 // Immer nur EIN Fahrt-Kanal je Gerät: Liefen zwei (z. B. alte Fahrt nicht sauber beendet, Fahrt schnell neu gestartet),
@@ -67,9 +67,9 @@ export function joinRoute(routeId, me) {
     ch.on('broadcast', { event: 'mp' }, async ({ payload: env }) => {
       const r = await ID.open(env, { maxAge: 120e3 }); if (!r || (ID.ID.mode === 'on' && !r.ok)) return;
       const m = { ...r.data, from: r.sid, name: r.name ?? r.data.name };
-      if ((m.to !== sid && !(m.t === 'emo' && m.to === '*')) || typeof m.from !== 'string' || m.from.length > 40 || !['rideon', 'ch', 'emo', 'item'].includes(m.t)) return; // emo: Geste an alle auf der Strecke
+      if ((m.to !== sid && !(['emo', 'elim'].includes(m.t) && m.to === '*')) || typeof m.from !== 'string' || m.from.length > 40 || !['rideon', 'ch', 'emo', 'item', 'elim'].includes(m.t)) return; // emo: Geste an alle auf der Strecke
       const kind = (m.t === 'item' ? ['banana', 'cloud', 'tire'] : ['chase', 'defend', 'sprint']).includes(m.kind) ? m.kind : null;
-      api.onMp?.({ t: m.t, from: m.from, name: txt(m.name, 30) || 'Fahrer', kind, id: txt(m.id, 16) });
+      api.onMp?.({ t: m.t, from: m.from, name: txt(m.name, 30) || 'Fahrer', kind, id: txt(m.id, 16), e: txt(m.e, 8), sid: txt(m.sid, 40) });
     });
     // Gruppenfahrt: Tageszeit/Wetter vom Gastgeber
     ch.on('broadcast', { event: 'env' }, async ({ payload: env }) => {

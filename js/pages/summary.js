@@ -1,6 +1,9 @@
 // Zusammenfassung einer Fahrt (direkt nach der Fahrt und aus dem Verlauf)
 import { $, esc, fmtT, fmtKm, fmtNum, fmtDate, fmtDur, download, dialog, toast, ZONES, HRZONES } from '../util.js';
 import { db, kv } from '../db.js';
+import { endurance, enduranceCard } from '../endure.js';
+import { trip, postcard } from '../trip.js';
+import { PETS, PET_NAMES, PET_STAGE } from '../worldpet.js';
 import { profile, progress, levelOf } from '../state.js';
 import { CURVE, curveLabel, bestCurve, BADGES, effort, effortLabel, calories, splits, rankOf } from '../analysis.js';
 import { multiChart, curveChart, trackMap } from '../charts.js';
@@ -70,6 +73,7 @@ export async function render(el, [id], query) {
       ${ride.season ? `<div class="small seasonsum">${'🗓️ ' + esc(ride.season.name)}: Stufe ${ride.season.from} → <b>${ride.season.to}</b>${ride.season.got?.length ? ' · neu: ' + ride.season.got.map(esc).join(', ') : ''} · <a href="#/season">Belohnungspfad</a></div>` : ''}
       ${ride.xpParts?.length > 1 ? `<div class="xpparts small">${ride.xpParts.map(([l, v]) => `<span>${esc(l)} <b class="num">+${v}</b></span>`).join('')}</div>` : ''}
       ${ride.plan ? `<div class="small" style="margin-top:6px">📅 Trainingsplan ${esc(ride.plan.name)}: ${ride.plan.finished ? '<b>komplett abgeschlossen!</b>' : 'Einheit abgehakt.'} <a href="#/plans">Zum Plan</a></div>` : ''}
+      ${gameLines(ride)}
       ${ride.overtakes ? `<div class="small muted" style="margin-top:4px">${ride.overtakes} Fahrer überholt</div>` : ''}
       ${ride.mp ? `<div class="small" style="color:#9ff3ff">🌐 Mit ${ride.mp.riders.map(esc).join(', ')} gefahren · zusammen ${Math.round(ride.mp.together / 60)} min${ride.mp.won || ride.mp.lost ? ` · Duelle ${ride.mp.won}:${ride.mp.lost}` : ''}${ride.mp.goal ? ` · 🏆 Gruppenziel ${ride.mp.goal} km` : ''}</div>` : ''}
       ${ride.rideOns && (ride.rideOns.got || ride.rideOns.given) ? `<div class="small muted">👍 ${ride.rideOns.got} Ride Ons bekommen, ${ride.rideOns.given} verteilt</div>` : ''}</div>
@@ -109,6 +113,7 @@ export async function render(el, [id], query) {
     </div>
   </section>
   ${ride.test ? `<section class="card testbox"><h2>${esc(ride.test.type)}: neue FTP ${ride.test.ftp} W</h2><p class="muted">${esc(ride.test.basis)}. Aktuell eingetragen: ${profile.ftp} W.</p>${ride.test.ftp !== profile.ftp ? '<button class="btn pri" id="ftpApply">FTP übernehmen</button>' : '<p>Bereits übernommen.</p>'}</section>` : ''}
+  ${tripBox(ride)}${enduranceCard(endurance(ride.samples))}
   <section class="grid2">
     <div class="card"><h2>Bestleistungen</h2><div class="efforts">${[[5, 'Sprint 5 s'], [60, '1 Minute'], [300, '5 Minuten'], [1200, '20 Minuten'], [3600, '60 Minuten']].filter(([k]) => s.curve?.[k]).map(([k, l]) => { const rk = rankOf(s.curve[k], others, k); return `<div class="effort ${rk === 1 ? 'gold' : rk === 2 ? 'silver' : rk === 3 ? 'bronze' : ''}"><span class="medal">${rk === 1 ? '🏆' : rk <= 3 ? '🏅' : '·'}</span><span>${l}</span><b class="num">${s.curve[k]} W</b><small class="muted">${fmtNum(s.curve[k] / (s.kg || profile.kg), 1)} W/kg · ${rk === 1 ? 'Bestwert' : rk + '. bester Wert'}</small></div>`; }).join('') || '<p class="muted">Zu kurz für Bestleistungen.</p>'}</div></div>
     <div class="card"><h2>Abschnitte <span class="small muted">je ${sp.step / 1000} km</span></h2><div class="scroll"><table class="tbl small"><tr><th>km</th><th class="n">Zeit</th><th class="n">km/h</th><th class="n">Watt</th><th class="n">Puls</th><th class="n">Höhe</th></tr>${sp.rows.map(r => `<tr><td>${fmtKm(r.k * sp.step)}</td><td class="n">${fmtT(r.time)}</td><td class="n ${r.v >= fastest ? 'pr' : ''}">${fmtNum(r.v, 1)}</td><td class="n">${r.p}</td><td class="n">${r.hr ?? '–'}</td><td class="n">${r.de > 0 ? '+' : ''}${r.de} m</td></tr>`).join('')}</table></div></div>
@@ -241,6 +246,19 @@ export async function render(el, [id], query) {
 const factsCache = new Map();
 function factsP(ride, ftp, shots) { if (!factsCache.has(ride.id)) factsCache.set(ride.id, factsImage(ride, ftp, bestShot(shots)?.blob).catch(() => null)); return factsCache.get(ride.id); }
 // Anstrengung als Ring wie bei Strava
+// Ergebnis der Spielmodi, Begleittier
+function gameLines(r) {
+  const L = [];
+  if (r.boss) L.push(r.boss.won ? `🏆 Boss besiegt: ${esc(r.boss.name)}` : `🐉 Boss entkommen: ${esc(r.boss.name)}`);
+  if (r.elim) L.push(`⏳ Ausscheidungsrennen: Platz ${r.elim.place} von ${r.elim.of}`);
+  if (r.ttt) L.push(`🚴‍♂️ Teamzeit ${fmtT(r.ttt.time)}${r.ttt.pr ? ' · neue Bestzeit' : ''}`);
+  if (r.petUp) L.push(`${PETS[r.petUp.kind]?.[0] || '🐾'} ${esc(profile.pet?.name || PET_NAMES[r.petUp.kind])} ist gewachsen: ${PET_STAGE[r.petUp.stage]}`);
+  return L.map(l => `<div class="small" style="margin-top:4px">${l}</div>`).join('');
+}
+function tripBox(r) {
+  const T = r.trip && trip(r.trip.id); if (!T) return ''; const c = r.trip.idx || [];
+  return `<section class="card"><div class="row between"><h2>${T.ic} Weltreise</h2><a class="small" href="#/trip">Karte</a></div><p class="small">${esc(T.name)}: <b class="num">${fmtNum(r.trip.to, 1)} von ${T.km} km</b>${r.trip.done ? ' · 🎉 Geschafft!' : ''}</p>${c.length ? `<div class="pcgrid">${c.slice(-4).map(i => postcard(T.pts[i][0], T.pts[i][3], r.date)).join('')}</div>` : `<div class="bar"><i style="width:${(r.trip.to / T.km * 100).toFixed(1)}%"></i></div>`}</section>`;
+}
 function effBox(e) {
   const v = e.score, frac = v == null ? 0 : Math.min(1, v / 250), col = v == null ? '#56606a' : v < 25 ? '#3fa7f5' : v < 60 ? '#4fd18b' : v < 120 ? '#f5c542' : v < 200 ? '#ff8a3d' : '#ef4458';
   return `<div class="effbox"><div class="effring" style="--f:${(frac * 100).toFixed(0)};--c:${col}"><b class="num">${v ?? '–'}</b></div><div><b>Anstrengung: ${effortLabel(v)}</b><div class="small muted">${v == null ? 'Ohne Pulsdaten nicht berechenbar' : 'Aus dem Puls berechnet (TRIMP). Ab 120 eine sehr fordernde Einheit.'}</div></div></div>`;

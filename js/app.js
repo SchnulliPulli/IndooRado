@@ -17,6 +17,7 @@ const PAGES = {
   // Einstellungen: gleiche Module, anderer Ausschnitt
   avatar: () => import('./pages/avatar.js'),
   legal: () => import('./pages/legal.js'),
+  trip: () => import('./pages/trip.js'), feed: () => import('./pages/feed.js'), quests: () => import('./pages/quests.js'), yearreview: () => import('./pages/yearreview.js'),
   live: () => import('./pages/live.js'),
   report: () => import('./pages/report.js'),
   games: () => import('./pages/games.js'),
@@ -49,18 +50,18 @@ Object.assign(PAGES, {
   ridesettings: combo([P_RS, []], [P_RS, ['sound']]),
   appsettings: combo([P_PR, ['app']], [P_PR, ['connect']]),
   friends: () => import('./pages/friends.js'),
-  community: combo([P_CO, ['events']], [P_CO, ['clubs']]),
+  community: combo([P_CO, ['events']], [P_CO, ['clubs']], [() => import('./pages/turf.js'), []]),
   progress: combo([() => import('./pages/progress.js'), []], [() => import('./pages/season.js'), []]),
 });
 // Alte Adressen führen zum passenden Abschnitt der zusammengelegten Seite
-const ALIAS = { sound: ['ridesettings', 1], connect: ['appsettings', 1], players: ['lobby', 1], events: ['community', 0], clubs: ['community', 1], season: ['progress', 1] };
+const ALIAS = { sound: ['ridesettings', 1], connect: ['appsettings', 1], players: ['lobby', 1], events: ['community', 0], clubs: ['community', 1], turf: ['community', 2], season: ['progress', 1] };
 // Hauptmenü: am Computer sechs Bereiche links, am Handy fünf unten (Geräte und Einstellungen stecken dort unter „Mehr“)
 const NAV = [
   { k: '', l: 'Start', i: 'home', also: ['companion', 'live'] },
   { k: 'workouts', l: 'Training', i: 'workout', tabs: [['workouts', 'Workouts'], ['plans', 'Trainingspläne'], ['routes', 'Strecken']], also: ['editor', 'planner', 'builder', 'osmplan'] },
-  { k: 'history', l: 'Fahrten', i: 'history', tabs: [['history', 'Verlauf'], ['progress', 'Fortschritt & Saison']], also: ['summary', 'season', 'report'] },
+  { k: 'history', l: 'Fahrten', i: 'history', tabs: [['history', 'Verlauf'], ['progress', 'Fortschritt & Saison'], ['trip', 'Weltreise']], also: ['summary', 'season', 'report', 'yearreview'] },
   { k: 'devices', l: 'Geräte', i: 'devices', desk: true, also: ['duo'] },
-  { k: 'lobby', l: 'Online', i: 'online', tabs: [['lobby', 'Lobby'], ['friends', 'Freunde'], ['community', 'Events & Teams'], ['admin', 'Admin']], also: ['players', 'events', 'clubs'] },
+  { k: 'lobby', l: 'Online', i: 'online', tabs: [['lobby', 'Lobby'], ['friends', 'Freunde'], ['feed', 'Neuigkeiten'], ['quests', 'Zusammen'], ['community', 'Events & Teams'], ['admin', 'Admin']], also: ['players', 'events', 'clubs', 'turf'] },
   { k: 'gym', l: 'Gym', i: 'gym', tabs: [['gym', 'Heute'], ['gymex', 'Übungen'], ['gymplans', 'Pläne'], ['gymlog', 'Verlauf'], ['gymtools', 'Werkzeuge']] }, // Gym-Begleiter (Handy, Tablet und PC)
   { k: 'games', l: 'Spiele', i: 'game', mob: true }, // nur am Handy
   { k: 'profile', l: 'Einstellungen', i: 'profile', desk: true, tabs: [['profile', 'Profil'], ['avatar', 'Avatar'], ['ridesettings', 'Fahrt & Ton'], ['notify', 'Benachrichtigungen'], ['appsettings', 'App & Daten'], ['account', 'Konto'], ['help', 'Hilfe']], also: ['sound', 'connect', 'legal'] },
@@ -444,7 +445,7 @@ export async function pushOpen(href) {
   const qp0 = new URLSearchParams(h.split('?')[1] || '');
   if (qp0.get('pgo') === 'abuse') { location.hash = '#/admin'; setTimeout(() => document.querySelector('#abAdm')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 900); return; } // Verdachtsfall
   if (qp0.get('pgo') === 'remote') { try { sessionStorage.setItem('vvLvTab', 'remote'); } catch (e) { } location.hash = '#/companion'; return; } // eigene Fahrt läuft: Fernbedienung
-  if (qp0.has('pgo')) { const g = qp0.get('pgo'); location.hash = '#/' + (['lobby', 'admin', 'account'].includes(g) ? g : 'friends'); if (g === 'admin' || g === 'account') setTimeout(() => document.querySelector('#supAdm, #supCard')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 1200); return; }
+  if (qp0.has('pgo')) { const g = qp0.get('pgo'); location.hash = '#/' + (['lobby', 'admin', 'account', 'quests', 'feed'].includes(g) ? g : 'friends'); if (g === 'admin' || g === 'account') setTimeout(() => document.querySelector('#supAdm, #supCard')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 1200); return; }
   const qp = new URLSearchParams(h.split('?')[1] || ''), waitOnline = async () => { const O = await import('./online/client.js'); for (let i = 0; i < 160 && !(O.loggedIn() && O.online.ready && O.access().ok); i++) await new Promise(r => setTimeout(r, 250)); return O; };
   if (qp.has('pdecline')) { // Anruf aus der Meldung abgelehnt
     history.replaceState(null, '', location.pathname + '#/'); const room = qp.get('pdecline'), from = qp.get('from'); await waitOnline();
@@ -550,9 +551,11 @@ async function init() {
       else if (d.kind === 'call') bus.emit('callsignal', { kind: 'call', uid: d.from, name: d.name, look: {} });
       else if (d.kind === 'friendreq') { toast(`👋 ${d.name || 'Jemand'} möchte mit dir befreundet sein – siehe Nachrichten`, 6000); bus.emit('inbox'); }
       else if (d.kind === 'invite') { const i = d.info || {}; bus.emit('invite', { kind: i.k === 'ride' ? 'ride' : 'lobby', uid: d.from, from: '', name: d.name, lobby: i.lobby, title: i.title, route: i.route, routeName: i.routeName, look: {} }); }
+      else if (d.kind === 'relay') { const i = d.info || {}, m = i.k === 'turn' ? `🏃 Du bist dran! ${d.name || 'Ein Freund'} übergibt dir den Stab` : `🤝 ${d.name || 'Ein Freund'} lädt dich zu einem gemeinsamen Vorhaben ein`; toast(m, 7000); bus.emit('quests'); import('./notilog.js').then(N => N.addNote({ icon: i.k === 'turn' ? '🏃' : '🤝', title: m, body: i.title || '', act: { t: 'href', href: './#/quests' } })); bus.emit('inbox'); }
       else if (d.kind === 'live') { if (currentKey !== 'ride') toast(`📱 Deine Fahrt auf einem anderen Gerät läuft${d.info?.routeName ? ': ' + d.info.routeName : ''} – Fernbedienung unter Start › Fernbedienung`, 6000); }
       else if (d.kind === 'missed') { bus.emit('callsignal', { kind: 'callend', uid: d.from, name: d.name }); toast(`📵 Verpasster Anruf von ${d.name || 'Freund'}`, 6000); import('./notilog.js').then(N => N.addNote({ icon: '📵', title: `Verpasster Anruf von ${d.name || 'Freund'}`, act: { t: 'chat', uid: d.from } })); bus.emit('inbox'); } }
   });
+  import('./afterride.js').then(m => m.initAfter());
   bus.on('online', ev => { if (ev === 'SIGNED_IN' || ev === 'init') import('./push.js').then(m => m.refreshPush()).catch(() => { }); });
   // Tresor auf einem anderen Gerät eingeschaltet: hier gesperrt → einmal pro Sitzung zum Entsperren auffordern (sonst gleicht dieses Gerät nichts mehr ab)
   { let asking = false; bus.on('sync', async () => {

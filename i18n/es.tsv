@@ -3680,3 +3680,397 @@ Schritt zurück	Paso atrás
 Schritt vor	Paso adelante
 Abspielen oder anhalten	Reproducir o pausar
 Zeitlupe	Cámara lenta
+Weltreise	Vuelta al mundo
+Weltreise: neue Stempel	Vuelta al mundo: sellos nuevos
+Weltreise geschafft	Vuelta al mundo completada
+Neuer Bestwert über §	Nuevo mejor valor en §
+Bestzeit: §	Mejor tiempo: §
+Dein Team hat ein Gebiet erobert!	¡Tu equipo ha conquistado un territorio!
+Staffel „§“ ist im Ziel!	¡El relevo «§» ha llegado a la meta!
+Gemeinsam am Ziel: §	Juntos en la meta: §
+Etappe geschafft! Der Stab in „§“ geht weiter	¡Etapa superada! El testigo de «§» sigue su camino
+Putzen und ölen	Limpiar y engrasar
+Kette läuft wieder leise	La cadena vuelve a ir silenciosa
+Neue Reifen aufziehen	Montar cubiertas nuevas
+Frische Reifen montiert	Cubiertas nuevas montadas
+Beläge wechseln	Cambiar las pastillas
+Bremsen greifen wieder	Los frenos vuelven a morder
+Bremsen	Frenos
+Kette reinigen und ölen	Limpiar y engrasar la cadena
+Kette auf Verschleiß messen	Medir el desgaste de la cadena
+Reifen prüfen und aufpumpen	Revisar e inflar las cubiertas
+Bremsbeläge prüfen	Revisar las pastillas de freno
+Schrauben und Schaltung prüfen	Revisar tornillos y cambio
+Sehr stabil	Muy estable
+Dein Puls bleibt bei gleicher Leistung fast gleich. Deine Grundlage trägt diese Dauer gut.	Tu pulso se mantiene casi igual con la misma potencia. Tu base aguanta bien esta duración.
+Leichte Drift	Deriva leve
+Der Puls steigt in der zweiten Hälfte etwas. Normal bei Hitze, wenig Trinken oder Müdigkeit, sonst hilft mehr ruhiges Grundlagentraining.	El pulso sube un poco en la segunda mitad. Es normal con calor, si bebes poco o estás cansado; si no, ayuda más entrenamiento de base suave.
+Deutliche Drift	Deriva clara
+Der Puls läuft bei gleicher Leistung weg. Diese Dauer oder Härte ist gerade noch viel. Fahr ruhiger, trink mehr und nutze einen Ventilator.	El pulso se dispara con la misma potencia. Esta duración o intensidad todavía es mucho. Rueda más suave, bebe más y usa un ventilador.
+Ausdauer-Check	Prueba de resistencia
+Puls-Drift	Deriva del pulso
+Erste Hälfte	Primera mitad
+Zweite Hälfte	Segunda mitad
+Hinweis: Die Leistung war recht ungleichmäßig (Intervalle, Anstiege). Am aussagekräftigsten ist der Wert bei gleichmäßigen Fahrten.	Nota: la potencia fue bastante irregular (intervalos, subidas). El valor es más fiable en salidas constantes.
+Lass deine Kilometer reisen, zum Beispiel von Hamburg nach Rom, mit Stempeln und Postkarten.	Haz viajar tus kilómetros, por ejemplo de Hamburgo a Roma, con sellos y postales.
+Reise wählen	Elegir viaje
+Geschafft! Wähle deine nächste Reise.	¡Conseguido! Elige tu próximo viaje.
+Nächster Halt	Próxima parada
+Dein echtes Rad braucht Pflege	Tu bici real necesita cuidados
+Ab in die Werkstatt	Al taller
+Dein virtuelles Rad rollt schwerer: §	Tu bici virtual rueda peor: §
+Dein Jahresrückblick # ist da	Tu resumen del año # ya está aquí
+Deine Bilder zum Ansehen und Teilen	Tus imágenes para ver y compartir
+ist gefahren	ha salido en bici
+hat einen Rekord aufgestellt	ha batido un récord
+hat ein Abzeichen bekommen	ha ganado una insignia
+hat auf Weltreise einen neuen Ort erreicht	ha llegado a un nuevo lugar en la vuelta al mundo
+Strecke, Workout, Distanz, Dauer und Höhenmeter. Kein Puls, keine Wattwerte.	Ruta, entrenamiento, distancia, duración y desnivel. Sin pulso ni vatios.
+Rekorde	Récords
+Dass du einen Bestwert oder eine Bestzeit geschafft hast, ohne Zahlen	Que has logrado una mejor marca o un mejor tiempo, sin cifras
+Name des Abzeichens	Nombre de la insignia
+Erreichte Orte	Lugares alcanzados
+vor # Std.	hace # h
+vor # Tg.	hace # d
+Neuigkeiten	Novedades
+Was deine Freunde fahren	Lo que ruedan tus amigos
+Was sollen Freunde von dir sehen?	¿Qué deben ver tus amigos de ti?
+Standardmäßig teilst du nichts. Nur bestätigte Freunde sehen deine Einträge. Schaltest du etwas aus, werden die Einträge dazu gelöscht.	Por defecto no compartes nada. Solo los amigos confirmados ven tus entradas. Si desactivas algo, se borran sus entradas.
+Einige Einträge sind geteilt	Algunas entradas se comparten
+Du teilst gerade nichts	Ahora no compartes nada
+Eintrag löschen	Borrar entrada
+Eintrag löschen?	¿Borrar entrada?
+Applaus	Aplauso
+Kommentieren	Comentar
+Kommentar löschen	Borrar comentario
+Kurzer Kommentar …	Comentario breve …
+Ältere anzeigen	Ver anteriores
+Noch keine Neuigkeiten. Sobald du oder deine Freunde etwas teilen, erscheint es hier.	Aún no hay novedades. En cuanto tú o tus amigos compartáis algo, aparecerá aquí.
+Freunde sehen ihn dann nicht mehr. Die Fahrt selbst bleibt.	Tus amigos ya no la verán. La salida en sí se conserva.
+Diese Funktion fehlt noch in der Datenbank: Datenbankschema im SQL-Editor erneut ausführen.	Esta función aún falta en la base de datos: vuelve a ejecutar el esquema en el editor SQL.
+Zusammen	Juntos
+Zusammen unterwegs	Juntos en ruta
+Jeder fährt, wann er Zeit hat. Gespeicherte Fahrten zählen automatisch.	Cada uno rueda cuando puede. Las salidas guardadas cuentan automáticamente.
+Staffel über Tage	Relevo de varios días
+Einer fährt seine Etappe und übergibt den Stab an den Nächsten. Der bekommt eine Meldung.	Una persona hace su etapa y pasa el testigo a la siguiente, que recibe un aviso.
+Gemeinsame Weltreise	Vuelta al mundo juntos
+Alle Kilometer der Gruppe zählen zusammen, bis ihr am Ziel seid.	Todos los kilómetros del grupo se suman hasta llegar al destino.
+Noch kein gemeinsames Vorhaben. Starte oben eins mit deinen Freunden.	Aún no hay ningún proyecto común. Empieza uno arriba con tus amigos.
+Du bist dabei!	¡Estás dentro!
+Aussteigen? Jemand anderes führt das Vorhaben weiter.	¿Salir? Otra persona seguirá con el proyecto.
+Aussteigen?	¿Salir?
+Aussteigen	Salir
+Deine Kilometer in diesem Vorhaben gehen verloren.	Perderás tus kilómetros en este proyecto.
+§ entfernen?	¿Quitar a §?
+Danach ist der Nächste an der Reihe.	Después le toca a la siguiente persona.
+Geschafft	Conseguido
+geschafft	conseguido
+# km je Etappe	# km por etapa
+Ein Freund	Un amigo
+§ lädt dich ein.	§ te invita.
+Mitmachen	Participar
+Du hast den Stab!	¡Tienes el testigo!
+Fahr mindestens # km am Stück und speichere die Fahrt. Gewertet wird deine Zeit bis dahin.	Rueda al menos # km seguidos y guarda la salida. Cuenta tu tiempo hasta ese punto.
+Gerade dran	Le toca a
+Warten auf Zusagen	Esperando respuestas
+Gesamtzeit bisher	Tiempo total hasta ahora
+Etappe fahren	Hacer la etapa
+Gemeinsame Vorhaben gehen nur mit bestätigten Freunden.	Los proyectos comunes solo funcionan con amigos confirmados.
+Neue Staffel	Nuevo relevo
+Neue gemeinsame Reise	Nuevo viaje juntos
+Neues Vorhaben	Nuevo proyecto
+Länge jeder Etappe	Longitud de cada etapa
+z. B. Feierabend-Staffel	p. ej. Relevo después del trabajo
+Wer ist dabei?	¿Quién se apunta?
+Reihenfolge wie angetippt, du beginnst.	Orden según tocas, empiezas tú.
+Höchstens # Freunde	Máximo # amigos
+Bitte mindestens einen Freund auswählen	Elige al menos un amigo
+Eingeladen!	¡Invitados!
+Alle Beteiligten sehen Namen, Kilometer und Etappenzeit der anderen in diesem Vorhaben.	Todos los participantes ven los nombres, kilómetros y tiempos de etapa de los demás en este proyecto.
+Alle Beteiligten sehen Namen und Kilometer der anderen in diesem Vorhaben.	Todos los participantes ven los nombres y kilómetros de los demás en este proyecto.
+Jeder gefahrene Kilometer bringt dich weiter	Cada kilómetro te lleva más lejos
+Wohin soll es gehen?	¿Adónde vamos?
+Wähle unten eine Reise. Ab dann zählt jede gespeicherte Fahrt, egal auf welcher Strecke. In jedem Ort bekommst du einen Stempel und eine Postkarte.	Elige un viaje abajo. A partir de ahí cuenta cada salida guardada, en cualquier ruta. En cada lugar recibes un sello y una postal.
+Alle Reisen	Todos los viajes
+Du kannst jederzeit wechseln, der Stand jeder Reise bleibt erhalten.	Puedes cambiar cuando quieras; se conserva el progreso de cada viaje.
+Mit Freunden gemeinsam reisen	Viajar con amigos
+Postkarten	Postales
+Postkarte	Postal
+Postkarte ansehen	Ver postal
+Deine erste Postkarte wartet am Anfang der ersten Reise.	Tu primera postal te espera al principio del primer viaje.
+Weiterreisen	Seguir viaje
+Die Karte konnte nicht geladen werden.	No se pudo cargar el mapa.
+Gute Reise!	¡Buen viaje!
+Geschafft! Du bist am Ziel.	¡Conseguido! Has llegado a tu destino.
+Such dir unten die nächste Reise aus.	Elige abajo el próximo viaje.
+Das Bild konnte nicht erstellt werden	No se pudo crear la imagen
+# Orte	# lugares
+# von # Orten	# de # lugares
+# von # km	# de # km
+Gebiete	Territorios
+Team gegen Team	Equipo contra equipo
+Jede Woche neu, ab Montag	Nuevo cada semana, desde el lunes
+Jedes Feld gehört zu einer Strecke. Fahr sie, dann zählen deine Kilometer für dein Team. Das Team mit den meisten Kilometern besitzt das Feld.	Cada casilla corresponde a una ruta. Ruédala y tus kilómetros contarán para tu equipo. El equipo con más kilómetros posee la casilla.
+Karte der Gebiete	Mapa de territorios
+Noch frei: Die ersten Kilometer holen das Feld.	Aún libre: los primeros kilómetros se llevan la casilla.
+Hier fahren	Rodar aquí
+Noch hat kein Team ein Feld erobert.	Ningún equipo ha conquistado aún una casilla.
+Stand dieser Woche	Clasificación de esta semana
+# Feld	# casilla
+# Felder	# casillas
+Tippe auf ein Feld, um die Strecke zu sehen. Mitmachen können alle, die in einem Team sind.	Toca una casilla para ver la ruta. Pueden participar todos los que estén en un equipo.
+Festlegen	Fijar
+Jahresziel	Objetivo anual
+Jahresziel #	Objetivo anual #
+Setz dir ein Ziel für das Jahr, zum Beispiel # km. Die App zeigt dir, ob du im Plan liegst.	Ponte un objetivo para el año, por ejemplo # km. La app te muestra si vas según el plan.
+Hier solltest du heute sein	Hoy deberías estar aquí
+Ziel erreicht! Alles Weitere ist Zugabe.	¡Objetivo cumplido! Todo lo demás es un extra.
+Im Plan: § voraus.	Según el plan: § de ventaja.
+Noch § bis zum Plan.	Te faltan § para ir según el plan.
+Im Plan: § voraus. Ab jetzt pro Woche: §.	Según el plan: § de ventaja. Desde ahora por semana: §.
+Noch § bis zum Plan. Ab jetzt pro Woche: §.	Te faltan § para ir según el plan. Desde ahora por semana: §.
+Was zählt?	¿Qué cuenta?
+Kein Ziel	Sin objetivo
+Bitte ein Ziel eintragen	Introduce un objetivo
+Ziel gesetzt!	¡Objetivo fijado!
+Dein Jahr auf dem Rad	Tu año en bici
+# Fahrten an # Tagen	# salidas en # días
+So weit bist du gefahren	Hasta aquí has rodado
+Das ist wie #-mal von Hamburg nach Rom.	Es como # veces de Hamburgo a Roma.
+Das ist wie # Marathons.	Es como # maratones.
+Längste Fahrt: # km	Salida más larga: # km
+Zeit im Sattel	Tiempo sobre el sillín
+Im Schnitt § pro Fahrt	§ de media por salida
+Längste Serie: # Tage am Stück	Mejor racha: # días seguidos
+So hoch bist du geklettert	Hasta aquí has subido
+Das sind # Mount Everest.	Son # Everest.
+Dein stärkster Monat	Tu mejor mes
+# km in einem Monat	# km en un mes
+Deine Lieblingsstrecken	Tus rutas favoritas
+Deine Höhepunkte	Tus mejores momentos
+Beste # Minute	Mejor # minuto
+Beste # Minuten	Mejores # minutos
+Neue Abzeichen	Insignias nuevas
+Auf ein starkes #!	¡Por un gran #!
+Jahresrückblick	Resumen del año
+Noch keine Fahrten gespeichert. Nach deiner ersten Fahrt beginnt hier deine Geschichte.	Aún no hay salidas guardadas. Tras tu primera salida, tu historia empieza aquí.
+Bilder gespeichert	Imágenes guardadas
+Alle teilen	Compartir todas
+Dieses Bild	Esta imagen
+Einladen	Invitar
+Reise	Viaje
+eingeladen	invitado
+fährt	en ruta
+wartet	esperando
+Losfahren	Salir
+Noch einmal	Otra vez
+# gesammelt	# conseguidas
+# von # geschafft	# de # completados
+Spielmodi	Modos de juego
+Boss-Kampf	Combate contra el jefe
+Triff in den Angriffen die Zielwatt, dann verliert der Boss Energie.	Alcanza los vatios objetivo en los ataques y el jefe perderá energía.
+Triff in den Angriffen die Zielwatt, dann verliert der Boss Energie. Schon #× besiegt.	Alcanza los vatios objetivo en los ataques y el jefe perderá energía. Ya vencido #×.
+Mit deinem gewählten Workout: Jedes harte Intervall ist ein Angriff.	Con tu entrenamiento elegido: cada intervalo duro es un ataque.
+ca. # min	aprox. # min
+Los	Vamos
+Ausscheidungsrennen	Carrera de eliminación
+Neun am Start, alle zwei Minuten fliegt der Letzte raus.	Nueve en la salida, cada dos minutos cae el último.
+Neun am Start, alle zwei Minuten fliegt der Letzte raus. Schon #× gewonnen.	Nueve en la salida, cada dos minutos cae el último. Ya ganada #×.
+Teamzeitfahren	Contrarreloj por equipos
+Mit drei Teamkollegen im Windschatten abwechseln, die Teamzeit zählt.	Relévate a rueda con tres compañeros; cuenta el tiempo del equipo.
+Mit drei Teamkollegen im Windschatten abwechseln, die Teamzeit zählt. Bestzeit §.	Relévate a rueda con tres compañeros; cuenta el tiempo del equipo. Mejor tiempo §.
+Wer ist zuerst im Ziel?	¿Quién llega primero a la meta?
+Allein gegen die Uhr, ohne Windschatten.	Solo contra el reloj, sin rebufo.
+Ausscheidungsrennen und Teamzeitfahren laufen ohne Workout. Mit echten Mitfahrern startest du sie als Gruppenfahrt in der	La carrera de eliminación y la contrarreloj por equipos van sin entrenamiento. Con ciclistas reales, inícialas como salida en grupo en la
+§ ist gewachsen: §	§ ha crecido: §
+Akku fast leer: Wenn du unter der Schwelle fährst, lädt er wieder auf	Batería casi vacía: si ruedas por debajo del umbral, se recarga
+Drache Glutschwinge	Dragón Alabrasa
+Riese Granitfaust	Gigante Puño de Granito
+Krake Tintenarm	Kraken Brazotinta
+Yeti Frostpranke	Yeti Zarpahelada
+Jedes harte Intervall im Ziel zieht ihm Energie ab. Tritt los!	Cada intervalo duro en el objetivo le quita energía. ¡A pedalear!
+Erst einrollen. Wenn die Angriffs-Leiste kommt: Zielwatt treffen, dann verliert er Energie. Tritt los!	Primero calienta. Cuando salga la barra de ataque: alcanza los vatios objetivo y perderá energía. ¡A pedalear!
+Angriff! # W für # s	¡Ataque! # W durante # s
+Angriff! # Watt für # Sekunden	¡Ataque! # vatios durante # segundos
+Ziel # W	Objetivo # W
+Einrollen	Calentamiento
+Angriff in #:#	Ataque en #:#
+Erholen	Recuperar
+nächster Angriff in #:#	próximo ataque en #:#
+Volltreffer! § hat noch # % Energie	¡En el blanco! A § le queda un # % de energía
+§ schlägt zurück und erholt sich etwas	§ contraataca y se recupera un poco
+§ entkommt mit # % Energie – beim nächsten Mal klappt es!	§ escapa con un # % de energía: ¡la próxima vez lo logras!
+# XP Boss besiegt	# XP jefe vencido
+§ besiegt! +# XP	§ vencido. +# XP
+§ besiegt!	§ vencido
+Boss besiegt	Jefe vencido
+Boss entkommen	El jefe escapó
+Alle zwei Minuten scheidet der Letzte der Gruppe aus. Wer übrig bleibt, gewinnt. Tritt los!	Cada dos minutos cae el último del grupo. Gana quien quede. ¡A pedalear!
+Neun am Start. Alle zwei Minuten scheidet der Letzte aus. Wer übrig bleibt, gewinnt. Tritt los!	Nueve en la salida. Cada dos minutos cae el último. Gana quien quede. ¡A pedalear!
+§ ist raus	§ queda fuera
+noch # im Rennen	quedan # en carrera
+Du hast alle überstanden!	¡Has resistido a todos!
+Ausgeschieden	Eliminado
+Platz # von #	Puesto # de #
+Alle anderen sind raus.	Todos los demás están fuera.
+Du kannst einfach weiterfahren oder die Fahrt beenden.	Puedes seguir rodando o terminar la salida.
+Dauer §, # km, +# XP.	Duración §, # km, +# XP.
+Warten auf Mitfahrer	Esperando a otros ciclistas
+Du bist Letzter: noch # s!	¡Vas último: quedan # s!
+Achtung, du bist Letzter. Noch # Sekunden	Atención, vas último. Quedan # segundos
+# m bis zum Vorletzten	# m hasta el penúltimo
+# m Vorsprung nach hinten	# m de ventaja sobre el último
+Bleibt zusammen und wechselt euch vorne ab: Die Zeit stoppt, wenn der Letzte (höchstens der Vierte) im Ziel ist. Tritt los!	Id juntos y relevaos delante: el tiempo se para cuando llega el último (como mucho el cuarto). ¡A pedalear!
+Bleibt zusammen und wechselt euch vorne ab: Die Zeit stoppt, wenn der Letzte (höchstens der Vierte) im Ziel ist. Bestzeit §. Tritt los!	Id juntos y relevaos delante: el tiempo se para cuando llega el último (como mucho el cuarto). Mejor tiempo §. ¡A pedalear!
+Drei Teamkollegen fahren mit dir. Vorne ziehst du, dahinter sparst du im Windschatten. Bleib dran – die Teamzeit zählt. Tritt los!	Tres compañeros ruedan contigo. Delante tiras, detrás ahorras a rueda. No te descuelgues: cuenta el tiempo del equipo. ¡A pedalear!
+Drei Teamkollegen fahren mit dir. Vorne ziehst du, dahinter sparst du im Windschatten. Bleib dran – die Teamzeit zählt. Bestzeit §. Tritt los!	Tres compañeros ruedan contigo. Delante tiras, detrás ahorras a rueda. No te descuelgues: cuenta el tiempo del equipo. Mejor tiempo §. ¡A pedalear!
+Du bist vorne: Zieh das Team!	Vas delante: ¡tira del equipo!
+Du bist vorne. Zieh das Team!	Vas delante. ¡Tira del equipo!
+Abgelöst: ausscheren und hinten in den Windschatten	Relevado: apártate y ponte a rueda detrás
+Abgelöst. Hinten einreihen	Relevado. Ponte detrás
+Zeit für einen Wechsel: Lass den Nächsten nach vorn	Hora del relevo: deja pasar al siguiente
+Das Team reißt auseinander: vorne etwas rausnehmen	El equipo se rompe: afloja un poco delante
+Anschluss halten: Der Windschatten hilft	No pierdas la rueda: el rebufo ayuda
+Platz # im Team	Puesto # en el equipo
+Team # m lang	Equipo de # m
+Du führst	Vas en cabeza
+Wechsel in # s	Relevo en # s
+# m Lücke: Ran ans Hinterrad!	Hueco de # m: ¡pégate a la rueda!
+dicht auffahren	acércate
+du führst in # s	tiras en # s
+Position #	Posición #
+Bestzeit §	Mejor tiempo §
+# XP Teamzeitfahren	# XP contrarreloj por equipos
+Teamzeit §	Tiempo del equipo §
+neue Bestzeit	nuevo mejor tiempo
+neue Bestzeit!	¡nuevo mejor tiempo!
+Im Ziel! Die Zeit läuft, bis dein Team da ist …	¡En la meta! El tiempo corre hasta que llegue tu equipo …
+Rund um den Bodensee	Alrededor del lago de Constanza
+Konstanz	Constanza
+Von Berlin an die Nordsee	De Berlín al mar del Norte
+Berlin	Berlín
+Hamburg	Hamburgo
+Von Hamburg nach Rom	De Hamburgo a Roma
+Hannover	Hannover
+München	Múnich
+Verona	Verona
+Florenz	Florencia
+Rom	Roma
+Den Rhein entlang	A lo largo del Rin
+Chur	Coira
+Basel	Basilea
+Straßburg	Estrasburgo
+Mainz	Maguncia
+Koblenz	Coblenza
+Köln	Colonia
+Rotterdam	Róterdam
+Von Wien nach Paris	De Viena a París
+Wien	Viena
+Salzburg	Salzburgo
+Stuttgart	Stuttgart
+Paris	París
+Auf dem Jakobsweg	Por el Camino de Santiago
+Santiago de Compostela	Santiago de Compostela
+Zum Nordkap	Al Cabo Norte
+Kopenhagen	Copenhague
+Göteborg	Gotemburgo
+Nordkap	Cabo Norte
+Die Donau bis zum Schwarzen Meer	El Danubio hasta el mar Negro
+Passau	Passau
+Budapest	Budapest
+Belgrad	Belgrado
+Durch Japan	Por Japón
+Tokio	Tokio
+Quer durch Amerika	A través de América
+New York	Nueva York
+Von Kairo nach Kapstadt	De El Cairo a Ciudad del Cabo
+Kairo	El Cairo
+Assuan	Asuán
+Khartum	Jartum
+Addis Abeba	Adís Abeba
+Sansibar	Zanzíbar
+Kapstadt	Ciudad del Cabo
+Auf der Seidenstraße	Por la Ruta de la Seda
+Istanbul	Estambul
+Tiflis	Tiflis
+Baku	Bakú
+Aschgabat	Asjabad
+Samarkand	Samarcanda
+Peking	Pekín
+Quer durch Australien	A través de Australia
+Hund	Perro
+Papagei	Loro
+Eule	Búho
+Baby	Cría
+Jungtier	Joven
+Halbstark	Adolescente
+Ausgewachsen	Adulto
+Champion	Campeón
+Legende	Leyenda
+Halsband	Collar
+Halstuch	Pañuelo
+Rennbrille	Gafas de carrera
+Goldkette	Cadena de oro
+Du bist dran! § übergibt dir den Stab	¡Te toca! § te pasa el testigo
+§ lädt dich zu einem gemeinsamen Vorhaben ein	§ te invita a un proyecto común
+Staffel und gemeinsame Reisen	Relevos y viajes en grupo
+wenn du den Staffelstab bekommst oder eingeladen wirst (nur angemeldet)	cuando recibes el testigo o te invitan (solo con sesión iniciada)
+Akku	Batería
+Akku (W′bal)	Batería (W′bal)
+Akku: deine Kraft über der Schwelle (W′bal)	Batería: tu fuerza por encima del umbral (W′bal)
+Keins	Ninguna
+Begleittier	Mascota
+Läuft oder fliegt in jeder Fahrt neben dir her und wächst mit euren gemeinsamen Kilometern. Jedes Tier behält seinen Stand.	Corre o vuela a tu lado en cada salida y crece con los kilómetros que hacéis juntos. Cada animal conserva su progreso.
+Weltreise, Bosse, Begleittier und mehr	Vuelta al mundo, jefes, mascota y más
+Fahr mit Pulsgurt mindestens # Minuten gleichmäßig. Dann siehst du hier, ob dein Puls bei gleicher Leistung stabil bleibt.	Rueda constante al menos # minutos con banda de pulso. Así verás aquí si tu pulso se mantiene estable con la misma potencia.
+Puls-Drift bei gleichmäßigen Fahrten, im Schnitt § %. Unter # % ist sehr stabil, über # % war die Fahrt für deine Grundlage noch lang oder hart.	Deriva del pulso en salidas constantes, § % de media. Por debajo del # % es muy estable; por encima del # % la salida fue aún larga o dura para tu base.
+Ziel erreicht! # km in §	¡Meta alcanzada! # km en §
+Akku-Anzeige	Indicador de batería
+Zeigt live, wie viel Kraft du über deiner Schwelle noch hast. Über der FTP leert sich der Akku, darunter lädt er wieder. Berechnet aus deinen Bestwerten	Muestra en vivo cuánta fuerza te queda por encima del umbral. Por encima del FTP la batería se gasta, por debajo se recarga. Calculado con tus mejores valores
+Jahreszeit der Landschaft	Estación del paisaje
+Automatisch nach dem Datum	Automática según la fecha
+Frühling mit Blüten	Primavera con flores
+Herbst mit buntem Laub	Otoño con hojas de colores
+Winter mit Schnee	Invierno con nieve
+Aus (Strecke wie gebaut)	Desactivada (ruta original)
+Sichtbare Anstrengung	Esfuerzo visible
+Dein Fahrer schwitzt und atmet schwerer, wird bei Regen und Schotter schmutzig, und bei Kälte siehst du den Atem	Tu ciclista suda y respira más fuerte, se ensucia con lluvia y grava, y con frío ves su aliento
+Reifenspuren	Huellas de neumático
+In Schnee, Sand und Matsch hinterlassen du und deine Mitfahrer Spuren	Tú y tus compañeros dejáis huellas en nieve, arena y barro
+Zeitlupen-Wiederholung mit Zielfoto	Repetición a cámara lenta con foto de meta
+Nach Sprint und Zieleinlauf	Tras el esprint y la meta
+Nur im Ziel	Solo en la meta
+Pflege	Cuidado
+Verschleiß an	Desgaste activo
+Kette, Reifen und Bremsen am virtuellen Rad nutzen sich ab, bei Regen und auf Schotter schneller. Ab der Hälfte rollt es spürbar schwerer. Pflegen kostet nichts und bringt ab der Hälfte # XP.	La cadena, las cubiertas y los frenos de la bici virtual se desgastan, más rápido con lluvia y grava. A partir de la mitad rueda claramente peor. El cuidado no cuesta nada y da # XP desde la mitad.
+Zustand # %	Estado # %
+Mein echtes Rad	Mi bici real
+Erinnern	Recordar
+Erledigt	Hecho
+Abstand in Kilometern	Intervalo en kilómetros
+Zählt alle Fahrten seit der letzten Pflege, auch importierte. Den Abstand kannst du anpassen. Es sind Richtwerte, im Zweifel gilt die Anleitung deines Rads.	Cuenta todas las salidas desde el último cuidado, también las importadas. Puedes ajustar el intervalo. Son valores orientativos; en caso de duda, vale el manual de tu bici.
+Auf Wunsch erinnert dich die App nach Kilometern, wann Kette, Reifen, Bremsen und Schrauben am echten Rad dran sind.	Si quieres, la app te recuerda por kilómetros cuándo tocan la cadena, las cubiertas, los frenos y los tornillos de tu bici real.
+Erledigt, ab jetzt wird neu gezählt	Hecho, se empieza a contar de nuevo
+Ausscheidungsrennen (alle zwei Minuten fliegt der Letzte raus)	Carrera de eliminación (cada dos minutos cae el último)
+Teamzeitfahren (abwechseln, die Teamzeit zählt)	Contrarreloj por equipos (relevos, cuenta el tiempo del equipo)
+(Startseite oder bei der Strecke):	(página de inicio o en la ruta):
+in drei Stufen,	en tres niveles,
+(alle zwei Minuten fliegt der Letzte raus) und	(cada dos minutos cae el último) y
+. Mit echten Mitfahrern als Art der Gruppenfahrt in der Lobby.	. Con ciclistas reales, como tipo de salida en grupo en la sala.
+(Fahrten › Weltreise): Jeder gespeicherte Kilometer bringt dich weiter, mit Stempeln und Postkarten.	(Salidas › Vuelta al mundo): cada kilómetro guardado te lleva más lejos, con sellos y postales.
+(Online): gemeinsame Weltreise und	(Online): vuelta al mundo en grupo y
+. Wer seine Etappe geschafft hat, übergibt den Stab automatisch, der Nächste bekommt eine Meldung.	. Quien termina su etapa pasa el testigo automáticamente; la siguiente persona recibe un aviso.
+(Online): Fahrten, Rekorde und Abzeichen von Freunden mit Applaus und Kommentar. Du teilst nur, was du dort einschaltest.	(Online): salidas, récords e insignias de amigos, con aplausos y comentarios. Solo compartes lo que actives ahí.
+(Online › Events & Teams): Teams erobern jede Woche Felder, indem sie die Strecke dazu fahren.	(Online › Eventos y equipos): los equipos conquistan casillas cada semana rodando la ruta correspondiente.
+in der Fahrt: wie viel Kraft du über deiner Schwelle noch hast.	en la salida: cuánta fuerza te queda por encima del umbral.
+in der Auswertung: ob dein Puls bei gleicher Leistung wegdriftet.	en el análisis: si tu pulso se desvía con la misma potencia.
+(Fortschritt & Saison): Kette, Reifen und Bremsen nutzen sich ab. Auf Wunsch mit Erinnerungen für dein echtes Rad.	(Progreso y temporada): la cadena, las cubiertas y los frenos se desgastan. Con recordatorios para tu bici real si quieres.
+auf der Startseite und	en la página de inicio y
+unter Fortschritt, als Bilder zum Teilen.	en Progreso, como imágenes para compartir.
+(Einstellungen › Avatar) wächst mit euren Kilometern. Jahreszeiten, Anstrengung, Reifenspuren und Zeitlupe stellst du unter Fahrt & Ton ein.	(Ajustes › Avatar) crece con vuestros kilómetros. Estaciones, esfuerzo, huellas y cámara lenta se ajustan en Salida y sonido.
+Bei Event-Anmeldungen wird gespeichert, dass du angemeldet bist (andere sehen nur die Zahl der Anmeldungen). Beim Gebietskampf werden je Woche die Kilometer deines Teams je Strecke gespeichert (öffentlich ist nur die Teamsumme); einzelne Einträge werden nach # Tagen, Teamsummen nach # Wochen gelöscht. In einem Team sehen die anderen Mitglieder deinen Anzeigenamen (bei privatem Profil „Privates Mitglied“), dein Level und deine Kilometer der letzten # Tage.	Al inscribirte en un evento se guarda que estás inscrito (los demás solo ven el número de inscripciones). En la batalla por los territorios se guardan cada semana los kilómetros de tu equipo por ruta (solo es público el total del equipo); las entradas individuales se borran a los # días y los totales de equipo a las # semanas. En un equipo, los demás miembros ven tu nombre visible («Miembro privado» si tu perfil es privado), tu nivel y tus kilómetros de los últimos # días.
+Neuigkeiten (freiwillig)	Novedades (voluntario)
+Nur wenn du es unter Online › Neuigkeiten einschaltest, sehen deine bestätigten Freunde Einträge zu deinen Fahrten (Strecke, Workout, Distanz, Dauer, Höhenmeter), Rekorden, Abzeichen oder Orten der Weltreise, dazu Applaus und Kommentare. Puls und Leistung sind nie dabei. Schaltest du eine Art aus, werden die Einträge dazu gelöscht, sonst nach # Tagen.	Solo si lo activas en Online › Novedades, tus amigos confirmados ven entradas sobre tus salidas (ruta, entrenamiento, distancia, duración, desnivel), récords, insignias o lugares de la vuelta al mundo, además de aplausos y comentarios. Nunca se incluyen pulso ni potencia. Si desactivas un tipo, sus entradas se borran; si no, a los # días.
+Wer mitmacht, sieht von den anderen Beteiligten Anzeigenamen, Avatar, die Kilometer für dieses Vorhaben und bei Staffeln die Etappenzeit. Du kannst jederzeit aussteigen, dann werden deine Angaben dort gelöscht. Rechtsgrundlage: Art. # Abs. # lit. b DSGVO.	Quienes participan ven de los demás el nombre visible, el avatar, los kilómetros de este proyecto y, en los relevos, el tiempo de etapa. Puedes salir cuando quieras; entonces se borran tus datos de ahí. Base jurídica: art. #.#.b RGPD.
+Kilometer	Kilómetros
+Zielwert	Valor objetivo
