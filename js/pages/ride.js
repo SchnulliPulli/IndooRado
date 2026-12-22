@@ -10,6 +10,7 @@ const upgradeEffect = () => { const e = partsEffect(); e.crr *= wearCrr(); retur
 import { xInit, xStep, xErg, xHud, xMsg, xFinish } from '../ridex.js';
 import { advInit, advTick, advHud, advErg } from '../rideadv.js';
 import { partyOn } from '../party.js';
+import { Pace } from '../framepace.js';
 import { makeReplay, recFrame, replayFrame, replayAfter, playReplay, replayOk } from '../replay.js';
 import { getRoute, clearRouteCache } from '../routes.js';
 import { getWorkout, at as woAt, drawWorkout, total as woTotal } from '../workouts.js';
@@ -264,6 +265,7 @@ async function start(el) {
   world.resize(); world.preload(0);
   if (S.npcOn) spawnField();
   await plusInit(S); trafficSetup(S, flash); bellsSetup(S);
+  if (!S.videoOn) { await world.warm(); if (!el.isConnected || S?.world !== world) return; }
   if (sessionStorage.getItem('dailyNext')) { sessionStorage.removeItem('dailyNext'); S.daily = daily(); $('#startCard', el).innerHTML = `<b>🗓️ Tagesherausforderung</b><span>${esc(S.daily.text)}. Tritt los, die Uhr startet mit dem ersten Tritt.</span>`; }
   { let ev = null; try { ev = JSON.parse(sessionStorage.getItem('eventRide') || 'null'); } catch (e) { } sessionStorage.removeItem('eventRide'); if (ev) $('#startCard', el).innerHTML = `<b>📅 Event: ${esc(ev.title)}</b><span>Alle Teilnehmer fahren auf dieser Strecke und sehen sich gegenseitig. Tritt los, wenn es losgeht!</span>`; }
   if (sessionStorage.getItem('quickStart')) { sessionStorage.removeItem('quickStart'); S.quick = true; setTimeout(() => { if (S?.alive && S.state === 'ready') begin(); }, 800); }
@@ -322,10 +324,12 @@ async function start(el) {
   S.lastFrame = performance.now();
   const frame = now => {
     if (!S?.alive || S.parked) return;
-    S.frameFn(now);
+    if (!S.pace.skip(now, S.v > .3 || S.state === 'riding')) safeFrame(now);
     S.raf = requestAnimationFrame(frame);
   };
+  S.pace = new Pace(profile.fpsCap || 'auto');
   S.frameFn = now => {
+    if (S.world) S.world.targetMs = S.pace.target;
     const dt = Math.min(.1, (now - S.lastFrame) / 1000) * (S.world?.slowmo || 1); S.lastFrame = now;
     if (!S.world) return;
     // Die Physik rechnet mit 10 Hz. Für ruckelfreie Bilder pro Frame weiterrechnen und sanft nachführen.
@@ -394,34 +398,35 @@ function bindGl(gl) {
     for (const ev of ['pointerup', 'pointercancel']) gl.addEventListener(ev, e => { pts.delete(e.pointerId); if (pts.size < 2) pinch0 = 0; });
     gl.addEventListener('wheel', e => { if (S.world?.photo) return; e.preventDefault(); S.world.freeLook(0, 0, e.deltaY > 0 ? 1.1 : .9); }, { passive: false });
 }
+// Ein Fehler in einem einzelnen Bild (etwa ein Tier am Straßenrand) darf die Anzeige nicht einfrieren: melden und weiterzeichnen
+let frameErr = ''; function safeFrame(now) { try { S.frameFn(now); } catch (e) { if (frameErr !== e.message) { frameErr = e.message; console.error('Bild', e); } } }
 // Portal: dieselbe Strecke in einer anderen Landschaft weiterfahren (key) oder zurück in die eigene (null). Nur die 3D-Welt wird
 // getauscht; Strecke, Höhenprofil, Physik, Aufzeichnung und Wertung laufen unverändert weiter.
-async function swapWorld(key) {
+async function swapWorld(key, pre) { // pre: schon vorbereitete Strecke (Promise) aus rideadv.js
   const Sx = S, el = S.el, old = S.world, rw = $('#rw', el); if (!old || S.swapping) return false; S.swapping = true;
   const w = document.createElement('div'); w.className = 'warp'; w.innerHTML = '<i></i><i></i><i></i><b></b>'; rw.appendChild(w); const wait = ms => new Promise(r => setTimeout(r, ms));
   try {
-    const { World } = await import('../world.js'), P = await import('../worldportal.js'), WS = await import('../worldseason.js'); await wait(420);
+    const [{ World }, P, WS] = await Promise.all([import('../world.js'), import('../worldportal.js'), import('../worldseason.js')]); await wait(420);
     let R = S.route, season = null, forks = [], FK = null; if (S !== Sx) return false;
-    if (key) R = await P.routeAs(S.route.id, key); else if (!S.wo && profile.forks !== false && !S.group) FK = await import('../worldfork.js').catch(() => null);
+    if (key) R = (await pre) || await P.routeAs(S.route.id, key); else if (!S.wo && profile.forks !== false && !S.group) FK = await import('../worldfork.js').catch(() => null);
     if (S !== Sx || !R) return false; season = WS.applySeason(R, key === 'winter' ? 'off' : profile.seasonMode || 'auto');
-    const cv = old.canvas, nc = cv.cloneNode(false); nc.style.filter = ''; nc.width = 300; nc.height = 150; const view = old.view;
+    const view = old.view, pr = old.renderer.getPixelRatio();
     if (S.chase) { S.chase = null; $('#chaseBar', el).hidden = true; } if (S.rep?.on) S.rep.on.end(true);
     S.onFork = false; S.forkCur = null; $('#forkBar', el).hidden = true;
-    try { old.dispose(); } catch (e) { console.warn('Portal', e); } cv.replaceWith(nc);
     if (FK && R.id !== 'b-portal') { forks = FK.planForks(R); R.setBranches?.(forks); }
-    let world;
-    try { world = new World(nc, R, profile); if (forks.length) world.forks = FK.buildForks(world, forks); }
-    catch (e) { // Grafikspeicher voll o. Ä.: Die Fahrt läuft ohne 3D-Bild weiter, nichts geht verloren
-      console.error('Portal', e); const no = () => undefined; S.world = new Proxy({ route: S.route }, { get: (t, k) => k in t ? t[k] : no, set: (t, k, v) => (t[k] = v, true) }); flash('Die neue Welt konnte nicht geladen werden. Deine Fahrt läuft weiter und wird gespeichert.', 5000); throw e; }
+    let world; old.hold = true; // Bild steht hinter dem Wirbel; die neue Welt nutzt denselben Grafikkontext
+    try { world = new World(old.canvas, R, profile, { renderer: old.renderer }); if (forks.length) world.forks = FK.buildForks(world, forks); }
+    catch (e) { old.hold = false; try { old.resize(); } catch (x) { } flash('Die neue Welt konnte nicht geladen werden. Du fährst hier weiter.', 4000); throw e; } // Grafikspeicher voll o. Ä.: alte Welt läuft weiter
     if (location.hostname === 'localhost') window.__world = world;
-    S.world = world; S.foreign = key || null; bindGl(nc); S.ro?.disconnect(); S.ro?.observe(nc);
+    world.hold = true; world.ar = old.ar; world.renderer.setPixelRatio(pr); if (world.post && old.post && !old.post.lite) { world.post.mb = old.post.mb; world.post.aoK = old.post.aoK; world.post.ssr = old.post.ssr; } old.canvas.style.filter = ''; S.world = world; S.foreign = key || null;
     dressWorld(world, season === 'winter' || key === 'winter'); dressFun(world, !!key); placeVillage(world);
     world.setEnv(R.theme.moon || R.theme.underwater ? { time: S.env.time, weather: 'clear' } : S.env);
     if (S.ghost) world.setGhost(true); if (S.fg?.length) world.setFriendGhosts(S.fg.map(f => ({ ...f.g.look, name: '👻 ' + f.name })));
     world.setPacer(!!S.pacer, S.pacer?.buddy ? BUDDY_LOOK : null, S.pacer?.name); world.view = view; world.showNames = profile.npcNames !== false; world.fx = profile.fx !== false;
     if (S.npcOn) world.setRiders(S.field.map(n => n.look)); if (S.bells) world.setBells?.(S.bells); if (S.pups) world.setPickups?.(S.pups.map(p => ({ d: p.d, icon: partyOn(S) ? '🎁' : '⚡' }))), S.pups.forEach((p, i) => { if (p.got && world.pickups?.[i]) world.pickups[i].visible = false; });
     trafficSetup(S, flash); if (key) S.trafficOn = false; S.gateFor = null;
-    world.resize(); world.preload(S.dist); S.lastFrame = performance.now(); await wait(180); return true;
+    world.resize(); world.preload(S.dist); await world.warm(5000); try { old.dispose(true); } catch (e) { console.warn('Portal', e); } if (S !== Sx) return false; // Fahrt inzwischen beendet: leave() hat die neue Welt schon freigegeben
+    S.lastFrame = performance.now(); await wait(120); return true;
   } catch (e) { console.warn('Portal', e); return false; }
   finally { if (S === Sx) S.swapping = false; w.classList.add('out'); setTimeout(() => w.remove(), 750); }
 }
@@ -1895,13 +1900,14 @@ async function endRide(auto = false, forced = null) {
   // Großes Fazit sofort zeigen (vorläufige Zahlen aus der Fahrt), Erfolge und XP kommen nach dem Speichern dazu
   const { rideDoneHtml, drawRideDone } = await import('../ridedone.js');
   const ap = Math.round(avg), pre = { pending: true, routeName: S.route.name, workoutName: S.wo?.name, sum: { dist: S.odo, dur: S.t, avgP: ap, asc: Math.round(S.asc), np: '–', wkg: (ap / profile.kg).toFixed(1), maxP: S.samples.reduce((m, x) => Math.max(m, x.p || 0), 0), tss: '–', kcal: Math.round(S.kj / .24 / 4.184) } };
-  pre.samples = S.samples; pre.ftpUsed = profile.ftp;
+  pre.samples = S.samples; pre.ftpUsed = profile.ftp; const perf = pre.perf = S.videoOn ? null : S.pace?.result(S.world?.qKey, S.world?.resShare?.() ?? 1);
   sound.fanfare();
   const dp = dialog({ title: '🏁 Fahrt gespeichert', html: rideDoneHtml(pre), buttons: [{ label: 'Weiter zur Auswertung ›', value: true, cls: 'pri big' }], cls: 'rddlg' });
   const dl = [...document.querySelectorAll('.dlg.rddlg')].at(-1), btn = dl?.querySelector('[data-i="0"]'); if (btn) { btn.disabled = true; btn.textContent = 'Wird gespeichert …'; }
   requestAnimationFrame(() => drawRideDone(dl, pre));
+  dl?.addEventListener('click', e => { const b = e.target.closest('[data-setq]'); if (!b) return; profile.quality = b.dataset.setq; saveProfile(); b.disabled = true; b.textContent = '✓ ' + tr('Gilt ab der nächsten Fahrt'); });
   let id = null;
-  try { id = await saveRide(S); const r = await db.get('rides', id); if (r && dl?.isConnected) { dl.querySelector('.dlg-body').innerHTML = rideDoneHtml(r); requestAnimationFrame(() => drawRideDone(dl, r)); } }
+  try { id = await saveRide(S); const r = await db.get('rides', id); if (r && dl?.isConnected) { r.perf = perf; dl.querySelector('.dlg-body').innerHTML = rideDoneHtml(r); requestAnimationFrame(() => drawRideDone(dl, r)); } }
   catch (e) { console.warn('Speichern/Fazit', e); toast('Speichern fehlgeschlagen: ' + e.message, 6000); }
   if (btn) { btn.disabled = false; btn.textContent = 'Weiter zur Auswertung ›'; }
   await dp;
@@ -1980,7 +1986,7 @@ function unpark(el) {
   S.world.resize(); S.world.camInit = false; S.lastFrame = performance.now(); S.lastTick = performance.now();
   const frame = now => {
     if (!S?.alive || S.parked) return;
-    S.frameFn(now); S.raf = requestAnimationFrame(frame);
+    if (!S.pace.skip(now, S.v > .3 || S.state === 'riding')) safeFrame(now); S.raf = requestAnimationFrame(frame);
   };
   S.raf = requestAnimationFrame(frame); music.start();
   flash('Pausiert · Tritt los oder „Weiter“ drücken', 2500); S.state = 'paused'; S.resumeOnPedal = true;

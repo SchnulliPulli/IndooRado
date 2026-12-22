@@ -40,7 +40,6 @@ export function partyRecv(S, H, m) {
   S.partyGot = (S.partyGot || 0) + 1;
   H.flash(`${it.icon} ${m.name} ${it.hit.msg}`, 2600); H.emoFly?.(it.icon); H.sound?.pass?.();
   if (S.world) S.world.shake = m.kind === 'tire' ? 1.6 : 1;
-  try { navigator.vibrate?.(m.kind === 'tire' ? [60, 30, 60] : 40); } catch (e) { }
 }
 // Faktor für den Vortrieb (Physik)
 export function partyFactor(S) {

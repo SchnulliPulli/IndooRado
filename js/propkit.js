@@ -1,6 +1,7 @@
 // Bausteine für kleine Szenen am Straßenrand (Ereignisse, Dorf, Safari, Spielzeugwelt): eingefärbte Grundkörper, Figuren, Platzierung.
 import * as THREE from 'three';
 import { colored, merge } from './world.js';
+import { human } from './figures.js';
 
 export { merge };
 export const B = (w, h, d, x, y, z, c, ry = 0) => colored(new THREE.BoxGeometry(w, h, d).translate(0, h / 2, 0).rotateY(ry).translate(x, y, z), c);
@@ -13,11 +14,8 @@ export const T = (r, t, x, y, z, c, arc = 6.2832, rx = 0) => colored(new THREE.T
 export const prism = (w, h, d, x, y, z, c) => { const s = new THREE.Shape(); s.moveTo(-w / 2, 0); s.lineTo(w / 2, 0); s.lineTo(0, h); s.closePath(); return colored(new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: false }).translate(x, y, z - d / 2), c); }; // Satteldach, First längs z
 // Figur, etwa 1,75 m, schaut nach −z; arms: 0 hängend, 1 hoch
 export function person(o = {}) {
-  const { c = '#3fa7f5', p = '#2c3440', skin = '#e3b18c', hair = '#4a3020', arms = 0, dress, hat } = o, a = [];
-  if (dress) a.push(K(.42, 1.1, 0, .05, 0, c, 10)); else a.push(B(.15, .8, .17, -.1, 0, 0, p), B(.15, .8, .17, .1, 0, 0, p));
-  a.push(B(.42, .6, .24, 0, .78, 0, c), S(.17, 0, 1.58, 0, skin), S(.18, 0, 1.63, .03, hair, 1, .9, 1));
-  for (const s of [-1, 1]) a.push(arms ? B(.11, .62, .12, s * .3, 1.28, 0, c) : B(.11, .6, .12, s * .28, .76, 0, c));
-  if (hat) a.push(C(.17, .19, .3, 0, 1.7, 0, hat)); return merge(a);
+  const { c = '#3fa7f5', p = '#2c3440', skin = '#e3b18c', hair = '#4a3020', arms = 0, dress, hat } = o, a = human({ shirt: c, pants: p, skin, hair, dress, arms: arms ? 'up' : 'down' });
+  if (hat) a.push(C(.13, .145, .26, 0, 1.77, .01, hat), C(.2, .2, .025, 0, 1.765, .01, hat)); return merge(a);
 }
 let MAT; export const vc = world => world.vcMat || (MAT ||= new THREE.MeshLambertMaterial({ vertexColors: true }));
 export function mesh(world, geo, shadow = true) { const m = new THREE.Mesh(Array.isArray(geo) ? merge(geo) : geo, vc(world)); m.castShadow = shadow; m.receiveShadow = shadow; return m; }

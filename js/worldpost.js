@@ -221,6 +221,7 @@ export class Post {
     this.b1.setSize(bw, bh); this.b2.setSize(bw, bh); this.b3.setSize(bw, bh); this.mFinal.uniforms.aspect.value = w / h; this.mRays.uniforms.aspect.value = w / h;
   }
   pass(mat, target) { this.quad.material = mat; this.r.setRenderTarget(target); this.r.render(this.qs, this.cam); }
+  warm() { const r = this.r, L = []; for (const [m, t] of [[this.mBright, this.b1], [this.mBlur, this.b1], [this.aoOn && this.mAo, this.a1], [this.aoOn && this.mAoB, this.a2], [this.mRays, this.b3], [this.mFinal, null]]) if (m) { this.quad.material = m; r.setRenderTarget(t); L.push(r.compileAsync(this.qs, this.cam)); } r.setRenderTarget(null); return L; }
   // o: { sprint 0..1, dt, dark 0..1 }
   render(scene, camera, o = {}) {
     const r = this.r; this.setSize();

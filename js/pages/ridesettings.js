@@ -11,12 +11,17 @@ import { STYLE_N } from '../worldpost.js';
 
 // Bausteine: Schalter, Auswahl, Schieberegler. o = 'p' (Profil) oder 's' (Fahrt-Auswahl)
 // Wird nur beim Start einer Fahrt gelesen: im Fenster über der Fahrt ausgegraut
-const NEXT_RIDE = ['mode', 'setPieces', 'funMode', 'forks', 'photoSpots', 'pacer', 'ghost', 'adaptive', 'time', 'weather', 'living', 'post', 'traffic', 'windPhys', 'gameInWorkouts', 'askForm', 'fsOnRide', 'streetImgs', 'seasonMode', 'effort', 'tracks', 'motionBlur', 'mirrors', 'nearStuff', 'village'];
+const NEXT_RIDE = ['mode', 'setPieces', 'funMode', 'forks', 'photoSpots', 'pacer', 'ghost', 'adaptive', 'time', 'weather', 'living', 'post', 'traffic', 'windPhys', 'gameInWorkouts', 'askForm', 'fsOnRide', 'streetImgs', 'seasonMode', 'effort', 'tracks', 'motionBlur', 'mirrors', 'fpsCap', 'nearStuff', 'village'];
 const get = (o, k, d) => (o === 's' ? sel : profile)[k] ?? d;
 const SW = (o, k, label, hint = '', d = true) => `<label class="switch"><input type="checkbox" data-o="${o}" data-k="${k}" ${get(o, k, d) !== false && get(o, k, d) ? 'checked' : ''}><span></span> <div class="swt">${label}${hint ? `<small class="muted">${hint}</small>` : ''}</div></label>`;
 const SEL = (o, k, label, opts, d) => `<label class="f">${label}<select class="inp" data-o="${o}" data-k="${k}">${opts.map(([v, l]) => `<option value="${v}" ${String(get(o, k, d)) === String(v) ? 'selected' : ''}>${l}</option>`).join('')}</select></label>`;
 const RNG = (o, k, label, min, max, step, d, fmt) => `<label class="f">${label}: <b data-v="${k}">${fmt(get(o, k, d))}</b><input type="range" data-o="${o}" data-k="${k}" data-fmt="${k}" min="${min}" max="${max}" step="${step}" value="${get(o, k, d)}"></label>`;
 const CLICK_ACTS = [['shift', 'Einfach so oft schalten'],['next', 'Nächstes Intervall'],['restart', 'Intervall neu starten'],['prev', 'Vorheriges Intervall'],['ergtoggle', 'ERG aus/an (im Workout) · Widerstand'],['harder', 'Intensität +2 %'],['easier', 'Intensität −2 %'],['pause', 'Pause/Weiter'],['pup', 'Power-up einsetzen'],['rideon', 'Ride On geben'],['cam', 'Kamera wechseln'],['photo', 'Foto'],['music', 'Nächster Musiktitel'],['map', 'Karte auf/zu']];
+// Ein Regler für alle Spielelemente: setzt die einzelnen Schalter auf einmal, danach lässt sich jeder für sich ändern
+const PLAY_KEYS = ['actionScenes', 'portals', 'events', 'funMode', 'forks', 'chase', 'powerups', 'xpPops', 'flow', 'safari', 'village', 'setPieces', 'photoSpots', 'nearStuff'];
+const PLAY = { calm: ['🍃 Ruhig', ['village', 'setPieces', 'nearStuff'], 1], normal: ['🚴 Normal', PLAY_KEYS, 1], crazy: ['🤪 Verrückt', PLAY_KEYS, .5] };
+const playNow = () => Object.keys(PLAY).find(m => PLAY_KEYS.every(k => (profile[k] !== false) === PLAY[m][1].includes(k)) && (profile.playRate || 1) === PLAY[m][2]);
+const PLAY_TXT = { calm: 'Nur Landschaft und Training: keine Portale, Actionszenen, Ereignisse oder Power-ups', normal: 'Alles dabei, in ruhigem Abstand', crazy: 'Alles dabei und doppelt so oft: Portale, Actionszenen, Ereignisse und Tiere' };
 const FMT = {
   voiceRate: v => `${Math.round(v * 100)} %`,
   musicBpm: v => `${v} BPM`,
@@ -114,6 +119,8 @@ export async function render(el, params = []) {
       ${SW('p', 'nearStuff', 'Belebter Straßenrand', 'Gräser, Blumen, Steine, Zäune oder Schneestangen direkt neben dir machen Tempo sichtbar')}
     </div>
     <div class="card form"><h2>Abenteuer</h2>
+      <div class="f"><span>Wie verspielt soll die Fahrt sein?</span><div class="seg playseg" id="rsPlay" role="group" aria-label="Wie verspielt soll die Fahrt sein?">${Object.entries(PLAY).map(([m, [l]]) => `<button data-play="${m}" aria-pressed="${playNow() === m}">${l}</button>`).join('')}</div>
+      <small class="muted" id="rsPlayT">${PLAY_TXT[playNow()] || 'Eigene Mischung aus den Schaltern unten'}</small></div>
       ${SW('p', 'flow', 'Flow-Leiste', 'Gleichmäßiges Treten lädt sie in etwa anderthalb Minuten auf. Ist sie voll, leuchten Welt und Musik auf und es gibt Bonus-XP')}
       ${SW('p', 'actionScenes', 'Actionszenen', 'Lawine, Riesenkugel oder T-Rex verfolgen dich, und deine Watt entscheiden, ob du entkommst. Nur in freien Fahrten, nie im Workout. Mit Smart-Trainer steigt das Ziel dabei kurz um etwa 7 %')}
       ${SW('p', 'portals', 'Portale', 'In freien Fahrten öffnet sich ab und zu ein Tor in eine andere Welt, etwa von den Alpen ins Weltall. Strecke, Höhe und Wertung bleiben gleich')}
@@ -198,6 +205,7 @@ export async function render(el, params = []) {
     </div>
     <div class="card form"><h2>Grafik</h2>
       <label class="f">Qualität der 3D-Welt<select class="inp" id="quality">${[['auto', 'Automatisch (' + ({ ultra: 'ultra', high: 'hoch', medium: 'mittel', low: 'niedrig' }[autoQuality()]) + ')'], ['ultra', 'Ultra: Städte mit Verkehr und Ampeln, Fußgänger, Tiere, Seen, detailreiche Fahrer (starke Geräte)'], ['high', 'Hoch: Schatten, weite Sicht (bisherige Grafik)'], ['medium', 'Mittel: für Tablets'], ['low', 'Niedrig: für ältere Geräte']].map(([v, l]) => `<option value="${v}" ${profile.quality === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+      ${SEL('p', 'fpsCap', 'Bilder pro Sekunde', [['auto', 'Automatisch (etwa 60, im Stand weniger)'], ['30', '30: spart Strom, Gerät bleibt kühler'], ['max', 'So viele wie der Bildschirm zeigt (90/120 Hz)']], 'auto')}
       <p class="small muted">Ruckelt die Fahrt, senkt die App die Auflösung automatisch. Auf schwachen Geräten hilft zusätzlich „Mittel“ oder „Niedrig“.</p>
       <p class="small muted">App-Thema und Datensicherung findest du unter <a href="#/appsettings">App &amp; Daten</a>, Lautstärken und Musik unter <a href="#/sound">Ton</a>.</p>
     </div>
@@ -228,13 +236,15 @@ export async function render(el, params = []) {
     for (const k of NOLIVE) for (const inp of el.querySelectorAll(`[data-k="${k}"]`)) { inp.disabled = true; const w = inp.closest('label,.f,.rng') || inp.parentElement; w.classList.add('nolive'); w.title = 'Gilt ab der nächsten Fahrt'; n++; }
     if (n) el.insertAdjacentHTML('afterbegin', '<p class="small muted nolivenote">⏸ Ausgegraute Einstellungen gelten erst ab der nächsten Fahrt. Wetter und Tageszeit änderst du während der Fahrt im Wetter-Menü (Taste W), den Widerstand über die Knopfleiste.</p>');
   }
+  const playDraw = () => { const n = playNow(); for (const b of el.querySelectorAll('[data-play]')) b.setAttribute('aria-pressed', String(b.dataset.play === n)); const t = $('#rsPlayT', el); if (t) t.textContent = PLAY_TXT[n] || 'Eigene Mischung aus den Schaltern unten'; };
+  Q('#rsPlay').onclick = e => { const b = e.target.closest('[data-play]'); if (!b) return; const [, onK, rate] = PLAY[b.dataset.play]; for (const k of PLAY_KEYS) { store('p', k, onK.includes(k)); const i = el.querySelector(`[data-o="p"][data-k="${k}"]`); if (i) i.checked = onK.includes(k); } store('p', 'playRate', rate); playDraw(); toast('Gespeichert', 900); };
   el.onchange = e => {
     const t = e.target, o = t.dataset.o, k = t.dataset.k; if (!o || !k) return;
     if (k === 'mapStyle' && t.value !== 'terrain') { const prev = profile.mapStyle || 'terrain'; import('../osmtiles.js').then(async T => { if (await T.allowTiles()) { store(o, k, t.value); toast('Gespeichert', 900); } else { t.value = prev; toast('Echte Karten nur mit Anmeldung und Einwilligung', 3000); } }); return; }
     if (t.type === 'checkbox') store(o, k, t.checked);
     else if (t.type === 'range') store(o, k, +t.value);
-    else { const n = +t.value; store(o, k, t.value !== '' && !isNaN(n) && !['hudStyle', 'quality', 'time', 'weather', 'mode', 'npcCount', 'music', 'musicFollow', 'musicTrack', 'musicTempo', 'voiceName'].includes(k) ? n : (k === 'npcCount' && t.value !== 'auto' ? n : t.value)); }
-    toast('Gespeichert', 900);
+    else { const n = +t.value; store(o, k, t.value !== '' && !isNaN(n) && !['fpsCap', 'hudStyle', 'quality', 'time', 'weather', 'mode', 'npcCount', 'music', 'musicFollow', 'musicTrack', 'musicTempo', 'voiceName'].includes(k) ? n : (k === 'npcCount' && t.value !== 'auto' ? n : t.value)); }
+    toast('Gespeichert', 900); playDraw();
   };
   el.oninput = e => { const t = e.target; if (t.type === 'range' && t.dataset.k) { const k = t.dataset.k, f = FMT[k] || (v => Math.round(v * 100) + ' %'); $(`[data-v="${k}"]`, el).textContent = f(+t.value); store(t.dataset.o, k, +t.value); } };
   const setAcc = c => { profile.hudAccent = c; saveProfile(); bus.emit('rideset', { o: 'p', k: 'hudAccent', v: c }); for (const b of el.querySelectorAll('#rsAcc [data-c]')) b.setAttribute('aria-pressed', String(b.dataset.c === c)); };

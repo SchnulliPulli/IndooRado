@@ -7,6 +7,8 @@ import { buildToys } from './worldtoys.js';
 import { buildNear } from './worldnear.js';
 import { Post, STYLES } from './worldpost.js';
 import { buildGrass, crown } from './worldgrass.js';
+import { Culler, tintFrom } from './worldcull.js';
+import { bakeRider } from './riderbake.js';
 import { buildVibe } from './worldvibe.js';
 import { buildRoadFx } from './worldroad.js';
 import { buildAtmos } from './worldatmos.js';
@@ -172,6 +174,13 @@ function cactusGeo() {
     colored(new THREE.CylinderGeometry(.2, .2, 1, 8).rotateZ(Math.PI / 2).translate(.6, 1.9, 0), g), colored(new THREE.CylinderGeometry(.2, .2, 1.4, 8).translate(1.05, 2.6, 0), g), colored(new THREE.SphereGeometry(.2, 8, 6).translate(1.05, 3.3, 0), g),
     colored(new THREE.CylinderGeometry(.18, .18, .8, 8).rotateZ(Math.PI / 2).translate(-.5, 2.5, 0), g), colored(new THREE.CylinderGeometry(.18, .18, 1, 8).translate(-.85, 3, 0), g), colored(new THREE.SphereGeometry(.18, 8, 6).translate(-.85, 3.5, 0), g)]);
 }
+// Einfache Modelle für die Ferne: gleiche Umrisse und Farben, rund ein Fünftel der Dreiecke
+const farGeo = {
+  conifer: g => tintFrom(merge([[3.1, 4.6, 1], [2, 5.2, 3.6]].map(([r, h, y]) => colored(new THREE.ConeGeometry(r, h, 6, 1, true).translate(0, y + h / 2, 0), '#fff')).concat(colored(new THREE.CylinderGeometry(.2, .26, 1.4, 3, 1, true).translate(0, .5, 0), '#fff'))), g),
+  leafy: g => tintFrom(merge([[0, 5.15, 0, 2.55, 2.4], [.2, 4.5, 0, 2.75, 1.4]].map(([x, y, z, r, h], i) => { const b = new THREE.IcosahedronGeometry(1, 0); b.rotateY(i * .6).scale(r, h, r * .9).translate(x, y, z); const p = b.attributes.position, n = b.attributes.normal; for (let k = 0; k < p.count; k++) { const u = p.getX(k) - x, v = (p.getY(k) - y) * 1.1, w = p.getZ(k) - z, l = Math.hypot(u, v, w) || 1; n.setXYZ(k, u / l, v / l, w / l); } return colored(b, '#fff'); }).concat(colored(new THREE.CylinderGeometry(.22, .32, 3, 3, 1, true).translate(0, 1.5, 0), '#fff'))), g),
+  palm: g => tintFrom(merge([colored(new THREE.CylinderGeometry(.16, .22, 8.8, 3, 1, true).rotateZ(-.145).translate(.62, 4.4, 0), '#fff')].concat([0, 1, 2, 3, 4, 5, 6].map(k => { const f = new THREE.ConeGeometry(.6, 4.2, 3, 1, true); f.scale(1, 1, .16).rotateZ(Math.PI / 2 + .45).translate(1.9, 0, 0).rotateY(k / 7 * Math.PI * 2).translate(1.32, 8.8, 0); return colored(f, '#fff'); }))), g),
+  cactus: g => tintFrom(merge([[.34, 4.5, 0, 2.25], [.2, 1.7, 1.05, 2.75], [.18, 1.3, -.85, 3.1]].map(([r, h, x, y]) => colored(new THREE.CylinderGeometry(r * .8, r, h, 5).translate(x, y, 0), '#fff')).concat(colored(new THREE.BoxGeometry(1.7, .3, .3).translate(.15, 2.1, 0), '#fff'))), g),
+};
 function tuftGeo() { // Staude aus schmalen, nach außen geneigten Halmen
   return merge([0, 1, 2, 3, 4, 5, 6].map(i => { const a = i * 2.4, h = .55 + (i * 5 % 4) * .11, g = new THREE.ConeGeometry(.055, h, 3).translate(0, h / 2, 0); g.rotateZ(-.12 - (i % 3) * .16).rotateY(a); g.translate(Math.cos(a) * .09, 0, -Math.sin(a) * .09); return colored(g, ['#5f9a46', '#6aa34c', '#79ad52', '#568f40'][i % 4]); }));
 }
@@ -398,6 +407,10 @@ export class Rider {
   }
 }
 
+// Beim Zeichnen rechnet three.js für jedes Objekt die Lage neu, auch für unsichtbare (oft mehr als die Hälfte). Die überspringen wir;
+// sobald etwas sichtbar wird, rechnet der nächste Durchgang es wieder mit.
+let drawing = false; { const P = THREE.Object3D.prototype, up = P.updateMatrixWorld; P.updateMatrixWorld = function (f) { if (drawing && !this.visible) { this.matrixWorldNeedsUpdate = true; return; } up.call(this, f); }; }
+
 /* ---------- Welt ---------- */
 export class World {
   constructor(canvas, route, profile, opt = {}) {
@@ -405,7 +418,10 @@ export class World {
     this.qKey = (profile.quality === 'auto' || !QUALITY[profile.quality]) ? autoQuality() : profile.quality;
     const Q = this.Q = QUALITY[this.qKey];
     this.canvas = canvas;
-    const r = this.renderer = new THREE.WebGLRenderer({ canvas, antialias: Q.aa, powerPreference: 'high-performance', preserveDrawingBuffer: false });
+    // Mit Nachbearbeitung glättet deren eigenes Zielbild die Kanten; die Glättung der Leinwand wäre dann doppelte Arbeit
+    const willPost = Q.aa && this.qKey !== 'medium' && profile.post !== false && !opt.noPost;
+    const r = this.renderer = opt.renderer || new THREE.WebGLRenderer({ canvas, antialias: Q.aa && !willPost, powerPreference: 'high-performance', preserveDrawingBuffer: false });
+    r.debug.checkShaderErrors = location.hostname === 'localhost'; // die Prüfung hält das Bild an, bis jeder Shader fertig übersetzt ist
     r.setPixelRatio(Math.min(window.devicePixelRatio || 1, Q.pr));
     r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05;
     r.outputColorSpace = THREE.SRGBColorSpace;
@@ -452,7 +468,7 @@ export class World {
       this.water = new THREE.Mesh(new THREE.PlaneGeometry(9000, 9000), wm); this.water.rotation.x = -Math.PI / 2; this.water.position.y = route.water; this.water.receiveShadow = true; this.scene.add(this.water);
     }
     Rider.hi = !!Q.ultra; // detailreichere Fahrer und Räder
-    this.rider = new Rider(profile); this.scene.add(this.rider.root);
+    this.rider = bakeRider(new Rider(profile)); this.scene.add(this.rider.root);
     if (Q.ultra) import('./worldplus.js').then(m => { if (this.scene.children.length) this.plus = m.buildPlus(this, route, { colored, merge, Rider }); }).catch(e => console.warn('Ultra-Grafik', e));
     // Fahrradlicht für die Nacht
     this.lamp = new THREE.SpotLight(0xfff2d0, 0, 95, .62, .5, 1.0); this.lamp.position.set(0, 1.1, -.6); this.lamp.target.position.set(0, 0, -14);
@@ -495,8 +511,37 @@ export class World {
     try { if (!this.post) { this.post = new Post(this.renderer, this.route.themeKey, { lite: true, ao: false }); this.skyMat.uniforms.skyA.value = 0; } this.post.setStyle(k); } catch (e) { console.warn('Grafikstil', e); this.post = null; this.skyMat.uniforms.skyA.value = 1; }
   }
   // Schärfentiefe: im Fotomodus, bei Zeitlupe und in der Wiederholung
+  // Shader vorab übersetzen (parallel im Treiber), damit das erste Bild nicht hängt. Bis dahin wird nicht gezeichnet.
+  async warm(ms = 8000) {
+    const r = this.renderer; this.hold = true;
+    try { r.setRenderTarget(this.post?.rt || null); const L = [r.compileAsync(this.scene, this.camera)]; r.setRenderTarget(null); if (this.post) L.push(...this.post.warm()); await Promise.race([Promise.all(L), new Promise(f => setTimeout(f, ms))]); } catch (e) { console.warn('Shader vorab', e); try { r.setRenderTarget(null); } catch (x) { } }
+    this.hold = false; this.pfT = 0;
+  }
+  // Dynamische Auflösung: bei Rucklern Pixeldichte senken, bei Luft vorsichtig wieder anheben. Ob Luft ist, zeigt nur ein Versuch:
+  // Wird es danach langsam, geht es zurück und der nächste Versuch kommt deutlich später.
+  autoRes() {
+    const now = performance.now(), f = this.pfT ? now - this.pfT : 0; this.pfT = now; if (f <= 0 || f > 400) return;
+    const goal = this.targetMs || 16.7; this.frameAvg = (this.frameAvg ?? goal) * .95 + f * .05; this.frameN = (this.frameN || 0) + 1;
+    const max = Math.min(window.devicePixelRatio || 1, this.Q.pr), cur = this.renderer.getPixelRatio(), A = this.ar ||= { good: 0, wait: 12e3, t: 0, sum: 0, ms: 0, ex: { mb: this.post?.mb, ao: this.post?.aoK, ssr: this.post?.ssr } };
+    A.ms += f; A.sum += f * Math.min(1, cur / max); if (this.frameN % 60) return;
+    let next = cur; const slow = this.frameAvg > Math.max(goal * 1.3, goal + 4), P = this.post;
+    if (slow) {
+      if (A.t && now - A.t < 15e3) A.wait = Math.min(300e3, A.wait * 2.5); A.t = 0; A.good = now;
+      // erst die teuren Extras weglassen (Bewegungsunschärfe, weiche Schatten, dann das Grasfeld), bevor das Bild sehr unscharf wird
+      if (cur <= max - .14 && P?.mb) P.mb = false; else if (cur <= max - .29 && P?.aoK > 0) { P.aoK = 0; P.ssr = false; }
+      else if (cur <= max - .44 && this.grass) { this.scene.remove(this.grass.mesh); this.grass.mesh.geometry.dispose(); this.grass.mesh.material.dispose(); this.grass.mesh.dispose(); this.grass = null; }
+      if (cur > .6) next = Math.max(.6, cur - .15);
+    } else if (this.frameAvg < goal * 1.08) {
+      if (!A.good) A.good = now; else if (now - A.good > A.wait && (cur < max || (P && !P.mb && A.ex.mb))) { A.good = now; A.t = now; next = Math.min(max, cur + .1); if (P && next > max - .29 && P.aoK === 0 && A.ex.ao) { P.aoK = A.ex.ao; P.ssr = A.ex.ssr; } else if (P && next > max - .1 && A.ex.mb) P.mb = true; }
+    } else A.good = now;
+    if (next !== cur) { this.renderer.setPixelRatio(next); this.resize(); }
+  }
+  // Mittlerer Anteil der vollen Auflösung über die Fahrt
+  resShare() { return this.ar?.ms ? this.ar.sum / this.ar.ms : 1; }
   dofNow() { if (this.profile?.dof === false || this.fx === false) return 0; return this.photo ? this.photo.dof ?? .8 : this.repOn ? .75 : (this.slowmo || 1) < .9 ? .7 : 0; }
-  draw(dt = .016, sprint = 0) {
+  draw(dt = .016, sprint = 0) { if (this.hold) return; drawing = true; try { this.draw1(dt, sprint); } finally { drawing = false; } }
+  draw1(dt, sprint) {
+    this.cull.update(this.camera, this.rider.root.position, this.sunDir); // auch für Fotos mit eigener Kamera
     if (this.post) { try { this.post.render(this.scene, this.camera, { dt, sprint: this.fx === false ? 0 : sprint, dark: this.darkK || 0, pulse: this.fx === false ? 0 : this.beatK || 0, rays: this.fx === false ? null : this.atmos?.rays, drops: this.atmos?.drops || 0, sky: this.skyMat.uniforms, mb: this.fx === false || this.photo || this.calmMode() ? 0 : 1, rider: this.riderMid(), dof: this.dofNow(), foc: this.camera.position.distanceTo(this.rider.root.position), flow: this.flowK || 0 }); return; } catch (e) { console.warn('Nachbearbeitung aus', e); this.post.dispose?.(); this.post = null; this.skyMat.uniforms.skyA.value = 1; this.renderer.setRenderTarget(null); } }
     this.renderer.render(this.scene, this.camera);
   }
@@ -622,7 +667,7 @@ export class World {
     const post = new THREE.InstancedMesh(merge([colored(new THREE.BoxGeometry(.12, 1, .12).translate(0, .5, 0), '#f2f2f2'), colored(new THREE.BoxGeometry(.125, .2, .125).translate(0, .82, 0), '#222')]), this.vcMat, n);
     const m = new THREE.Matrix4(); let k = 0;
     for (let d = 25; d < R.total && k < n; d += 50) for (const s of [-1, 1]) { if (histAt(d) || (R.mixed && R.surfaceAt(d) !== 'asphalt')) continue; const p = at(d, s * 5.4, -.1); m.makeRotationY(-R.headAt(d)); m.setPosition(p); post.setMatrixAt(k++, m); }
-    post.count = k; post.castShadow = true; this.scene.add(post);
+    post.count = k; post.castShadow = true; this.scene.add(post); this.cull.adopt(post, { max: 450 });
     // Kilometersteine
     for (let km = 1; km * 1000 < R.total; km++) {
       const d = km * 1000, p = at(d, 5.6), grp = new THREE.Group(); grp.position.copy(p); grp.rotation.y = -R.headAt(d) + Math.PI / 2;
@@ -803,6 +848,9 @@ export class World {
     const hm = c => new THREE.MeshLambertMaterial({ color: c }), bx = (w, h, d, y = h / 2) => new THREE.BoxGeometry(w, h, d).translate(0, y, 0);
     Object.assign(this.inst, { hPlinth: mk(bx(1, 1, 1), hm(0x8f8a80), 2000, false), hDoor: mk(bx(1.1, 2.1, .1, 1.05), hm(0x5a3c22), 4000, false), hChim: mk(bx(.6, 1.8, .6), hm(0x7a5a4a), 2000), hShut: mk(bx(.35, 1.1, .06), hm(0x2e6b4a), 8000, false), hBalc: mk(bx(1, .9, 1.1), hm(0x7a4e2e), 2000) });
     for (const k of ['wall', 'roof', 'leafy', 'conifer', 'palm', 'cactus']) this.inst[k].instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(this.inst[k].instanceMatrix.count * 3).fill(1), 3);
+    // Sichtauswahl: nahe Bäume fein, ferne einfach, außerhalb des Bildes gar nicht
+    const C = this.cull = new Culler(this.scene, { ultra: 130, high: 95, medium: 70, low: 45 }[this.qKey] || 95), lim = this.route.theme.jungle ? { leafy: .55, palm: .6 } : {}; this.CL = {};
+    for (const k in this.inst) { const im = this.inst[k], far = farGeo[k], cap = Math.floor(im.instanceMatrix.count * (lim[k] ?? 1)); this.CL[k] = C.layer(im, { cap, far: far && far(im.geometry), max: k === 'tuft' ? 150 : /^h(Door|Shut|Plinth)$/.test(k) ? 380 : 0 }); }
   }
 
   /* Ferne Berge als Ring und Wolken */
@@ -1063,53 +1111,42 @@ export class World {
     return missing.length;
   }
   rebuildInstances() {
-    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
-    const cnt = { conifer: 0, leafy: 0, rock: 0, tuft: 0, wall: 0, roof: 0, palm: 0, cactus: 0, hPlinth: 0, hDoor: 0, hChim: 0, hShut: 0, hBalc: 0 }, chalet = !!TOWN_STYLE[this.route.themeKey]?.chalet, T = new THREE.Matrix4(), L = new THREE.Matrix4();
+    const pc = this.lastChunk || [0, 0], order = [...this.chunks.entries()].map(([k, ch]) => { const [a, b] = k.split(',').map(Number); return [(a - pc[0]) ** 2 + (b - pc[1]) ** 2, ch]; }).sort((u, v) => u[0] - v[0]); // nahe Kacheln zuerst (bei voller Obergrenze fehlen dann ferne Bäume)
+    this.cull.cells = order.map(([, ch]) => ch.cell ||= this.packChunk(ch.objs)); this.cull.dirty = true; this.instDirty = false;
+  }
+  // Lage und Farbe aller Bäume, Felsen und Häuser einer Kachel einmalig ausrechnen (worldcull.js wählt daraus in jedem Bild aus)
+  packChunk(objs) {
+    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), c = new THREE.Color(), chalet = !!TOWN_STYLE[this.route.themeKey]?.chalet, T = new THREE.Matrix4(), L = new THREE.Matrix4(), q1 = new THREE.Quaternion();
     const pad4 = a => a && [0, 1, 2, 3].map(i => a[i % a.length]);
     // Farben je Landschaft (Kombi-Strecken: je Zone; Objekte tragen ihre Zonennummer)
     const look = (th, key) => ({ th, tints: th.tints?.map(col), tintOn: k => !!th.tints && (!th.tintKinds || th.tintKinds.includes(k)), wallCols: (th.walls || pad4(TOWN_STYLE[key]?.walls) || ['#f4efe6', '#efe2c4', '#e8d3b0', '#f6f6f2']).map(col), roofCols: (th.roofs || pad4(TOWN_STYLE[key]?.roofs) || ['#a8442f', '#8b3a2b', '#5e5650', '#b5562c']).map(col) });
-    const LK = this.zLook ||= this.route.zones ? this.route.zones.map(Z => look(Z.theme, Z.key)) : [look(this.route.theme, this.route.themeKey)], th = LK[0].th, green = col('#5a9a42');
-    const pc = this.lastChunk || [0, 0], order = [...this.chunks.entries()].map(([k, ch]) => { const [a, b] = k.split(',').map(Number); return [(a - pc[0]) ** 2 + (b - pc[1]) ** 2, ch]; }).sort((u, v) => u[0] - v[0]).map(x => x[1]); // nahe Kacheln zuerst (bei voller Obergrenze fehlen dann ferne Bäume)
-    // Dschungel: eigene Urwaldriesen, Palmen und Stauden (worldlife.js) füllen die Nähe – die normalen Bäume enden früher
-    const lim = th.jungle ? { leafy: .55, palm: .6 } : {};
-    for (const ch of order) {
-      for (const k of ['conifer', 'leafy', 'rock', 'tuft', 'palm', 'cactus']) {
-        const im = this.inst[k], cap = Math.floor(im.instanceMatrix.count * (lim[k] ?? 1));
-        for (const o of ch.objs[k]) {
-          if (cnt[k] >= cap) break;
-          const lk = LK[o[6] || 0] || LK[0], th = lk.th; q.setFromAxisAngle(up, o[4]); const cyp = k === 'conifer' && th.cypress ? .4 : 1; s.set(o[3] * cyp * (k === 'leafy' && th.flatTrees ? 1.5 : 1), o[3] * (cyp < 1 ? 1.25 : 1) * (k === 'rock' ? .8 : k === 'leafy' && th.flatTrees ? .55 : 1), o[3] * cyp * (k === 'leafy' && th.flatTrees ? 1.5 : 1)); /* Zypressen: schlank und hoch */ p.set(o[0], o[1], o[2]);
-          m.compose(p, q, s); im.setMatrixAt(cnt[k], m);
-          if (k === 'conifer' || k === 'leafy' || k === 'palm' || k === 'cactus') { if (lk.tints && lk.tintOn(k)) c.copy(lk.tints[Math.abs(Math.floor(o[0] * 7 + o[2] * 13)) % lk.tints.length]).multiplyScalar(o[5]); else if (this.zLight?.[k]) c.copy(green).multiplyScalar(o[5]); else c.setRGB(o[5] * .95, o[5], o[5] * .9); im.setColorAt(cnt[k], c); }
-          cnt[k]++;
-        }
-      }
-      for (const o of ch.objs.house) {
-        if (cnt.wall >= this.inst.wall.instanceMatrix.count) break;
-        q.setFromAxisAngle(up, o[4]); s.set(o[3], o[5], o[6]); p.set(o[0], o[1], o[2]); m.compose(p, q, s); this.inst.wall.setMatrixAt(cnt.wall, m); const lh = LK[o[8] || 0] || LK[0]; this.inst.wall.setColorAt(cnt.wall, lh.wallCols[o[7]]);
-        s.set(o[3] * 1.12, o[3] * .55, o[6] * 1.08); p.set(o[0], o[1] + o[5], o[2]); m.compose(p, q, s); this.inst.roof.setMatrixAt(cnt.roof, m); this.inst.roof.setColorAt(cnt.roof, lh.roofCols[o[7]]);
-        cnt.wall++; cnt.roof++;
-        // Details: lokale Lage relativ zum Haus (x quer, z längs), ohne die Hausskalierung
-        if (cnt.hShut + 4 <= this.inst.hShut.instanceMatrix.count) {
-          T.compose(p.set(o[0], o[1], o[2]), q, s.set(1, 1, 1));
-          const put = (k, x, y, z, sx = 1, sy = 1, sz = 1, ry = 0) => { L.compose(p.set(x, y, z), new THREE.Quaternion().setFromAxisAngle(up, ry), s.set(sx, sy, sz)); m.multiplyMatrices(T, L); this.inst[k].setMatrixAt(cnt[k]++, m); };
-          const w = o[3], h = o[5], d = o[6], hs = Math.abs(Math.floor(o[0] * 3 + o[2] * 5));
-          put('hPlinth', 0, -.1, 0, w + .25, .7, d + .25);
-          put('hDoor', 0, 0, d / 2 + .02); put('hDoor', w * .25, 0, -d / 2 - .02);
-          if (hs % 3 !== 0) put('hChim', w * .22 * (hs % 2 ? 1 : -1), h + w * .2, d * .2);
-          for (const sx of [-1, 1]) { put('hShut', sx * w * .31, h * .62, d / 2 + .03); put('hShut', sx * w * .19, h * .62, d / 2 + .03); }
-          if (chalet && h > 5) put('hBalc', 0, h * .58, d / 2 + .5, w * .9, 1, 1);
-        }
-      }
+    const LK = this.zLook ||= this.route.zones ? this.route.zones.map(Z => look(Z.theme, Z.key)) : [look(this.route.theme, this.route.themeKey)], green = col('#5a9a42');
+    const B = {}, put = (k, mat, color) => { const b = B[k] ||= { m: [], c: [] }; for (let i = 0; i < 16; i++) b.m.push(mat.elements[i]); if (color) b.c.push(color.r, color.g, color.b); };
+    for (const k of ['conifer', 'leafy', 'rock', 'tuft', 'palm', 'cactus']) for (const o of objs[k]) {
+      const lk = LK[o[6] || 0] || LK[0], th = lk.th; q.setFromAxisAngle(up, o[4]); const cyp = k === 'conifer' && th.cypress ? .4 : 1; s.set(o[3] * cyp * (k === 'leafy' && th.flatTrees ? 1.5 : 1), o[3] * (cyp < 1 ? 1.25 : 1) * (k === 'rock' ? .8 : k === 'leafy' && th.flatTrees ? .55 : 1), o[3] * cyp * (k === 'leafy' && th.flatTrees ? 1.5 : 1)); /* Zypressen: schlank und hoch */ p.set(o[0], o[1], o[2]);
+      m.compose(p, q, s); if (k === 'rock' || k === 'tuft') { put(k, m); continue; }
+      if (lk.tints && lk.tintOn(k)) c.copy(lk.tints[Math.abs(Math.floor(o[0] * 7 + o[2] * 13)) % lk.tints.length]).multiplyScalar(o[5]); else if (this.zLight?.[k]) c.copy(green).multiplyScalar(o[5]); else c.setRGB(o[5] * .95, o[5], o[5] * .9); put(k, m, c);
     }
-    for (const k in cnt) { const im = this.inst[k]; im.count = cnt[k]; im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; }
-    this.instDirty = false;
+    for (const o of objs.house) {
+      const lh = LK[o[8] || 0] || LK[0]; q.setFromAxisAngle(up, o[4]); s.set(o[3], o[5], o[6]); p.set(o[0], o[1], o[2]); put('wall', m.compose(p, q, s), lh.wallCols[o[7]]);
+      s.set(o[3] * 1.12, o[3] * .55, o[6] * 1.08); p.set(o[0], o[1] + o[5], o[2]); put('roof', m.compose(p, q, s), lh.roofCols[o[7]]);
+      // Details: lokale Lage relativ zum Haus (x quer, z längs), ohne die Hausskalierung
+      T.compose(p.set(o[0], o[1], o[2]), q, s.set(1, 1, 1));
+      const add = (k, x, y, z, sx = 1, sy = 1, sz = 1) => { L.compose(p.set(x, y, z), q1, s.set(sx, sy, sz)); put(k, m.multiplyMatrices(T, L)); };
+      const w = o[3], h = o[5], d = o[6], hs = Math.abs(Math.floor(o[0] * 3 + o[2] * 5));
+      add('hPlinth', 0, -.1, 0, w + .25, .7, d + .25); add('hDoor', 0, 0, d / 2 + .02); add('hDoor', w * .25, 0, -d / 2 - .02);
+      if (hs % 3 !== 0) add('hChim', w * .22 * (hs % 2 ? 1 : -1), h + w * .2, d * .2);
+      for (const sx of [-1, 1]) { add('hShut', sx * w * .31, h * .62, d / 2 + .03); add('hShut', sx * w * .19, h * .62, d / 2 + .03); }
+      if (chalet && h > 5) add('hBalc', 0, h * .58, d / 2 + .5, w * .9, 1, 1);
+    }
+    return this.cull.cell(Object.entries(B).map(([k, b]) => ({ l: this.CL[k], m: Float32Array.from(b.m), c: b.c.length ? Float32Array.from(b.c) : null, n: b.m.length / 16 })));
   }
 
   // Schrittmacher bzw. Trainingsbuddy (mit eigenem Aussehen und Namensschild)
   setPacer(on, look, name) {
     if (this.pacer && (!on || look)) { this.scene.remove(this.pacer.root); this.pacer = null; }
     if (on && !this.pacer) {
-      this.pacer = new Rider(look || { jersey: '#7b4fd6', bikeColor: '#222831', helmet: '#7b4fd6', skin: '#c99272' }); this.scene.add(this.pacer.root);
+      this.pacer = bakeRider(new Rider(look || { jersey: '#7b4fd6', bikeColor: '#222831', helmet: '#7b4fd6', skin: '#c99272' })); this.scene.add(this.pacer.root);
       if (name) { const lab = new THREE.Sprite(new THREE.SpriteMaterial({ map: labelTex('🤝 ' + name, { w: 256, h: 56, size: 34, bg: '#7b4fd6', fg: '#fff' }), depthWrite: false, transparent: true, opacity: .92 })); lab.scale.set(1.1, .24, 1); lab.position.set(0, 2.05, 0); this.pacer.root.add(lab); }
     }
   }
@@ -1119,7 +1156,7 @@ export class World {
   setRiders(list) {
     for (const n of this.npcs) { this.scene.remove(n.rider.root); }
     this.npcs = list.map(c => {
-      const rider = new Rider(c); rider.root.visible = false; this.scene.add(rider.root);
+      const rider = bakeRider(new Rider(c)); rider.root.visible = false; this.scene.add(rider.root);
       const lab = new THREE.Sprite(new THREE.SpriteMaterial({ map: labelTex(c.name, { w: 256, h: 56, size: 34, bg: c.jersey, fg: '#fff' }), depthWrite: false, transparent: true, opacity: .92 }));
       lab.scale.set(1.1, .24, 1); lab.position.set(0, 2.05, 0); rider.root.add(lab);
       // Echte Mitspieler: großer schwebender Pfeil und Leuchten, damit man sie im Feld sofort erkennt
@@ -1279,7 +1316,7 @@ export class World {
   // Geist der eigenen Bestfahrt: halbdurchsichtiger Fahrer
   setGhost(on) {
     if (on && !this.ghost) {
-      this.ghost = new Rider({ jersey: '#9fe8ff', bikeColor: '#cfefff', helmet: '#e8fbff', skin: '#d8f3ff' });
+      this.ghost = bakeRider(new Rider({ jersey: '#9fe8ff', bikeColor: '#cfefff', helmet: '#e8fbff', skin: '#d8f3ff' }));
       this.ghost.root.traverse(o => { if (o.material) { o.material = o.material.clone(); o.material.transparent = true; o.material.opacity = .42; o.material.depthWrite = false; o.material.emissive?.set('#2a6f88'); } o.castShadow = false; });
       this.scene.add(this.ghost.root);
     }
@@ -1289,13 +1326,13 @@ export class World {
   setFriendGhosts(list = []) {
     for (const g of this.fghosts || []) this.scene.remove(g.root);
     this.fghosts = list.map(c => {
-      const r = new Rider({ ...c, jersey: c.jersey || '#c9b6ff' });
+      const r = bakeRider(new Rider({ ...c, jersey: c.jersey || '#c9b6ff' }));
       r.root.traverse(o => { if (o.material) { o.material = o.material.clone(); o.material.transparent = true; o.material.opacity = .55; o.material.depthWrite = false; o.material.emissive?.set('#3b2a6f'); } o.castShadow = false; });
       const lab = new THREE.Sprite(new THREE.SpriteMaterial({ map: labelTex(c.name, { w: 256, h: 56, size: 34, bg: '#6b4fd6', fg: '#fff' }), depthWrite: false, transparent: true, opacity: .95 }));
       lab.scale.set(1.1, .24, 1); lab.position.set(0, 2.05, 0); r.root.add(lab); this.scene.add(r.root); return r;
     });
   }
-  setColors(p) { this.rider.setColors(p); }
+  setColors(p) { this.rider.setColors(p); this.rider.tint?.(); }
   // Tiere in Hörweite: { Art: Abstand in m } für die Geräusche
   faunaNear(d) {
     const R = this.route, out = {}, dirs = this.faunaDirs = {}, add = (k, dist, off = 0, ahead = 0) => { if (dist < (out[k] ?? 1e9)) { out[k] = dist; if (off || ahead) dirs[k] = Math.atan2(off, ahead); } }, sg = x => { let g = x - d; if (R.loop) { if (g > R.total / 2) g -= R.total; if (g < -R.total / 2) g += R.total; } return g; }, gap = x => { let g = Math.abs(x - d); if (R.loop) g = Math.min(g, R.total - g); return g; };
@@ -1384,19 +1421,7 @@ export class World {
     if (this.pacer && st.pacerDist != null) { this.place(this.pacer.root, st.pacerDist, .6); this.pacer.update(st.pacerCrank, st.pacerV, dt, R.gradeAt(st.pacerDist)); }
     if (this.fghosts && st.fghosts) this.fghosts.forEach((g, i) => { const f = st.fghosts[i]; if (!f) return; g.root.visible = f.show; if (f.show) { this.place(g.root, f.d, f.lat); g.update(f.crank, f.v, dt, R.gradeAt(f.d)); } });
     if (this.ghost && st.ghostDist != null) { this.place(this.ghost.root, st.ghostDist, 2.4); this.ghost.update(st.crank * 1.02, st.v, dt, R.gradeAt(st.ghostDist)); }
-    // Dynamische Auflösung: bei Rucklern Pixeldichte senken, bei Luft wieder anheben
-    this.frameAvg = (this.frameAvg ?? 16) * .95 + dt * 1000 * .05; this.frameN = (this.frameN || 0) + 1;
-    if (this.frameN % 90 === 0) {
-      const max = Math.min(window.devicePixelRatio || 1, this.Q.pr), cur = this.renderer.getPixelRatio();
-      let next = cur;
-      // erst die teuren Extras weglassen (weiche Schatten, dann das Grasfeld), bevor das Bild sehr unscharf wird
-      if (this.frameAvg > 24 && cur <= max - .14 && this.post?.mb) this.post.mb = false;
-      else if (this.frameAvg > 24 && cur <= max - .29 && this.post?.aoK > 0) { this.post.aoK = 0; this.post.ssr = false; }
-      else if (this.frameAvg > 24 && cur <= max - .44 && this.grass) { this.scene.remove(this.grass.mesh); this.grass.mesh.geometry.dispose(); this.grass.mesh.material.dispose(); this.grass.mesh.dispose(); this.grass = null; }
-      if (this.frameAvg > 24 && cur > .6) next = Math.max(.6, cur - .15);
-      else if (this.frameAvg < 15 && cur < max) next = Math.min(max, cur + .1);
-      if (next !== cur) { this.renderer.setPixelRatio(next); this.resize(); }
-    }
+    this.autoRes();
     // Mitfahrer (weit entfernte nur jedes dritte Bild animieren)
     if (st.npcs) st.npcs.forEach((n, i) => {
       const o = this.npcs[i]; if (!o) return;
@@ -1549,15 +1574,15 @@ export class World {
     return c;
   }
   // Alles freigeben: Geometrien, Texturen, Materialien, GPU-Kontext
-  dispose() {
+  // keep: Grafikkontext behalten (Portal: die nächste Welt nutzt ihn und die schon übersetzten Shader weiter)
+  dispose(keep = false) {
     for (const c of this.chunks.values()) c.mesh.geometry.dispose();
     this.chunks.clear();
     this.scene.traverse(o => { o.geometry?.dispose?.(); o.dispose?.(); const m = o.material; if (m) (Array.isArray(m) ? m : [m]).forEach(x => { x.map?.dispose?.(); x.dispose?.(); }); });
     this.scene.clear();
     this.post?.dispose(); this.post = null;
     this.renderer.renderLists?.dispose?.();
-    this.renderer.dispose();
-    try { this.renderer.forceContextLoss(); } catch (e) { }
+    if (!keep) { this.renderer.dispose(); try { this.renderer.forceContextLoss(); } catch (e) { } }
     for (const k of ['near', 'village', 'events', 'safari', 'portal', 'boss', 'pet', 'effort', 'tracks', 'film']) { this[k]?.dispose(); this[k] = null; } this.vibe?.dispose(); this.vibe = null; this.atmos?.dispose(); this.atmos = null; this.tv = null; this.fun?.dispose(); this.fun = null; this.roadFx?.dispose(); this.roadFx = null; this.forks?.dispose(); this.forks = null; this.route?.setBranches?.([]); this.photos?.dispose(); this.photos = null; this.spin?.dispose(); this.spin = null; this.sets?.dispose(); this.sets = null; this.chase?.dispose(); this.chase = null;
     this.npcs = []; this.boats = null; this.plus = null;
   }

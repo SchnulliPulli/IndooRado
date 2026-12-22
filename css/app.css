@@ -2826,3 +2826,6 @@ input,textarea,[contenteditable],.selectable{-webkit-touch-callout:default}
 .safgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;margin-top:8px}
 .saf{border:2px solid transparent;justify-content:flex-start}.saf img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px}.saf i{flex:1;display:grid;place-items:center;min-height:56px;font-size:34px}
 .saf.on.r2{border-color:#59b7ff}.saf.on.r3{border-color:#ffcf3f}
+
+.rdperf{align-items:flex-start}.rdperf small{display:block;white-space:normal!important}.rdperf .btn{margin-top:8px}
+.playseg+small{display:block;margin-top:6px}

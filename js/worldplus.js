@@ -5,6 +5,7 @@
 // Stromleitungen. Alles hängt an der vorhandenen Welt (world.js); ohne „ultra“ bleibt die bisherige Grafik unverändert.
 import * as THREE from 'three';
 import { vehicleGeos } from './vehicles.js';
+import { bakeRider } from './riderbake.js';
 
 const NATURAL = new Set(['meadow', 'lake', 'alpine', 'coast', 'forest', 'tropical', 'himalaya', 'desert', 'fjord', 'ridge', 'farm', 'tuscany', 'autumn', 'winter', 'lavender', 'sakura', 'savanna', 'plains', 'jungle', 'egypt', 'rome', 'viking', 'pirate', 'medieval']);
 const has = (k, ...l) => l.includes(k);
@@ -38,6 +39,7 @@ export function buildPlus(w, R, H) {
   const inTown = (d, pad = 0) => R.towns.some(t => d > t.from - pad && d < t.to + pad);
   const free = (x, z, m) => { const n = R.nearest(x, z); return !n || n.dist > m; };
   const im = (geo, mat, n, shadow = false) => { const m = new THREE.InstancedMesh(geo, mat, Math.max(1, n)); m.count = 0; m.castShadow = shadow; m.frustumCulled = false; w.scene.add(m); return m; };
+  const keep = (m, max, far) => w.cull?.adopt(m, { max, far }); // feste Dinge nur zeichnen, wenn sie im Bild liegen (worldcull.js)
   const tint = (m) => { m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(m.instanceMatrix.count * 3).fill(1), 3); return m; };
   const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), S1 = V3(1, 1, 1), C = new THREE.Color();
   const put = (m, i, p, rotY, s = S1, rotX = 0) => { Q.setFromEuler(new THREE.Euler(rotX, rotY, 0, 'YXZ')); M4.compose(p, Q, s); m.setMatrixAt(i, M4); };
@@ -200,7 +202,7 @@ export function buildPlus(w, R, H) {
       for (const x of [-11, 11]) { pr(new THREE.BoxGeometry(1.8, .1, .5).translate(x, .5, 4), dm, lat, py, '#8a5a32'); pr(new THREE.BoxGeometry(1.8, .5, .08).translate(x, .8, 4.25), dm, lat, py, '#8a5a32'); } }
     // Hydranten
     for (let d = t.from + 30; d < t.to - 10; d += 55) pr(new THREE.CylinderGeometry(.14, .17, .8, 8).translate(0, .4, 0), d, (Math.round(d) % 2 ? 1 : -1) * (EDGE + .6), R.eleAt(d) + .26, '#c8102e');
-    if (trees.length) { const tm = im(leafy, w.vegMat || vc, trees.length, true); trees.forEach(([d, l], i) => { const p = at(d, l); put(tm, i, V3(p.x, Math.max(gy(p.x, p.z), R.eleAt(d) + .2), p.z), tr() * 6, V3(1, .9 + tr() * .3, 1)); }); tm.count = trees.length; }
+    if (trees.length) { const tm = im(leafy, w.vegMat || vc, trees.length, true); trees.forEach(([d, l], i) => { const p = at(d, l); put(tm, i, V3(p.x, Math.max(gy(p.x, p.z), R.eleAt(d) + .2), p.z), tr() * 6, V3(1, .9 + tr() * .3, 1)); }); tm.count = trees.length; keep(tm); }
     for (const [k, A] of Object.entries(WS)) if (A.wp.length) {
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(A.wp, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(A.wc, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(A.wu, 2)); g.computeVertexNormals();
       const mesh = new THREE.Mesh(g, k === 'glass' ? (P.glassMat ||= wallMaterial(true)) : (P.wallMat ||= wallMaterial(false))); mesh.castShadow = mesh.receiveShadow = true; w.scene.add(mesh);
@@ -231,7 +233,7 @@ export function buildPlus(w, R, H) {
     const benchG = merge([colored(new THREE.BoxGeometry(1.6, .08, .45).translate(0, .45, 0), '#8a5a32'), colored(new THREE.BoxGeometry(1.6, .45, .06).translate(0, .75, .2), '#8a5a32'), ...[-.7, .7].map(x => colored(new THREE.BoxGeometry(.07, .45, .4).translate(x, .22, 0), '#2f3338'))]);
     const nb = Math.floor(len / 70), bench = im(benchG, vc, nb, true); let bk = 0;
     for (let k = 0; k < nb; k++) { const d = t.from + 35 + k * 70; if (nearCross(d)) continue; const s = k % 2 ? 1 : -1; put(bench, bk++, at(d, s * (EDGE + 2.2), .26), -R.headAt(d) + (s > 0 ? Math.PI / 2 : -Math.PI / 2)); }
-    bench.count = bk;
+    bench.count = bk; keep(bench, 350);
     if (city) {
       const d = t.from + len * .4; if (!nearCross(d)) {
         const g = new THREE.Group(), p = at(d, EDGE + 1.9, .26); g.position.copy(p); g.rotation.y = -R.headAt(d) + Math.PI / 2;
@@ -278,7 +280,7 @@ export function buildPlus(w, R, H) {
   /* ---------------- Radfahrer im Gegenverkehr (auf jedem Belag) ---------------- */
   if (H.Rider) {
     const KITS = [['#e63946', '#1d3557', '#ffffff'], ['#2a9d8f', '#264653', '#e9c46a'], ['#f4a261', '#222831', '#f4a261'], ['#457b9d', '#e5e5e5', '#1d3557'], ['#ffd166', '#073b4c', '#ef476f']], SK = ['#f1c27d', '#e0ac69', '#c68642', '#8d5524', '#ffdbac'];
-    P.bikes = KITS.map((k, i) => { const rd = new H.Rider({ jersey: k[0], bikeColor: k[1], helmet: k[2], skin: SK[i % SK.length] }); rd.root.visible = false; w.scene.add(rd.root); return { rd, d: null, v: 0, crank: r() * 6, wait: 5 + r() * 40 }; });
+    P.bikes = KITS.map((k, i) => { const rd = bakeRider(new H.Rider({ jersey: k[0], bikeColor: k[1], helmet: k[2], skin: SK[i % SK.length] })); rd.root.visible = false; w.scene.add(rd.root); return { rd, d: null, v: 0, crank: r() * 6, wait: 5 + r() * 40 }; });
   }
 
   /* ---------------- Natur ---------------- */
@@ -289,13 +291,13 @@ export function buildPlus(w, R, H) {
     const n = dry ? 2500 : 9000, fl = tint(im(merge([colored(new THREE.PlaneGeometry(.34, .3).translate(0, .15, 0), '#ffffff'), colored(new THREE.PlaneGeometry(.34, .3).translate(0, .15, 0).rotateY(Math.PI / 2), '#ffffff'), colored(new THREE.ConeGeometry(.04, .3, 3).translate(0, .1, 0), '#5f9a46')]), new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), n));
     const pal = { lavender: ['#9b7fd6', '#b49be6', '#8467c8'], sakura: ['#ffc0d8', '#ffffff', '#ff9ec2'], autumn: ['#e8a33a', '#d9622b', '#f2d16b'], desert: ['#f2c94c', '#e8743b'], savanna: ['#f2c94c', '#e8e0c0'], tuscany: ['#d8322f', '#f2d16b', '#ffffff'] }[theme] || ['#ffffff', '#f5d33f', '#e24a4a', '#8a6be0', '#ff9ec2', '#4f8ef0'];
     let k = 0; for (let i = 0; i < n; i++) { const q = spotOut(EDGE + 1.2, 45, 0); if (!q) continue; const cl = q.p.clone(); for (let j = 0; j < 6 && k < n; j++) { const p = V3(cl.x + (r() - .5) * 4, 0, cl.z + (r() - .5) * 4); p.y = gy(p.x, p.z) - .02; put(fl, k, p, r() * 6, V3(1, .7 + r() * .7, 1)); fl.setColorAt(k++, C.set(pal[r() * pal.length | 0])); } i += 5; }
-    fl.count = k; fl.instanceColor.needsUpdate = true;
+    fl.count = k; fl.instanceColor.needsUpdate = true; keep(fl, 160);
   }
   // Büsche
   { const geo = new THREE.IcosahedronGeometry(1, 1), p0 = geo.attributes.position, q = rng(12); for (let i = 0; i < p0.count; i++) { const f = .8 + q() * .35; p0.setXYZ(i, p0.getX(i) * f, p0.getY(i) * f * .75 + .55, p0.getZ(i) * f); } geo.computeVertexNormals();
     const n = dry ? 1200 : 3200, bu = tint(im(colored(geo, '#ffffff'), w.vegMat || vc, n, true)), pal = winter ? ['#e8eef2', '#d3dde3'] : dry ? ['#8a8a4a', '#a09a5a', '#6f7a3e'] : theme === 'autumn' ? ['#b5652b', '#c98a2e', '#7d6b2a', '#4f7a2a'] : ['#3f7a32', '#4f8a3a', '#2f6a2a', '#5a9442'];
     let k = 0; for (let i = 0; i < n; i++) { const s = spotOut(EDGE + 2.5, 70); if (!s) continue; const sc = .6 + r() * 1.3; put(bu, k, s.p, r() * 6, V3(sc * (1 + r() * .5), sc, sc * (1 + r() * .5))); bu.setColorAt(k++, C.set(pal[r() * pal.length | 0])); }
-    bu.count = k; bu.instanceColor.needsUpdate = true; }
+    bu.count = k; bu.instanceColor.needsUpdate = true; const bf = new THREE.IcosahedronGeometry(1, 0).scale(1, .75, 1).translate(0, .55, 0); keep(bu, 700, colored(bf, '#ffffff')); }
   // Zäune und Heuballen (Wiesen, Felder)
   if (farmy || theme === 'alpine') {
     const fence = im(merge([colored(new THREE.BoxGeometry(.12, 1.2, .12).translate(0, .6, 0), '#7a5a3a'), colored(new THREE.BoxGeometry(.06, .1, 2.5).translate(0, 1, 1.25), '#8a6a48'), colored(new THREE.BoxGeometry(.06, .1, 2.5).translate(0, .55, 1.25), '#8a6a48')]), vc, 4000, true); let k = 0;
@@ -303,11 +305,11 @@ export function buildPlus(w, R, H) {
       if (inTown(d0, 120) || R.tunnelAt(d0, 80)) continue; const s = r() < .5 ? -1 : 1, off = EDGE + 3 + r() * 3, L = 50 + r() * 120;
       for (let d = d0; d < d0 + L; d += 2.5) { const a = at(d, s * off), b = at(d + 2.5, s * off); a.y = gy(a.x, a.z); b.y = gy(b.x, b.z); const yaw = Math.atan2(b.x - a.x, b.z - a.z); put(fence, k++, a, yaw, S1, -Math.atan2(b.y - a.y, 2.5)); }
     }
-    fence.count = k;
+    fence.count = k; keep(fence, 500);
     if (has(theme, 'meadow', 'farm', 'plains', 'tuscany', 'autumn', 'lavender')) {
       const bale = im(merge([colored(new THREE.CylinderGeometry(.75, .75, 1.2, 16).rotateZ(Math.PI / 2).translate(0, .75, 0), '#d9b860'), colored(new THREE.CircleGeometry(.6, 16).rotateY(Math.PI / 2).translate(.61, .75, 0), '#c9a64a')]), vc, 260, true); let b = 0;
       for (let c = 0; c < 26; c++) { const q = spotOut(25, 160); if (!q) continue; for (let j = 0; j < 10 && b < 260; j++) { const p = V3(q.p.x + (r() - .5) * 40, 0, q.p.z + (r() - .5) * 40); if (!free(p.x, p.z, EDGE + 6)) continue; p.y = gy(p.x, p.z) - .05; put(bale, b++, p, r() * 6); } }
-      bale.count = b;
+      bale.count = b; keep(bale, 700);
     }
   }
   // Stromleitung neben der Straße (Holzmasten, durchhängende Drähte)
@@ -320,7 +322,7 @@ export function buildPlus(w, R, H) {
       if (prev) for (const o of [-.8, 0, .8]) { const a = V3(prev.p.x + Math.cos(prev.h) * o, prev.p.y + 7.5, prev.p.z + Math.sin(prev.h) * o), b = V3(p.x + Math.cos(h) * o, p.y + 7.5, p.z + Math.sin(h) * o); for (let s = 0; s < 6; s++) { const f0 = s / 6, f1 = (s + 1) / 6; const A = a.clone().lerp(b, f0), B = a.clone().lerp(b, f1); A.y -= Math.sin(f0 * Math.PI) * 1.1; B.y -= Math.sin(f1 * Math.PI) * 1.1; wires.push(A.x, A.y, A.z, B.x, B.y, B.z); } }
       prev = { p, h };
     }
-    pole.count = k;
+    pole.count = k; keep(pole);
     if (wires.length) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(wires, 3)); w.scene.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0x222428 }))); }
   }
   // Windräder auf Hügeln
@@ -364,7 +366,7 @@ export function buildPlus(w, R, H) {
       }
       lakes++;
     }
-    reeds.count = rk; pads.count = pk;
+    reeds.count = rk; pads.count = pk; keep(reeds, 300); keep(pads, 300);
   }
   // Tiere: Herden auf Weiden, Rehe am Waldrand, Hasen. Nahe Tiere bewegen sich, Rehe flüchten vor dem Rad.
   P.animals = [];

@@ -4,6 +4,7 @@
 // Einbäume, Feuerstelle), Piraten (bunte Holzhäuser mit Veranda, Hütten). Dazu je Landschaft ein paar versteckte,
 // witzige Szenen (Schneemann mit Helm, winkender Yeti, Kuh auf der Bank, Ufo, joggende Mumie, Wikinger im Badezuber …).
 // Gebaut wird auf allen Grafikstufen, nur aus einfachen, zusammengefassten Formen. Vorne ist lokal +z (zur Straße).
+import { human } from './figures.js';
 import * as THREE from 'three';
 import { animalGeo } from './worldplus.js';
 
@@ -28,16 +29,7 @@ export function buildStyle(w, R, H) {
   };
   // Figur (Mensch): Beine, Körper, Kopf, Arme; Haltung „stand“ oder „sit“
   const person = ({ shirt = '#c8102e', pants = '#2b3a55', skin = '#e0ac85', hat, x = 0, y = 0, z = 0, sit = false, arms = 'down' } = {}) => {
-    const P = [], hy = sit ? .45 : .85;
-    if (sit) { for (const s of [-1, 1]) P.push(B(.16, .16, .5, s * .1 + x, y + .45, z + .2, pants), B(.14, .45, .14, s * .1 + x, y + .22, z + .45, pants)); }
-    else for (const s of [-1, 1]) P.push(B(.16, .85, .16, s * .1 + x, y + .42, z, pants));
-    P.push(B(.42, .6, .26, x, y + hy + .3, z, shirt), Sp(.14, x, y + hy + .78, z, skin));
-    for (const s of [-1, 1]) {
-      if (arms === 'up') P.push(B(.1, .55, .1, s * .27 + x, y + hy + .85, z, shirt));
-      else if (arms === 'wave' && s > 0) P.push(B(.1, .55, .1, s * .3 + x, y + hy + .8, z, shirt));
-      else if (arms === 'front') P.push(B(.1, .1, .45, s * .27 + x, y + hy + .45, z + .2, shirt));
-      else P.push(B(.1, .55, .1, s * .27 + x, y + hy + .25, z, shirt));
-    }
+    const hy = sit ? .5 : .9, P = human({ shirt, pants, skin, sit, arms, x, y, z, dir: 1, bald: !!hat, hair: ['#4a3020', '#1f1a17', '#8a5a2e', '#c9a25a', '#7a7a7c'][(shirt.charCodeAt(3) + pants.charCodeAt(2)) % 5] });
     if (hat) P.push(...hat(x, y + hy + .9, z));
     return P;
   };

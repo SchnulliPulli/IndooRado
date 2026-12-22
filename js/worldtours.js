@@ -2,6 +2,7 @@
 // Torbogen über der Straße mit Willkommensschild, typische Bäume, Häuser, Tiere, Menschen und vor allem Bewegung
 // (Karawanen, Züge, Seilbahnen, Heißluftballone, Gleitschirme, Kondore, Buschflugzeug, Hubschrauber, Safari-Jeep …).
 // spots: [{ key, d, side }] – Station, Streckenmeter und Seite, auf der das Wunder bzw. der Berg steht.
+import { human } from './figures.js';
 import * as THREE from 'three';
 import { animalGeo } from './worldplus.js';
 
@@ -26,7 +27,7 @@ export function buildTourLife(w, R, H, spots) {
   const sign = (text, wd, ht, bg, fg, size = 64) => new THREE.Mesh(new THREE.PlaneGeometry(wd, ht), new THREE.MeshLambertMaterial({ map: labelTex(text, { w: 1024, h: Math.round(1024 * ht / wd), size, bg, fg }), side: THREE.DoubleSide }));
 
   /* ---------- Bausteine ---------- */
-  const person = (shirt, pants = '#2b3a55', skin = '#d9a77f', hat) => merge([...[-1, 1].map(s => B(.16, .85, .16, s * .1, .42, 0, pants)), B(.42, .6, .26, 0, 1.15, 0, shirt), Sp(.14, 0, 1.63, 0, skin), ...[-1, 1].map(s => B(.1, .55, .1, s * .27, 1.1, 0, shirt)), ...(hat ? [hat] : [])]);
+  const person = (shirt, pants = '#2b3a55', skin = '#d9a77f', hat) => merge([...human({ shirt, pants, skin, hair: ['#4a3020', '#1f1a17', '#8a5a2e', '#c9a25a'][shirt.charCodeAt(3) % 4] }), ...(hat ? [hat] : [])]);
   const SHIRTS = ['#c8102e', '#2f6fd6', '#f2c230', '#2fa866', '#ff7a2f', '#7a4fd6', '#ffffff', '#e05aa0'];
   const crowd = (d, side, n, off = EDGE + 4, extra) => { for (let i = 0; i < n; i++) { const p = at(d + (r() - .5) * 14, side * (off + r() * 5)); const pm = mesh(person(SHIRTS[(r() * SHIRTS.length) | 0], r() < .5 ? '#2b3a55' : '#c9b48a', ['#f0c8a8', '#d9a77f', '#a8714f', '#6b4a32'][(r() * 4) | 0], r() < .3 ? Cy(.2, .2, .08, 0, 1.78, 0, '#f4f0e6') : extra?.()), p, face(d, side) + (r() - .5)); if (r() < .4) pm.add(new THREE.Mesh(B(.16, .1, .1, 0, 1.45, -.25, '#1b1b1d'), vc)); const ph = r() * 6; upd.push(t => { pm.rotation.z = Math.sin(t * 1.3 + ph) * .03; }); } };
   const palm = () => merge([Cy(.16, .26, 8, 0, 4, 0, '#7a6448', 6), ...[0, 1, 2, 3, 4, 5].map(i => colored(new THREE.ConeGeometry(.5, 3.8, 4).scale(1, 1, .15).translate(0, 1.9, 0).rotateX(1.25).rotateY(i * 1.05).translate(0, 7.9, 0), '#3f8a3a'))]);

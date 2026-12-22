@@ -2,6 +2,14 @@
 // „Weiter zur Auswertung“ öffnet danach die ausführliche Auswertung.
 import { esc, fmtT, fmtKm, fitCanvas, zoneColor } from './util.js';
 import { BADGES } from './analysis.js';
+import { Q_NAME } from './framepace.js';
+
+// Wie flüssig lief die 3D-Welt? Dazu ein Vorschlag für die passende Grafikstufe (framepace.js)
+function perfHtml(p) {
+  if (!p) return ''; const n = Q_NAME[p.q] || p.q;
+  return `<h3>🎮 Grafik</h3><div class="rdrow rdperf"><span class="rdi">${p.ok ? '✅' : '🐢'}</span><div><b>${p.fps} Bilder pro Sekunde</b><small>Stufe „${n}“ · ${p.slow.toLocaleString('de-DE')} % Ruckler${p.res < 97 ? ` · Auflösung im Schnitt ${p.res} %` : ''}</small>
+    ${p.to ? `<small>${p.up ? 'Dein Gerät hat vermutlich noch Luft.' : 'Eine Stufe niedriger läuft es flüssiger und schärfer.'}</small><button class="btn sm" data-setq="${p.to}">Grafik auf „${Q_NAME[p.to]}“ stellen</button>` : ''}</div></div>`;
+}
 
 export function rideDoneHtml(r) {
   const s = r.sum || {}, kmh = s.dur ? s.dist / s.dur * 3.6 : 0;
@@ -42,6 +50,7 @@ export function rideDoneHtml(r) {
     ${(r.samples?.length || 0) > 20 ? '<div class="rdchart"><canvas></canvas><small>⚡ Leistung (Farbe = Zone) · ⛰️ Höhe</small></div>' : ''}</div><div class="rdcol rdscroll">
     ${r.pending ? '<div class="rdwait"><div class="spinner"></div><span>Erfolge, Bestwerte und XP werden berechnet …</span></div>' : ''}
     ${ach.length ? `<h3>🏆 Erfolge</h3><div class="rdlist ach">${ach.map(row).join('')}</div>` : ''}
+    ${perfHtml(r.perf)}
     ${facts.length ? `<h3>📋 Fakten</h3><div class="rdlist">${facts.map(row).join('')}</div>` : ''}
   </div></div>`;
 }

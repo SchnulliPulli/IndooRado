@@ -160,7 +160,7 @@ function splatMonkey(w) {
     <ellipse cx="200" cy="212" rx="170" ry="160" fill="rgba(255,255,255,.08)"/><path d="M95 120 L120 100 M300 110 L320 135" stroke="rgba(255,255,255,.6)" stroke-width="6" stroke-linecap="round"/></svg>
     <i class="ms-smear"></i>`;
   host.appendChild(el);
-  w.shake = 1.6; try { navigator.vibrate?.([30, 30, 60]); } catch (e) { }
+  w.shake = 1.6;
   w.onEgg?.('🐒 Klatsch! Ein Affe hat sich verschätzt …');
   setTimeout(() => el.remove(), 7600);
 }

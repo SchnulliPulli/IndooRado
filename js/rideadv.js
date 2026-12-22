@@ -9,7 +9,7 @@ import { sound, music } from './sound.js';
 const xp = (S, n) => { S.bonusXp = (S.bonusXp || 0) + n; };
 const pAvg = (S, n = 8) => { const a = S.p3.slice(-n); return a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0; };
 const at = (S, d) => S.route.loop ? ((d % S.route.total) + S.route.total) % S.route.total : d;
-const rnd = (a, b) => a + Math.random() * (b - a);
+const rnd = (a, b) => (a + Math.random() * (b - a)) * (profile.playRate || 1); // Abstände in Metern; „Verrückt“ halbiert sie
 // Nur in freien Fahrten ohne Wettbewerb
 const freeRide = S => !S.wo && !S.group && !S.race && !S.tt && !S.boss && !S.elim && !S.ttt && !S.videoOn && !S.tour && !S.daily;
 const N = t => tr(t) || t;
@@ -96,6 +96,11 @@ function sceneOff(S) { const A = S.adv; A.scene?.W?.chase?.show(false); A.scene 
 function choose(S, i) { const P = S.adv.port; if (!P) return; P.sel = i; S.world.portal?.select(i); sound.shift?.(true); portBar(S); }
 function portBar(S) { const P = S.adv.port, b = $('#portBar', S.el); if (!b) return; if (!P?.two || P.rem > 650) { b.hidden = true; return; } b.hidden = false; const m = String(Math.max(0, Math.round(P.rem / 10) * 10)); if ($('.num', b).textContent !== m) $('.num', b).textContent = m;
   b.querySelectorAll('[data-po]').forEach((x, i) => { const w = P.W[P.keys[i]], t = `${i ? '' : '⬅ '}${w[0]} ${N(w[1])}${i ? ' ➡' : ''}`; if (x.textContent !== t) x.textContent = t; x.setAttribute('aria-pressed', String(P.sel === i)); }); }
+// Nächste Welt vorbereiten, sobald das Portal in Sicht ist: Strecke im Leerlauf umrechnen, bei zwei Portalen nacheinander
+function preload(S, P) {
+  P.pre = {}; import('./worldseason.js').catch(() => { }); const idle = f => window.requestIdleCallback ? requestIdleCallback(f, { timeout: 3000 }) : setTimeout(f, 200), L = [...P.keys];
+  const next = () => { const k = L.shift(); if (!k || S.adv?.port !== P) return; P.pre[k] = P.M.routeAs(S.route.id, k).catch(() => null); P.pre[k].then(() => idle(next)); }; idle(next);
+}
 async function portalTick(S) {
   const A = S.adv, R = S.route;
   if (!A.port) {
@@ -108,12 +113,13 @@ async function portalTick(S) {
   }
   const P = A.port; P.rem = P.at - (P.dist ? S.dist : S.odo);
   if (Math.abs(P.rem) > 1000 || (S.onFork && P.rem < 150)) { if (S.onFork && !P.dist) { P.at += 300; if (S.world.portal) { S.world.portal.dispose(); S.world.portal = null; P.W3 = null; } return; } if (P.rem < -30 || P.rem > 1000) { portOff(S); return; } }
+  if (P.rem < 450 && !P.back && !P.pre) preload(S, P);
   if (P.rem < 450 && P.W3 !== S.world) { P.W3 = S.world; const d = at(S, S.dist + P.rem); S.world.portal = P.M.makePortal(S.world, d, P.keys.map((key, i) => ({ key, lat: P.two ? (i ? 3.1 : -3.1) : 0, on: i === P.sel })), P.back); if (!P.two) A.H.flash(P.back ? '↩️ Portal zurück in deine Welt' : `✨ ${N('Portal voraus:')} ${P.W[P.keys[0]][0]} ${N(P.W[P.keys[0]][1])}`, 2600); }
   if (P.two && P.rem < 90 && P.latWas == null) { P.latWas = S.latT ?? 1.5; } if (P.latWas != null) S.latT = P.sel ? 3.1 : -3.1;
   portBar(S);
   if (P.rem <= 0) {
     const key = P.back ? null : P.keys[P.sel], w = key && P.W[key]; if (P.latWas != null) { S.latT = P.latWas; S.lat = Math.max(.3, P.latWas); }
-    A.scene && sceneOff(S); safOff(S); A.ev = null; sound.portal?.(); portOff(S); const ok = await A.H.swap(key); if (!S.alive) return;
+    A.scene && sceneOff(S); safOff(S); A.ev = null; sound.portal?.(); portOff(S); const ok = await A.H.swap(key, P.pre?.[key]); if (!S.alive) return;
     if (key && ok) { A.seen.push(key); if (A.seen.length > 12) A.seen = [R.themeKey, key]; xp(S, 20); S.portals = (S.portals || 0) + 1; A.H.xpPop('+20 XP Portal'); A.H.flash(`${w[0]} ${N('Willkommen:')} ${N(w[1])}`, 3000); (progress.worlds ||= {})[key] = (progress.worlds[key] || 0) + 1; saveProgress(); A.backAt = A.portRoute ? null : S.odo + 1500; }
     if (A.portRoute) A.leg++; else if (!key) { A.backAt = null; A.portAt = S.odo + rnd(7000, 10000); }
     A.evAt = Math.max(A.evAt, S.odo + 300); A.safAt = Math.max(A.safAt, S.odo + 250);
