@@ -10,8 +10,6 @@ const upgradeEffect = () => { const e = partsEffect(); e.crr *= wearCrr(); retur
 import { xInit, xStep, xErg, xHud, xMsg, xFinish } from '../ridex.js';
 import { advInit, advTick, advHud, advErg } from '../rideadv.js';
 import { partyOn } from '../party.js';
-import { buzz } from '../haptics.js';
-import { stepW, fracW } from '../wbal.js';
 import { makeReplay, recFrame, replayFrame, replayAfter, playReplay, replayOk } from '../replay.js';
 import { getRoute, clearRouteCache } from '../routes.js';
 import { getWorkout, at as woAt, drawWorkout, total as woTotal } from '../workouts.js';
@@ -91,7 +89,6 @@ export async function render(el) {
       <div class="gradebox"><b class="num" id="hGrade">0,0</b><span>% Steigung</span><div class="gradeicon"><i id="gIcon"></i></div><div class="gradeasc"><b class="num" id="hAsc">0</b><span>Hm</span></div></div>
       <div class="gearbox"><button class="gbtn" id="gUp" aria-label="Hochschalten">+</button><div class="gearval"><b class="num" id="hGear">12</b><span id="hGearSub">Gang</span></div><button class="gbtn" id="gDn" aria-label="Runterschalten">−</button></div>
       <div class="hbox small draftbox" id="draftBox" hidden><b class="num" id="hDraft">0 %</b><span>Windschatten</span></div>
-      <div class="hbox small wbat" id="wbat" hidden title="Akku: deine Kraft über der Schwelle (W′bal)"><i class="wb-c"><u></u></i><b class="num">100 %</b><span>Akku</span></div>
       <div class="hbox small" id="pacerBox" hidden><b class="num" id="hPacer">0 m</b><span id="pacerL">zum Schrittmacher</span></div>
     </div>
     <div class="msgstack" id="msgStack" data-drag="msg">
@@ -292,7 +289,7 @@ async function start(el) {
   }
   if (S.joinRider) $('#startCard', el).innerHTML = `<b>🌐 Mitfahren bei ${esc(S.joinRider.name)}</b><span>Sobald die Verbindung steht, springst du direkt hinter ${esc(S.joinRider.name)}.</span><small class="livest" id="liveSt">Live: wird verbunden …</small>`;
   if (grp) { $('#startCard', el).innerHTML = `<b>👥 ${esc(grp.title)}</b><span>Gruppenfahrt: alle starten jetzt mit denselben Einstellungen${grp.isHost ? ' (du bist Gastgeber und bestimmst das Wetter)' : ''}.${S.wo ? ` Gemeinsames Training: <b>${esc(S.wo.name)}</b>, Ziele nach deiner FTP.` : ''} Tritt in die Pedale!</span>`; }
-  await xInit(S, XH); placeVillage(world); advInit(S, { flash, xpPop, say, cine, swap: swapWorld }); // Akku, Boss-Kampf, Ausscheidungsrennen, Teamzeitfahren (ridex.js)
+  await xInit(S, XH); placeVillage(world); advInit(S, { flash, xpPop, say, cine, swap: swapWorld }); // Boss-Kampf, Ausscheidungsrennen, Teamzeitfahren (ridex.js)
   // Nach einem Neuladen läuft die Anmeldung evtl. noch: kurz darauf warten, dann live beitreten
   const onlineReady = online.ready ? Promise.resolve() : new Promise(r => { const off = bus.on('online', () => { off(); r(); }); setTimeout(() => { off(); r(); }, 20000); });
   if (offline) { S.offline = true; setTimeout(() => S?.alive && flash('📴 Offline-Fahrt: ohne Live-Anzeige und Lobby', 3000), 1500); } // Offline-Fahrt: keine Lobby, kein Live-Kanal, keine Live-Anzeige
@@ -371,8 +368,8 @@ function dressWorld(world, winterly) {
   world.onSet = (kind, txt) => {
     if (kind === 'horn') return sound.horn?.('truck'); if (kind === 'liftoff') return sound.thunder?.(.9);
     if (kind === 'spin') { flash(txt, 4200); return sound.whoosh?.(); }
-    if (kind === 'cheer') return animal('crowd', .45 + txt * 1.1); if (kind === 'flock') return animal('flock', txt); if (kind === 'splash') { buzz(.35, 40); return sound.splash?.(txt); }
-    if (kind === 'honk') return animal('goose', .8); if (kind === 'geese') { flash(txt, 2600); return animal('goose', 1); } if (kind === 'ring') { buzz(.4, 30); flash(txt, 1600); return sound.pass?.(); }
+    if (kind === 'cheer') return animal('crowd', .45 + txt * 1.1); if (kind === 'flock') return animal('flock', txt); if (kind === 'splash') return sound.splash?.(txt);
+    if (kind === 'honk') return animal('goose', .8); if (kind === 'geese') { flash(txt, 2600); return animal('goose', 1); } if (kind === 'ring') { flash(txt, 1600); return sound.pass?.(); }
     if (txt) flash(txt, 2600); if (kind === 'summit') sound.gate?.(); else if (kind === 'avalanche' || kind === 'volcano') sound.thunder?.(); else sound.whoosh?.();
   }; // Easter Eggs am Himmel (Ultra)
 }
@@ -383,7 +380,7 @@ function dressFun(world, foreign = false) {
     if (profile.funMode !== false && !S.wo && !S.group && !world.route.theme?.indoor) world.fun = m.buildFun(world);
     if (profile.photoSpots !== false && !foreign) world.photos = m.buildPhotos(world, (i, n) => setTimeout(() => photoShot(world, i, n), 350));
   }).catch(e => console.warn('Fun-Modus', e));
-  world.onThunder = (near, delay) => setTimeout(() => { if (S?.alive) { sound.thunder(near); if (near > .5) buzz(near, 90); } }, delay * 1000); // Donner nach dem Blitz, je ferner desto später
+  world.onThunder = (near, delay) => setTimeout(() => { if (S?.alive) sound.thunder(near); }, delay * 1000); // Donner nach dem Blitz, je ferner desto später
 }
 // Freie Kamera: auf der 3D-Ansicht ziehen dreht um den Fahrer, Mausrad bzw. zwei Finger zoomen. Nach einigen Sekunden ohne
 // Eingabe gleitet die Kamera zurück (siehe world.freeLook). Im Fotomodus übernimmt dessen eigene Steuerung.
@@ -1458,7 +1455,7 @@ function step(dt, first) {
     if (running && first && S.t > S.nextRideOn) { S.nextRideOn = S.t + 90 + Math.random() * 240; const near = S.field.filter(n => Math.abs(gapOf(R, n.d, S.dist)) < 80); if (near.length) gotRideOn(near[Math.floor(Math.random() * near.length)].name); }
   } else S.draft = 0;
   if (S.pacer?.buddy) S.draft = Math.max(S.draft, buddyDraft(S.buddyGap ?? 99)); // Windschatten hinter dem Buddy
-  if (!running) { S.v *= Math.pow(.25, dt); if (S.wb) stepW(S.wb, 0, dt); return; }
+  if (!running) { S.v *= Math.pow(.25, dt); return; }
   // Bewegung
   // Wechselnder Belag: Rollwiderstand anpassen und Bescheid geben
   if (S.route.mixed) { const k = S.route.surfaceAt(S.dist); if (k !== S.surfK) { const first = S.surfK == null; S.surfK = k; physEnv.crr = crrOf(k); if (!first) flash({ asphalt: '🛣️ Asphalt – rollt leicht', gravel: '🪨 Schotter – rollt schwerer', dirt: '🟤 Feldweg', trail: '🌲 Pfad – schmal und holprig', sand: '🏖️ Sand' }[k] || k, 2200); } }
@@ -1644,7 +1641,6 @@ function hud() {
     const tss = S.np.n ? Math.round(S.t * (np / ftp) ** 2 / 36) : 0, tot = S.wo ? woTotal(S.wo) : 0;
     const gg = S.ghost ? S.ghostGap : null;
     const vals = {
-      wbal: S.wb ? Math.round(fracW(S.wb) * 100) + ' %' : '–',
       p3: [Math.round(p3) + ' W', zoneColor(p3 / ftp)], wkg: [f(p3 / profile.kg)], hr: [hrv ?? '–'], cad: [live.cadence != null ? Math.round(live.cadence) : '–'],
       spd: [f(S.v * 3.6) + ' km/h'], dist: [f(S.odo / 1000, 2) + ' km'], time: [fmtT(S.t)], asc: [Math.round(S.asc) + ' m'], avg: [Math.round(avg) + ' W'], np: [Math.round(np) + ' W'],
       kj: [Math.round(S.kj)], kcal: [Math.round(S.kj / .24 / 4.184)], grade: [f(g) + ' %'], target: [tgt != null && S.wo ? Math.round(tgt) + ' W' : '–', tgt ? zoneColor(tgt / ftp) : ''],

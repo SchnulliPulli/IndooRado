@@ -45,7 +45,7 @@ const T = [
     <li><b>🤝 Zusammen</b> (Online): gemeinsame Weltreise und <b>Staffel über Tage</b>. Wer seine Etappe geschafft hat, übergibt den Stab automatisch, der Nächste bekommt eine Meldung.</li>
     <li><b>📰 Neuigkeiten</b> (Online): Fahrten, Rekorde und Abzeichen von Freunden mit Applaus und Kommentar. Du teilst nur, was du dort einschaltest.</li>
     <li><b>🗺️ Gebiete</b> (Online › Events &amp; Teams): Teams erobern jede Woche Felder, indem sie die Strecke dazu fahren.</li>
-    <li><b>🔋 Akku</b> in der Fahrt: wie viel Kraft du über deiner Schwelle noch hast. <b>🫀 Ausdauer-Check</b> in der Auswertung: ob dein Puls bei gleicher Leistung wegdriftet.</li>
+    <li><b>🫀 Ausdauer-Check</b> in der Auswertung: ob dein Puls bei gleicher Leistung wegdriftet.</li>
     <li><b>🧰 Pflege</b> (Fortschritt &amp; Saison): Kette, Reifen und Bremsen nutzen sich ab. Auf Wunsch mit Erinnerungen für dein echtes Rad.</li>
     <li><b>🎯 Jahresziel</b> auf der Startseite und <b>📖 Jahresrückblick</b> unter Fortschritt, als Bilder zum Teilen.</li>
     <li><b>🐾 Begleittier</b> (Einstellungen › Avatar) wächst mit euren Kilometern. Jahreszeiten, Anstrengung, Reifenspuren und Zeitlupe stellst du unter Fahrt &amp; Ton ein.</li></ul>`],

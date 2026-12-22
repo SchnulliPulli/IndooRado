@@ -10,7 +10,7 @@ export const WIDGETS = [
 ];
 // Zusätzliche Widgets: einzelne Werte oder Verlaufskurven
 export const METRICS = {
-  p3: 'Leistung 3 s', wbal: 'Akku (W′bal)', wkg: 'W/kg', hr: 'Puls', cad: 'Trittfrequenz', spd: 'Tempo', dist: 'Distanz', time: 'Fahrzeit', asc: 'Höhenmeter',
+  p3: 'Leistung 3 s', wkg: 'W/kg', hr: 'Puls', cad: 'Trittfrequenz', spd: 'Tempo', dist: 'Distanz', time: 'Fahrzeit', asc: 'Höhenmeter',
   avg: 'Ø Leistung', np: 'Normalisierte Leistung', kj: 'Arbeit (kJ)', kcal: 'Kalorien', grade: 'Steigung', target: 'Zielleistung',
   left: 'Intervall-Rest', woLeft: 'Workout-Rest', xp: 'XP der Fahrt', clock: 'Uhrzeit', tss: 'TSS bisher', ghost: 'Abstand zum Geist', hrz: 'Pulszone', pz: 'Leistungszone',
   lap: 'Rundenzeit', place: 'Platz im Feld', xspeed: 'Tempo (Sensor)', xtemp: 'Temperatur (Sensor)', xhrv: 'HRV (Herzratenvariabilität)', xbal: 'Pedal-Balance', xcore: 'Körperkerntemperatur', xroom: 'Raumklima', xcustom: 'Eigener Sensorwert',
@@ -65,7 +65,7 @@ export function applyTheme(root) {
 // Zusätzliche Widgets im DOM anlegen
 function ensureExtras(root) {
   const L = lay(), have = new Set();
-  for (const x of L.extras) {
+  for (const x of L.extras) { if (x.type !== 'graph' && !METRICS[x.metric]) continue; // entfallene Anzeigen (z. B. Akku) aus gespeicherten Layouts
     have.add('x' + x.id);
     if (root.querySelector(`[data-drag="x${x.id}"]`)) continue;
     const d = document.createElement('div');

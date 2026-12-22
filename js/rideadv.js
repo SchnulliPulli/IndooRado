@@ -1,11 +1,10 @@
-// Abenteuer während der Fahrt: Flow-Leiste, Actionszenen, Portale und Etappenwahl, Zufallsereignisse, Foto-Safari, Vibration.
+// Abenteuer während der Fahrt: Flow-Leiste, Actionszenen, Portale und Etappenwahl, Zufallsereignisse, Foto-Safari.
 // ride.js ruft advInit (Start), advTick (je Rechenschritt), advErg (Zielwatt bei ERG) und advHud (Anzeige) auf.
 // Alles ist Zugabe: Strecke, Physik, Zeit und Wertung bleiben unverändert, nur XP kommen dazu.
 import { $, clamp } from './util.js';
 import { tr } from './i18n.js';
 import { profile, progress, saveProgress } from './state.js';
 import { sound, music } from './sound.js';
-import * as BZ from './haptics.js';
 
 const xp = (S, n) => { S.bonusXp = (S.bonusXp || 0) + n; };
 const pAvg = (S, n = 8) => { const a = S.p3.slice(-n); return a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0; };
@@ -34,7 +33,6 @@ export function advTick(S, pw, cad, dt, first) {
   const A = S.adv; if (!A || !S.world || S.swapping) return;
   A.ema += (pw - A.ema) * Math.min(1, dt / (A.ema ? 240 : 1)); // Durchschnitt der letzten Minuten
   flowTick(S, pw, cad, dt);
-  if (first && S.v > 1) BZ.road(S.route.mixed ? S.route.surfaceAt(S.dist) : S.route.surface, S.v);
   if (S.finished || S.world.photo) return;
   const free = freeRide(S) && !profile.kidSafe;
   if (A.port || (free && A.okPortal)) portalTick(S);
@@ -57,7 +55,7 @@ function flowTick(S, pw, cad, dt) {
 }
 function flowSet(S, on) {
   const F = S.adv.flow, H = S.adv.H; F.on = on; music.flow = on;
-  if (on) { F.n++; S.flows = (S.flows || 0) + 1; sound.flowUp?.(); BZ.buzz(.5, 40, [30, 40, 30, 40, 60]); if (F.n <= 5) { xp(S, 15); H.xpPop('+15 XP Flow'); } H.flash('🌊 Flow! Du trittst wie ein Uhrwerk', 2600); }
+  if (on) { F.n++; S.flows = (S.flows || 0) + 1; sound.flowUp?.(); if (F.n <= 5) { xp(S, 15); H.xpPop('+15 XP Flow'); } H.flash('🌊 Flow! Du trittst wie ein Uhrwerk', 2600); }
 }
 
 /* ---------- Actionszenen ---------- */
@@ -69,7 +67,7 @@ async function sceneStart(S, force) {
     const catchIt = force === 'hare' || (!force && (A.scN || 0) % 3 === 2), [kind, ic, name] = catchIt ? ['hare', '🐇', 'Goldhase'] : force?.length === 3 ? force : M.sceneFor(W.route.themeKey, W.winterly); A.scN = (A.scN || 0) + 1;
     const base = clamp(A.ema || ftp * .7, ftp * .55, ftp * .92), target = Math.round(base * 1.07 / 5) * 5;
     W.chase?.dispose(); const C = W.chase = M.makeChaser(W, kind); A.scene = { kind, ic, name, target, t: 0, dur: catchIt ? 75 : 50, gap: catchIt ? -32 : 34, hare: catchIt, W, warnT: 0 }; C.gap = A.scene.gap; C.show(true);
-    A.H.flash(catchIt ? `🐇 ${N('Fang den Goldhasen!')} ${target} W` : `${ic} ${N(name)}: ${N('Weg hier!')} ${target} W`, 3200); A.H.cine(2.4, catchIt ? 0 : 6); if (kind === 'dino') sound.roar?.(1, Math.PI); else if (kind === 'avalanche' || kind === 'rock') sound.thunder?.(.8); else sound.warn?.(); BZ.buzz(.9, 120);
+    A.H.flash(catchIt ? `🐇 ${N('Fang den Goldhasen!')} ${target} W` : `${ic} ${N(name)}: ${N('Weg hier!')} ${target} W`, 3200); A.H.cine(2.4, catchIt ? 0 : 6); if (kind === 'dino') sound.roar?.(1, Math.PI); else if (kind === 'avalanche' || kind === 'rock') sound.thunder?.(.8); else sound.warn?.();
     const b = $('#chaseBar', S.el); if (b) { b.hidden = false; $('.cb-ic', b).textContent = ic; }
   } finally { A.starting = false; }
 }
@@ -81,16 +79,16 @@ function sceneTick(S, dt) {
     if (C.hare) { C.gap = Math.max(-60, C.gap); if (C.gap > -2.5) finish(S, true); else if (C.t > C.dur) finish(S, false); }
     else { C.gap = Math.min(60, C.gap); if (C.gap <= 0) finish(S, false); else if (C.t > C.dur) finish(S, true);
       const th = [22, 10].find(x => C.gap < x && !(C.looked ||= {})[x]); if (th) { C.looked[th] = true; A.H.cine(1.7, 6); }
-      if (C.gap < 14) { W.shake = Math.max(W.shake || 0, .35 * (1 - C.gap / 14)); if (C.t - C.warnT > 3) { C.warnT = C.t; BZ.buzz(.6, 60); C.kind === 'dino' ? sound.roar?.(.9, Math.PI) : sound.warn?.(); } } }
+      if (C.gap < 14) { W.shake = Math.max(W.shake || 0, .35 * (1 - C.gap / 14)); if (C.t - C.warnT > 3) { C.warnT = C.t; C.kind === 'dino' ? sound.roar?.(.9, Math.PI) : sound.warn?.(); } } }
   } else { C.gap += C.v * dt; if (performance.now() > C.end) return sceneOff(S); }
   ch.gap = C.gap;
   if (b && !C.end) { const k = C.hare ? clamp(1 + C.gap / 45, 0, 1) : clamp(C.gap / 45, 0, 1); $('.cb-fill', b).style.width = (k * 100).toFixed(1) + '%'; $('.cb-m', b).textContent = `${C.target} W · ${Math.max(0, Math.ceil(C.dur - C.t))} s`; b.classList.toggle('close', !C.hare && C.gap < 12); }
 }
 function finish(S, won) {
   const A = S.adv, C = A.scene, H = A.H; C.end = performance.now() + 2600; const b = $('#chaseBar', S.el); if (b) b.hidden = true;
-  if (won) { const n = C.hare ? 30 : 25; xp(S, n); S.actWon = (S.actWon || 0) + 1; progress.actWins = (progress.actWins || 0) + 1; saveProgress(); H.xpPop(`+${n} XP`); sound.fanfare?.(); BZ.buzz(.6, 60, [60, 50, 60, 50, 140]);
+  if (won) { const n = C.hare ? 30 : 25; xp(S, n); S.actWon = (S.actWon || 0) + 1; progress.actWins = (progress.actWins || 0) + 1; saveProgress(); H.xpPop(`+${n} XP`); sound.fanfare?.();
     H.flash(C.hare ? `🐇 Goldhase gefangen! +${n} XP` : `🏃 ${N('Entkommen!')} ${C.ic} ${N(C.name)} · +${n} XP`, 3000); C.v = C.hare ? 0 : -9; if (C.hare) { S.world.chase.show(false); S.world.highlight?.('summit', { dist: S.dist }); } else { C.v = 14; H.cine(2.2, 6); } }
-  else { H.flash(C.hare ? '🐇 Der Goldhase ist weg. Nächstes Mal!' : `${C.ic} ${N(C.name)}: ${N('Überrollt! Weiterfahren, nichts passiert.')}`, 2800); C.v = C.hare ? -16 : -14; if (!C.hare) { S.world.shake = Math.max(S.world.shake || 0, 1.3); sound.thunder?.(1); BZ.buzz(1, 300); } }
+  else { H.flash(C.hare ? '🐇 Der Goldhase ist weg. Nächstes Mal!' : `${C.ic} ${N(C.name)}: ${N('Überrollt! Weiterfahren, nichts passiert.')}`, 2800); C.v = C.hare ? -16 : -14; if (!C.hare) { S.world.shake = Math.max(S.world.shake || 0, 1.3); sound.thunder?.(1); } }
 }
 function sceneOff(S) { const A = S.adv; A.scene?.W?.chase?.show(false); A.scene = null; A.actAt = Math.max(A.actAt, S.odo + 2500); const b = $('#chaseBar', S.el); if (b && !S.chase) b.hidden = true; }
 
@@ -115,7 +113,7 @@ async function portalTick(S) {
   portBar(S);
   if (P.rem <= 0) {
     const key = P.back ? null : P.keys[P.sel], w = key && P.W[key]; if (P.latWas != null) { S.latT = P.latWas; S.lat = Math.max(.3, P.latWas); }
-    A.scene && sceneOff(S); safOff(S); A.ev = null; sound.portal?.(); BZ.buzz(1, 400, [40, 30, 80, 30, 160]); portOff(S); const ok = await A.H.swap(key); if (!S.alive) return;
+    A.scene && sceneOff(S); safOff(S); A.ev = null; sound.portal?.(); portOff(S); const ok = await A.H.swap(key); if (!S.alive) return;
     if (key && ok) { A.seen.push(key); if (A.seen.length > 12) A.seen = [R.themeKey, key]; xp(S, 20); S.portals = (S.portals || 0) + 1; A.H.xpPop('+20 XP Portal'); A.H.flash(`${w[0]} ${N('Willkommen:')} ${N(w[1])}`, 3000); (progress.worlds ||= {})[key] = (progress.worlds[key] || 0) + 1; saveProgress(); A.backAt = A.portRoute ? null : S.odo + 1500; }
     if (A.portRoute) A.leg++; else if (!key) { A.backAt = null; A.portAt = S.odo + rnd(7000, 10000); }
     A.evAt = Math.max(A.evAt, S.odo + 300); A.safAt = Math.max(A.safAt, S.odo + 250);
@@ -143,7 +141,7 @@ async function safariTick(S) {
 function safOff(S) { const A = S.adv; if (A.saf) { A.saf.W.safari?.dispose(); A.saf.W.safari = null; A.saf = null; A.safAt = S.odo + rnd(1400, 2600); } const b = $('#safBtn', S.el); if (b) b.hidden = true; }
 async function snap(S, auto) {
   const A = S.adv, X = A.saf; if (!X || X.done || (!auto && X.rem > 100)) return; X.done = true; const b = $('#safBtn', S.el); if (b) b.hidden = true;
-  const stars = auto ? 1 : X.rem < 32 ? 3 : X.rem < 60 ? 2 : 1, img = X.M.photo(S.world, X.an, stars); sound.shutter?.(); BZ.buzz(.4, 30);
+  const stars = auto ? 1 : X.rem < 32 ? 3 : X.rem < 60 ? 2 : 1, img = X.M.photo(S.world, X.an, stars); sound.shutter?.();
   const r = await X.M.keep(X.sp, img, stars, S.route.name).catch(() => null); if (!r || !S.alive) return; const n = r.isNew ? 30 : r.better ? 15 : 5; xp(S, n); A.H.xpPop(`+${n} XP Safari`);
   A.H.flash(`${X.sp[1]} ${N(X.sp[2])} ${'⭐'.repeat(stars)}${r.isNew ? ' · ' + N('neu im Album!') : ''} (${r.have}/${r.all})`, 3200);
 }

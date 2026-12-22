@@ -95,7 +95,6 @@ export async function render(el, params = []) {
       </div>
       <label class="switch"><input type="checkbox" id="rsFit" ${profile.hudLayout?.large?.fit || profile.hudLayout?.small?.fit ? 'checked' : ''}><span></span> <div class="swt">Anzeigen an Fenstergröße anpassen<small class="muted">Werte, Workout und Fahrerliste wachsen und schrumpfen mit dem Fenster, z. B. am großen Fernseher</small></div></label>
       <div class="row"><button class="btn sm ghost danger" id="rsReset">Anordnung zurücksetzen</button></div>
-      ${SW('p', 'wbal', '🔋 Akku-Anzeige', 'Zeigt live, wie viel Kraft du über deiner Schwelle noch hast. Über der FTP leert sich der Akku, darunter lädt er wieder. Berechnet aus deinen Bestwerten')}
       ${SW('p', 'hudSub', 'Zweite Datenzeile', 'Ø Leistung, NP, kJ, kcal und XP unter den Hauptwerten (sonst nur in der Auswertung)', false)}
       ${SW('p', 'hudClock', 'Uhrzeit anzeigen', 'Kleines Uhr-Widget über Steigung und Höhenmetern')}
       ${SW('p', 'xpPops', 'XP-Einblendungen', 'Kurze „+XP“-Hinweise, z. B. beim Überholen')}
@@ -121,8 +120,6 @@ export async function render(el, params = []) {
       ${SW('p', 'events', 'Zufallsereignisse', 'Jede Fahrt etwas anderes am Straßenrand, von der Hochzeit bis zur UFO-Landung')}
       ${SW('p', 'safari', 'Foto-Safari', 'Seltene Tiere tauchen neben der Straße auf. Tippe auf die Kamera (Taste F), je näher, desto mehr Sterne. Das Sammelalbum steht unter Fortschritt')}
       ${SW('p', 'village', 'Mein Dorf', 'Kurz nach dem Start steht dein eigenes Dorf an der Strecke und wächst mit deinen Kilometern vom Lagerfeuer bis zum Schloss')}
-      ${SW('p', 'haptics', 'Vibration', 'Treffer, Portale und Szenen spürst du am Handy (nur Android) und am Gamepad. iPhones erlauben das im Browser nicht')}
-      ${SW('p', 'hapticRoad', 'Belag spüren', 'Kopfsteinpflaster, Trail und Schotter rütteln passend zum Tempo')}
     </div>
     <div class="card form"><h2>Kamera</h2>
       ${SEL('p', 'camView', 'Standardansicht', [[0, 'Verfolger'], [1, 'Weit'], [2, 'Seite'], [3, 'Vogel'], [4, 'Fahrer (Ich-Perspektive)'], [6, 'Rückblick (nach hinten aufs Feld)']], 0)}

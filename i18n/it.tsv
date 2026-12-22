@@ -3968,7 +3968,6 @@ Wer ist zuerst im Ziel?	Chi arriva primo al traguardo?
 Allein gegen die Uhr, ohne Windschatten.	Da solo contro il tempo, senza scia.
 Ausscheidungsrennen und Teamzeitfahren laufen ohne Workout. Mit echten Mitfahrern startest du sie als Gruppenfahrt in der	Corsa a eliminazione e cronosquadre si fanno senza allenamento. Con ciclisti reali le avvii come uscita di gruppo nella
 § ist gewachsen: §	§ è cresciuto: §
-Akku fast leer: Wenn du unter der Schwelle fährst, lädt er wieder auf	Batteria quasi scarica: pedalando sotto soglia si ricarica
 Drache Glutschwinge	Drago Alabrace
 Riese Granitfaust	Gigante Pugno di Granito
 Krake Tintenarm	Kraken Braccio d'Inchiostro
@@ -4101,8 +4100,6 @@ Du bist dran! § übergibt dir den Stab	Tocca a te! § ti passa il testimone
 Staffel und gemeinsame Reisen	Staffette e viaggi insieme
 wenn du den Staffelstab bekommst oder eingeladen wirst (nur angemeldet)	quando ricevi il testimone o un invito (solo con accesso)
 Akku	Batteria
-Akku (W′bal)	Batteria (W′bal)
-Akku: deine Kraft über der Schwelle (W′bal)	Batteria: la tua forza sopra soglia (W′bal)
 Keins	Nessuno
 Begleittier	Animale compagno
 Läuft oder fliegt in jeder Fahrt neben dir her und wächst mit euren gemeinsamen Kilometern. Jedes Tier behält seinen Stand.	Corre o vola accanto a te in ogni uscita e cresce con i chilometri fatti insieme. Ogni animale conserva i suoi progressi.
@@ -4110,8 +4107,6 @@ Weltreise, Bosse, Begleittier und mehr	Giro del mondo, boss, animale compagno e 
 Fahr mit Pulsgurt mindestens # Minuten gleichmäßig. Dann siehst du hier, ob dein Puls bei gleicher Leistung stabil bleibt.	Pedala costante per almeno # minuti con la fascia cardio. Qui vedrai se il battito resta stabile a parità di potenza.
 Puls-Drift bei gleichmäßigen Fahrten, im Schnitt § %. Unter # % ist sehr stabil, über # % war die Fahrt für deine Grundlage noch lang oder hart.	Deriva cardiaca nelle uscite costanti, in media § %. Sotto il # % è molto stabile; oltre il # % l'uscita era ancora lunga o dura per la tua base.
 Ziel erreicht! # km in §	Traguardo raggiunto! # km in §
-Akku-Anzeige	Indicatore batteria
-Zeigt live, wie viel Kraft du über deiner Schwelle noch hast. Über der FTP leert sich der Akku, darunter lädt er wieder. Berechnet aus deinen Bestwerten	Mostra in diretta quanta forza ti resta sopra soglia. Sopra la FTP la batteria si scarica, sotto si ricarica. Calcolato dai tuoi record
 Jahreszeit der Landschaft	Stagione del paesaggio
 Automatisch nach dem Datum	Automatica in base alla data
 Frühling mit Blüten	Primavera in fiore
@@ -4147,7 +4142,6 @@ in drei Stufen,	in tre livelli,
 . Wer seine Etappe geschafft hat, übergibt den Stab automatisch, der Nächste bekommt eine Meldung.	. Chi completa la tappa passa il testimone automaticamente; la persona successiva riceve un avviso.
 (Online): Fahrten, Rekorde und Abzeichen von Freunden mit Applaus und Kommentar. Du teilst nur, was du dort einschaltest.	(Online): uscite, record e distintivi degli amici, con applausi e commenti. Condividi solo ciò che attivi lì.
 (Online › Events & Teams): Teams erobern jede Woche Felder, indem sie die Strecke dazu fahren.	(Online › Eventi e squadre): ogni settimana le squadre conquistano caselle pedalando il percorso relativo.
-in der Fahrt: wie viel Kraft du über deiner Schwelle noch hast.	durante l'uscita: quanta forza ti resta sopra soglia.
 in der Auswertung: ob dein Puls bei gleicher Leistung wegdriftet.	nell'analisi: se il battito deriva a parità di potenza.
 (Fortschritt & Saison): Kette, Reifen und Bremsen nutzen sich ab. Auf Wunsch mit Erinnerungen für dein echtes Rad.	(Progressi e stagione): catena, gomme e freni si consumano. Se vuoi, con promemoria per la tua bici vera.
 auf der Startseite und	nella pagina iniziale e
@@ -4280,9 +4274,6 @@ Foto-Safari	Safari fotografico
 Seltene Tiere tauchen neben der Straße auf. Tippe auf die Kamera (Taste F), je näher, desto mehr Sterne. Das Sammelalbum steht unter Fortschritt	Animali rari compaiono accanto alla strada. Tocca la fotocamera (tasto F): più sei vicino, più stelle ottieni. L’album è in Progressi
 Mein Dorf	Il mio villaggio
 Kurz nach dem Start steht dein eigenes Dorf an der Strecke und wächst mit deinen Kilometern vom Lagerfeuer bis zum Schloss	Poco dopo la partenza c’è il tuo villaggio lungo il percorso, che cresce con i tuoi chilometri dal falò al castello
-Treffer, Portale und Szenen spürst du am Handy (nur Android) und am Gamepad. iPhones erlauben das im Browser nicht	Senti urti, portali e scene sul telefono (solo Android) e sul gamepad. Gli iPhone non lo consentono nel browser
-Belag spüren	Senti il fondo
-Kopfsteinpflaster, Trail und Schotter rütteln passend zum Tempo	Pavé, sentieri e ghiaia vibrano in base alla velocità
 Spielzeugwelt: Küche – Kinderzimmer – Garten	Mondo dei giocattoli: cucina – cameretta – giardino
 # km auf einer Holzbahn, winzig klein: zwischen Kaffeetassen und Milchkartons durch die Küche, vorbei an Bauklötzen, Teddy und Eisenbahn im Kinderzimmer und unter Riesenblumen durch den Garten.	# km su una pista di legno, in miniatura: tra tazze di caffè e cartoni di latte in cucina, accanto a mattoncini, orsetto e trenino nella cameretta e sotto fiori giganti in giardino.
 Kochbuchstapel	Pila di ricettari

@@ -3961,7 +3961,6 @@ Wer ist zuerst im Ziel?	Qui sera le premier à l'arrivée ?
 Allein gegen die Uhr, ohne Windschatten.	Seul contre la montre, sans aspiration.
 Ausscheidungsrennen und Teamzeitfahren laufen ohne Workout. Mit echten Mitfahrern startest du sie als Gruppenfahrt in der	La course à élimination et le contre-la-montre par équipes se font sans séance. Avec de vrais cyclistes, lance-les comme sortie de groupe dans la
 § ist gewachsen: §	§ a grandi : §
-Akku fast leer: Wenn du unter der Schwelle fährst, lädt er wieder auf	Batterie presque vide : roule sous le seuil et elle se recharge
 Drache Glutschwinge	Dragon Aile-de-braise
 Riese Granitfaust	Géant Poing-de-granit
 Krake Tintenarm	Kraken Bras-d'encre
@@ -4094,8 +4093,6 @@ Du bist dran! § übergibt dir den Stab	À toi ! § te passe le témoin
 Staffel und gemeinsame Reisen	Relais et voyages à plusieurs
 wenn du den Staffelstab bekommst oder eingeladen wirst (nur angemeldet)	quand tu reçois le témoin ou une invitation (connecté uniquement)
 Akku	Batterie
-Akku (W′bal)	Batterie (W′bal)
-Akku: deine Kraft über der Schwelle (W′bal)	Batterie : ta force au-dessus du seuil (W′bal)
 Keins	Aucun
 Begleittier	Animal de compagnie
 Läuft oder fliegt in jeder Fahrt neben dir her und wächst mit euren gemeinsamen Kilometern. Jedes Tier behält seinen Stand.	Court ou vole à tes côtés à chaque sortie et grandit avec vos kilomètres communs. Chaque animal garde sa progression.
@@ -4103,8 +4100,6 @@ Weltreise, Bosse, Begleittier und mehr	Tour du monde, boss, animal de compagnie 
 Fahr mit Pulsgurt mindestens # Minuten gleichmäßig. Dann siehst du hier, ob dein Puls bei gleicher Leistung stabil bleibt.	Roule régulièrement au moins # minutes avec une ceinture cardiaque. Tu verras ici si ton pouls reste stable à puissance égale.
 Puls-Drift bei gleichmäßigen Fahrten, im Schnitt § %. Unter # % ist sehr stabil, über # % war die Fahrt für deine Grundlage noch lang oder hart.	Dérive cardiaque sur les sorties régulières, § % en moyenne. Moins de # % est très stable ; plus de # %, la sortie était encore longue ou dure pour ta base.
 Ziel erreicht! # km in §	Arrivée ! # km en §
-Akku-Anzeige	Affichage de la batterie
-Zeigt live, wie viel Kraft du über deiner Schwelle noch hast. Über der FTP leert sich der Akku, darunter lädt er wieder. Berechnet aus deinen Bestwerten	Montre en direct la force qu'il te reste au-dessus du seuil. Au-dessus de la FTP la batterie se vide, en dessous elle se recharge. Calculé à partir de tes records
 Jahreszeit der Landschaft	Saison du paysage
 Automatisch nach dem Datum	Automatique selon la date
 Frühling mit Blüten	Printemps en fleurs
@@ -4140,7 +4135,6 @@ in drei Stufen,	en trois niveaux,
 . Wer seine Etappe geschafft hat, übergibt den Stab automatisch, der Nächste bekommt eine Meldung.	. Quand une étape est terminée, le témoin passe automatiquement et la personne suivante reçoit une notification.
 (Online): Fahrten, Rekorde und Abzeichen von Freunden mit Applaus und Kommentar. Du teilst nur, was du dort einschaltest.	(En ligne) : sorties, records et badges de tes amis, avec applaudissements et commentaires. Tu ne partages que ce que tu y actives.
 (Online › Events & Teams): Teams erobern jede Woche Felder, indem sie die Strecke dazu fahren.	(En ligne › Événements et équipes) : les équipes conquièrent des cases chaque semaine en roulant le parcours correspondant.
-in der Fahrt: wie viel Kraft du über deiner Schwelle noch hast.	pendant la sortie : la force qu'il te reste au-dessus du seuil.
 in der Auswertung: ob dein Puls bei gleicher Leistung wegdriftet.	dans l'analyse : si ton pouls dérive à puissance égale.
 (Fortschritt & Saison): Kette, Reifen und Bremsen nutzen sich ab. Auf Wunsch mit Erinnerungen für dein echtes Rad.	(Progression et saison) : la chaîne, les pneus et les freins s'usent. Avec des rappels pour ton vrai vélo si tu veux.
 auf der Startseite und	sur la page d'accueil et
@@ -4273,9 +4267,6 @@ Foto-Safari	Safari photo
 Seltene Tiere tauchen neben der Straße auf. Tippe auf die Kamera (Taste F), je näher, desto mehr Sterne. Das Sammelalbum steht unter Fortschritt	Des animaux rares apparaissent au bord de la route. Touche l’appareil photo (touche F) : plus tu es près, plus tu gagnes d’étoiles. L’album se trouve sous Progrès
 Mein Dorf	Mon village
 Kurz nach dem Start steht dein eigenes Dorf an der Strecke und wächst mit deinen Kilometern vom Lagerfeuer bis zum Schloss	Peu après le départ, ton propre village borde le parcours et grandit avec tes kilomètres, du feu de camp au château
-Treffer, Portale und Szenen spürst du am Handy (nur Android) und am Gamepad. iPhones erlauben das im Browser nicht	Tu ressens les chocs, portails et scènes sur ton téléphone (Android uniquement) et ta manette. Les iPhone ne le permettent pas dans le navigateur
-Belag spüren	Sentir le revêtement
-Kopfsteinpflaster, Trail und Schotter rütteln passend zum Tempo	Pavés, sentiers et gravier vibrent selon ta vitesse
 Spielzeugwelt: Küche – Kinderzimmer – Garten	Monde des jouets : cuisine – chambre – jardin
 # km auf einer Holzbahn, winzig klein: zwischen Kaffeetassen und Milchkartons durch die Küche, vorbei an Bauklötzen, Teddy und Eisenbahn im Kinderzimmer und unter Riesenblumen durch den Garten.	# km sur une piste en bois, en version minuscule : entre tasses à café et briques de lait dans la cuisine, devant les cubes, l’ours et le petit train dans la chambre, puis sous des fleurs géantes dans le jardin.
 Kochbuchstapel	Pile de livres de cuisine

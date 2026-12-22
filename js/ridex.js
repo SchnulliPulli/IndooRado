@@ -1,8 +1,7 @@
-// Fahr-Erweiterungen: Akku-Anzeige (W′bal), Boss-Kampf, Ausscheidungsrennen, Teamzeitfahren.
+// Fahr-Erweiterungen: Boss-Kampf, Ausscheidungsrennen, Teamzeitfahren.
 // ride.js ruft nur xInit (Start), xStep (je Rechenschritt), xErg (Zielwatt bei ERG) und xHud (Anzeige) auf.
 import { $, esc, clamp, fmtT, fmtKm, dialog } from './util.js';
 import { profile, progress, saveProgress } from './state.js';
-import { makeW, stepW, fracW, colW, estimateW, W_DEF } from './wbal.js';
 import { makeField, gapOf } from './npc.js';
 import { integrate } from './physics.js';
 import { raceSetup } from './rideplus.js';
@@ -15,8 +14,6 @@ let H = null; // Helfer aus ride.js: flash, xpPop, cine, shot, say
 /* ---------- Start ---------- */
 export async function xInit(S, helpers) {
   H = helpers; const el = S.el, card = $('#startCard', el);
-  S.wb = makeW(profile.ftp, profile.wprime > 0 ? profile.wprime * 1000 : W_DEF);
-  if (!(profile.wprime > 0)) import('./db.js').then(async ({ db }) => { const { bestCurve } = await import('./analysis.js'), B = S.wb; if (!B) return; const c = estimateW(bestCurve((await db.all('rides')).filter(r => !r.est && !r.demoDevices), 90), profile.ftp); B.w = B.w / B.cap * c; B.min = Math.min(B.min, B.w); B.cap = c; }).catch(() => { });
   const boss = take('bossNext'), elim = take('elimNext'), ttt = take('tttNext'), gm = S.group?.settings?.mode;
   if (boss && !S.group && !S.videoOn) await bossSetup(S, card, boss);
   else if ((elim && !S.wo && !S.group) || gm === 'elim') elimSetup(S, card);
@@ -31,7 +28,6 @@ const hideBar = S => { const b = bar(S); if (b) b.hidden = true; };
 
 /* ---------- je Rechenschritt ---------- */
 export function xStep(S, pw, dt, running) {
-  if (S.wb && running) stepW(S.wb, pw, dt);
   if (!running) return;
   if (S.boss) bossTick(S, dt); if (S.elim) elimTick(S, dt); if (S.ttt) tttTick(S, dt);
 }
@@ -39,11 +35,6 @@ export function xStep(S, pw, dt, running) {
 export const xErg = S => S.boss && !S.boss.done && !S.wo && S.boss.phase !== 'intro' ? Math.round(S.boss.rel * profile.ftp) : null;
 export function xHud(S) {
   const pet = S.world?.pet; if (pet?.setKm?.((progress.petKm?.[pet.kind] || 0) + S.odo / 1000)) import('./worldpet.js').then(M => { H?.flash(`${M.PETS[pet.kind][0]} ${profile.pet?.name || M.PET_NAMES[pet.kind]} ist gewachsen: ${M.PET_STAGE[pet.stage]}`, 3600); sound.fanfare(); });
-  const B = S.wb, e = $('#wbat', S.el); if (!e) return;
-  e.hidden = !B || profile.wbal === false || !!profile.kid; if (e.hidden) return;
-  const f = fracW(B); e.style.setProperty('--w', (f * 100).toFixed(0) + '%'); e.style.setProperty('--wc', colW(f)); const t = Math.round(f * 100) + ' %', n = $('b', e); if (n.textContent !== t) n.textContent = t;
-  e.classList.toggle('low', f < .2);
-  if (f < .2 && !S.wLow) { S.wLow = true; H?.flash('🪫 Akku fast leer: Wenn du unter der Schwelle fährst, lädt er wieder auf', 2600); } else if (f > .5) S.wLow = false;
 }
 
 /* ---------- Boss-Kampf ---------- */

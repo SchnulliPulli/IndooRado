@@ -6079,7 +6079,6 @@ Wer ist zuerst im Ziel?	Who reaches the finish first?
 Allein gegen die Uhr, ohne Windschatten.	Alone against the clock, no slipstream.
 Ausscheidungsrennen und Teamzeitfahren laufen ohne Workout. Mit echten Mitfahrern startest du sie als Gruppenfahrt in der	Elimination race and team time trial run without a workout. With real riders you start them as a group ride in the
 § ist gewachsen: §	§ has grown: §
-Akku fast leer: Wenn du unter der Schwelle fährst, lädt er wieder auf	Battery almost empty: ride below threshold and it recharges
 Drache Glutschwinge	Emberwing the Dragon
 Riese Granitfaust	Granite Fist the Giant
 Krake Tintenarm	Ink Arm the Kraken
@@ -6211,8 +6210,6 @@ Du bist dran! § übergibt dir den Stab	Your turn! § hands you the baton
 Staffel und gemeinsame Reisen	Relay and shared trips
 wenn du den Staffelstab bekommst oder eingeladen wirst (nur angemeldet)	when you get the baton or are invited (signed in only)
 Akku	Battery
-Akku (W′bal)	Battery (W′bal)
-Akku: deine Kraft über der Schwelle (W′bal)	Battery: your power above threshold (W′bal)
 Keins	None
 Begleittier	Companion animal
 Läuft oder fliegt in jeder Fahrt neben dir her und wächst mit euren gemeinsamen Kilometern. Jedes Tier behält seinen Stand.	Runs or flies beside you on every ride and grows with the kilometres you share. Every animal keeps its progress.
@@ -6220,8 +6217,6 @@ Weltreise, Bosse, Begleittier und mehr	World tour, bosses, companion and more
 Fahr mit Pulsgurt mindestens # Minuten gleichmäßig. Dann siehst du hier, ob dein Puls bei gleicher Leistung stabil bleibt.	Ride steadily for at least # minutes with a heart rate strap. Then you'll see here whether your heart rate stays stable at the same power.
 Puls-Drift bei gleichmäßigen Fahrten, im Schnitt § %. Unter # % ist sehr stabil, über # % war die Fahrt für deine Grundlage noch lang oder hart.	Heart rate drift on steady rides, § % on average. Below # % is very stable; above # % the ride was still long or hard for your base.
 Ziel erreicht! # km in §	Finish reached! # km in §
-Akku-Anzeige	Battery display
-Zeigt live, wie viel Kraft du über deiner Schwelle noch hast. Über der FTP leert sich der Akku, darunter lädt er wieder. Berechnet aus deinen Bestwerten	Shows live how much power you have left above your threshold. Above FTP the battery drains, below it recharges. Calculated from your best values
 Jahreszeit der Landschaft	Season of the landscape
 Automatisch nach dem Datum	Automatic by date
 Frühling mit Blüten	Spring with blossom
@@ -6257,7 +6252,6 @@ in drei Stufen,	in three levels,
 . Wer seine Etappe geschafft hat, übergibt den Stab automatisch, der Nächste bekommt eine Meldung.	. Whoever finishes their stage passes the baton automatically; the next person gets a notification.
 (Online): Fahrten, Rekorde und Abzeichen von Freunden mit Applaus und Kommentar. Du teilst nur, was du dort einschaltest.	(Online): friends' rides, records and badges with applause and comments. You only share what you switch on there.
 (Online › Events & Teams): Teams erobern jede Woche Felder, indem sie die Strecke dazu fahren.	(Online › Events & teams): teams capture fields every week by riding the matching route.
-in der Fahrt: wie viel Kraft du über deiner Schwelle noch hast.	during the ride: how much power you have left above your threshold.
 in der Auswertung: ob dein Puls bei gleicher Leistung wegdriftet.	in the analysis: whether your heart rate drifts at the same power.
 (Fortschritt & Saison): Kette, Reifen und Bremsen nutzen sich ab. Auf Wunsch mit Erinnerungen für dein echtes Rad.	(Progress & season): chain, tyres and brakes wear out. With reminders for your real bike if you like.
 auf der Startseite und	on the home page and
@@ -6390,9 +6384,6 @@ Foto-Safari	Photo safari
 Seltene Tiere tauchen neben der Straße auf. Tippe auf die Kamera (Taste F), je näher, desto mehr Sterne. Das Sammelalbum steht unter Fortschritt	Rare animals appear beside the road. Tap the camera (F key); the closer you are, the more stars. You will find the album under Progress
 Mein Dorf	My village
 Kurz nach dem Start steht dein eigenes Dorf an der Strecke und wächst mit deinen Kilometern vom Lagerfeuer bis zum Schloss	Shortly after the start your own village stands by the route and grows with your kilometres, from a campfire to a castle
-Treffer, Portale und Szenen spürst du am Handy (nur Android) und am Gamepad. iPhones erlauben das im Browser nicht	You feel hits, portals and scenes on your phone (Android only) and gamepad. iPhones do not allow this in the browser
-Belag spüren	Feel the surface
-Kopfsteinpflaster, Trail und Schotter rütteln passend zum Tempo	Cobbles, trail and gravel rumble to match your speed
 Spielzeugwelt: Küche – Kinderzimmer – Garten	Toy world: kitchen – playroom – garden
 # km auf einer Holzbahn, winzig klein: zwischen Kaffeetassen und Milchkartons durch die Küche, vorbei an Bauklötzen, Teddy und Eisenbahn im Kinderzimmer und unter Riesenblumen durch den Garten.	# km on a wooden track, shrunk to tiny size: past coffee cups and milk cartons through the kitchen, past building blocks, teddy and toy train in the playroom and under giant flowers through the garden.
 Kochbuchstapel	Cookbook stack
