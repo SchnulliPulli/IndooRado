@@ -3,7 +3,7 @@
 // beim Beugen ihre Länge behalten. Koordinaten: x nach rechts, y nach oben, Boden bei y = 6, Figur schaut nach rechts.
 // Winkel in Grad: 0 = nach vorne (rechts), 90 = nach oben, -90 = nach unten, 180 = nach hinten.
 import { moreMoves, OWN } from './figmoves.js';
-const TL = 26, UA = 14, FA = 13, TH = 18, SH = 18, HEAD = 5.5;
+const TL = 26, UA = 14, FA = 13, TH = 18, SH = 18, LT = TH, LS = SH, HEAD = 5.5;
 const rad = d => d * Math.PI / 180;
 const pt = (p, a, l) => [p[0] + l * Math.cos(rad(a)), p[1] + l * Math.sin(rad(a))];
 const ang = (p, q) => Math.atan2(q[1] - p[1], q[0] - p[0]) * 180 / Math.PI;
@@ -20,18 +20,18 @@ function ik(p, t, l1, l2, bend) {
 const ST = { x: 60, y: 43, t: 90, a1: -88, f1: -88, a2: -92, f2: -92, l1: -88, s1: -90, l2: -92, s2: -90, hd: 0, tl: TL };
 function solve(p0) {
   const p = { ...ST, hdx: 0, lean: 90, ...p0 }, H = [p.x, p.y], S = pt(H, p.t, p.tl);
-  if (p.front) { p.a2f ??= p.a1; p.f2f ??= p.f1; p.l2f ??= p.l1; p.s2f ??= p.s1; return p; }
+  if (p.front) { p.a2f ??= p.a1; p.f2f ??= p.f1; p.l2f ??= p.l1; p.s2f ??= p.s1; if (p.W1) { const S = pt(H, p.lean, p.tl), Sr = pt(S, p.lean - 90, 7); [p.a1, p.f1] = ik(Sr, p.W1, UA, FA, p.eb || 'd'); p.a2f = p.a1; p.f2f = p.f1; if (p.W2) { const [a, f] = ik(pt(S, p.lean + 90, 7), p.W2, UA, FA, p.eb || 'd'); p.a2f = 180 - a; p.f2f = 180 - f; } } return p; } // W1 vorne: rechte Hand als Ziel, links gespiegelt
   for (const i of [1, 2]) {
     const W = p['W' + i] || (p['w' + i] && [S[0] + p['w' + i][0], S[1] + p['w' + i][1]]);
     if (W) [p['a' + i], p['f' + i]] = ik(S, W, UA, FA, p['eb' + i] || p.eb || 'd');
     const A = p['A' + i];
-    if (A) [p['l' + i], p['s' + i]] = ik(H, A, TH, SH, p['kb' + i] || p.kb || 'f');
+    if (A) [p['l' + i], p['s' + i]] = ik(H, A, TH * (p.ls ?? 1), SH * (p.ls ?? 1), p['kb' + i] || p.kb || 'f');
   }
   return p;
 }
 // Gelenkpunkte einer aufgelösten Pose
 function joints(p) {
-  const H = [p.x, p.y];
+  const H = [p.x, p.y], TH = LT * (p.ls ?? 1), SH = LS * (p.ls ?? 1); // ls < 1: Beine perspektivisch verkürzt
   if (p.front) { // Vorderansicht: Arme und Beine spiegelbildlich
     const ln = p.lean ?? 90, S = pt(H, ln, p.tl), Sr = pt(S, ln - 90, 7), Sl = pt(S, ln + 90, 7), Hr = [H[0] + 4.5, H[1]], Hl = [H[0] - 4.5, H[1]];
     const Er = pt(Sr, p.a1, UA), Wr = pt(Er, p.f1, FA), El = pt(Sl, 180 - (p.a2f ?? p.a1), UA), Wl = pt(El, 180 - (p.f2f ?? p.f1), FA);
@@ -56,11 +56,12 @@ function gear(j, p, kind) {
   if (kind === 'bb') { // Langhantel: Scheibe von der Seite (vorne als Stange zwischen den Händen)
     if (p.front) out.push(['line', [j.W2[0] - 10, j.W2[1]], [j.W1[0] + 10, j.W1[1]], 'bar'], ['circle', [j.W1[0] + 11, j.W1[1]], 5, 'plate'], ['circle', [j.W2[0] - 11, j.W2[1]], 5, 'plate']);
     else out.push(['circle', W[0], 6.5, 'plate']);
-  } else if (kind === 'db' || kind === 'db1') { for (const i of [0, 1]) hand(i, w => out.push(['line', [w[0] - 3.5, w[1]], [w[0] + 3.5, w[1]], 'bar'], ['circle', [w[0] - 3.5, w[1]], 2.2, 'plate'], ['circle', [w[0] + 3.5, w[1]], 2.2, 'plate'])); }
+  } else if (kind === 'db' || kind === 'db1') { for (const i of [0, 1]) hand(i, w => { const u = pt([0, 0], p.da || 0, 3.5), a = [w[0] - u[0], w[1] - u[1]], b = [w[0] + u[0], w[1] + u[1]]; out.push(['line', a, b, 'bar'], ['circle', a, 2.2, 'plate'], ['circle', b, 2.2, 'plate']); }); }
   else if (kind === 'kb') out.push(['circle', [W[0][0], W[0][1] - 4], 4.2, 'plate']);
   else if (kind === 'medball') out.push(['circle', [(W[0][0] + W[1][0]) / 2, (W[0][1] + W[1][1]) / 2], 4.5, 'ball']);
   else if (kind === 'wheel') out.push(['circle', [W[0][0], W[0][1] - 3], 3.5, 'plate']);
   else if (kind === 'kbup') out.push(['circle', [W[0][0], W[0][1] + 4.5], 4.2, 'plate']);
+  else if (kind === 'lat') out.push(['line', [60, W[0][1]], [60, 92], 'cable'], ['line', [W[1][0] - 3, W[1][1]], [W[0][0] + 3, W[0][1]], 'bar']);
   else if (kind === 'pband') out.push(['line', W[0], W[1], 'band']);
   else if (kind === 'mball' && p.bx != null) out.push(['circle', [p.bx, p.by], 5, 'ball']);
   else if (kind === 'pez' && p.bx != null) out.push(['circle', [p.bx, p.by], 9, 'pez']);
@@ -68,6 +69,9 @@ function gear(j, p, kind) {
   if (p.kneeband) out.push(['line', [j.K1[0] - 1, j.K1[1] + 1], p.kneeband, 'band']);
   if (p.legband) out.push(['line', j.K1, j.K2, 'band']);
   if (p.belt) { out.push(['line', [j.H[0] + 3, j.H[1] - 2], [j.H[0] + 7, Math.max(9, j.H[1] - 17)], 'cable']); out.push(['circle', [j.H[0] + 7, Math.max(9, j.H[1] - 17)], 4.5, 'plate']); }
+  if (p.xc) out.push(['line', W[0], [12, 86], 'cable'], ['line', W[1], [108, 86], 'cable']);
+  if (p.pad) out.push(['line', [j.K1[0] + 3, j.K1[1] - 3], [j.A1[0], j.A1[1] - 3], 'bar']);
+  if (p.pend) out.push(['line', j.S, p.pend, 'bar']);
   if (p.stick) out.push(['line', [j.H[0] - 3, j.H[1] - 2], [j.Hd[0] - 6, j.Hd[1] + 5], 'bar']);
   if (p.sled) out.push(['line', [j.A1[0] - 4, j.A1[1] - 8], [j.A1[0] + 4, j.A1[1] + 8], 'bar']);
   return out;

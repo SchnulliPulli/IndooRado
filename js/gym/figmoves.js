@@ -8,6 +8,10 @@ export function moreMoves({ PROP, stand, ly, floorSup, plankHi, plankLo, quad, h
   const kneel = (o = {}) => ({ x: 60, y: 26, t: 90, l1: -90, s1: 180, l2: -92, s2: 180, ft1: 180, ft2: 180, ...o });
   const side = (o = {}) => ({ x: 62, y: 11, t: 170, a1: -150, f1: 175, a2: -160, f2: 170, l1: -3, s1: -3, l2: -4, s2: -4, ft1: 80, ft2: 80, ...o }); // Seitlage
   const inclineProne = L(40, 20, 74, 48) + L(56, 33, 56, 6) + L(44, 6, 68, 6);
+  const bf = (o = {}) => F({ y: 26, tl: 7, l1: -40, s1: -92, ls: .7, ...o }); // Rückenlage auf der Bank, von den Füßen aus gesehen
+  const pf = (sy, W1, o = {}) => ({ front: 1, x: 60, y: sy - 7, tl: 7, ls: .01, W1, eb: 'u', ...o }); // Liegestütz von vorn, Schulterhöhe sy
+  const sf = (o = {}) => F({ y: 28, l1: -25, s1: -89, ls: .8, ...o }); // sitzend von vorn
+  const mach = (o = {}) => ({ x: 46, y: 26, t: 95, A1: [66, 7], A2: [63, 7], kb: 'u', ...o }); // sitzend an der Maschine
   return {
     // Brust, Schulter, Arme
     svend: { k: [stand({ w1: [7, -9], w2: [6, -9], eb: 'd' }), stand({ w1: [26, -5], w2: [25, -5], eb: 'd' })], g: 'bb' },
@@ -87,6 +91,61 @@ export function moreMoves({ PROP, stand, ly, floorSup, plankHi, plankLo, quad, h
     butterfly: { k: [{ front: 1, x: 60, y: 12, a1: -78, f1: 250, l1: 22, s1: 196 }, { front: 1, x: 60, y: 12, a1: -78, f1: 250, l1: 4, s1: 184 }] },
     latstretch: { k: [stand({ x: 48, y: 42, t: 50, A1: [54, 7], A2: [51, 7], W1: [86, 52], W2: [84, 52], eb: 'u' }), { x: 40, y: 41, t: 6, A1: [52, 7], A2: [49, 7], W1: [90, 50], W2: [88, 50], eb: 'u' }], p: L(90, 90, 90, 6) },
     frog: { k: [quad({ x: 74, W1: undefined, W2: undefined, y: 20, t: 176, a1: -90, f1: 180, a2: -92, f2: 180, l1: -60, l2: -62 }), quad({ x: 86, W1: undefined, W2: undefined, y: 17, t: 174, a1: -84, f1: 180, a2: -86, f2: 180, l1: -128, l2: -130 })] },
+    // Griff-, Stand- und Gerätevarianten
+    dbfly: { k: [bf({ a1: 78, f1: 100 }), bf({ a1: 8, f1: 30 })], g: 'db', p: L(50, 24, 70, 24) + L(60, 24, 60, 6) },
+    squeeze: { k: [bf({ W1: [63.5, 59], eb: 'f', da: 90 }), bf({ W1: [63.5, 42], eb: 'f', da: 90 })], g: 'db', p: L(50, 24, 70, 24) + L(60, 24, 60, 6) },
+    diamond: { k: [pf(33, [61.5, 7], { eb: 'f' }), pf(16, [61.5, 7], { eb: 'f' })] },
+    widepush: { k: [pf(29, [84, 7]), pf(15, [84, 7])] },
+    archerpush: { k: [pf(30, [82, 7], { W2: [38, 7] }), pf(16, [82, 7], { W2: [38, 7], x: 70 }), pf(30, [82, 7], { W2: [38, 7] }), pf(16, [82, 7], { W2: [38, 7], x: 50 })] },
+    chestpress: { k: [mach({ W1: [58, 46], W2: [57, 46], eb: 'b' }), mach({ W1: [72, 46], W2: [71, 46], eb: 'd' })], p: PROP.seat(46, 23, '-3 -32') },
+    mshoulder: { k: [mach({ w1: [5, 1], w2: [4, 1], eb: 'd', anchor: [22, 62], lm: 1 }), mach({ w1: [3, 26], w2: [2, 26], eb: 'd', anchor: [22, 62], lm: 1 })], p: PROP.seat(46, 23, '-3 -32') + L(22, 62, 22, 6) },
+    mrow: { k: [mach({ t: 86, W1: [72, 46], W2: [71, 46], eb: 'd' }), mach({ t: 90, W1: [48, 41], W2: [47, 41], eb: 'b' })], p: PROP.seat(46, 23) + L(55, 50, 55, 32) + L(55, 32, 64, 14) },
+    pecdeck: { k: [sf({ a1: 4, f1: 88 }), sf({ a1: -122, f1: 92 })], p: L(50, 24, 70, 24) + L(60, 24, 60, 6) },
+    revpec: { k: [sf({ a1: 14, f1: 170 }), sf({ a1: 2, f1: 2 })], p: L(50, 24, 70, 24) + L(60, 24, 60, 6) },
+    cablerev: { k: [F({ a1: 14, f1: 168, xc: 1 }), F({ a1: 0, f1: 0, xc: 1 })] },
+    bbincline: { k: [{ x: 58, y: 24, t: 145, A1: [78, 7], A2: [76, 7], kb: 'u', W1: [42, 64], W2: [40, 64], eb: 'd' }, { x: 58, y: 24, t: 145, A1: [78, 7], A2: [76, 7], kb: 'u', W1: [42, 46], W2: [40, 46], eb: 'd' }], g: 'bb', p: PROP.incline() },
+    dbrdl: { k: [hinge({ x: 49, y: 40, t: 15, A1: [60, 7], A2: [58, 7], a1: -86, f1: -86, a2: -88, f2: -88 }), stand()], g: 'db' },
+    rackpull: { k: [hinge({ x: 50, y: 40, t: 48, A1: [62, 7], A2: [59, 7], a1: -88, f1: -88, a2: -90, f2: -90 }), stand()], g: 'bb', p: L(62, 25, 80, 25) + L(78, 25, 78, 6) },
+    sumodl: { k: [F({ y: 27, tl: 15, l1: -9, s1: -92, a1: -96, f1: -94 }), F({ y: 40.5, l1: -64, s1: -80, a1: -96, f1: -94 })], g: 'bb' },
+    trapbar: { k: [{ x: 50, y: 25, t: 47, A1: [64, 7], A2: [61, 7], a1: -92, f1: -92, a2: -94, f2: -94 }, stand({ a1: -90, f1: -90 })], g: 'bb' },
+    kbdl: { k: [{ x: 47, y: 30, t: 30, A1: [61, 7], A2: [58, 7], a1: -96, f1: -96, a2: -98, f2: -98 }, stand({ a1: -84, f1: -84, a2: -86, f2: -86 })], g: 'kb' },
+    chinup: { k: [F({ y: 30, ls: .62, W1: [65, 83], eb: 'f' }), F({ y: 50, ls: .62, W1: [65, 83], eb: 'd' })], p: PROP.bar(83, 22, 98) },
+    neutralpull: { k: [F({ y: 30, ls: .62, W1: [70, 83], eb: 'f' }), F({ y: 50, ls: .62, W1: [70, 83], eb: 'd' })], p: PROP.bar(88, 22, 98) + L(70, 88, 70, 81) + L(50, 88, 50, 81) },
+    negpull: { k: [{ x: 59, y: 49, t: 92, W1: [62, 83], W2: [60, 83], eb: 'd', A1: [61, 14], A2: [58, 14] }, { x: 59, y: 49, t: 92, W1: [62, 83], W2: [60, 83], eb: 'd', l1: -98, s1: -140, l2: -100, s2: -142 }, { x: 60, y: 30, t: 92, W1: [62, 83], W2: [60, 83], eb: 'f', l1: -60, s1: -170, l2: -62, s2: -172 }], p: PROP.bar(83) + PROP.box(52, 18, 7) },
+    assistpull: { k: [{ x: 60, y: 30, t: 92, W1: [62, 83], W2: [60, 83], eb: 'f', l1: -88, s1: 180, l2: -90, s2: 180, pad: 1 }, { x: 59, y: 49, t: 92, W1: [62, 83], W2: [60, 83], eb: 'd', l1: -88, s1: 180, l2: -90, s2: 180, pad: 1 }], p: PROP.bar(83) + L(34, 90, 34, 6) },
+    widepull: { k: [sf({ y: 26, W1: [86, 70], eb: 'd' }), sf({ y: 26, W1: [84, 55], eb: 'd' })], g: 'lat', p: L(50, 22, 70, 22) + L(60, 22, 60, 6) },
+    closepull: { k: [sf({ y: 26, W1: [63, 77], eb: 'f' }), sf({ y: 26, W1: [63, 52], eb: 'f' })], g: 'lat', p: L(50, 22, 70, 22) + L(60, 22, 60, 6) },
+    tbarrow: { k: [hinge({ x: 50, y: 39, t: 28, W1: [70, 25], W2: [68, 25], anchor: [14, 8], lm: 1 }), hinge({ x: 50, y: 39, t: 28, W1: [66, 40], W2: [64, 40], eb: 'u', anchor: [14, 8], lm: 1 })], g: 'bb' },
+    meadows: { k: [hinge({ x: 48, y: 40, t: 22, A1: [44, 7], A2: [66, 7], W1: [70, 24], W2: [66, 30], eb2: 'd', anchor: [108, 8], lm: 1 }), hinge({ x: 48, y: 40, t: 24, A1: [44, 7], A2: [66, 7], W1: [62, 42], eb1: 'u', W2: [66, 30], eb2: 'd', anchor: [108, 8], lm: 1 })], g: 'bb' },
+    pendlay: { k: [hinge({ x: 50, y: 37, t: 6, a1: -92, f1: -92, a2: -94, f2: -94 }), hinge({ x: 50, y: 37, t: 8, W1: [69, 35], W2: [67, 35], eb: 'u' })], g: 'bb' },
+    krocrow: { k: [hinge({ x: 54, y: 40, t: 22, A1: [66, 7], A2: [42, 7], W2: [84, 26], eb2: 'd', a1: -88, f1: -88 }), hinge({ x: 54, y: 40, t: 32, A1: [66, 7], A2: [42, 7], W2: [84, 26], eb2: 'd', W1: [62, 46], eb1: 'u' })], g: 'db1', p: PROP.bench(74, 24, 17) },
+    bandrow: { k: [{ x: 44, y: 10, t: 84, l1: 3, s1: 0, l2: 4, s2: 1, ft1: 90, ft2: 90, W1: [70, 27], W2: [69, 27], eb: 'd', anchor: [81, 13] }, { x: 44, y: 10, t: 98, l1: 3, s1: 0, l2: 4, s2: 1, ft1: 90, ft2: 90, W1: [50, 24], W2: [49, 24], eb: 'b', anchor: [81, 13] }] },
+    onecablerow: { k: [{ x: 40, y: 16, t: 84, A1: [78, 14], A2: [76, 14], kb: 'u', W1: [68, 38], eb: 'b', W2: [54, 24], anchor: [104, 26], cable: 1 }, { x: 40, y: 16, t: 96, A1: [78, 14], A2: [76, 14], kb: 'u', W1: [44, 32], eb: 'b', W2: [54, 24], anchor: [104, 26], cable: 1 }], p: `<path d="M30 ${Y(12)}H58M80 ${Y(22)}V${Y(6)}" class="pl"/>` },
+    hammer: { k: [stand({ da: 88 }), stand({ f1: 58, f2: 56, da: 148 })], g: 'db' },
+    zottman: { k: [stand({ da: 0 }), stand({ f1: 60, f2: 58, da: 0 }), stand({ f1: 60, f2: 58, da: 150 }), stand({ da: 90 })], g: 'db' },
+    revcurl: { k: [F({ a1: -84, f1: -84 }), F({ a1: -84, f1: 82 })], g: 'bb' },
+    cablecurl: { k: [stand({ x: 54, a1: -86, f1: -70, a2: -88, f2: -72, anchor: [94, 9], cable: 1 }), stand({ x: 54, a1: -84, f1: 62, a2: -86, f2: 60, anchor: [94, 9], cable: 1 })], p: PROP.wall(96) },
+    ropeext: { k: [stand({ x: 48, t: 66, A1: [62, 7], A2: [38, 7], a1: 70, f1: 205, a2: 68, f2: 203, anchor: [16, 86], cable: 1 }), stand({ x: 48, t: 66, A1: [62, 7], A2: [38, 7], a1: 52, f1: 40, a2: 50, f2: 38, anchor: [16, 86], cable: 1 })], p: PROP.wall(14) },
+    bandpush2: { k: [stand({ x: 56, t: 84, a1: -96, f1: 34, a2: -98, f2: 32, anchor: [80, 92] }), stand({ x: 56, t: 84, a1: -94, f1: -78, a2: -96, f2: -80, anchor: [80, 92] })], p: PROP.bar(92, 66, 96) },
+    bandohp: { k: [stand({ w1: [5, 1], w2: [4, 1], eb: 'd', anchor: [62, 7] }), stand({ w1: [3, 26.5], w2: [2, 26.5], eb: 'd', anchor: [62, 7] })] },
+    platefront: { k: [stand({ a1: -80, f1: -76, a2: -82, f2: -78 }), stand({ a1: 4, f1: 4, a2: 3, f2: 3 })], g: 'bb' },
+    frontsq: { k: [stand({ w1: [6, 0], w2: [5, 0], eb: 'f' }), squatLo({ t: 72, w1: [6, 0], w2: [5, 0], eb: 'f' })], g: 'bb' },
+    sumosq: { k: [F({ y: 39.5, l1: -60, s1: -84, a1: -100, f1: -110 }), F({ y: 28, l1: -12, s1: -92, a1: -100, f1: -110 })], g: 'kb' },
+    pistolassist: { k: [stand({ x: 58, A1: [60, 7], l2: -70, s2: -60, W1: [80, 54], eb1: 'd' }), { x: 49, y: 20, t: 66, A1: [61, 7], l2: 2, s2: 4, ft2: 90, W1: [80, 48], eb1: 'd', a2: 0, f2: 0 }], p: PROP.wall(82) },
+    cossack: { k: [{ front: 1, x: 66, y: 19, a1: -50, f1: 165, l1: 15, s1: -105, l2f: -19.5, s2f: -19.5 }, { front: 1, x: 55, y: 34.5, a1: -50, f1: 165, l1: -50, s1: -50 }, { front: 1, x: 44, y: 19, a1: -50, f1: 165, l1: -19.5, s1: -19.5, l2f: 15, s2f: -105 }, { front: 1, x: 55, y: 34.5, a1: -50, f1: 165, l1: -50, s1: -50 }] },
+    revlunge: { k: [stand({ A1: [62, 7], A2: [60, 7] }), { x: 45, y: 25, t: 88, A1: [62, 7], A2: [25, 9], kb2: 'd', ft2: -50 }], g: 'db' },
+    walklunge: { k: [{ x: 40, y: 25, t: 90, A1: [58, 7], A2: [21, 9], kb2: 'd', ft2: -50 }, stand({ x: 57, A1: [58, 7], A2: [60, 14], kb2: 'f' }), { x: 77, y: 25, t: 90, A1: [58, 9], kb1: 'd', ft1: -50, A2: [95, 7] }], g: 'db' },
+    petersen: { k: [{ x: 60, y: 48, t: 88, A1: [62, 15], ft1: -35, A2: [70, 13] }, { x: 58, y: 40, t: 80, A1: [62, 15], ft1: -35, A2: [78, 7], ft2: 0 }], p: PROP.box(56, 14, 6) },
+    pendsquat: { k: [{ x: 54, y: 43, t: 98, A1: [68, 11], A2: [65, 11], a1: -60, f1: 80, a2: -62, f2: 78, pend: [22, 88] }, { x: 44, y: 27, t: 80, A1: [68, 11], A2: [65, 11], a1: -60, f1: 80, a2: -62, f2: 78, pend: [22, 88] }], p: L(58, 6, 80, 14) + L(22, 88, 22, 6) },
+    mhipthrust: { k: [{ x: 50, y: 12, t: 158, A1: [72, 7], A2: [70, 7], kb: 'u', w1: [12, -3], w2: [12, -3], anchor: [100, 12], lm: 1 }, { x: 52, y: 25, t: 178, A1: [72, 7], A2: [70, 7], kb: 'u', w1: [26, -1], w2: [26, -1], anchor: [100, 12], lm: 1 }], p: PROP.bench(14, 20, 14) },
+    bstance: { k: [{ x: 50, y: 12, t: 158, A1: [72, 7], A2: [83, 7], kb: 'u', w1: [12, -3], w2: [12, -3] }, { x: 52, y: 25, t: 178, A1: [72, 7], A2: [83, 7], kb: 'u', w1: [26, -1], w2: [26, -1] }], g: 'bb', p: PROP.bench(14, 20, 14) },
+    frogpump: { k: [floorSup({ ls: .62, A1: [68, 7], A2: [66, 7], a1: 0, f1: 0, a2: 0, f2: 0 }), floorSup({ ls: .62, y: 18, t: 162, A1: [68, 7], A2: [66, 7], a1: -8, f1: -5, a2: -8, f2: -5 })] },
+    sidedip: { k: [side({ t: 158, y: 9, a1: 90, f1: 90, a2: -90, f2: 180, l1: -2, s1: -2, l2: -3, s2: -3, x: 62 }), side({ t: 160, y: 15, a1: 90, f1: 90, a2: -90, f2: 180, l1: -14, s1: -14, l2: -15, s2: -15, x: 62 })] },
+    kbswing1: { k: [hinge({ x: 50, y: 37, t: 38, A1: [62, 7], A2: [58, 7], a1: -110, f1: -112, a2: -170, f2: -175 }), stand({ a1: 2, f1: 2, a2: -115, f2: -95 })], g: 'kb' },
+    dbsnatch: { k: [{ x: 47, y: 28, t: 40, A1: [62, 7], A2: [58, 7], a1: -88, f1: -88, a2: -150, f2: -120 }, stand({ y: 45, A1: [62, 9], A2: [58, 9], ft1: -30, ft2: -30, a1: 10, f1: 80, a2: -100, f2: -80 }), stand({ a1: 86, f1: 88, a2: -110, f2: -80 })], g: 'db1' },
+    kbclean: { k: [hinge({ x: 50, y: 37, t: 38, A1: [62, 7], A2: [58, 7], a1: -108, f1: -110, a2: -150, f2: -120 }), stand({ w1: [5, 1], eb1: 'd', a2: -105, f2: -85 }), stand({ w1: [2, 26.5], eb1: 'd', a2: -105, f2: -85 }), stand({ w1: [5, 1], eb1: 'd', a2: -105, f2: -85 })], g: 'kb' },
+    hangclean: { k: [hinge({ x: 51, y: 40, t: 46, A1: [61, 7], A2: [58, 7], a1: -90, f1: -90, a2: -92, f2: -92 }), stand({ y: 46, A1: [62, 10], A2: [59, 10], ft1: -30, ft2: -30, w1: [6, -12], w2: [5, -12], eb: 'u' }), squatLo({ x: 52, y: 32, t: 78, w1: [6, 0], w2: [5, 0], eb: 'f' }), stand({ w1: [6, 0], w2: [5, 0], eb: 'f' })], g: 'bb' },
+    latbound: { k: [{ front: 1, x: 40, y: 39, lean: 94, a1: -40, f1: 60, a2f: -110, f2f: -100, l1: -70, s1: -150, l2f: -62, s2f: -96 }, { front: 1, x: 60, y: 50, a1: 20, f1: 40, l1: -50, s1: -70 }, { front: 1, x: 80, y: 39, lean: 86, a1: -110, f1: -100, a2f: -40, f2f: 60, l1: -62, s1: -96, l2f: -70, s2f: -150 }, { front: 1, x: 60, y: 50, a1: 20, f1: 40, l1: -50, s1: -70 }] },
     // Rücken
     sealrow: { k: [{ x: 74, y: 44, t: 180, l1: 0, s1: 0, l2: 0, s2: 0, ft1: -80, ft2: -80, a1: -90, f1: -90, a2: -92, f2: -92 }, { x: 74, y: 44, t: 180, l1: 0, s1: 0, l2: 0, s2: 0, ft1: -80, ft2: -80, W1: [53, 36], W2: [51, 36], eb: 'u' }], g: 'bb', p: PROP.bench(40, 54, 34) },
     renegade: { k: [plankHi(), plankHi({ W1: [47, 24], eb1: 'u' })], g: 'db' },
@@ -191,4 +250,4 @@ export function moreMoves({ PROP, stand, ly, floorSup, plankHi, plankLo, quad, h
   };
 }
 // Übung → eigene Bewegung (alle anderen behalten das Muster aus data.js)
-export const OWN = { kbhalo: 'halo', deadhang: 'hang', dbpullover: 'pullover', cablerev: 'revfly', pistolassist: 'pistol', cossack: 'sidelunge', clamshell: 'clam', cablekick: 'kickst', hangclean: 'clean', powerclean: 'clean', dbsnatch: 'snatch', kbsnatch: 'snatch', ankle: 'anklemob', pendsquat: 'hacksquat', revpec: 'revfly', kbclean: 'kbpress', bandpush2: 'pushdown', latbound: 'skater' };
+export const OWN = { kbhalo: 'halo', deadhang: 'hang', dbpullover: 'pullover', clamshell: 'clam', cablekick: 'kickst', powerclean: 'clean', kbsnatch: 'snatch', ankle: 'anklemob' };
