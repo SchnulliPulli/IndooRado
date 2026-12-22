@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { vehicleGeos, CAR_KINDS } from './vehicles.js';
 import { rng, hash2, fbm, clamp, lerp, smooth } from './util.js';
 import * as FX from './worldfx.js';
+import { buildToys } from './worldtoys.js';
 import { buildNear } from './worldnear.js';
 import { Post, STYLES } from './worldpost.js';
 import { buildGrass, crown } from './worldgrass.js';
@@ -60,11 +61,12 @@ function roadTexture() {
 }
 // Wege abseits der Straße: Schotter, Feldweg, Waldpfad, Mondstaub (ohne Markierungen)
 export function pathTexture(kind) {
-  const C = { gym: ['#2a2433', [70, 62, 84], [20, 16, 28]], cobble: ['#8f8a80', [120, 115, 105], [60, 58, 54]], gravel: ['#a69a86', [150, 140, 122], [95, 88, 78]], dirt: ['#8a6a4a', [120, 92, 64], [70, 52, 36]], trail: ['#5e4630', [88, 66, 44], [40, 30, 20]], moon: ['#8f9195', [170, 172, 176], [90, 92, 96]], cosmic: ['#1a1030', [120, 90, 255], [255, 80, 220]], sand: ['#c9b48a', [215, 200, 160], [160, 140, 105]], candy: ['#ff9ccf', [255, 255, 255], [255, 210, 80]], rainbow: ['#ffffff', [255, 255, 255], [240, 240, 255]] }[kind] || ['#4b5056', [80, 80, 84], [40, 40, 44]];
+  const C = { wood: ['#c99a62', [222, 178, 122], [160, 112, 66]], gym: ['#2a2433', [70, 62, 84], [20, 16, 28]], cobble: ['#8f8a80', [120, 115, 105], [60, 58, 54]], gravel: ['#a69a86', [150, 140, 122], [95, 88, 78]], dirt: ['#8a6a4a', [120, 92, 64], [70, 52, 36]], trail: ['#5e4630', [88, 66, 44], [40, 30, 20]], moon: ['#8f9195', [170, 172, 176], [90, 92, 96]], cosmic: ['#1a1030', [120, 90, 255], [255, 80, 220]], sand: ['#c9b48a', [215, 200, 160], [160, 140, 105]], candy: ['#ff9ccf', [255, 255, 255], [255, 210, 80]], rainbow: ['#ffffff', [255, 255, 255], [240, 240, 255]] }[kind] || ['#4b5056', [80, 80, 84], [40, 40, 44]];
   return canvasTex(256, 512, (x, w, h) => {
     x.fillStyle = C[0]; x.fillRect(0, 0, w, h); const r = rng(7);
     for (let i = 0; i < 7000; i++) { const c = r() < .5 ? C[1] : C[2], s = kind === 'gravel' ? 1 + r() * 4 : 1 + r() * 2.5; x.fillStyle = `rgba(${c[0]},${c[1]},${c[2]},${.3 + r() * .5})`; x.beginPath(); x.arc(r() * w, r() * h, s / 2, 0, 7); x.fill(); }
     if (kind === 'dirt' || kind === 'gravel') for (const u of [.3, .7]) { const g = x.createLinearGradient(w * (u - .1), 0, w * (u + .1), 0); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(.5, 'rgba(30,20,10,.28)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(w * (u - .1), 0, w * .2, h); }
+    if (kind === 'wood') { for (let i = 0; i < 8; i++) { const y = i * h / 8; x.fillStyle = `rgba(${150 + i * 13 % 60},${100 + i * 13 % 50},55,.25)`; x.fillRect(0, y, w, h / 8); x.fillStyle = 'rgba(70,40,16,.75)'; x.fillRect(0, y, w, 4); for (const u of [.06, .94]) { x.beginPath(); x.arc(w * u, y + h / 16, 4, 0, 7); x.fill(); } x.strokeStyle = 'rgba(110,70,34,.35)'; x.lineWidth = 2; for (let k = 0; k < 4; k++) { const yy = y + 10 + k * 13; x.beginPath(); x.moveTo(0, yy); x.bezierCurveTo(w * .3, yy + 5, w * .6, yy - 5, w, yy + 3); x.stroke(); } } }
     if (kind === 'trail') { x.strokeStyle = 'rgba(70,45,25,.8)'; x.lineWidth = 6; for (let i = 0; i < 9; i++) { const y = r() * h; x.beginPath(); x.moveTo(0, y); x.bezierCurveTo(w * .3, y + 20 * (r() - .5), w * .7, y + 30 * (r() - .5), w, y + 15 * (r() - .5)); x.stroke(); } }
     // Regenbogen: farbige Längsstreifen über die ganze Breite
     if (kind === 'rainbow') { const cs = ['#ff4d4d', '#ff9f43', '#ffd93d', '#6bd66b', '#4dabff', '#7a6cff', '#c77dff']; cs.forEach((c, i) => { x.globalAlpha = .9; x.fillStyle = c; x.fillRect(i * w / cs.length, 0, w / cs.length + 1, h); }); x.globalAlpha = 1; }
@@ -757,6 +759,7 @@ export class World {
     const views = R.zones ? R.zones.map(Z => R.zoneView(Z)) : [R], H1 = { colored, merge, canvasTex }, H2 = { colored, merge, labelTex };
     this.zparts = views.map(V => {
       const P = { V, off: V.off || 0 };
+      if (V.theme.toy) try { P.toys = buildToys(this, V); } catch (e) { console.warn('Spielzeugwelt', e); }
       try { P.themeX = buildThemeExtras(this, V, H1); } catch (e) { console.warn('Fantasiewelt', e); }
       try { P.life = buildLife(this, V, H2); } catch (e) { console.warn('Tiere/Höfe', e); }
       try { P.style = buildStyle(this, V, H2); } catch (e) { console.warn('Ortsbild/Szenen', e); }
@@ -764,7 +767,7 @@ export class World {
       try { P.gags = buildGags(this, V, H2); } catch (e) { console.warn('Überraschungen', e); }
       return P;
     });
-    if (!R.zones) { const P = this.zparts[0]; this.themeX = P.themeX; this.life = P.life; this.style = P.style; this.wonders = P.wonders; this.gags = P.gags; this.zparts = null; }
+    if (!R.zones) { const P = this.zparts[0]; this.toys = P.toys ? [P.toys] : null; this.themeX = P.themeX; this.life = P.life; this.style = P.style; this.wonders = P.wonders; this.gags = P.gags; this.zparts = null; }
     else this.life = this.zparts.find(P => P.life)?.life || null;
     if (R.theme.spin) import('./worldspin.js').then(m => { if (this.scene.children.length) this.spin = m.buildSpin(this); }).catch(e => console.warn('Spinninghalle', e));
     // Intervall-Zieltor (wird bei Bedarf positioniert)
@@ -1377,7 +1380,7 @@ export class World {
     { const fk = this.forks?.at(d); if (fk) { const hh = R.headAt(d), o = this.rider.root.position; o.x += Math.cos(hh) * fk.off; o.z += Math.sin(hh) * fk.off; o.y += fk.y; this.rider.root.rotation.y -= fk.yaw; } } // Panoramaweg (Abzweig)
     if (st.yOff) this.rider.root.position.y += st.yOff; if (st.roll != null) this.rider.root.rotation.z = st.roll; if (st.pitch) this.rider.root.rotation.x += st.pitch; // Spiele: Wheelie, Sprung und Schräglage
     this.rider.update(st.crank, st.v, dt, R.gradeAt(d));
-    this.near?.update(st, dt); this.village?.update(st, dt); this.events?.update(st, dt); this.safari?.update(st, dt); this.portal?.update(st, dt); this.plus?.update(st, dt); this.sets?.update(st, dt); this.chase?.update(st, dt); if (!st.replay) { this.boss?.update(st, dt); this.tracks?.update(st, dt); } this.pet?.update(st, dt); this.effort?.update(st, dt); this.spin?.update(st, dt); this.vibe?.update(st, dt); this.fun?.update(st, dt); this.roadFx?.update(st, dt); this.photos?.update(st, dt); if (this.zparts) this.zoneUpdate(st, dt); else { this.life?.update(st, dt); this.style?.update(st, dt); this.wonders?.update(st, dt); }
+    for (const P of this.toys || this.zparts || []) (P.toys || P).update?.(st, dt); this.near?.update(st, dt); this.village?.update(st, dt); this.events?.update(st, dt); this.safari?.update(st, dt); this.portal?.update(st, dt); this.plus?.update(st, dt); this.sets?.update(st, dt); this.chase?.update(st, dt); if (!st.replay) { this.boss?.update(st, dt); this.tracks?.update(st, dt); } this.pet?.update(st, dt); this.effort?.update(st, dt); this.spin?.update(st, dt); this.vibe?.update(st, dt); this.fun?.update(st, dt); this.roadFx?.update(st, dt); this.photos?.update(st, dt); if (this.zparts) this.zoneUpdate(st, dt); else { this.life?.update(st, dt); this.style?.update(st, dt); this.wonders?.update(st, dt); }
     if (this.pacer && st.pacerDist != null) { this.place(this.pacer.root, st.pacerDist, .6); this.pacer.update(st.pacerCrank, st.pacerV, dt, R.gradeAt(st.pacerDist)); }
     if (this.fghosts && st.fghosts) this.fghosts.forEach((g, i) => { const f = st.fghosts[i]; if (!f) return; g.root.visible = f.show; if (f.show) { this.place(g.root, f.d, f.lat); g.update(f.crank, f.v, dt, R.gradeAt(f.d)); } });
     if (this.ghost && st.ghostDist != null) { this.place(this.ghost.root, st.ghostDist, 2.4); this.ghost.update(st.crank * 1.02, st.v, dt, R.gradeAt(st.ghostDist)); }

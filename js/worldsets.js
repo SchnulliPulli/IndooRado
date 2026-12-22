@@ -9,7 +9,7 @@ const PLAN = {
   farm: ['herd', 'train', 'balloon'], meadow: ['train', 'herd', 'balloon'], tuscany: ['balloon', 'train', 'herd'], lavender: ['balloon', 'herd'], sakura: ['balloon', 'train'],
   lava: ['volcano', 'volcano'], dino: ['volcano', 'herd'], tropical: ['volcano', 'ship'], pirate: ['ship', 'volcano'], viking: ['ship', 'herd'], fjord: ['ship', 'train'],
   coast: ['ship', 'balloon'], lake: ['ship', 'train'], space: ['rocket', 'rocket'], moon: ['rocket'], deepsea: ['whale', 'whale'], clouds: ['zeppelin', 'balloon'],
-  candy: ['balloon', 'zeppelin'], mushroom: ['balloon', 'zeppelin'], egypt: ['herd', 'balloon'], desert: ['herd', 'balloon'], savanna: ['herd', 'balloon'],
+  candy: ['balloon', 'zeppelin'], toykitchen: ['balloon'], toyroom: ['zeppelin', 'balloon'], toygarden: ['balloon'], mushroom: ['balloon', 'zeppelin'], egypt: ['herd', 'balloon'], desert: ['herd', 'balloon'], savanna: ['herd', 'balloon'],
   spin: [], jungle: ['volcano', 'herd'], medieval: ['herd', 'balloon'], rome: ['herd', 'balloon'], autumn: ['train', 'balloon'], forest: ['train', 'herd'], wonders: ['balloon', 'train'],
 };
 const HERD = { egypt: ['camel', 'Kamelkarawane kreuzt!'], desert: ['camel', 'Kamelkarawane kreuzt!'], savanna: ['zebra', 'Zebraherde kreuzt!'], himalaya: ['yak', 'Yaks auf der Straße!'],

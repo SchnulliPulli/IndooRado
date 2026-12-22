@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { pathTexture } from './world.js';
 
-const NOFORK = new Set(['space', 'clouds', 'spin', 'deepsea', 'moon']);
+const NOFORK = new Set(['space', 'clouds', 'spin', 'deepsea', 'moon', 'toykitchen', 'toyroom', 'toygarden']);
 const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 // Gabelungen festlegen (vor dem Bau der Welt). Gleiche Strecke → gleiche Stellen.

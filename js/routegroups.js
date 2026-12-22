@@ -14,5 +14,5 @@ export const GROUP_OF = Object.fromEntries(GROUPS.flatMap(g => g.v.map(([id, lab
 // Kategorien (Filter oben in der Liste)
 export const CATS = [['real', 'Echt & Training'], ['adv', 'Abenteuer'], ['fant', 'Fantasie'], ['hall', 'Halle'], ['own', 'Eigene']];
 const ADV = ['b-jungle', 'b-burg', 'b-rom', 'b-wikinger', 'b-piraten', 'b-nil', 'b-wunder', 'b-savanne', 'b-zeitreise', 'b-afrika'],
-  FANT = ['b-mond', 'b-weltall', 'b-marianen', 'b-dino', 'b-candy', 'b-wolken', 'b-lava', 'b-pilze', 'b-fantasie'], HALL = ['b-spin'];
+  FANT = ['b-mond', 'b-weltall', 'b-marianen', 'b-dino', 'b-candy', 'b-wolken', 'b-lava', 'b-pilze', 'b-fantasie', 'b-portal', 'b-spielzeug'], HALL = ['b-spin'];
 export const catOf = r => !r.builtin ? 'own' : HALL.includes(r.id) ? 'hall' : FANT.includes(r.id) ? 'fant' : ADV.includes(r.id) ? 'adv' : 'real';

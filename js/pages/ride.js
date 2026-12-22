@@ -8,6 +8,9 @@ import { upgradeEffect as partsEffect } from '../season.js';
 import { wearCrr } from '../care.js';
 const upgradeEffect = () => { const e = partsEffect(); e.crr *= wearCrr(); return e; }; // Werkstatt-Teile und Verschleiß
 import { xInit, xStep, xErg, xHud, xMsg, xFinish } from '../ridex.js';
+import { advInit, advTick, advHud, advErg } from '../rideadv.js';
+import { partyOn } from '../party.js';
+import { buzz } from '../haptics.js';
 import { stepW, fracW } from '../wbal.js';
 import { makeReplay, recFrame, replayFrame, replayAfter, playReplay, replayOk } from '../replay.js';
 import { getRoute, clearRouteCache } from '../routes.js';
@@ -99,9 +102,12 @@ export async function render(el) {
       <div class="xpfloat" id="xpFloat"></div>
       <div class="forkbar" id="forkBar" hidden><span class="fk-q">Abzweig in <b class="num"></b> m</span><button class="btn sm" data-fk="0">⬆ Hauptstraße</button><button class="btn sm" data-fk="1"><span class="fk-a">↗</span> Panoramaweg</button></div>
       <div class="chasebar" id="chaseBar" hidden aria-live="polite"><b class="cb-ic"></b><div class="cb-track"><i class="cb-fill"></i></div><span class="cb-m num"></span></div>
+      <div class="forkbar portbar" id="portBar" hidden><span class="fk-q">Portal in <b class="num"></b> m</span><button class="btn sm" data-po="0"></button><button class="btn sm" data-po="1"></button></div>
+      <button class="safbtn" id="safBtn" hidden aria-label="Tier fotografieren"><i></i><b></b><span></span></button>
       <div class="modebar" id="modeBar" hidden><b class="cb-ic"></b><div class="mb-b"><div class="cb-track"><i class="cb-fill"></i></div><small class="cb-s"></small></div><span class="cb-m num"></span></div>
     </div>
     <div class="wocd" id="woCd" hidden aria-hidden="true"></div>
+    <div class="flowglow" id="flowGlow" hidden></div><div class="flowbar" id="flowBar" hidden title="Flow: gleichmäßig treten lädt die Leiste"><span>🌊</span><div><i></i></div></div>
     <div class="xlayer"></div>
     <div class="editbar" id="editBar" hidden></div>
     <div class="hud-bottom">
@@ -198,28 +204,12 @@ async function start(el) {
   const canvas = $('#gl', el);
   // Abzweige mit Wahl: nur freie Fahrten (kein Workout, keine Gruppe); müssen vor dem Bau der Welt feststehen
   const FK = !wo && profile.forks !== false && !sessionStorage.getItem('groupRide') ? await import('../worldfork.js').catch(() => null) : null;
-  const forks = FK ? FK.planForks(route) : []; route.setBranches?.(forks);
+  const forks = FK && route.id !== 'b-portal' ? FK.planForks(route) : []; route.setBranches?.(forks);
   const season = await import('../worldseason.js').then(M => { const s = M.applySeason(route, profile.seasonMode || 'auto'); return s; }).catch(e => (console.warn('Jahreszeit', e), null)); // Blüten, Laub oder Schnee je nach Datum
   let world;
   try { world = new World(canvas, route, profile); if (forks.length) world.forks = FK.buildForks(world, forks); if (location.hostname === 'localhost') { window.__world = world; window.__ride = () => S; } /* nur für lokale Messungen */ }
   catch (e) { console.error('WebGL', e); const lt = $('#loadTxt'); if (lt) lt.textContent = 'WebGL konnte nicht gestartet werden: ' + e.message; return; }
-  // Begleittier, sichtbare Anstrengung und Reifenspuren (alles rein optisch, einzeln abschaltbar)
-  const winterly = season === 'winter';
-  if (profile.effort !== false && world.qKey !== 'low') import('../worldeffort.js').then(m => { if (world.scene.children.length) world.effort = m.makeEffort(world, winterly); }).catch(e => console.warn('Anstrengung', e));
-  if (profile.tracks !== false) import('../worldtracks.js').then(m => { if (world.scene.children.length) { world.film = m.roadFilm(world, winterly); world.tracks = m.makeTracks(world, winterly); } }).catch(e => console.warn('Spuren', e));
-  if (profile.pet?.kind && profile.pet.show !== false) import('../worldpet.js').then(m => { if (world.scene.children.length && m.PETS[profile.pet.kind]) world.pet = m.makePet(world, profile.pet.kind, progress.petKm?.[profile.pet.kind] || 0); }).catch(e => console.warn('Begleittier', e));
-  world.onEgg = msg => { flash(msg, 5000); sound.fanfare?.(); };
-  // Feste Höhepunkte und Aussichtsmomente je Strecke (worldsets.js)
-  if (profile.setPieces !== false) import('../worldsets.js').then(m => { if (world.scene.children.length && !world.sets) world.sets = m.buildSets(world); }).catch(e => console.warn('Set-Pieces', e));
-  // Fan-Kreide an den Anstiegen: dein Name und die deiner Freunde (aus den Freunde-Geistern)
-  import('../ghosts.js').then(async G => { const names = [...new Set((await G.listGhosts()).map(g => g.name).filter(Boolean))]; if (S?.world === world) world.vibe?.addChalk(names); }).catch(() => world.vibe?.addChalk([]));
-  world.onSet = (kind, txt) => {
-    if (kind === 'horn') return sound.horn?.('truck'); if (kind === 'liftoff') return sound.thunder?.(.9);
-    if (kind === 'spin') { flash(txt, 4200); return sound.whoosh?.(); }
-    if (kind === 'cheer') return animal('crowd', .45 + txt * 1.1); if (kind === 'flock') return animal('flock', txt); if (kind === 'splash') return sound.splash?.(txt);
-    if (kind === 'honk') return animal('goose', .8); if (kind === 'geese') { flash(txt, 2600); return animal('goose', 1); } if (kind === 'ring') { flash(txt, 1600); return sound.pass?.(); }
-    if (txt) flash(txt, 2600); if (kind === 'summit') sound.gate?.(); else if (kind === 'avalanche' || kind === 'volcano') sound.thunder?.(); else sound.whoosh?.();
-  }; // Easter Eggs am Himmel (Ultra)
+  const winterly = season === 'winter'; dressWorld(world, winterly);
   S = {
     el, route, wo, world, state: 'ready', t: 0, dist: 0, v: 0, crank: 0, gear: clamp(sel.gear ?? 13, 0, setGears().length - 1), mode: sel.mode, ergW: sel.ergW, wOff: 0, wT: 0,
     samples: [], shots: [], kj: 0, asc: 0, lastE: null, lap: 0, startWall: null, idle: 0, curP: 0, lastSend: 0, p3: [],
@@ -240,13 +230,7 @@ async function start(el) {
   S.group = (() => { try { return JSON.parse(sessionStorage.getItem('groupRide') || 'null'); } catch (e) { return null; } })(); sessionStorage.removeItem('groupRide');
   if (S.group) { const G = S.group.settings || {}; S.npcOn = G.npcs !== false; }
   S.env = S.group ? groupEnv(S.group) : resolveEnv(); world.setEnv(S.env);
-  // Fun-Modus (nur freie Fahrten, nicht in Gruppen) und Fotospots fürs Album (worldfun.js)
-  if (profile.funMode !== false && !wo && !S.group || profile.photoSpots !== false) import('../worldfun.js').then(m => {
-    if (S?.world !== world) return;
-    if (profile.funMode !== false && !wo && !S.group && !world.route.theme?.indoor) world.fun = m.buildFun(world);
-    if (profile.photoSpots !== false) world.photos = m.buildPhotos(world, (i, n) => setTimeout(() => photoShot(world, i, n), 350));
-  }).catch(e => console.warn('Fun-Modus', e));
-  world.onThunder = (near, delay) => setTimeout(() => { if (S?.alive) sound.thunder(near); }, delay * 1000); // Donner nach dem Blitz, je ferner desto später
+  dressFun(world);
   // Geist: beste bisherige Fahrt auf dieser Strecke (nicht gebeamt)
   if (sel.ghost !== false) {
     const cand = (await db.all('rides')).filter(r => r.routeId === route.id && !r.beamed && r.samples?.length > 120);
@@ -308,7 +292,7 @@ async function start(el) {
   }
   if (S.joinRider) $('#startCard', el).innerHTML = `<b>🌐 Mitfahren bei ${esc(S.joinRider.name)}</b><span>Sobald die Verbindung steht, springst du direkt hinter ${esc(S.joinRider.name)}.</span><small class="livest" id="liveSt">Live: wird verbunden …</small>`;
   if (grp) { $('#startCard', el).innerHTML = `<b>👥 ${esc(grp.title)}</b><span>Gruppenfahrt: alle starten jetzt mit denselben Einstellungen${grp.isHost ? ' (du bist Gastgeber und bestimmst das Wetter)' : ''}.${S.wo ? ` Gemeinsames Training: <b>${esc(S.wo.name)}</b>, Ziele nach deiner FTP.` : ''} Tritt in die Pedale!</span>`; }
-  await xInit(S, XH); // Akku, Boss-Kampf, Ausscheidungsrennen, Teamzeitfahren (ridex.js)
+  await xInit(S, XH); placeVillage(world); advInit(S, { flash, xpPop, say, cine, swap: swapWorld }); // Akku, Boss-Kampf, Ausscheidungsrennen, Teamzeitfahren (ridex.js)
   // Nach einem Neuladen läuft die Anmeldung evtl. noch: kurz darauf warten, dann live beitreten
   const onlineReady = online.ready ? Promise.resolve() : new Promise(r => { const off = bus.on('online', () => { off(); r(); }); setTimeout(() => { off(); r(); }, 20000); });
   if (offline) { S.offline = true; setTimeout(() => S?.alive && flash('📴 Offline-Fahrt: ohne Live-Anzeige und Lobby', 3000), 1500); } // Offline-Fahrt: keine Lobby, kein Live-Kanal, keine Live-Anzeige
@@ -334,7 +318,7 @@ async function start(el) {
   if (S.pacer) { $('#pacerBox').hidden = false; if (S.pacer.buddy) { $('#pacerL').textContent = 'zu ' + S.pacer.name; setTimeout(() => S?.alive && flash(`🤝 ${S.pacer?.name} fährt mit dir: immer ein bisschen stärker als du. Bleib dran oder hau ab!`, 4000), 1500); } }
   updMode(); updGear(); updNpcBtn(); updSnd(); updEnvPanel();
   bindUi();
-  S.ro = new ResizeObserver(() => { world.resize(); requestAnimationFrame(layout); }); S.ro.observe(canvas);
+  S.ro = new ResizeObserver(() => { S?.world?.resize(); requestAnimationFrame(layout); }); S.ro.observe(canvas);
   requestAnimationFrame(layout);
   S.timer = setInterval(tick, 100); if (!S.videoOn) S.rep = makeReplay();
   sound.unlock(); music.start();
@@ -346,6 +330,7 @@ async function start(el) {
   };
   S.frameFn = now => {
     const dt = Math.min(.1, (now - S.lastFrame) / 1000) * (S.world?.slowmo || 1); S.lastFrame = now;
+    if (!S.world) return;
     // Die Physik rechnet mit 10 Hz. Für ruckelfreie Bilder pro Frame weiterrechnen und sanft nachführen.
     const R = S.route, moving = S.state === 'riding';
     const smoothD = (o, key, d, v, mv = moving) => {
@@ -363,15 +348,87 @@ async function start(el) {
     const ghostDist = S.ghost && S.ghostPos != null ? smoothD(S, 'rghost', S.ghostPos, S.v) : null;
     const fghosts = S.fg?.map(f => ({ d: f.d, lat: f.lat, crank: f.crank, v: f.v, show: !S.world.photo })) || null;
     { const pw = S.p3.length ? S.p3.at(-1) : 0, k = moving && profile.ftp ? clamp((pw / profile.ftp - 1.35) / .55, 0, 1) * clamp((S.v - 6) / 4, 0, 1) : 0; S.sprintK = (S.sprintK || 0) + (k - (S.sprintK || 0)) * Math.min(1, dt * (k > S.sprintK ? 2 : 1.2)); }
-    const rf = S.rep && replayFrame(S.rep, world, dt);
+    const rf = S.rep && replayFrame(S.rep, S.world, dt);
     if (S.videoOn) S.vsync.update(dist, S.v * SPEED, moving); // Videofahrt: 3D-Welt ruht, das Video folgt dem Tempo
-    else if (rf) { world.update({ ftp: profile.ftp, bpm: 0, free: false, fghosts: null, ghostDist: null, replay: true, ...rf }, dt * S.rep.on.speed); replayAfter(S.rep); }
-    else { const wst = { sprint: S.sprintK, odo: S.odo, power: S.p3.length ? S.p3.at(-1) : 0, ftp: profile.ftp, bpm: music.playing ? music.bpm : 0, free: !S.wo && !S.group, fghosts, dist, lat: S.lat ?? 1.5, ghostDist, v: S.v, crank: S.rcrank, pacerDist: pd, pacerV: S.pacer?.v, pacerCrank: S.pacer?.crank, npcs }; if (S.rep && moving) recFrame(S.rep, wst, dt); world.update(wst, dt); }
+    else if (rf) { S.world.update({ ftp: profile.ftp, bpm: 0, free: false, fghosts: null, ghostDist: null, replay: true, ...rf }, dt * S.rep.on.speed); replayAfter(S.rep); }
+    else { const wst = { sprint: S.sprintK, odo: S.odo, power: S.p3.length ? S.p3.at(-1) : 0, ftp: profile.ftp, bpm: music.playing ? music.bpm : 0, free: !S.wo && !S.group, fghosts, dist, lat: S.lat ?? 1.5, ghostDist, v: S.v, crank: S.rcrank, pacerDist: pd, pacerV: S.pacer?.v, pacerCrank: S.pacer?.crank, npcs }; if (S.rep && moving) recFrame(S.rep, wst, dt); S.world.update(wst, dt); }
     if (now - S.lastHud > 200) { S.lastHud = now; hud(); }
   };
   S.raf = requestAnimationFrame(frame);
   lockScreen();
 }
+// Alles, was außerhalb von world.js an die Welt gehängt wird (beim Start und nach jedem Portal)
+function dressWorld(world, winterly) {
+  // Begleittier, sichtbare Anstrengung und Reifenspuren (alles rein optisch, einzeln abschaltbar)
+  if (profile.effort !== false && world.qKey !== 'low') import('../worldeffort.js').then(m => { if (world.scene.children.length) world.effort = m.makeEffort(world, winterly); }).catch(e => console.warn('Anstrengung', e));
+  if (profile.tracks !== false) import('../worldtracks.js').then(m => { if (world.scene.children.length) { world.film = m.roadFilm(world, winterly); world.tracks = m.makeTracks(world, winterly); } }).catch(e => console.warn('Spuren', e));
+  if (profile.pet?.kind && profile.pet.show !== false) import('../worldpet.js').then(m => { if (world.scene.children.length && m.PETS[profile.pet.kind]) world.pet = m.makePet(world, profile.pet.kind, progress.petKm?.[profile.pet.kind] || 0); }).catch(e => console.warn('Begleittier', e));
+  world.onEgg = msg => { flash(msg, 5000); sound.fanfare?.(); };
+  // Feste Höhepunkte und Aussichtsmomente je Strecke (worldsets.js)
+  if (profile.setPieces !== false) import('../worldsets.js').then(m => { if (world.scene.children.length && !world.sets) world.sets = m.buildSets(world); }).catch(e => console.warn('Set-Pieces', e));
+  // Fan-Kreide an den Anstiegen: dein Name und die deiner Freunde (aus den Freunde-Geistern)
+  import('../ghosts.js').then(async G => { const names = [...new Set((await G.listGhosts()).map(g => g.name).filter(Boolean))]; if (S?.world === world) world.vibe?.addChalk(names); }).catch(() => world.vibe?.addChalk([]));
+  world.onSet = (kind, txt) => {
+    if (kind === 'horn') return sound.horn?.('truck'); if (kind === 'liftoff') return sound.thunder?.(.9);
+    if (kind === 'spin') { flash(txt, 4200); return sound.whoosh?.(); }
+    if (kind === 'cheer') return animal('crowd', .45 + txt * 1.1); if (kind === 'flock') return animal('flock', txt); if (kind === 'splash') { buzz(.35, 40); return sound.splash?.(txt); }
+    if (kind === 'honk') return animal('goose', .8); if (kind === 'geese') { flash(txt, 2600); return animal('goose', 1); } if (kind === 'ring') { buzz(.4, 30); flash(txt, 1600); return sound.pass?.(); }
+    if (txt) flash(txt, 2600); if (kind === 'summit') sound.gate?.(); else if (kind === 'avalanche' || kind === 'volcano') sound.thunder?.(); else sound.whoosh?.();
+  }; // Easter Eggs am Himmel (Ultra)
+}
+function dressFun(world, foreign = false) {
+  // Fun-Modus (nur freie Fahrten, nicht in Gruppen) und Fotospots fürs Album (worldfun.js)
+  if (profile.funMode !== false && !S.wo && !S.group || profile.photoSpots !== false) import('../worldfun.js').then(m => {
+    if (S?.world !== world) return;
+    if (profile.funMode !== false && !S.wo && !S.group && !world.route.theme?.indoor) world.fun = m.buildFun(world);
+    if (profile.photoSpots !== false && !foreign) world.photos = m.buildPhotos(world, (i, n) => setTimeout(() => photoShot(world, i, n), 350));
+  }).catch(e => console.warn('Fun-Modus', e));
+  world.onThunder = (near, delay) => setTimeout(() => { if (S?.alive) { sound.thunder(near); if (near > .5) buzz(near, 90); } }, delay * 1000); // Donner nach dem Blitz, je ferner desto später
+}
+// Freie Kamera: auf der 3D-Ansicht ziehen dreht um den Fahrer, Mausrad bzw. zwei Finger zoomen. Nach einigen Sekunden ohne
+// Eingabe gleitet die Kamera zurück (siehe world.freeLook). Im Fotomodus übernimmt dessen eigene Steuerung.
+function bindGl(gl) {
+  const pts = new Map(); let pinch0 = 0, moved = 0;
+    gl.addEventListener('pointerdown', e => { if (S.world?.photo || e.button > 0) return; pts.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch0 = Math.hypot(a[0] - b[0], a[1] - b[1]); } });
+    gl.addEventListener('pointermove', e => { if (S.world?.photo || !pts.has(e.pointerId)) return; const [px, py] = pts.get(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]);
+      if (pts.size === 2) { const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch0 && d) { S.world.freeLook(0, 0, pinch0 / d); pinch0 = d; } return; }
+      const dx = e.clientX - px, dy = e.clientY - py; moved += Math.abs(dx) + Math.abs(dy); if (moved < 6) return; // kurzes Antippen dreht nichts
+      try { gl.setPointerCapture(e.pointerId); } catch (er) { } S.world.freeLook(-dx * .008, dy * .006, 1); });
+    for (const ev of ['pointerup', 'pointercancel']) gl.addEventListener(ev, e => { pts.delete(e.pointerId); if (pts.size < 2) pinch0 = 0; });
+    gl.addEventListener('wheel', e => { if (S.world?.photo) return; e.preventDefault(); S.world.freeLook(0, 0, e.deltaY > 0 ? 1.1 : .9); }, { passive: false });
+}
+// Portal: dieselbe Strecke in einer anderen Landschaft weiterfahren (key) oder zurück in die eigene (null). Nur die 3D-Welt wird
+// getauscht; Strecke, Höhenprofil, Physik, Aufzeichnung und Wertung laufen unverändert weiter.
+async function swapWorld(key) {
+  const Sx = S, el = S.el, old = S.world, rw = $('#rw', el); if (!old || S.swapping) return false; S.swapping = true;
+  const w = document.createElement('div'); w.className = 'warp'; w.innerHTML = '<i></i><i></i><i></i><b></b>'; rw.appendChild(w); const wait = ms => new Promise(r => setTimeout(r, ms));
+  try {
+    const { World } = await import('../world.js'), P = await import('../worldportal.js'), WS = await import('../worldseason.js'); await wait(420);
+    let R = S.route, season = null, forks = [], FK = null; if (S !== Sx) return false;
+    if (key) R = await P.routeAs(S.route.id, key); else if (!S.wo && profile.forks !== false && !S.group) FK = await import('../worldfork.js').catch(() => null);
+    if (S !== Sx || !R) return false; season = WS.applySeason(R, key === 'winter' ? 'off' : profile.seasonMode || 'auto');
+    const cv = old.canvas, nc = cv.cloneNode(false); nc.style.filter = ''; nc.width = 300; nc.height = 150; const view = old.view;
+    if (S.chase) { S.chase = null; $('#chaseBar', el).hidden = true; } if (S.rep?.on) S.rep.on.end(true);
+    S.onFork = false; S.forkCur = null; $('#forkBar', el).hidden = true;
+    try { old.dispose(); } catch (e) { console.warn('Portal', e); } cv.replaceWith(nc);
+    if (FK && R.id !== 'b-portal') { forks = FK.planForks(R); R.setBranches?.(forks); }
+    let world;
+    try { world = new World(nc, R, profile); if (forks.length) world.forks = FK.buildForks(world, forks); }
+    catch (e) { // Grafikspeicher voll o. Ä.: Die Fahrt läuft ohne 3D-Bild weiter, nichts geht verloren
+      console.error('Portal', e); const no = () => undefined; S.world = new Proxy({ route: S.route }, { get: (t, k) => k in t ? t[k] : no, set: (t, k, v) => (t[k] = v, true) }); flash('Die neue Welt konnte nicht geladen werden. Deine Fahrt läuft weiter und wird gespeichert.', 5000); throw e; }
+    if (location.hostname === 'localhost') window.__world = world;
+    S.world = world; S.foreign = key || null; bindGl(nc); S.ro?.disconnect(); S.ro?.observe(nc);
+    dressWorld(world, season === 'winter' || key === 'winter'); dressFun(world, !!key); placeVillage(world);
+    world.setEnv(R.theme.moon || R.theme.underwater ? { time: S.env.time, weather: 'clear' } : S.env);
+    if (S.ghost) world.setGhost(true); if (S.fg?.length) world.setFriendGhosts(S.fg.map(f => ({ ...f.g.look, name: '👻 ' + f.name })));
+    world.setPacer(!!S.pacer, S.pacer?.buddy ? BUDDY_LOOK : null, S.pacer?.name); world.view = view; world.showNames = profile.npcNames !== false; world.fx = profile.fx !== false;
+    if (S.npcOn) world.setRiders(S.field.map(n => n.look)); if (S.bells) world.setBells?.(S.bells); if (S.pups) world.setPickups?.(S.pups.map(p => ({ d: p.d, icon: partyOn(S) ? '🎁' : '⚡' }))), S.pups.forEach((p, i) => { if (p.got && world.pickups?.[i]) world.pickups[i].visible = false; });
+    trafficSetup(S, flash); if (key) S.trafficOn = false; S.gateFor = null;
+    world.resize(); world.preload(S.dist); S.lastFrame = performance.now(); await wait(180); return true;
+  } catch (e) { console.warn('Portal', e); return false; }
+  finally { if (S === Sx) S.swapping = false; w.classList.add('out'); setTimeout(() => w.remove(), 750); }
+}
+async function placeVillage(world) { try { if (profile.village === false || S.videoOn) return; const M = await import('../worldvillage.js'); if (S?.world === world) await M.addVillage(world, S); } catch (e) { console.warn('Dorf', e); } }
 // Echte Mitfahrer in das Feld einsortieren (die Welt baut ihre Figuren dann neu)
 function syncRemote() {
   if (!S?.alive || !S.live) return;
@@ -466,16 +523,7 @@ function bindUi() {
   pop.addEventListener('click', e => { if (e.target.closest('.tbtn')) setTimeout(() => popSet(false), 120); });
   el.addEventListener('pointerdown', e => { if (!pop.hidden && !e.target.closest('#tbPop,#tMore')) popSet(false); const env = $('#envPanel', el); if (env && !env.hidden && !e.target.closest('#envPanel,#tEnv')) env.hidden = true; });
   el.addEventListener('click', e => { if (e.target.closest('#pupBox')) usePup(S, flash); if (e.target.closest('#tPhoto')) photoMode(S, true); });
-  // Freie Kamera: auf der 3D-Ansicht ziehen dreht um den Fahrer, Mausrad bzw. zwei Finger zoomen. Nach einigen Sekunden ohne
-  // Eingabe gleitet die Kamera zurück (siehe world.freeLook). Im Fotomodus übernimmt dessen eigene Steuerung.
-  { const gl = $('#gl', el), pts = new Map(); let pinch0 = 0, moved = 0;
-    gl.addEventListener('pointerdown', e => { if (S.world?.photo || e.button > 0) return; pts.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch0 = Math.hypot(a[0] - b[0], a[1] - b[1]); } });
-    gl.addEventListener('pointermove', e => { if (S.world?.photo || !pts.has(e.pointerId)) return; const [px, py] = pts.get(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]);
-      if (pts.size === 2) { const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch0 && d) { S.world.freeLook(0, 0, pinch0 / d); pinch0 = d; } return; }
-      const dx = e.clientX - px, dy = e.clientY - py; moved += Math.abs(dx) + Math.abs(dy); if (moved < 6) return; // kurzes Antippen dreht nichts
-      try { gl.setPointerCapture(e.pointerId); } catch (er) { } S.world.freeLook(-dx * .008, dy * .006, 1); });
-    for (const ev of ['pointerup', 'pointercancel']) gl.addEventListener(ev, e => { pts.delete(e.pointerId); if (pts.size < 2) pinch0 = 0; });
-    gl.addEventListener('wheel', e => { if (S.world?.photo) return; e.preventDefault(); S.world.freeLook(0, 0, e.deltaY > 0 ? 1.1 : .9); }, { passive: false }); }
+  bindGl($('#gl', el));
   // Workout-Box einklappen (Kopfzeile antippen)
   $('#woBox', el).classList.toggle('collapsed', !!profile.woCollapsed);
   const woToggle = v => { profile.woCollapsed = v; saveProfile(); $('#woBox', el).classList.toggle('collapsed', v); requestAnimationFrame(layout); };
@@ -789,7 +837,7 @@ function envCycle() {
   if (S?.envLead) return; // folgt einem anderen Fahrer
   const G = S?.group?.settings, autoT = ((G ? G.time : sel.time) || 'auto') === 'auto', autoW = ((G ? G.weather : sel.weather) || 'auto') === 'auto';
   if (S?.group && !S.group.isHost) return; // Gruppenfahrt: nur der Gastgeber wechselt, die anderen folgen per Nachricht
-  if (!S || (!autoT && !autoW) || S.route.theme.moon || S.route.theme.underwater) return;
+  if (!S || (!autoT && !autoW) || S.route.theme.moon || S.route.theme.underwater || S.world?.route.theme.moon || S.world?.route.theme.underwater) return;
   // Tageszeit und Wetter wechseln getrennt: die Tageszeit alle 8–12 min, das Wetter öfter.
   // Schönes Wetter hält 4–7 min, schlechtes (Regen, Nebel, Gewitter, Schnee) nur 1,5–3 min, danach klart es meist auf.
   const now = performance.now(), env = { ...S.env }; let msg = '';
@@ -1370,7 +1418,7 @@ function step(dt, first) {
     }
   }
   let gearMode = false;
-  if (target == null && S.mode === 'erg' && !S.ergOff) target = xErg(S) ?? S.ergW;
+  if (target == null && S.mode === 'erg' && !S.ergOff) target = xErg(S) ?? advErg(S) ?? S.ergW;
   // Puls-Modus: Watt langsam so nachregeln, dass der Zielpuls gehalten wird
   if (target == null && S.mode === 'hr' && !S.ergOff) {
     S.hrW ??= profile.ftp * .6; S.hrAcc = (S.hrAcc || 0) + dt;
@@ -1462,7 +1510,7 @@ function step(dt, first) {
   const e = R.eleAt(S.dist); if (S.lastE != null && e > S.lastE) S.asc += e - S.lastE; S.lastE = e;
   segTick(S.climbs, S.climbLog, prev, 'climb');
   segTick(S.sprints, S.sprintLog, prev, 'sprint');
-  plusStep(S, dt, prev, first, flash); raceTick(S, dt, flash); bellsTick(S, prev, flash); dailyTick(S, flash); ttTick(S, flash); xStep(S, pw, dt, running);
+  plusStep(S, dt, prev, first, flash); raceTick(S, dt, flash); bellsTick(S, prev, flash); dailyTick(S, flash); ttTick(S, flash); xStep(S, pw, dt, running); advTick(S, pw, cad, dt, first);
   // Workout-Ereignisse und Zieltor
   if (wi && !wi.done && wi.i !== S.lastSeg) {
     if (S.lastSeg >= 0 && S.gateFor === S.lastSeg) { S.gates++; cine(2.6, 5); xpPop('+5 XP Intervall'); S.gateHide = S.t + 3; sound.gate(); }
@@ -1585,7 +1633,7 @@ function hud() {
     $('#clGrade', el).textContent = isSprint ? f(S.v * 3.6) + ' km/h' : 'Ø ' + f(c.avg) + ' %'; $('#clTime', el).textContent = fmtT(S.t - c.t0) + (best ? ' · Bestzeit ' + fmtT(best.time) : '');
     $('#clBar', el).style.width = (frac * 100).toFixed(1) + '%';
   }
-  plusHud(S, p3, c); xHud(S);
+  plusHud(S, p3, c); xHud(S); advHud(S);
   if (S.pacer) { const gap = S.pacer.buddy ? gapOf(S.route, S.pacer.d, S.dist) : (S.pacer.d - S.dist); $('#hPacer', el).textContent = (gap >= 0 ? '+' : '−') + Math.abs(Math.round(gap)) + ' m' + (S.pacer.buddy ? ' · ' + Math.round(S.pacer.w) + ' W' : ''); }
   if ((S.npcOn || S.fg) && (S.rlN = (S.rlN || 0) + 1) % 3 === 0) riderList(el);
   if ((S.lyN = (S.lyN || 0) + 1) % 5 === 0) { if (isCustom()) arrange($('#rw', el)); else layout(); } // ohne eigene Anordnung: automatisch nachführen, wenn Widgets wachsen

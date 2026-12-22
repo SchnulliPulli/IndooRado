@@ -5,7 +5,7 @@ import { BLOCKS, BLOCK, CATS, blockLen, buildKit, randomKit, PRESETS } from '../
 import { saveRoute, getRaw, THEMES } from '../routes.js';
 import { THEME_N } from './routes.js';
 
-const SURF = [['asphalt', 'Asphalt'], ['gravel', 'Schotter'], ['dirt', 'Feldweg'], ['trail', 'Trail'], ['sand', 'Sand'], ['cosmic', 'Kosmisch'], ['candy', 'Zuckerguss'], ['rainbow', 'Regenbogen']];
+const SURF = [['asphalt', 'Asphalt'], ['gravel', 'Schotter'], ['dirt', 'Feldweg'], ['trail', 'Trail'], ['sand', 'Sand'], ['cosmic', 'Kosmisch'], ['candy', 'Zuckerguss'], ['rainbow', 'Regenbogen'], ['wood', 'Holzbahn']];
 let K = null, selI = -1;
 const fresh = () => ({ id: null, name: 'Meine Strecke', theme: 'meadow', surface: 'asphalt', loop: true, ele0: 300, blocks: PRESETS['Kurvenfestival'].map(k => ({ k })) });
 export async function render(el, params = []) {

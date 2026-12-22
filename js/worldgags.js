@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import { vehicleGeos } from './vehicles.js';
 
-const HIST = ['viking', 'medieval', 'rome', 'pirate', 'egypt', 'jungle', 'moon', 'space', 'deepsea', 'candy', 'lava', 'mushroom', 'clouds', 'dino'];
+const HIST = ['viking', 'medieval', 'rome', 'pirate', 'egypt', 'jungle', 'moon', 'space', 'deepsea', 'candy', 'lava', 'mushroom', 'clouds', 'dino', 'toykitchen', 'toyroom', 'toygarden'];
 const MOUSE = ['meadow', 'farm', 'plains', 'lake', 'autumn', 'tuscany', 'lavender', 'sakura', 'forest', 'ridge', 'rome', 'medieval', 'alpine'];
 
 export function buildGags(w, R, { colored, merge, labelTex }) {

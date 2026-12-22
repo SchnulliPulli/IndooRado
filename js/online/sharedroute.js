@@ -3,7 +3,7 @@
 import { getRaw, saveRoute, THEMES } from '../routes.js';
 import { BLOCK, buildKit } from '../routekit.js';
 
-const SURF = ['asphalt', 'gravel', 'dirt', 'trail', 'sand', 'cosmic', 'candy', 'rainbow'];
+const SURF = ['asphalt', 'gravel', 'dirt', 'trail', 'sand', 'cosmic', 'candy', 'rainbow', 'wood'];
 // Kompakter Bauplan für den Online-Status
 export async function kitOf(routeId) {
   const r = routeId && await getRaw(routeId).catch(() => null);

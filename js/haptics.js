@@ -4,7 +4,7 @@ const on = () => profile.haptics !== false;
 function pads(strong, weak, ms) { try { for (const g of navigator.getGamepads?.() || []) g?.vibrationActuator?.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: strong, weakMagnitude: weak })?.catch?.(() => { }); } catch (e) { } }
 // k: 0..1 Stärke
 export function buzz(k = .5, ms = 40, pattern) { if (!on()) return; try { navigator.vibrate?.(pattern || Math.round(ms * (.4 + k * .8))); } catch (e) { } pads(k, Math.min(1, k * 1.2), Math.max(60, ms * 2)); }
-const ROUGH = { cobble: [.5, [9, 55]], trail: [.4, [11, 95]], gravel: [.24, [6, 80]], dirt: [.14, [5, 150]] };
+const ROUGH = { cobble: [.5, [9, 55]], trail: [.4, [11, 95]], gravel: [.24, [6, 80]], dirt: [.14, [5, 150]], wood: [.2, [6, 120]] };
 let next = 0;
 // Belag spüren: alle 0,6 s ein kurzes Muster, Takt folgt dem Tempo. Ohne Berührungsbildschirm nur das Gamepad.
 export function road(kind, v, now = performance.now()) {

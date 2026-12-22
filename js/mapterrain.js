@@ -74,7 +74,7 @@ export function terrainImage(R, bounds, maxPx = 300) {
   cx.putImageData(img, 0, 0);
   // Bäche und Flüsse: Abfluss aus dem Gelände (jede Zelle fließt zum tiefsten Nachbarn, Einzugsgebiete werden aufsummiert)
   const rivers = [];
-  if (!dry && !th.space && !th.underwater && !th.clouds && !th.lava && !th.candy && !th.moon) {
+  if (!dry && !th.space && !th.underwater && !th.clouds && !th.lava && !th.candy && !th.moon && !th.toy) {
     const NN = hgt.length, ord = new Int32Array(NN), acc = new Float32Array(NN).fill(1), down = new Int32Array(NN).fill(-1);
     for (let q = 0; q < NN; q++) ord[q] = q; ord.sort((p1, p2) => hgt[p2] - hgt[p1]);
     for (let q = 0; q < NN; q++) { const k0 = q, i0 = k0 % W1, j0 = (k0 / W1) | 0; let best = -1, bh = hgt[k0];
@@ -150,6 +150,9 @@ const POOLS = {
   space: { names: ['Orbitalstation', 'Ringwerft', 'Asteroid 7', 'Sternwarte'], spots: [['🛸', ''], ['🪐', ''], ['🛰️', '']], lake: null },
   deepsea: { names: ['Wrack der Thetis', 'Schwarzer Raucher', 'Korallenstadt', 'Anglerschlucht'], spots: [['⚓', 'Wrack'], ['🐙', 'Kraken'], ['🪸', 'Riff'], ['🐋', 'Walgrund']], lake: null },
   dino: { names: ['Rauchberg', 'Farnwald', 'Nistplatz', 'Teersee', 'Langhalstal'], spots: [['🌋', 'Vulkan'], ['🦕', 'Herde'], ['🥚', 'Nistplatz'], ['🦴', 'Knochenfeld']], lake: 'Teersee', village: false },
+  toykitchen: { names: ['Tassenplatz', 'Brotkorb', 'Herdkante', 'Krümelfeld', 'Spülbecken'], spots: [['☕', ''], ['🧀', ''], ['🥚', ''], ['🍅', '']], lake: null, village: false },
+  toyroom: { names: ['Teppichland', 'Bauklotzstadt', 'Bettkante', 'Murmelbahn', 'Kuschelecke'], spots: [['🧸', ''], ['🧱', ''], ['🚂', ''], ['⚽', '']], lake: null, village: false },
+  toygarden: { names: ['Gänseblümchenwald', 'Zwergenhain', 'Komposthügel', 'Pfützensee', 'Grashalmdschungel'], spots: [['🌻', ''], ['🐞', ''], ['🍄', ''], ['🐌', '']], lake: 'Pfütze', village: false },
   candy: { names: ['Lollihügel', 'Karamellsee', 'Zuckerwattewald', 'Schokofluss', 'Gummibärenburg'], spots: [['🍭', ''], ['🍬', ''], ['🧁', ''], ['🍫', '']], lake: 'Sirupsee', village: false },
 };
 const POOL_OF = { lake: 'meadow', forest: 'meadow', autumn: 'meadow', farm: 'meadow', tuscany: 'meadow', winter: 'alpine', ridge: 'alpine', himalaya: 'alpine', glacier: 'alpine', fjord: 'viking', tropical: 'coast', volcano: 'dino', mushroom: 'candy', clouds: 'space', lava: 'dino' };

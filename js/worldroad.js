@@ -3,8 +3,8 @@
 import * as THREE from 'three';
 import { colored, merge } from './world.js';
 
-const EARTHLY = t => !(t.indoor || t.underwater || t.moon || t.gravity || t.candy || t.lava || t.dry || t.cactus || t.spin);
-const NOTOWN = new Set(['space', 'moon', 'clouds', 'deepsea', 'spin', 'candy', 'lava', 'mushroom', 'dino']);
+const EARTHLY = t => !(t.indoor || t.underwater || t.moon || t.gravity || t.candy || t.lava || t.dry || t.cactus || t.spin || t.toy);
+const NOTOWN = new Set(['space', 'moon', 'clouds', 'deepsea', 'spin', 'candy', 'lava', 'mushroom', 'dino', 'toykitchen', 'toyroom', 'toygarden']);
 
 export function buildRoadFx(world) {
   const R = world.route, th = R.theme || {}, scene = world.scene, W = R.roadW || 3.3, root = new THREE.Group(); scene.add(root);

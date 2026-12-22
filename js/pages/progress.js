@@ -25,6 +25,8 @@ export async function render(el) {
   <section class="card">${levelBar()}<div style="margin-top:12px">${statTiles([[t.rides, 'Fahrten'], [fmtKm(t.dist), 'km gesamt'], [fmtDur(t.dur), 'Fahrzeit'], [Math.round(t.asc).toLocaleString(document.documentElement.lang), 'Höhenmeter'], [Math.round(t.kj).toLocaleString(document.documentElement.lang), 'kJ'], [t.streak, 'Tage am Stück']])}</div></section>
   <section class="mason">
     <div class="card" id="lgCard"><h2>🏆 Wochenliga</h2><div class="spinner"></div></div>
+    <div class="card" id="villageCard" hidden></div>
+    <div class="card" id="safariCard" hidden></div>
     <div class="card" id="albumCard" hidden></div>
     <div class="card">${riderType(b90, profile.ftp)}</div>
     <div class="card" id="ygCard">${yearGoalHtml(rides)}</div>
@@ -47,7 +49,7 @@ export async function render(el) {
   drawWk('h');
   $('#wkSeg', el).onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; for (const x of $('#wkSeg', el).children) x.setAttribute('aria-pressed', String(x === b)); drawWk(b.dataset.k); };
   { const lb = $('#lgCard', el); if (lb) LG.leagueCard(lb).catch(() => lb.remove()); }
-  album($('#albumCard', el)).catch(() => { });
+  album($('#albumCard', el)).catch(() => { }); safari($('#safariCard', el)).catch(e => console.warn('Safari', e)); village($('#villageCard', el)).catch(e => console.warn('Dorf', e));
   multiChart($('#fit', el), { x: fit.map((_, i) => i), xFmt: v => { const d = fit[Math.round(v)]; return d ? new Date(d.day).toLocaleDateString(document.documentElement.lang, { day: 'numeric', month: 'short' }) : ''; }, tracks: [{ label: 'CTL / ATL', y: fit.map(f => f.ctl), color: '#3fa7f5', min: 0, max: Math.max(10, ...fit.map(f => Math.max(f.ctl, f.atl))) }, { label: 'TSB', y: fit.map(f => f.tsb), color: '#4fd18b' }] });
   const a = {}, r = {}; for (const k in all) a[k] = all[k].w; for (const k in recent) r[k] = recent[k].w;
   curveChart($('#curve', el), [{ data: a, color: '#94a1ad', dash: true }, { data: r, color: '#ff6a3d' }], curveLabel);
@@ -77,6 +79,16 @@ function endurTrend(rides) {
   const last = L[0].e, avg = L.reduce((a, x) => a + x.e.drift, 0) / L.length, f = v => v.toFixed(1).replace('.', ',').replace('-', '−'), mx = Math.max(10, ...L.map(x => Math.abs(x.e.drift)));
   return `<div class="card"><div class="row between"><h2>🫀 Ausdauer-Check</h2><span class="small muted">${verdict(last.drift)[1]}</span></div><div class="edl">${L.map(({ r, e }) => `<a class="edr ${verdict(e.drift)[0]}" href="#/summary/${esc(r.id)}"><span class="small muted">${fmtDate(r.date, { day: '2-digit', month: '2-digit' })}</span><span class="edb"><i style="width:${Math.max(3, Math.max(0, e.drift) / mx * 100).toFixed(0)}%"></i></span><b class="num">${f(e.drift)} %</b></a>`).join('')}</div>
     <p class="small muted">Puls-Drift bei gleichmäßigen Fahrten, im Schnitt ${f(avg)} %. Unter 5 % ist sehr stabil, über 10 % war die Fahrt für deine Grundlage noch lang oder hart.</p></div>`;
+}
+// Mein Dorf: was schon steht und was als Nächstes kommt
+async function village(box) {
+  const M = await import('../worldvillage.js'), km = await M.totalKm(), n = M.stageOf(km), nx = M.VILLAGE[n], pv = M.VILLAGE[n - 1][0]; if (profile.village === false) return; box.hidden = false;
+  box.innerHTML = `<h2>🏘️ Mein Dorf</h2><p class="small muted">Es steht kurz nach dem Start an jeder Strecke und wächst mit jedem Kilometer, den du fährst.</p><p><b class="num">${n}</b>/${M.VILLAGE.length} · <span class="num">${M.folks(km, n)}</span> <span>Einwohner</span></p><div class="vilrow">${M.VILLAGE.map((v, i) => `<div class="vil ${i < n ? 'on' : ''}"><i>${i < n ? v[1] : '🔒'}</i><span>${esc(v[2])}</span><small class="num">${v[0]} km</small></div>`).join('')}</div>${nx ? `<div class="vilbar"><i style="width:${Math.round((km - pv) / (nx[0] - pv) * 100)}%"></i></div><p class="small muted">Noch ${Math.ceil(nx[0] - km)} km bis:<b> ${esc(nx[2])}</b></p>` : ''}`;
+}
+// Foto-Safari: Sammelalbum der seltenen Tiere (nur auf diesem Gerät)
+async function safari(box) {
+  const M = await import('../worldsafari.js'), A = await M.album(), all = Object.entries(M.SPECIES), have = all.filter(([id]) => A[id]).length; if (profile.safari === false && !have) return; box.hidden = false;
+  box.innerHTML = `<h2>📸 Foto-Safari</h2><p class="small muted">Seltene Tiere entdeckt: ${have} von ${all.length}. Jede Welt hat ihre eigenen Arten; drei Sterne gibt es nur aus nächster Nähe.</p><div class="safgrid">${all.map(([id, s]) => { const a = A[id]; return `<div class="saf ${a ? 'on' : ''} r${s[3]}">${a?.img ? `<img src="${a.img}" alt="" loading="lazy">` : `<i>${a ? s[1] : '❔'}</i>`}<b>${a ? esc(s[2]) : '???'}</b><small>${a ? '⭐'.repeat(a.stars) : ['', 'häufig', 'selten', 'sehr selten'][s[3]]}</small></div>`; }).join('')}</div>`;
 }
 // Fotoalbum: Bilder von den Fotospots, je Strecke gesammelt (nur auf diesem Gerät)
 async function album(box) {

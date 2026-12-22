@@ -505,7 +505,7 @@ function buildCrossers(w, R, key, { colored, merge, G }) {
   if (T('mushroom')) { add('fairy', 4, 'flutter'); add('butterfly', 7, 'flutter'); }
   if (T('candy')) { add('gummy', 9, 'run', { v: 2.5 }); add('butterfly', 6, 'flutter'); }
   if (T('clouds')) add('bird', 8, 'fly', { h: [4, 14], n: [2, 5], v: 12 });
-  const natural = !['space', 'moon', 'deepsea', 'candy', 'lava', 'mushroom', 'clouds', 'dino'].includes(key);
+  const natural = !['space', 'moon', 'deepsea', 'candy', 'lava', 'mushroom', 'clouds', 'dino', 'toykitchen', 'toyroom'].includes(key);
   if (natural) add(T('coast', 'pirate', 'fjord', 'tropical') ? 'gull' : 'bird', 22, 'vee', { n: [7, 13] }); // Vogelzug in der Ferne
   if (!plan.length) return null;
   const pool = {}, act = [];

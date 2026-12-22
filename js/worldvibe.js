@@ -10,7 +10,7 @@ const STYLE = {
   lava: 'volcano', dino: 'volcano', tropical: 'volcano', pirate: 'volcano', jungle: 'hills',
   desert: 'dunes', egypt: 'dunes', savanna: 'dunes', coast: 'skyline', wonders: 'skyline',
   meadow: 'hills', farm: 'hills', tuscany: 'hills', lavender: 'hills', sakura: 'hills', forest: 'hills', autumn: 'hills', medieval: 'hills', rome: 'hills', candy: 'hills', mushroom: 'hills',
-  clouds: 'puffs', deepsea: null, spin: null,
+  clouds: 'puffs', deepsea: null, spin: null, toykitchen: null, toyroom: null, toygarden: 'hills',
 };
 const GREEN = ['meadow', 'farm', 'tuscany', 'lavender', 'sakura', 'forest', 'autumn', 'medieval', 'jungle', 'lake', 'alpine', 'candy', 'mushroom', 'auto', 'plains'];
 const BEAT = ['space', 'clouds', 'moon'];

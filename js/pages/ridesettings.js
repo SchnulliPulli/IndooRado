@@ -11,7 +11,7 @@ import { STYLE_N } from '../worldpost.js';
 
 // Bausteine: Schalter, Auswahl, Schieberegler. o = 'p' (Profil) oder 's' (Fahrt-Auswahl)
 // Wird nur beim Start einer Fahrt gelesen: im Fenster über der Fahrt ausgegraut
-const NEXT_RIDE = ['mode', 'setPieces', 'funMode', 'forks', 'photoSpots', 'pacer', 'ghost', 'adaptive', 'time', 'weather', 'living', 'post', 'traffic', 'windPhys', 'gameInWorkouts', 'askForm', 'fsOnRide', 'streetImgs', 'seasonMode', 'effort', 'tracks', 'motionBlur', 'mirrors', 'nearStuff'];
+const NEXT_RIDE = ['mode', 'setPieces', 'funMode', 'forks', 'photoSpots', 'pacer', 'ghost', 'adaptive', 'time', 'weather', 'living', 'post', 'traffic', 'windPhys', 'gameInWorkouts', 'askForm', 'fsOnRide', 'streetImgs', 'seasonMode', 'effort', 'tracks', 'motionBlur', 'mirrors', 'nearStuff', 'village'];
 const get = (o, k, d) => (o === 's' ? sel : profile)[k] ?? d;
 const SW = (o, k, label, hint = '', d = true) => `<label class="switch"><input type="checkbox" data-o="${o}" data-k="${k}" ${get(o, k, d) !== false && get(o, k, d) ? 'checked' : ''}><span></span> <div class="swt">${label}${hint ? `<small class="muted">${hint}</small>` : ''}</div></label>`;
 const SEL = (o, k, label, opts, d) => `<label class="f">${label}<select class="inp" data-o="${o}" data-k="${k}">${opts.map(([v, l]) => `<option value="${v}" ${String(get(o, k, d)) === String(v) ? 'selected' : ''}>${l}</option>`).join('')}</select></label>`;
@@ -113,6 +113,16 @@ export async function render(el, params = []) {
       ${SW('p', 'motionBlur', 'Bewegungsunschärfe', 'Was nah vorbeirauscht, verwischt wie im Film, dein Fahrer bleibt scharf. Nur „Hoch“ und „Ultra“; schaltet sich bei zu wenig Leistung selbst ab')}
       ${SW('p', 'dof', 'Tiefenunschärfe', 'Weicher Hintergrund in Zeitlupe, Wiederholung und Fotomodus. Nur „Hoch“ und „Ultra“')}
       ${SW('p', 'nearStuff', 'Belebter Straßenrand', 'Gräser, Blumen, Steine, Zäune oder Schneestangen direkt neben dir machen Tempo sichtbar')}
+    </div>
+    <div class="card form"><h2>Abenteuer</h2>
+      ${SW('p', 'flow', 'Flow-Leiste', 'Gleichmäßiges Treten lädt sie in etwa anderthalb Minuten auf. Ist sie voll, leuchten Welt und Musik auf und es gibt Bonus-XP')}
+      ${SW('p', 'actionScenes', 'Actionszenen', 'Lawine, Riesenkugel oder T-Rex verfolgen dich, und deine Watt entscheiden, ob du entkommst. Nur in freien Fahrten, nie im Workout. Mit Smart-Trainer steigt das Ziel dabei kurz um etwa 7 %')}
+      ${SW('p', 'portals', 'Portale', 'In freien Fahrten öffnet sich ab und zu ein Tor in eine andere Welt, etwa von den Alpen ins Weltall. Strecke, Höhe und Wertung bleiben gleich')}
+      ${SW('p', 'events', 'Zufallsereignisse', 'Jede Fahrt etwas anderes am Straßenrand, von der Hochzeit bis zur UFO-Landung')}
+      ${SW('p', 'safari', 'Foto-Safari', 'Seltene Tiere tauchen neben der Straße auf. Tippe auf die Kamera (Taste F), je näher, desto mehr Sterne. Das Sammelalbum steht unter Fortschritt')}
+      ${SW('p', 'village', 'Mein Dorf', 'Kurz nach dem Start steht dein eigenes Dorf an der Strecke und wächst mit deinen Kilometern vom Lagerfeuer bis zum Schloss')}
+      ${SW('p', 'haptics', 'Vibration', 'Treffer, Portale und Szenen spürst du am Handy (nur Android) und am Gamepad. iPhones erlauben das im Browser nicht')}
+      ${SW('p', 'hapticRoad', 'Belag spüren', 'Kopfsteinpflaster, Trail und Schotter rütteln passend zum Tempo')}
     </div>
     <div class="card form"><h2>Kamera</h2>
       ${SEL('p', 'camView', 'Standardansicht', [[0, 'Verfolger'], [1, 'Weit'], [2, 'Seite'], [3, 'Vogel'], [4, 'Fahrer (Ich-Perspektive)'], [6, 'Rückblick (nach hinten aufs Feld)']], 0)}

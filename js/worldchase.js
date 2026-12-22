@@ -8,9 +8,13 @@ export const CHASERS = {
   pirate: ['ship', '🏴‍☠️', 'Piratenschiff'], tropical: ['ship', '🏴‍☠️', 'Piratenschiff'], coast: ['ship', '🏴‍☠️', 'Piratenschiff'], viking: ['ship', '⛵', 'Drachenboot'],
   alpine: ['snow', '❄️', 'Riesenschneeball'], peaks: ['snow', '❄️', 'Riesenschneeball'], himalaya: ['snow', '❄️', 'Riesenschneeball'], glacier: ['snow', '❄️', 'Riesenschneeball'], winter: ['snow', '❄️', 'Riesenschneeball'],
   space: ['ufo', '🛸', 'UFO'], moon: ['ufo', '🛸', 'UFO'], deepsea: ['shark', '🦈', 'Hai'], candy: ['candy', '🍬', 'Riesenbonbon'], mushroom: ['candy', '🍬', 'Riesenbonbon'],
+  toykitchen: ['rock', '🥔', 'Riesenkartoffel'], toyroom: ['candy', '🏀', 'Riesenball'], toygarden: ['rock', '🟤', 'Mistkugel'],
   spin: ['candy', '🏐', 'Riesen-Gymnastikball'], egypt: ['sand', '🌪️', 'Sandsturm'], desert: ['sand', '🌪️', 'Sandsturm'], savanna: ['bull', '🦏', 'Nashorn'],
   farm: ['bull', '🐂', 'Stier'], meadow: ['bull', '🐂', 'Stier'], tuscany: ['bull', '🐂', 'Stier'], medieval: ['bull', '🐂', 'Stier'], lavender: ['bull', '🐂', 'Stier'],
 };
+// Actionszenen in freien Fahrten: je Landschaft mehrere mögliche Verfolger
+const COLD = ['alpine', 'peaks', 'himalaya', 'glacier', 'winter', 'ridge'];
+export function sceneFor(key, winter, nr = Math.random()) { const L = [CHASERS[key], ['rock', '🪨', 'Riesenkugel']]; if (winter || COLD.includes(key)) L.unshift(['avalanche', '🏔️', 'Lawine']); if (['jungle', 'dino', 'mushroom', 'toygarden'].includes(key)) L.push(['dino', '🦖', 'T-Rex']); const Q = L.filter(Boolean); return Q[Math.floor(nr * Q.length)]; }
 export const chaserFor = key => CHASERS[key] || ['rock', '🪨', 'Felsbrocken'];
 
 const L = c => new THREE.MeshLambertMaterial({ color: c, flatShading: true });
@@ -37,6 +41,15 @@ function build(kind) {
       const m = L('#4a2f1f'), d = L('#2a1a10');
       g.add(mesh(bx(1.6, 1.5, 3), m, 0, 1.9, 0), mesh(bx(1.1, 1, 1.2), m, 0, 2.2, -1.9), mesh(bx(2, .2, .2), L('#e8e0cc'), 0, 2.8, -2));
       const legs = [[-.5, -1], [.5, -1], [-.5, 1], [.5, 1]].map(([x, z]) => mesh(bx(.35, 1.2, .35), d, x, .6, z)); g.add(...legs); u.legs = legs; break; }
+    case 'avalanche': { // Lawine: rollende Schneemassen quer über den Hang, davor stiebt Pulverschnee
+      const w = L('#eef4fa'), w2 = L('#d5e2ee'); u.balls = []; for (let i = 0; i < 26; i++) { const r = 1.5 + (i * 7 % 5) * .55, x = (i % 13 - 6) * 2.6, m = mesh(new THREE.IcosahedronGeometry(r, 1), i % 3 ? w : w2, x, r * .7 + (i > 12 ? 2.4 : 0), (i > 12 ? 2.6 : 0) + (i * 5 % 4) * .5); g.add(m); u.balls.push(m); }
+      const dm = B('#ffffff', .35); dm.depthWrite = false; for (let i = 0; i < 9; i++) { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(3 + i % 3, 1), dm); m.position.set((i - 4) * 3.8, 3 + i % 2 * 2, 4); g.add(m); (u.dust ||= []).push(m); }
+      break; }
+    case 'hare': { // Goldhase zum Fangen
+      const m = new THREE.MeshPhongMaterial({ color: '#ffc928', emissive: '#7a4a00', specular: '#fff2b0', shininess: 90, flatShading: true });
+      const body = mesh(new THREE.SphereGeometry(.42, 10, 8), m, 0, .55, 0); body.scale.set(.85, 1, 1.35); const head = mesh(new THREE.SphereGeometry(.27, 10, 8), m, 0, .98, -.5);
+      g.add(body, head, mesh(new THREE.SphereGeometry(.15, 8, 6), L('#fff8dc'), 0, .62, .58)); for (const x of [-.11, .11]) { const e = mesh(new THREE.ConeGeometry(.08, .55, 6), m, x, 1.4, -.42); e.rotation.x = .3; g.add(e); }
+      const legs = [[-.2, -.3], [.2, -.3], [-.22, .35], [.22, .35]].map(([x, z]) => mesh(bx(.13, .35, .2), m, x, .2, z)); g.add(...legs); g.scale.setScalar(1.7); u.legs = legs; u.hop = true; break; }
     case 'ship': {
       g.add(mesh(bx(3.6, 2, 12), L('#5a3a22'), 0, 1.6, 0), mesh(bx(3.7, 1, 2.5), L('#3a2414'), 0, 3, 4.5), mesh(new THREE.CylinderGeometry(.2, .2, 10, 6), L('#3a2616'), 0, 6.5, 0));
       const sail = mesh(bx(.15, 5.5, 6.5), L('#1d1d1d'), 0, 7, 0); sail.rotation.y = Math.PI / 2; g.add(sail);
@@ -72,6 +85,8 @@ export function makeChaser(world, kind) {
       g.position.set(x, R.eleAt(d), z); g.rotation.set(0, -h, 0); const u = g.userData, v = Math.max(st.v || 0, 4);
       if (u.roll) u.roll.rotation.x -= v * dt / u.r;
       if (u.legs) u.legs.forEach((l, i) => { l.rotation.x = Math.sin(t * 9 + i * Math.PI) * .6; }); if (u.legs && kind === 'dino') g.position.y += Math.abs(Math.sin(t * 9)) * .25;
+      if (u.balls) { u.balls.forEach((b, i) => { b.rotation.x -= v * dt / 2; b.position.y += Math.sin(t * 7 + i * 1.7) * .03; }); u.dust.forEach((b, i) => { b.scale.setScalar(1 + .3 * Math.sin(t * 4 + i)); b.rotation.y += dt; }); }
+      if (u.hop) { const j = Math.abs(Math.sin(t * 6)); g.position.y += j * .75; g.rotation.x = Math.cos(t * 12) * .18; }
       if (u.jaw) u.jaw.rotation.x = .25 + Math.sin(t * 5) * .25;
       if (u.rock) { g.rotation.z = Math.sin(t * 2.2) * .07; g.rotation.x = Math.sin(t * 1.7) * .04; }
       if (u.wave) { u.wave.scale.y = 1 + Math.sin(t * 3) * .08; u.wave.position.y = Math.sin(t * 2) * .3; if (u.crust) u.crust.position.y = 4.6 + Math.sin(t * 2) * .3; }

@@ -35,6 +35,8 @@ const G = {
 };
 // Landschaft → [Ding, Häufigkeit] (zusammen höchstens 1)
 function setFor(th, key, winterly) {
+  if (th.toy === 'garden') return [[() => G.blades('#4f9a36', '#7cc04a'), .5], [G.shroom, .2], [() => G.stone(), .1]];
+  if (th.toy === 'kitchen') return [[G.dice, 0], [() => G.gum(), .1]];
   if (th.toy) return [[G.brick, .25], [G.pencil, .15], [G.dice, .12]];
   if (winterly) return [[G.stake, .3, 1], [G.heap, .3], [G.snowbush, .25]];
   if (th.underwater) return [[G.coral, .4], [() => G.blades('#2f7a44', '#3f9a52'), .4]];
