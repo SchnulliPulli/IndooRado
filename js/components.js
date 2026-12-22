@@ -113,7 +113,7 @@ export function levelBar() {
 }
 
 // Eine Fahrt als Zeile: Symbol (Farbe nach Intensität), Titel mit Merkmalen, Kennzahlen in festen Spalten, Löschen
-export function rideRow(r) {
+export function rideRow(r, o) {
   const s = r.sum || {}, ifv = s.IF || (s.np && r.ftpUsed ? s.np / r.ftpUsed : 0);
   const col = ifv >= 1.05 ? '#ef4458' : ifv >= .9 ? '#ff8a3d' : ifv >= .75 ? '#f5c542' : ifv >= .55 ? '#4fd18b' : '#3fa7f5';
   const ico = r.imported ? '⬇' : r.race ? '🏁' : r.workoutName ? '🏋️' : '🚴';
@@ -123,7 +123,7 @@ export function rideRow(r) {
     <span class="ricon" style="--rc:${col}">${ico}</span>
     <div class="rmain"><div class="t">${esc(r.title)}</div><div class="small muted">${fmtDate(r.date)}${tags ? ' ' + tags : ''}</div></div>
     <div class="riderow-stats num"><span><b>${fmtKm(s.dist || 0)}</b> km</span><span>${fmtDur(s.dur || 0)}</span><span>${s.avgP ?? '–'} W</span><span>${s.tss ?? '–'} TSS</span></div>
-    <button class="rdel" data-delride="${esc(r.id)}" title="Fahrt löschen" aria-label="Fahrt löschen">🗑</button></a>`;
+    ${o?.del === false ? '' : `<button class="rdel" data-delride="${esc(r.id)}" title="Fahrt löschen" aria-label="Fahrt löschen">🗑</button>`}</a>`;
 }
 // Löschen aus jeder Fahrtenliste (Verlauf, Startseite, Übersicht): Papierkorb an der Zeile
 document.addEventListener('click', async e => {

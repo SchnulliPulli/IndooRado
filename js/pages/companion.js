@@ -28,8 +28,8 @@ export async function render(el) {
   el.innerHTML = `
   <section class="comp">
     <div class="comphead"><div><div class="small muted">Übersicht</div><h1>Hallo ${esc(profile.name)}</h1><div class="small muted">Level ${L.lv} · ${titleOf(L.lv)} · FTP ${profile.ftp} W</div></div>
-      <button class="btn sm" id="cRefresh" ${nas ? '' : 'disabled'}>↻ Abgleichen</button></div>
-    <div class="small ${nas || OC.hasStoredSession() ? 'muted' : 'warn'}" id="cSync">${nas ? syncText() : OC.hasStoredSession() ? onlineState() : 'Ohne Cloud-Abgleich siehst du hier nur die Daten dieses Geräts. Unter Einstellungen › Verbindungen einen Cloud-Speicher verbinden (NAS, OneDrive, Google Drive, Dropbox), dann zeigt das Handy deine Fahrten, Pläne und die laufende Fahrt vom PC.'}</div>
+      ${nas ? `<button class="btn sm" id="cRefresh">↻ Abgleichen</button>` : ""}</div>
+    <div class="small muted" id="cSync">${nas ? syncText() : OC.hasStoredSession() ? onlineState() : '<details class="compnote"><summary>ℹ️ Nur Daten dieses Geräts</summary>Unter Einstellungen › Verbindungen einen Cloud-Speicher verbinden (NAS, OneDrive, Google Drive, Dropbox), dann zeigt das Handy deine Fahrten, Pläne und die laufende Fahrt vom PC.</details>'}</div>
 
     <div class="card live livewrap" id="cLiveWrap" hidden>
       ${OC.loggedIn() ? `<div class="seg lvtabs" id="lvTabs" role="tablist"><button data-lt="live" aria-pressed="${!sessionStorage.getItem('vvLvTab') || sessionStorage.getItem('vvLvTab') === 'live'}">📊 Live</button><button data-lt="remote" aria-pressed="${sessionStorage.getItem('vvLvTab') === 'remote'}">🎮 Fernbedienung</button></div>` : ''}
@@ -53,20 +53,22 @@ export async function render(el) {
 
     <div class="card"><div class="row between"><h2>Nächste Fahrt</h2><a class="small" href="#/plans">Plan</a></div>
       ${next ? `<div class="compnext"><div><div class="small muted">${esc(pr.p.name)} · Woche ${next.week}</div><b>${esc(next.name)}</b><div class="small muted num">${fmtDur(wStats(next).dur)} · TSS ${wStats(next).tss}</div></div>${sel.workoutId === next.id ? '<span class="tag ok">✓ vorgemerkt</span>' : `<button class="btn sm pri" data-pick="${next.id}">Vormerken</button>`}</div>` : '<p class="small muted">Kein Trainingsplan aktiv.</p>'}
+      <details class="compsel"><summary>${chosen ? `🏋️ ${esc(chosen.name)}` : '🚴 Freie Fahrt'}${route ? ` · ${esc(route.name)}` : ''}<span class="small">Ändern</span></summary>
       <label class="f">Workout für die nächste Fahrt<select class="inp" id="cWo"><option value="">Freie Fahrt</option>${pr ? `<optgroup label="Plan ${esc(pr.p.name)}">${pr.p.all.filter(w => w.id === sel.workoutId || w.id === next?.id).map(w => `<option value="${w.id}" ${w.id === sel.workoutId ? 'selected' : ''}>W${w.week} ${esc(w.name)}</option>`).join('')}</optgroup>` : ''}${[...new Set(wos.map(w => w.cat))].map(c => `<optgroup label="${esc(c)}">${wos.filter(w => w.cat === c).map(w => `<option value="${w.id}" ${w.id === sel.workoutId ? 'selected' : ''}>${esc(w.name)} · ${fmtDur(wStats(w).dur)}</option>`).join('')}</optgroup>`).join('')}</select></label>
       <label class="f">Strecke<select class="inp" id="cRoute">${routes.map(r => `<option value="${r.id}" ${r.id === sel.routeId ? 'selected' : ''}>${esc(r.name)} · ${fmtKm(quickStats(r).dist)} km</option>`).join('')}</select></label>
-      <p class="small muted">${nas ? 'Die Auswahl wird über den Cloud-Speicher an IndooRado auf dem PC übertragen und ist dort beim nächsten Öffnen bereit.' : 'Die Auswahl gilt auf diesem Gerät.'}${chosen ? ` Vorgemerkt: <b>${esc(chosen.name)}</b>` : ''}${route ? ` auf <b>${esc(route.name)}</b>.` : ''}</p>
+      <p class="small muted">${nas ? 'Die Auswahl wird über den Cloud-Speicher an IndooRado auf dem PC übertragen und ist dort beim nächsten Öffnen bereit.' : 'Die Auswahl gilt auf diesem Gerät.'}</p>
+      </details>
     </div>
 
     <div class="card"><h2>Diese Woche</h2>
-      <div class="tiles">${[[fmtKm(week.reduce((a, r) => a + r.sum.dist, 0)), 'km'], [fmtDur(week.reduce((a, r) => a + r.sum.dur, 0)), 'Fahrzeit'], [week.reduce((a, r) => a + r.sum.tss, 0), 'TSS'], [t.streak, 'Tage Serie']].map(([v, l]) => `<div class="tile"><b class="num">${v}</b><span>${l}</span></div>`).join('')}</div>
-      <div class="tiles" style="margin-top:8px">${[[Math.round(f.ctl), 'Fitness'], [Math.round(f.atl), 'Ermüdung'], [(f.tsb > 0 ? '+' : '') + Math.round(f.tsb), 'Frische']].map(([v, l]) => `<div class="tile"><b class="num">${v}</b><span>${l}</span></div>`).join('')}</div>
+      <div class="tiles comptiles">${[[fmtKm(week.reduce((a, r) => a + r.sum.dist, 0)), 'km'], [fmtDur(week.reduce((a, r) => a + r.sum.dur, 0)), 'Fahrzeit'], [week.reduce((a, r) => a + r.sum.tss, 0), 'TSS'], [t.streak, 'Tage Serie']].map(([v, l]) => `<div class="tile"><b class="num">${v}</b><span>${l}</span></div>`).join('')}</div>
+      <div class="tiles comptiles three">${[[Math.round(f.ctl), 'Fitness'], [Math.round(f.atl), 'Ermüdung'], [(f.tsb > 0 ? '+' : '') + Math.round(f.tsb), 'Frische']].map(([v, l]) => `<div class="tile"><b class="num">${v}</b><span>${l}</span></div>`).join('')}</div>
     </div>
 
     <div class="card"><h2>Missionen</h2>${missionState(rides).map(m => `<div class="mission ${m.done ? 'done' : ''}"><span class="mi">${m.done ? '✅' : m.icon}</span><div style="flex:1"><div class="small"><b>${esc(m.text)}</b></div><div class="bar"><i style="width:${(m.frac * 100).toFixed(0)}%"></i></div></div></div>`).join('')}</div>
 
     <div class="card"><div class="row between"><h2>Aktivitäten</h2><a class="small" href="#/history">Alle</a></div>
-      ${rides.slice(0, 12).map(r => `<a class="compride" href="#/summary/${esc(r.id)}" data-rid="${esc(r.id)}"><div><b>${esc(r.title)}</b><div class="small muted">${fmtDate(r.date, { dateStyle: 'medium', timeStyle: 'short' })}${r.imported ? ' · übernommen' : ''}</div></div><div class="num compride-s"><span>${fmtKm(r.sum.dist)} km</span><span>${fmtDur(r.sum.dur)}</span><span>${r.sum.avgP} W</span></div><button class="rdel" data-delride="${esc(r.id)}" title="Fahrt löschen" aria-label="Fahrt löschen">🗑</button></a>`).join('') || '<p class="muted">Noch keine Fahrten.</p>'}
+      ${rides.slice(0, 6).map(r => { const ico = r.race ? '🏁' : r.workoutName ? '🏋️' : r.imported ? '⬇' : '🚴'; return `<a class="compride" href="#/summary/${esc(r.id)}" data-rid="${esc(r.id)}"><span class="cri">${ico}</span><div class="crm"><b>${esc(r.title)}</b><div class="small muted num">${fmtDate(r.date, { dateStyle: 'medium' })} · ${fmtKm(r.sum.dist)} km · ${fmtDur(r.sum.dur)} · ${r.sum.avgP ?? '–'} W</div></div><span class="crgo" aria-hidden="true">›</span></a>`; }).join('') || '<p class="muted">Noch keine Fahrten.</p>'}
     </div>
   </section>`;
 

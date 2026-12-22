@@ -115,6 +115,113 @@ export const PROGRAMS = [
       ] },
     ],
   },
+  // ---------- Für Radfahrer ----------
+  {
+    id: 'bike-winter', n: 'Winter-Kraft für Radfahrer', ico: '❄️', place: 'bike', lvl: 2, perWeek: 2,
+    desc: 'Klassische Periodisierung für die Wintermonate: erst Anpassung, dann Maximalkraft, zum Schluss Umwandlung in Tretkraft und Antritt. Zwei Einheiten pro Woche neben dem Radtraining.',
+    tips: ['Krafteinheit nach der Radeinheit am selben Tag oder mit 48 h Abstand vor harten Intervallen.', 'In der Maximalkraft-Phase lange Pausen (2–3 min) – es geht um Qualität, nicht um Erschöpfung.', 'Ab Woche 9 schnelle, explosive Wiederholungen: das Gewicht bewusst leichter wählen.'],
+    blocks: [
+      { weeks: 3, n: 'Woche 1–3 · Anpassung', sessions: [
+        { n: 'Anpassung A', items: [['goblet', '3×12–15', 60], ['slrdl', '3×10–12', 60], ['stepup', '3×10', 60], ['dbrow', '3×12', 60], ['sidelegraise', '2×15', 30], ['plank', '3×40 s', 30]] },
+        { n: 'Anpassung B', items: [['legpress', '3×12–15', 60], ['bridge', '3×15', 45], ['bulgarian', '2×10', 60], ['pushup', '3×10–15', 60], ['pallof', '3×10', 30], ['deadbug', '3×10', 30]] },
+      ] },
+      { weeks: 5, n: 'Woche 4–8 · Maximalkraft', sessions: [
+        { n: 'Maximalkraft A', items: [['squat', '4×4–6', 180], ['rdl', '3×5–6', 150], ['bulgarian', '3×6', 120], ['pullup', '3×5–8', 120], ['copenhagen', '2×20 s', 45], ['sideplank', '2×30 s', 30]] },
+        { n: 'Maximalkraft B', items: [['trapbar', '4×4–6', 180], ['legpress', '3×6–8', 150], ['hipthrust', '3×6–8', 120], ['ohp', '3×5–6', 120], ['calf', '3×10', 60], ['pallof', '3×10', 30]] },
+      ] },
+      { weeks: 4, n: 'Woche 9–12 · Umwandlung in Tretkraft', sessions: [
+        { n: 'Power A', items: [['boxjump', '4×4', 120], ['squat', '3×4', 180], ['swing', '3×10', 90], ['slhop', '3×4', 60], ['mbslam', '3×6', 60]] },
+        { n: 'Power B', items: [['hangclean', '4×3', 150], ['jumpsquat', '3×5', 90], ['stepup', '3×6', 90], ['latbound', '3×5', 60], ['mbrotate', '3×5', 60]] },
+      ] },
+    ],
+  },
+  {
+    id: 'bike-season', n: 'Kraft erhalten in der Saison', ico: '🌞', place: 'bike', lvl: 1, perWeek: 1,
+    desc: 'Eine kurze Einheit (30–40 min) pro Woche hält die Winterkraft über die Saison – ohne die Beine für das Radtraining zu ermüden.',
+    tips: ['Schwer, aber wenige Wiederholungen und kein Muskelversagen.', 'Am besten nach einer lockeren Ausfahrt oder am Tag nach einem harten Rennen.'],
+    blocks: [{ weeks: 16, sessions: [
+      { n: 'Erhalt A', items: [['squat', '3×3–5', 180], ['slrdl', '2×6', 90], ['pullup', '2×5–8', 90], ['pallof', '2×10', 30], ['couch', '1×60 s', 15]] },
+      { n: 'Erhalt B', items: [['trapbar', '3×3–5', 180], ['bulgarian', '2×6', 90], ['pushup', '2×10–15', 60], ['sideplank', '2×30 s', 30], ['foamquad', '1×60 s', 15]] },
+    ] }],
+  },
+  {
+    id: 'bike-sprint', n: 'Sprint- und Antrittskraft', ico: '⚡', place: 'bike', lvl: 3, perWeek: 2,
+    desc: 'Schnellkraft für Sprints, Antritte und kurze Anstiege: Sprünge, olympische Vorstufen und schwere Grundübungen.',
+    tips: ['Nur erholt trainieren – Schnellkraft leidet unter Müdigkeit.', 'Jede Wiederholung maximal schnell, lieber Satz beenden als langsam werden.'],
+    blocks: [{ weeks: 6, sessions: [
+      { n: 'Sprint A', items: [['pogo', '3×20 s', 60], ['depthjump', '4×4', 120], ['powerclean', '5×2–3', 180], ['squat', '3×3', 180], ['mbslam', '3×6', 60]] },
+      { n: 'Sprint B', items: [['broadjump', '4×4', 90], ['dbsnatch', '4×4', 90], ['trapbar', '3×3', 180], ['latbound', '3×5', 60], ['kbswing1', '3×8', 60]] },
+    ] }],
+  },
+  {
+    id: 'bike-climb', n: 'Bergfahrer: Rumpf und Rücken', ico: '⛰️', place: 'bike', lvl: 1, perWeek: 2,
+    desc: 'Für lange Anstiege und viele Stunden im Sattel: ein stabiler Rumpf, kräftiger Rücken und freie Hüften verhindern Rücken- und Nackenschmerzen.',
+    tips: ['Ideal auch an Ruhetagen – belastet die Beine kaum.', 'Gegen Ende jeder Einheit die Dehnungen nicht auslassen.'],
+    blocks: [{ weeks: 8, sessions: [
+      { n: 'Rumpf A', items: [['deadbug', '3×10', 30], ['pallof', '3×10', 30], ['birddog', '3×10', 30], ['backext', '3×12', 45], ['proneY', '3×10', 30], ['couch', '2×60 s', 15]] },
+      { n: 'Rumpf B', items: [['sideplank', '3×30–45 s', 30], ['suitcase', '3×30 m', 45], ['mcgill', '3×5', 30], ['facepull', '3×15', 45], ['chintuck', '2×10', 15], ['pigeon', '2×45 s', 15]] },
+    ] }],
+  },
+  // ---------- Prozent-Programme (vom geschätzten Maximalgewicht) ----------
+  {
+    id: 'pct-wave', n: 'Kraft-Wellen nach Prozent', ico: '📈', place: 'pct', lvl: 3, perWeek: 3, pct: true,
+    desc: 'Vier-Wochen-Wellen mit festen Prozentsätzen vom Trainingsmaximum (90 % deines geschätzten 1RM): 5er-, 3er- und 1er-Woche, danach Entlastung. Der letzte Satz ist ein „so viele wie möglich“-Satz (+).',
+    tips: ['Das Trainingsmaximum kommt automatisch aus deinen bisherigen Sätzen. Neu? Erst einen schweren Satz mit 3–5 Wiederholungen eintragen.', 'Im +-Satz mit 1–2 Wiederholungen im Tank aufhören – sauber vor viel.', 'Nach jeder Welle steigt das Maximum über deine neuen Bestwerte mit.'],
+    blocks: [1, 2, 3].map(c => ({ weeks: 4, n: `Welle ${c}`, sessions: [
+      { n: 'Kniebeuge-Tag', items: [['squat', '3×5+ @75%', 180], ['bulgarian', '3×8–10', 90], ['legcurl', '3×10–12', 60], ['plank', '3×45 s', 30]] },
+      { n: 'Bankdrücken-Tag', items: [['bench', '3×5+ @75%', 180], ['bbrow', '3×8–10', 90], ['dbpress', '3×8–12', 90], ['facepull', '3×15', 45]] },
+      { n: 'Kreuzheben-Tag', items: [['deadlift', '3×5+ @75%', 180], ['ohp', '3×5+ @75%', 150], ['pullup', '3×6–10', 90], ['pallof', '3×10', 30]] },
+    ] })),
+  },
+  {
+    id: 'pct-linear', n: '3×5 mit Prozent-Steigerung', ico: '🎯', place: 'pct', lvl: 2, perWeek: 3, pct: true,
+    desc: 'Einfache lineare Steigerung für fortgeschrittene Einsteiger: jede Woche ein paar Prozent mehr vom Trainingsmaximum, drei Grundübungen pro Einheit.',
+    tips: ['Klappt ein Satz nicht mehr sauber, in der Woche danach 10 % zurück und neu steigern.'],
+    blocks: [70, 75, 80, 85, 65, 75, 80, 87].map((p, w) => ({ weeks: 1, n: `Woche ${w + 1} · ${p} %${p === 65 ? ' (Entlastung)' : ''}`, sessions: [
+      { n: 'Einheit A', items: [['squat', `3×5 @${p}%`, 180], ['bench', `3×5 @${p}%`, 180], ['bbrow', '3×8', 90]] },
+      { n: 'Einheit B', items: [['squat', `3×5 @${p}%`, 180], ['ohp', `3×5 @${p}%`, 150], ['deadlift', `1×5 @${p}%`, 180]] },
+    ] })),
+  },
+  // ---------- Reha und Prävention ----------
+  {
+    id: 'pre-knee', n: 'Knie: Patellasehne & Läuferknie', ico: '🦵', place: 'prehab', lvl: 1, perWeek: 3, reha: true,
+    desc: 'Für Radfahrer mit Schmerzen vorne am Knie oder an der Außenseite: isometrisch beginnen, dann langsam und schwer. Plus Hüftkraft, damit das Knie beim Treten sauber läuft.',
+    tips: ['Schmerz bis 3 von 10 ist während der Übungen in Ordnung, wenn er bis zum nächsten Morgen abklingt.', 'Sattelhöhe und Pedalplatten prüfen lassen – oft die eigentliche Ursache.', 'Bei Schwellung, Instabilität oder nächtlichen Schmerzen ärztlich abklären lassen.'],
+    blocks: [
+      { weeks: 2, n: 'Woche 1–2 · Halten', sessions: [{ n: 'Knie isometrisch', items: [['spanish', '5×45 s', 60], ['wallsit1', '3×30 s', 45], ['tke', '3×15', 30], ['clamshell', '3×15', 30], ['sidelegraise', '3×15', 30], ['foamit', '1×60 s', 15]] }] },
+      { weeks: 4, n: 'Woche 3–6 · Langsam und schwer', sessions: [
+        { n: 'Knie Kraft A', items: [['declinesq', '3×15', 60], ['petersen', '3×12', 45], ['legext', '4×8 (3 s runter)', 90], ['monster', '3×12', 30], ['copenhagen', '2×20 s', 45]] },
+        { n: 'Knie Kraft B', items: [['spanish', '4×45 s', 60], ['stepdown', '3×10', 45], ['slbridge', '3×12', 45], ['sidelegraise', '3×15', 30], ['couch', '2×60 s', 15]] },
+      ] },
+    ],
+  },
+  {
+    id: 'pre-back', n: 'Unterer Rücken', ico: '🧱', place: 'prehab', lvl: 1, perWeek: 3, reha: true,
+    desc: 'Sanftes Programm bei Rückenschmerzen vom Sitzen und Radfahren: Rumpfspannung ohne Belastung der Bandscheiben, Hüftbeuge lernen, Hüften mobilisieren.',
+    tips: ['Bewegung hilft – aber ohne ausstrahlende Schmerzen ins Bein. Dann ärztlich abklären.', 'Täglich die Mobilisation, Kraftübungen 3× pro Woche.'],
+    blocks: [{ weeks: 6, sessions: [
+      { n: 'Rücken A', items: [['catcow', '2×10', 15], ['ptilt', '2×15', 15], ['mcgill', '3×5', 30], ['birddog', '3×8', 30], ['sideplank', '3×20 s', 30], ['hipflex', '2×45 s', 15]] },
+      { n: 'Rücken B', items: [['hingedrill', '3×10', 30], ['bridge', '3×12', 30], ['deadbug', '3×10', 30], ['pallof', '3×10', 30], ['pigeon', '2×45 s', 15], ['child', '2×45 s', 15]] },
+    ] }],
+  },
+  {
+    id: 'pre-neck', n: 'Nacken und Haltung für Radfahrer', ico: '🧣', place: 'prehab', lvl: 1, perWeek: 3, reha: true,
+    desc: 'Gegen Nackenverspannung und runde Schultern nach langen Ausfahrten in Aero-Haltung oder am Schreibtisch.',
+    tips: ['Kurz und oft: die Übungen passen auch in die Mittagspause.', 'Bei Taubheit oder Kribbeln in den Händen ärztlich abklären lassen.'],
+    blocks: [{ weeks: 6, sessions: [
+      { n: 'Nacken A', items: [['chintuck', '3×10', 15], ['neckiso', '2×4', 15], ['proneY', '3×10', 30], ['facepull', '3×15', 45], ['tspine', '2×10', 15], ['chestst', '2×45 s', 15]] },
+      { n: 'Nacken B', items: [['chintuck', '3×10', 15], ['snowangel', '3×10', 30], ['bandrow', '3×15', 45], ['openbook', '2×10', 15], ['neckst', '2×30 s', 15], ['needle', '2×8', 15]] },
+    ] }],
+  },
+  {
+    id: 'pre-hip', n: 'Hüfte und IT-Band', ico: '🍑', place: 'prehab', lvl: 1, perWeek: 3, reha: true,
+    desc: 'Für steife Hüften und Spannung an der Oberschenkel-Außenseite: Gesäßmuskeln kräftigen, Hüftbeuger dehnen, Gewebe lockern.',
+    tips: ['Die Faszienrolle ersetzt keine Kräftigung – der Gesäßmuskel ist der Schlüssel.', 'Nach jeder längeren Ausfahrt mindestens den Couch-Stretch.'],
+    blocks: [{ weeks: 6, sessions: [
+      { n: 'Hüfte A', items: [['foamit', '1×60 s', 15], ['clamshell', '3×15', 30], ['sidelegraise', '3×15', 30], ['monster', '3×12', 30], ['couch', '2×60 s', 15], ['hip9090', '2×8', 15]] },
+      { n: 'Hüfte B', items: [['foamquad', '1×60 s', 15], ['slbridge', '3×12', 30], ['hydrant', '3×12', 30], ['copenhagen', '2×20 s', 45], ['pigeon', '2×60 s', 15], ['fig4', '2×45 s', 15]] },
+    ] }],
+  },
 ];
 export const program = id => PROGRAMS.find(p => p.id === id);
 // Einheit für Woche w (0-basiert) und laufende Nummer n im Block

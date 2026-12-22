@@ -143,7 +143,7 @@ export async function render(el) {
       ${statTiles([[fmtKm(wkSum.d), 'km'], [fmtDur(wkSum.t), 'Fahrzeit'], [wkSum.tss, 'TSS'], [week.length, 'Fahrten'], [t.streak, 'Tage am Stück'], [Object.keys(progress.badges).length, 'Abzeichen']])}
     </div></div>
     <div class="hblk half" data-blk="recent"><div class="card"><div class="row between"><h2>Letzte Fahrten</h2><a href="#/history" class="small">Alle</a></div>
-      ${rides.length ? rides.slice(0, 4).map(rideRow).join('') : '<p class="muted">Noch keine Fahrten gespeichert. Die erste Fahrt wartet.</p>'}
+      ${rides.length ? rides.slice(0, 4).map(r => rideRow(r, { del: false })).join('') : '<p class="muted">Noch keine Fahrten gespeichert. Die erste Fahrt wartet.</p>'}
     </div></div>
   </div>
   <div class="row center homeedit"><button class="btn sm ghost" id="homeEdit">✏️ Startseite anpassen</button></div>`;

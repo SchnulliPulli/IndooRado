@@ -5,7 +5,9 @@ import { esc, toast } from '../util.js';
 import { G, save, ex, getActive, setActive, uid, fmtKg, fmtSec, lastOf, prsOf, workSets, volume, durMin, plates, warmup, beep, vib, isWork, buildWorkout } from './core.js';
 import { sheet, ask, thumb, exLine, showExercise, pickExercises, setTxt } from './ui.js';
 import { program, totalSessions } from './programs.js';
-import { effMode, RIR_OPTS, autoAdjust, livePr, inDeload, applyDeload, gymTss } from './coach.js';
+import { effMode, RIR_OPTS, autoAdjust, livePr, inDeload, applyDeload, gymTss, addWarmup, alternatives, hrKcal } from './coach.js';
+import { live, profile } from '../state.js';
+import { EQUIP } from './data.js';
 
 let A = null, root = null, tick = 0, rest = null, tset = null, wake = null, onDone = null, saveT = 0;
 const persist = () => { clearTimeout(saveT); saveT = setTimeout(() => A && setActive(A), 300); };
@@ -14,7 +16,7 @@ export async function startWorkout(w, cb) {
   const cur = await getActive();
   if (cur && !(await ask('Training läuft schon', `${cur.name}: Noch nicht beendet. Verwerfen und neu starten?`, 'Neu starten', true))) { openRun(cb); return; }
   if (inDeload() && !w.deload && (w.pid || w.rid)) applyDeload(w);
-  A = w; await setActive(A); sessionStorage.removeItem('gymOpen'); openRun(cb);
+  addWarmup(w); A = w; await setActive(A); sessionStorage.removeItem('gymOpen'); openRun(cb);
 }
 export async function openRun(cb) {
   if (cb) onDone = cb;
@@ -26,23 +28,27 @@ export async function openRun(cb) {
   if (G.settings.wake) try { wake = await navigator.wakeLock?.request('screen'); } catch (e) { }
 }
 export function closeRun() {
-  if (!root) return; clearInterval(tick); tick = 0; root.remove(); root = null; document.body.classList.remove('gymrunning');
+  if (!root) return; stopMetro(); clearInterval(tick); tick = 0; root.remove(); root = null; document.body.classList.remove('gymrunning');
   try { wake?.release(); } catch (e) { } wake = null; if (A) setActive(A); onDone?.();
 }
 document.addEventListener('visibilitychange', async () => { if (root && document.visibilityState === 'visible' && G.settings.wake) try { wake = await navigator.wakeLock?.request('screen'); } catch (e) { } });
 
 const elapsed = () => Math.max(0, (Date.now() - new Date(A.start)) / 1000);
 const fmtClock = s => { s = Math.floor(s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s % 60).padStart(2, '0'); };
-const TYPES = ['n', 'w', 'd', 'f'], TLBL = { w: 'W', d: 'D', f: 'F' }, TNAME = { n: 'Normaler Satz', w: 'Aufwärmsatz', d: 'Dropsatz', f: 'Bis zum Versagen' };
+const TYPES = ['n', 'w', 'd', 'f', 'm', 'r', 'c', 'a'], TLBL = { w: 'W', d: 'D', f: 'F', m: 'M', r: 'RP', c: 'C', a: 'A' };
+const TNAME = { n: 'Normaler Satz', w: 'Aufwärmsatz', d: 'Dropsatz', f: 'Bis zum Versagen', m: 'Myo-Reps', r: 'Rest-Pause', c: 'Cluster', a: 'AMRAP (so viele wie möglich)' };
+const TINFO = { n: 'Ganz normal nach Vorgabe.', w: 'Leichter Satz zum Einstimmen, zählt nicht zum Volumen.', d: 'Direkt nach dem Satz Gewicht um 20–30 % senken und weitermachen.', f: 'Bis keine saubere Wiederholung mehr geht.', m: 'Ein Aktivierungssatz (12–20 Wdh.), dann 15 s Pause und Mini-Sätze mit 3–5 Wdh. – sehr zeitsparend.', r: 'Satz bis kurz vor Versagen, 20 s Pause, mit demselben Gewicht noch ein paar Wiederholungen.', c: 'Wiederholungen in kleine Pakete aufteilen (z. B. 2+2+2) mit 20 s Pause – mehr Qualität bei schweren Gewichten.', a: 'Mit sauberer Technik so viele Wiederholungen wie möglich.' };
+const SHORT = { m: 15, r: 20, c: 20 }; // kurze Pausen innerhalb von Myo-, Rest-Pause- und Cluster-Sätzen
 function setLabel(it, j) { const s = it.sets[j]; if (s.t !== 'n') return TLBL[s.t]; return it.sets.slice(0, j + 1).filter(x => x.t === 'n').length; }
 
 function draw() {
   if (!root || !A) return;
   const top = root.scrollTop, done = A.items.reduce((a, it) => a + it.sets.filter(s => s.done).length, 0), all = A.items.reduce((a, it) => a + it.sets.length, 0);
-  root.innerHTML = `<header class="grhead"><button class="btn sm ghost" data-min aria-label="Minimieren">⌄</button><div class="grtitle"><b data-rename>${esc(A.name)}</b><small><span class="num" data-clock>${fmtClock(elapsed())}</span> · ${done}/${all} Sätze</small></div><button class="btn sm pri" data-finish>Fertig</button></header>
+  root.innerHTML = `<header class="grhead"><button class="btn sm ghost" data-min aria-label="Minimieren">⌄</button><div class="grtitle"><b data-rename>${esc(A.name)}</b><small><span class="num" data-clock>${fmtClock(elapsed())}</span> · ${done}/${all} Sätze<span class="grhr num" data-hr hidden></span></small></div><button class="btn sm pri" data-finish>Fertig</button></header>
     <div class="grprog"><i style="width:${all ? done / all * 100 : 0}%"></i></div>
+    ${A.circ ? `<div class="grcirc"><span class="grcm">${A.circ.mode === 'emom' ? 'EMOM' : 'AMRAP'}</span><b class="num" data-circt>–</b><small data-circi></small>${A.circ.mode === 'amrap' ? '<button class="btn sm" data-circround>＋1 Runde</button>' : ''}<button class="btn sm ghost" data-circstop aria-label="Timer beenden">✕</button></div>` : ''}
     <div class="grlist">${A.items.map(card).join('')}</div>
-    <div class="grfoot"><button class="btn" data-addex>＋ Übung hinzufügen</button>
+    <div class="grfoot"><div class="row"><button class="btn" data-addex>＋ Übung hinzufügen</button><button class="btn ghost" data-circ>⏱️ EMOM / AMRAP</button></div>
       <textarea class="ginput" rows="2" placeholder="Notiz zum Training (Tagesform, Schmerzen, Ideen …)" data-note>${esc(A.note || '')}</textarea>
       <button class="btn ghost danger" data-discard>Training verwerfen</button></div>
     <div class="grrest" data-rest hidden></div>`;
@@ -54,8 +60,8 @@ function card(it, i) {
   const head = e.type === 't' ? '<span>Zeit</span>' : `${e.type === 'w' ? '<span>kg</span>' : '<span>+kg</span>'}<span>Wdh.</span>`;
   return `<section class="grcard${ssPrev ? ' ssin' : ''}${ssNext ? ' ssout' : ''}" data-i="${i}">
     ${ssPrev ? '' : it.ss ? '<div class="grss">Supersatz</div>' : ''}
-    <div class="grch"><button class="grthumb" data-info>${thumb(e)}</button><div class="grcn"><b data-info>${exLine(e)}</b><small>${esc(it.dose || '')}${it.rest ? ` · Pause ${fmtSec(it.rest)}` : ''}</small></div><button class="btn sm ghost" data-menu aria-label="Mehr">⋯</button></div>
-    ${it.hint ? `<p class="grhint">📈 ${esc(it.hint)}</p>` : ''}${e.warn ? `<p class="gwarn sm">⚠️ ${esc(e.warn)}</p>` : ''}${it.note ? `<p class="grnote">📝 ${esc(it.note)}</p>` : ''}
+    <div class="grch"><button class="grthumb" data-info>${thumb(e)}</button><div class="grcn"><b data-info>${exLine(e)}</b><small>${esc(it.dose || '')}${it.rest ? ` · Pause ${fmtSec(it.rest)}` : ''}${it.tempo ? ` · Tempo ${esc(it.tempo)}` : ''}</small></div>${it.tempo ? `<button class="btn sm ghost${metro?.i === i ? ' on' : ''}" data-metro aria-label="Metronom">${metro?.i === i ? '⏸' : '🎵'}</button>` : ''}<button class="btn sm ghost" data-menu aria-label="Mehr">⋯</button></div>
+    ${it.hint ? `<p class="grhint">📈 ${esc(it.hint)}</p>` : ''}${e.warn ? `<p class="gwarn sm">⚠️ ${esc(e.warn)}</p>` : ''}${G.exNotes?.[it.ex] && G.exNotes[it.ex] !== it.note ? `<p class="grnote pin">📌 ${esc(G.exNotes[it.ex])}</p>` : ''}${it.note ? `<p class="grnote">📝 ${esc(it.note)}</p>` : ''}${it.warm ? '<p class="grhint">🔥 Aufwärmen – locker, ohne Pause dazwischen</p>' : ''}
     <div class="grsets ${rpe ? 'rpe' : ''} t-${e.type}"><div class="grsh"><span>Satz</span><span>Vorher</span>${head}${eff === 'rir' ? '<span title="Wiederholungen im Tank">RIR</span>' : rpe ? '<span>RPE</span>' : ''}<span>✓</span></div>
     ${it.sets.map((s, j) => `<div class="grs${s.done ? ' done' : ''} st-${s.t}" data-j="${j}"><button class="grsn" data-type title="${TNAME[s.t]}">${setLabel(it, j)}</button><span class="grprev" data-prev>${prevOf(j)}</span>
       ${e.type === 't' ? `<span class="grtime"><input class="ginput num" inputmode="numeric" data-f="sec" value="${s.sec ?? ''}" aria-label="Sekunden"><button class="btn xs" data-go>${tset && tset.i === i && tset.j === j ? '■' : '▶'}</button></span>`
@@ -72,6 +78,10 @@ const painCol = v => v >= 6 ? '#ef4458' : v >= 3 ? '#f5c542' : '#4fd18b';
 function onTick() {
   if (!root || !A) return;
   const c = root.querySelector('[data-clock]'); if (c) c.textContent = fmtClock(elapsed());
+  // Pulsgurt: Anzeige und alle 5 s ein Messwert
+  const hr = live.heart, hb = root.querySelector('[data-hr]'); if (hb) { hb.hidden = !hr; if (hr) hb.textContent = ` · ❤️ ${hr}`; }
+  if (hr && (!A.hr?.length || Date.now() - A.hr.at(-1)[0] >= 5000)) { (A.hr ||= []).push([Date.now(), hr]); if (A.hr.length > 2400) A.hr.splice(0, 1); }
+  circTick();
   const R = root.querySelector('[data-rest]'); const now = Date.now();
   if (tset) { // Zeitübung läuft
     const left = Math.ceil((tset.end - now) / 1000), it = A.items[tset.i];
@@ -120,7 +130,7 @@ function afterSet(i, j) {
   const moreHere = A.items[first].sets.some(s => !s.done), nextEx = moreHere ? ex(A.items[first].ex).n : nxt ? ex(nxt.ex).n : '';
   const allDone = A.items.every(x => x.sets.every(s => s.done));
   draw(); if (allDone) { toast('🎉 Alle Sätze geschafft! Tippe auf „Fertig“.', 4000); return; }
-  startRest(it.sets[j].t === 'w' ? Math.min(60, it.rest) : it.rest, nextEx);
+  const ty = it.sets[j].t, nxS = it.sets[j + 1]; startRest(ty === 'w' ? Math.min(60, it.rest) : SHORT[ty] && nxS && !nxS.done && nxS.t === ty ? SHORT[ty] : it.rest, nextEx);
 }
 
 async function onClick(ev) {
@@ -148,7 +158,15 @@ async function onClick(ev) {
     const cd = setInterval(() => { n--; if (n > 0) { beep(660, 90); return; } clearInterval(cd); beep(1000, 200); tset = { i, j, end: Date.now() + sec * 1000, total: sec }; draw(); }, 1000);
     return;
   }
-  if (t.closest('[data-type]')) { const s = it.sets[j]; s.t = TYPES[(TYPES.indexOf(s.t) + 1) % TYPES.length]; toast(TNAME[s.t], 1200); persist(); draw(); return; }
+  if (t.closest('[data-type]')) {
+    const s = it.sets[j], S = sheet(`<h2>Satzart</h2><div class="gmenu gtypes">${TYPES.map(k => `<button data-ty="${k}" class="${s.t === k ? 'on' : ''}"><b class="gtyb st-${k}">${TLBL[k] || '#'}</b><span><b>${TNAME[k]}</b><small>${TINFO[k]}</small></span></button>`).join('')}</div>`, { cls: 'small' });
+    S.el.onclick = e2 => { const b = e2.target.closest('[data-ty]'); if (!b) return; s.t = b.dataset.ty; if (SHORT[s.t] && !it.sets.some((x, k) => k > j && x.t === s.t)) { const base = { ...s, done: false }; const add = s.t === 'm' ? 4 : 2; for (let k = 0; k < add; k++) it.sets.splice(j + 1, 0, { ...base, reps: s.t === 'm' ? 4 : s.t === 'c' ? s.reps : '', done: false }); toast(s.t === 'm' ? 'Mini-Sätze mit 15 s Pause eingefügt' : 'Folgesätze mit 20 s Pause eingefügt', 2500); } S.close(); persist(); draw(); };
+    return;
+  }
+  if (t.closest('[data-metro]')) { metro?.i === i ? stopMetro() : startMetro(i); draw(); return; }
+  if (t.closest('[data-circ]')) { circSheet(); return; }
+  if (t.closest('[data-circstop]')) { if (A.circ) { A.circ.end = Date.now(); A.circLog = [...(A.circLog || []), A.circ]; A.circ = null; persist(); draw(); } return; }
+  if (t.closest('[data-circround]')) { if (A.circ) { A.circ.rounds = (A.circ.rounds || 0) + 1; vib(30); persist(); onTick(); } return; }
   if (t.closest('[data-addset]')) { const l = it.sets.at(-1) || {}; it.sets.push({ t: 'n', kg: l.kg ?? '', reps: l.reps ?? '', sec: l.sec ?? '', done: false }); persist(); draw(); return; }
   if (t.closest('[data-delset]')) { it.sets.pop(); persist(); draw(); return; }
   if (t.closest('[data-menu]')) { exMenu(i); return; }
@@ -177,6 +195,7 @@ function exMenu(i) {
     ${e.eq.includes('bb') ? '<button data-a="plates">🧮 Scheiben ausrechnen</button>' : ''}
     <button data-a="rest">⏱️ Pause ändern (${fmtSec(it.rest)})</button>
     <button data-a="note">📝 Notiz</button>
+    <button data-a="tempo">🎵 Tempo und Metronom${it.tempo ? ` (${esc(it.tempo)})` : ''}</button>
     <button data-a="swap">🔄 Übung ersetzen</button>
     ${i < A.items.length - 1 ? `<button data-a="ss">🔗 ${it.ss && A.items[i + 1].ss === it.ss ? 'Supersatz auflösen' : 'Supersatz mit nächster Übung'}</button>` : ''}
     ${i > 0 ? '<button data-a="up">⬆️ Nach oben</button>' : ''}${i < A.items.length - 1 ? '<button data-a="down">⬇️ Nach unten</button>' : ''}
@@ -188,8 +207,14 @@ function exMenu(i) {
     if (a === 'warm') { const w = warmup(work || +(lastOf(it.ex)?.sets.find(isWork)?.kg) || 0, e); if (!w.length) { toast('Erst ein Arbeitsgewicht eintragen'); return; } it.sets.unshift(...w.map(x => ({ t: 'w', kg: x.kg, reps: x.reps, sec: '', done: false }))); toast(`${w.length} Aufwärmsätze eingefügt`); }
     if (a === 'plates') platesSheet(work || 60);
     if (a === 'rest') { const S2 = sheet(`<h2>Pause</h2><div class="gchips">${[30, 45, 60, 90, 120, 150, 180, 240, 300].map(s => `<button class="gchipb${s === it.rest ? ' on' : ''}" data-s="${s}">${fmtSec(s)}</button>`).join('')}</div>`, { cls: 'small' }); S2.el.onclick = e2 => { const b = e2.target.closest('[data-s]'); if (b) { it.rest = +b.dataset.s; persist(); draw(); S2.close(); } }; return; }
-    if (a === 'note') { const S2 = sheet(`<h2>Notiz</h2><textarea class="ginput" rows="3" data-n>${esc(it.note || '')}</textarea><div class="row end"><button class="btn pri" data-ok>Speichern</button></div>`, { cls: 'small' }); S2.el.querySelector('[data-ok]').onclick = () => { it.note = S2.el.querySelector('[data-n]').value.trim(); persist(); draw(); S2.close(); }; return; }
-    if (a === 'swap') { const ids = await pickExercises({ title: 'Übung ersetzen', multi: false }); if (ids?.[0]) { const w = buildWorkout({ name: '', items: [[ids[0]]] }).items[0]; w.sets = w.sets.slice(0, Math.max(1, it.sets.length)); while (w.sets.length < it.sets.length) w.sets.push({ ...w.sets[0] }); w.ss = it.ss; A.items[i] = w; } }
+    if (a === 'note') { const pin = G.exNotes?.[it.ex] || ''; const S2 = sheet(`<h2>Notiz</h2><textarea class="ginput" rows="3" data-n>${esc(it.note || pin)}</textarea><label class="check"><input type="checkbox" data-pin ${pin || !it.note ? 'checked' : ''}> 📌 Bei dieser Übung immer wieder anzeigen (z. B. Sitzhöhe, Griff, Technik)</label><div class="row end"><button class="btn pri" data-ok>Speichern</button></div>`, { cls: 'small' }); S2.el.querySelector('[data-ok]').onclick = () => { const v = S2.el.querySelector('[data-n]').value.trim(); it.note = v; G.exNotes ||= {}; if (S2.el.querySelector('[data-pin]').checked && v) G.exNotes[it.ex] = v; else if (S2.el.querySelector('[data-pin]').checked || G.exNotes[it.ex] === v) delete G.exNotes[it.ex]; save(); persist(); draw(); S2.close(); }; return; }
+    if (a === 'tempo') { const S2 = sheet(`<h2>Tempo</h2><p class="small muted">Vier Zahlen in Sekunden: runter – unten halten – hoch – oben halten. Beispiel <b>3-1-1-0</b>: drei Sekunden absenken, eine Sekunde Pause, eine Sekunde hoch. Das Metronom piept bei jedem Phasenwechsel.</p><div class="gchips">${['3-1-1-0', '4-0-1-0', '2-0-2-0', '3-2-1-0', '5-0-1-0', '2-1-X-0'].map(v => `<button class="gchipb${v === it.tempo ? ' on' : ''}" data-tp="${v}">${v}</button>`).join('')}</div><label class="gfield">Eigenes Tempo <input class="ginput" data-tv value="${esc(it.tempo || '')}" placeholder="3-1-1-0"></label><div class="row end"><button class="btn ghost" data-clr>Kein Tempo</button><button class="btn pri" data-ok>Übernehmen</button></div>`, { cls: 'small' });
+      S2.el.onclick = e2 => { const b = e2.target.closest('[data-tp]'); if (b) S2.el.querySelector('[data-tv]').value = b.dataset.tp; if (e2.target.closest('[data-clr]')) { it.tempo = ''; if (metro?.i === i) stopMetro(); S2.close(); persist(); draw(); } if (e2.target.closest('[data-ok]')) { const v = S2.el.querySelector('[data-tv]').value.trim().toUpperCase().replace(/[^0-9X]+/g, '-'); it.tempo = /^[0-9X](-[0-9X]){2,3}$/.test(v) ? v : ''; if (!it.tempo) toast('Tempo als z. B. 3-1-1-0 eingeben'); S2.close(); persist(); draw(); } }; return; }
+    if (a === 'swap') {
+      const have = new Set(G.settings.equip?.length ? ['none', 'mat', ...G.settings.equip] : Object.keys(EQUIP)), ok = x => (x.eq || []).every(q => have.has(q)), alt = alternatives(it.ex, ok, 6);
+      const pick = await new Promise(res => { const S2 = sheet(`<h2>Übung ersetzen</h2><p class="small muted">Trainiert dieselben Muskeln${G.settings.equip?.length ? ' und passt zu deinen Geräten' : ''}:</p><div class="gswap">${alt.map(x => `<button class="gminirow" data-sw="${x.id}">${thumb(x)}<span class="gmn">${exLine(x)}</span></button>`).join('') || '<p class="muted">Keine passende Alternative gefunden.</p>'}</div><div class="row end"><button class="btn" data-all>Alle Übungen …</button></div>`, { cls: 'small', onClose: () => res(null) });
+        S2.el.onclick = async e2 => { const b = e2.target.closest('[data-sw]'); if (b) { res(b.dataset.sw); S2.close(); } if (e2.target.closest('[data-all]')) { S2.close(); const ids = await pickExercises({ title: 'Übung ersetzen', multi: false }); res(ids?.[0] || null); } }; });
+      if (pick) { const w = buildWorkout({ name: '', items: [[pick]] }).items[0]; w.sets = w.sets.slice(0, Math.max(1, it.sets.length)); while (w.sets.length < it.sets.length) w.sets.push({ ...w.sets[0] }); w.ss = it.ss; A.items[i] = w; toast('🔄 ' + ex(pick).n); } }
     if (a === 'ss') { const n = A.items[i + 1]; if (it.ss && n.ss === it.ss) n.ss = null; else { const g = it.ss || uid(); it.ss = g; n.ss = g; } }
     if (a === 'up') [A.items[i - 1], A.items[i]] = [A.items[i], A.items[i - 1]];
     if (a === 'down') [A.items[i + 1], A.items[i]] = [A.items[i], A.items[i + 1]];
@@ -215,7 +240,9 @@ async function finish() {
   if (!done) { if (await ask('Noch kein Satz erledigt', 'Ohne erledigte Sätze wird nichts gespeichert. Training verwerfen?', 'Verwerfen', true)) { A = null; await setActive(null); closeRun(); } return; }
   if (open && !(await ask('Training beenden?', `${open} Sätze sind noch offen und werden nicht gespeichert.`, 'Beenden'))) return;
   rest = tset = null;
+  stopMetro(); if (A.circ) { A.circ.end = Date.now(); A.circLog = [...(A.circLog || []), A.circ]; A.circ = null; }
   const log = { ...A, id: A.id || uid(), end: new Date().toISOString(), items: A.items.map(it => ({ ...it, sets: it.sets.filter(s => s.done) })).filter(it => it.sets.length) };
+  if (A.hr?.length >= 6) { const v = A.hr.map(x => x[1]); log.hrAvg = Math.round(v.reduce((a, b) => a + b, 0) / v.length); log.hrMax = Math.max(...v); log.kcal = hrKcal(log.hrAvg, durMin(log), profile); }
   const prs = prsOf(log); restNote('clear');
   log.prs = prs.map(p => p.txt);
   log.tss = gymTss(log); G.logs.push(log); import('./load.js').then(m => m.syncLoads()).catch(() => { });
@@ -224,7 +251,7 @@ async function finish() {
   save(true); A = null; await setActive(null);
   const fromTemplate = log.rid || log.pid;
   const S = sheet(`<div class="gdone"><div class="gdbig">🎉</div><h2>Stark gemacht!</h2><p class="muted">${esc(log.name)}</p>
-    <div class="gstats"><div><b class="num">${durMin(log)}</b><small>Minuten</small></div><div><b class="num">${workSets(log)}</b><small>Sätze</small></div><div><b class="num">${fmtKg(Math.round(volume(log)))}</b><small>kg bewegt</small></div><div title="Trainingsbelastung, zählt in Fitness und Form mit"><b class="num">${log.tss}</b><small>Belastung (TSS)</small></div></div>
+    <div class="gstats"><div><b class="num">${durMin(log)}</b><small>Minuten</small></div><div><b class="num">${workSets(log)}</b><small>Sätze</small></div><div><b class="num">${fmtKg(Math.round(volume(log)))}</b><small>kg bewegt</small></div>${log.hrAvg ? `<div><b class="num">❤️ ${log.hrAvg}</b><small>Puls Ø · max ${log.hrMax}</small></div><div><b class="num">${log.kcal}</b><small>kcal</small></div>` : ''}<div title="Trainingsbelastung, zählt in Fitness und Form mit"><b class="num">${log.tss}</b><small>Belastung (TSS)</small></div></div>
     ${prs.length ? `<div class="gprs"><h3>🏅 Neue Bestwerte</h3>${prs.map(p => `<div>${esc(p.txt)}</div>`).join('')}</div>` : ''}
     <h3>Wie war’s?</h3><div class="gchips gfeel">${[['1', '😫', 'Sehr schwer'], ['2', '😮‍💨', 'Schwer'], ['3', '🙂', 'Gut'], ['4', '💪', 'Stark'], ['5', '🔥', 'Bestform']].map(([v, i, l]) => `<button class="gchipb" data-feel="${v}" title="${l}">${i}</button>`).join('')}</div>
     <div class="row end gstick">${fromTemplate ? '' : '<button class="btn" data-asr>Als Routine speichern</button>'}<button class="btn pri" data-close>Fertig</button></div></div>`, { cls: 'small' });
@@ -233,4 +260,34 @@ async function finish() {
     if (e.target.closest('[data-asr]')) { G.routines.push({ id: uid(), name: log.name, days: [], items: log.items.map(it => ({ ex: it.ex, dose: `${it.sets.filter(s => s.t !== 'w').length || it.sets.length}×${ex(it.ex).type === 't' ? (it.sets[0].sec || 30) + ' s' : it.sets.at(-1).reps || 10}`, rest: it.rest })) }); save(); toast('Als Routine gespeichert'); e.target.closest('[data-asr]').remove(); }
   };
   closeRun();
+}
+
+/* ---------- Metronom für Tempo-Vorgaben (z. B. 3-1-1-0) ---------- */
+let metro = null;
+function startMetro(i) {
+  stopMetro(); const it = A.items[i]; if (!it?.tempo) return;
+  const ph = it.tempo.split('-').map(v => v === 'X' ? 1 : +v), F = [520, 700, 990, 700]; let k = 0, n = 0;
+  const step = () => { if (!metro) return; while (!ph[k % 4]) k++; const p = k % 4; beep(F[p], p === 2 ? 130 : 70, .2); if (p === 0 && !n) vib(20); n++; if (n >= ph[p]) { n = 0; k++; } metro.t = setTimeout(step, 1000); };
+  metro = { i, t: 0 }; step(); toast(`🎵 Tempo ${it.tempo}: tiefer Ton = runter, hoher Ton = hoch`, 3000);
+}
+function stopMetro() { if (metro) clearTimeout(metro.t); metro = null; }
+
+/* ---------- EMOM / AMRAP-Zirkel ---------- */
+function circSheet() {
+  const S = sheet(`<h2>⏱️ Zirkel-Timer</h2><p class="small muted"><b>EMOM</b> – jede Minute startet eine neue Runde; was übrig bleibt, ist Pause. <b>AMRAP</b> – so viele Runden wie möglich in der Zeit.</p>
+    <div class="seg" data-mode><button aria-pressed="true" data-m="emom">EMOM</button><button aria-pressed="false" data-m="amrap">AMRAP</button></div>
+    <label class="gfield">Dauer in Minuten <input class="ginput num" inputmode="numeric" data-cmin value="12"></label>
+    <div class="row end"><button class="btn pri" data-ok>Starten</button></div>`, { cls: 'small' });
+  let m = 'emom';
+  S.el.onclick = e => { const b = e.target.closest('[data-m]'); if (b) { m = b.dataset.m; S.el.querySelectorAll('[data-m]').forEach(x => x.setAttribute('aria-pressed', x === b)); }
+    if (e.target.closest('[data-ok]')) { const min = Math.max(1, Math.min(90, +S.el.querySelector('[data-cmin]').value || 12)); A.circ = { mode: m, min, start: Date.now() + 3000, rounds: 0, last: -1 }; beep(660, 90); persist(); S.close(); draw(); } };
+}
+function circTick() {
+  const c = A?.circ; if (!c || !root) return;
+  const el = root.querySelector('[data-circt]'), inf = root.querySelector('[data-circi]'), t = (Date.now() - c.start) / 1000, tot = c.min * 60;
+  if (t < 0) { if (el) el.textContent = Math.ceil(-t); return; }
+  if (t >= tot) { beep(1175, 500); vib([200, 100, 200]); c.end = Date.now(); A.circLog = [...(A.circLog || []), c]; A.circ = null; toast(c.mode === 'amrap' ? `🏁 Zeit! ${c.rounds || 0} Runden geschafft` : '🏁 EMOM geschafft!', 4000); persist(); draw(); return; }
+  const min = Math.floor(t / 60);
+  if (c.mode === 'emom') { if (min !== c.last) { c.last = min; beep(988, 220); vib(60); } const left = 60 - t % 60; if (left <= 3.25 && left > 3) [0, 1000, 2000].forEach(d => setTimeout(() => beep(660, 80), d)); if (el) el.textContent = fmtClock(left); if (inf) inf.textContent = `Runde ${min + 1} / ${c.min}`; }
+  else { if (el) el.textContent = fmtClock(tot - t); if (inf) inf.textContent = `${c.rounds || 0} Runden`; }
 }

@@ -61,7 +61,7 @@ const NAV = [
   { k: 'history', l: 'Fahrten', i: 'history', tabs: [['history', 'Verlauf'], ['progress', 'Fortschritt & Saison']], also: ['summary', 'season', 'report'] },
   { k: 'devices', l: 'Geräte', i: 'devices', desk: true, also: ['duo'] },
   { k: 'lobby', l: 'Online', i: 'online', tabs: [['lobby', 'Lobby'], ['friends', 'Freunde'], ['community', 'Events & Teams'], ['admin', 'Admin']], also: ['players', 'events', 'clubs'] },
-  { k: 'gym', l: 'Gym', i: 'gym', mob: true, tabs: [['gym', 'Heute'], ['gymex', 'Übungen'], ['gymplans', 'Pläne'], ['gymlog', 'Verlauf'], ['gymtools', 'Werkzeuge']] }, // Gym-Begleiter, nur am Handy
+  { k: 'gym', l: 'Gym', i: 'gym', tabs: [['gym', 'Heute'], ['gymex', 'Übungen'], ['gymplans', 'Pläne'], ['gymlog', 'Verlauf'], ['gymtools', 'Werkzeuge']] }, // Gym-Begleiter (Handy, Tablet und PC)
   { k: 'games', l: 'Spiele', i: 'game', mob: true }, // nur am Handy
   { k: 'profile', l: 'Einstellungen', i: 'profile', desk: true, tabs: [['profile', 'Profil'], ['avatar', 'Avatar'], ['ridesettings', 'Fahrt & Ton'], ['notify', 'Benachrichtigungen'], ['appsettings', 'App & Daten'], ['account', 'Konto'], ['help', 'Hilfe']], also: ['sound', 'connect', 'legal'] },
 ];
@@ -481,7 +481,7 @@ async function init() {
     const fn = F.currentName(); if (fn) { const fc = document.createElement('a'); fc.className = 'chip famchip'; fc.href = '#/profile'; fc.title = 'Familienprofil wechseln'; fc.textContent = (profile.kid ? '🧒 ' : '🚴 ') + fn; const lbx = document.querySelector('.loginbtn'); if (lbx) lbx.before(fc); else document.querySelector('.topbar .ridebtn')?.before(fc); } }
   const { applyAppTheme } = await import('./theme.js'); applyAppTheme();
   matchMedia('(prefers-color-scheme: light)').addEventListener?.('change', applyAppTheme);
-  nav(); import('./mobilefix.js').catch(e => console.warn(e));
+  nav(); import('./mobilefix.js').catch(e => console.warn(e)); import('./ctxmenu.js').then(m => m.initCtxMenu()).catch(e => console.warn(e));
   bus.on('toast', m => toast(m));
   if (await kv.get('demo', !support().ok)) setDemo(true);
   persist();

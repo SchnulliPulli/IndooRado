@@ -32,10 +32,14 @@ export function parseDose(str = '') {
   const m = String(str).replace(/\s/g, '').match(/^(\d+)[×x](\d+)(?:[–-](\d+))?(s|min)?/);
   if (!m) return { sets: 3, lo: 10, hi: 12, sec: 0 };
   const sets = +m[1], lo = +m[2], hi = +(m[3] || m[2]), mul = m[4] === 'min' ? 60 : 1;
-  return m[4] ? { sets, lo: 0, hi: 0, sec: lo * mul, secHi: hi * mul } : { sets, lo, hi, sec: 0 };
+  // „@75%“: Gewicht in Prozent vom Trainingsmaximum, „5+“: letzter Satz so viele wie möglich
+  const pm = String(str).match(/@\s*(\d+(?:[.,]\d+)?)\s*%/), pct = pm ? +pm[1].replace(',', '.') / 100 : 0, plus = /^\d+[×x]\d+(?:[–-]\d+)?\+/.test(String(str).replace(/\s/g, ''));
+  return m[4] ? { sets, lo: 0, hi: 0, sec: lo * mul, secHi: hi * mul } : { sets, lo, hi, sec: 0, pct, plus };
 }
 export const e1rm = (kg, reps) => !kg || !reps ? 0 : reps === 1 ? kg : kg * (1 + Math.min(reps, 15) / 30); // Epley
 export const isWork = s => s.done && s.t !== 'w';
+// Trainingsmaximum für Prozent-Programme: 90 % des besten geschätzten 1RM (oder eigener Wert)
+export const trainingMax = id => G.tm?.[id] || Math.round((bests(id).e1rm || 0) * .9 * 2) / 2;
 // Gewichtssprung je nach Gerät
 export const stepOf = e => e.eq?.includes('bb') ? 2.5 : e.eq?.includes('machine') || e.eq?.includes('cable') ? 2.5 : e.eq?.includes('kb') ? 4 : 1;
 const round = (v, step) => Math.round(v / step) * step;
@@ -113,8 +117,10 @@ export function buildWorkout({ name, items, rid = null, pid = null, pidx = null 
     id: uid(), name, rid, pid, pidx, start: new Date().toISOString(), note: '',
     items: items.map(([id, dose, rest, extra]) => {
       const e = ex(id), d = parseDose(dose || e.dose), sg = suggest(id, dose), n = d.sets || 3;
+      if (d.pct && e.type === 'w') { const tm = trainingMax(id), st = stepOf(e); sg.kg = tm ? Math.max(st, round(tm * d.pct, st)) : ''; sg.reps = d.lo; sg.why = tm ? `${Math.round(d.pct * 100)} % vom Trainingsmaximum (${fmtKg(tm)} kg)${d.plus ? ' · letzter Satz: so viele wie möglich' : ''}` : 'Prozent-Plan: erst einen schweren Satz (3–5 Wdh.) eintragen, dann rechnet die App die Gewichte aus'; }
       const sets = Array.from({ length: n }, () => ({ t: 'n', kg: e.type === 'w' ? sg.kg : '', reps: e.type === 't' ? '' : sg.reps, sec: e.type === 't' ? (sg.sec || d.sec || 30) : '', done: false }));
-      return { ex: id, dose: dose || e.dose || '', rest: rest ?? e.rest ?? G.settings.rest, sets, note: '', hint: sg.why, ss: extra?.ss || null, pain: null };
+      if (d.plus && sets.length) sets.at(-1).t = 'a';
+      return { ex: id, dose: dose || e.dose || '', rest: rest ?? e.rest ?? G.settings.rest, sets, note: '', hint: sg.why, ss: extra?.ss || null, pain: extra?.pain ?? null, tempo: extra?.tempo || '' };
     }),
   };
 }
@@ -155,6 +161,6 @@ export const vib = p => { if (G.settings.vib) try { navigator.vibrate?.(p); } ca
 // Export als CSV (eine Zeile pro Satz)
 export function csv() {
   const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`, rows = [['Datum', 'Training', 'Übung', 'Satz', 'Art', 'kg', 'Wdh', 'Sekunden', 'RPE', 'Schmerz', 'Notiz'].map(q).join(';')];
-  for (const l of [...G.logs].sort((a, b) => a.start < b.start ? -1 : 1)) for (const it of l.items) it.sets.forEach((s, i) => { if (s.done) rows.push([l.start.slice(0, 16).replace('T', ' '), l.name, ex(it.ex).n, i + 1, { w: 'Aufwärmen', d: 'Drop', f: 'Bis Versagen', n: 'Normal' }[s.t] || 'Normal', s.kg, s.reps, s.sec, s.rpe, it.pain, it.note].map(q).join(';')); });
+  for (const l of [...G.logs].sort((a, b) => a.start < b.start ? -1 : 1)) for (const it of l.items) it.sets.forEach((s, i) => { if (s.done) rows.push([l.start.slice(0, 16).replace('T', ' '), l.name, ex(it.ex).n, i + 1, { w: 'Aufwärmen', d: 'Drop', f: 'Bis Versagen', n: 'Normal', m: 'Myo-Reps', r: 'Rest-Pause', c: 'Cluster', a: 'AMRAP' }[s.t] || 'Normal', s.kg, s.reps, s.sec, s.rpe, it.pain, it.note].map(q).join(';')); });
   return '﻿' + rows.join('\n');
 }

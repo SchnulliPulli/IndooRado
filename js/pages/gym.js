@@ -144,13 +144,13 @@ function plans() {
   return `<section class="pagehead"><div><h1>Pläne</h1><p class="muted">Eigene Routinen und fertige Trainingspläne</p></div></section>
     <section class="card"><div class="row between"><h2>Meine Routinen</h2><button class="btn sm" data-newroutine>＋ Neu</button></div>
       ${G.routines.length ? G.routines.map(routineRow).join('') : '<p class="small muted">Noch keine Routine. Stelle Übungen zusammen, lege Wochentage fest und starte sie mit einem Tipp – zum Beispiel deine Reha-Auswahl wie im Ausfüllbogen.</p>'}
-      <div class="row"><button class="btn sm ghost" data-empty>⚡ Freies Training ohne Vorlage</button><button class="btn sm ghost" data-rehapick>🩹 Reha-Auswahl zusammenstellen</button></div></section>
+      <div class="row"><button class="btn sm ghost" data-empty>⚡ Freies Training ohne Vorlage</button><button class="btn sm ghost" data-rehapick>🩹 Reha-Auswahl zusammenstellen</button><button class="btn sm ghost" data-assist>🧭 Plan-Assistent</button></div></section>
     ${act ? `<section class="card gcardhi"><div class="row between"><div><small class="gkick">Aktiver Plan</small><h2>${act.ico} ${esc(act.n)}</h2></div><button class="btn sm ghost" data-pstop>Beenden</button></div><div class="gpbar"><i style="width:${Math.round((G.prog.idx || 0) / totalSessions(act) * 100)}%"></i></div><p class="small muted">${G.prog.idx || 0} von ${totalSessions(act)} Einheiten erledigt · gestartet ${new Date(G.prog.start).toLocaleDateString(document.documentElement.lang)}</p></section>` : ''}
-    ${grp('🏋️ Studio', 'gym')}${grp('🏠 Zuhause', 'home')}${grp('🩹 Schulter-Reha', 'reha')}`;
+    ${grp('🏋️ Studio', 'gym')}${grp('📈 Prozent und Maximalkraft', 'pct')}${grp('🚴 Für Radfahrer', 'bike')}${grp('🏠 Zuhause', 'home')}${grp('🦵 Reha und Vorbeugung', 'prehab')}${grp('🩹 Schulter-Reha', 'reha')}`;
 }
 function programSheet(id) {
   const p = program(id), act = G.prog?.id === id;
-  const S = sheet(`<div class="gphero"><span>${p.ico}</span><div><h2>${esc(p.n)}</h2><small>${p.perWeek}× pro Woche · ${totalWeeks(p)} Wochen · ${{ gym: 'Studio', home: 'Zuhause', reha: 'Reha' }[p.place]}</small></div></div>
+  const S = sheet(`<div class="gphero"><span>${p.ico}</span><div><h2>${esc(p.n)}</h2><small>${p.perWeek}× pro Woche · ${totalWeeks(p)} Wochen · ${{ gym: 'Studio', home: 'Zuhause', reha: 'Reha', prehab: 'Reha und Vorbeugung', bike: 'Für Radfahrer', pct: 'Prozent-Programm' }[p.place]}</small></div></div>
     <p>${esc(p.desc)}</p>${p.reha ? `<p class="gwarn">⚠️ ${esc(REHA_INFO.important)}</p>` : ''}
     ${p.tips?.length ? `<ul class="gtips">${p.tips.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}
     ${p.blocks.map(b => `${b.n ? `<h3 class="ggrp">${esc(b.n)}</h3>` : ''}${b.sessions.map(s => `<div class="gsess"><div class="row between"><b>${esc(s.n)}</b><button class="btn xs ghost" data-copy="${esc(s.n)}">Als Routine kopieren</button></div>${s.items.map(([eid, d]) => { const e = ex(eid); return `<button class="gminirow" data-exinfo="${eid}">${thumb(e)}<span class="gmn">${exLine(e)}</span><small>${esc(d)}</small></button>`; }).join('')}</div>`).join('')}`).join('')}
@@ -170,9 +170,10 @@ async function startProgram(id) {
 }
 function startNext() {
   const nx = C.nextProgramSession(); if (!nx || nx.done) return;
-  startWorkout(C.buildWorkout({ name: nx.s.n, items: nx.s.items, pid: nx.p.id, pidx: nx.idx }), refresh);
+  const items = nx.p.reha && nx.p.place === 'prehab' ? nx.s.items.map(([id, d, r]) => [id, d, r, { pain: 0 }]) : nx.s.items;
+  startWorkout(C.buildWorkout({ name: nx.s.n, items, pid: nx.p.id, pidx: nx.idx }), refresh);
 }
-function startRoutine(id) { const r = G.routines.find(r => r.id === id); if (r) startWorkout(C.buildWorkout({ name: r.name, items: r.items.map(it => [it.ex, it.dose, it.rest, { ss: it.ss }]), rid: r.id }), refresh); }
+function startRoutine(id) { const r = G.routines.find(r => r.id === id); if (r) startWorkout(C.buildWorkout({ name: r.name, items: r.items.map(it => [it.ex, it.dose, it.rest, { ss: it.ss, tempo: it.tempo }]), rid: r.id }), refresh); }
 function routineEditor(r0, tpl) {
   const r = r0 ? JSON.parse(JSON.stringify(r0)) : tpl || { id: uid(), name: 'Neue Routine', days: [], items: [] };
   const S = sheet('<div data-ed></div>', { cls: 'tall' });
@@ -301,13 +302,15 @@ function tools() {
     <section class="card"><h2>🔥 Aufwärmrechner</h2><label class="gfield">Arbeitsgewicht Langhantel (kg)<input class="ginput num" inputmode="decimal" data-wu value="100"></label><div data-wuout>${wuHtml(100)}</div></section>
     <section class="card"><h2>⚙️ Einstellungen</h2>
       <label class="gfield">Standard-Pause<select class="ginput" data-set="rest">${[45, 60, 90, 120, 150, 180].map(s => `<option value="${s}" ${st.rest === s ? 'selected' : ''}>${fmtSec(s)}</option>`).join('')}</select></label>
-      ${[['autoRest', 'Pausentimer nach jedem Satz automatisch starten'], ['sound', '🔊 Töne'], ['vib', '📳 Vibration'], ['wake', '☀️ Bildschirm während des Trainings anlassen'], ['restNotif', '🔔 Pause im Sperrbildschirm anzeigen (Meldung mit Endzeit, Ton am Ende)'], ['loadPmc', '🚴 Krafttraining in Fitness und Form der Radfahrten einrechnen']].map(([k, l]) => `<label class="check"><input type="checkbox" data-setb="${k}" ${st[k] ? 'checked' : ''}> ${l}</label>`).join('')}
+      ${[['autoRest', 'Pausentimer nach jedem Satz automatisch starten'], ['sound', '🔊 Töne'], ['vib', '📳 Vibration'], ['wake', '☀️ Bildschirm während des Trainings anlassen'], ['restNotif', '🔔 Pause im Sperrbildschirm anzeigen (Meldung mit Endzeit, Ton am Ende)'], ['loadPmc', '🚴 Krafttraining in Fitness und Form der Radfahrten einrechnen'], ['autoWarm', '🔥 Vor jedem Training automatisch passend aufwärmen (ca. 5 min)']].map(([k, l]) => `<label class="check"><input type="checkbox" data-setb="${k}" ${(k === 'autoWarm' ? st[k] !== false : st[k]) ? 'checked' : ''}> ${l}</label>`).join('')}
       <label class="gfield">Anstrengung je Satz erfassen<select class="ginput" data-set="effort">${[['', 'Aus'], ['rir', 'RIR – Wiederholungen im Tank (empfohlen)'], ['rpe', 'RPE – gefühlte Anstrengung 6–10']].map(([v, l]) => `<option value="${v}" ${K.effMode() === v ? 'selected' : ''}>${l}</option>`).join('')}</select><small>Mit RIR oder RPE passt die App das Gewicht der nächsten Sätze und des nächsten Trainings automatisch an.</small></label>
       <label class="gfield">Langhantel-Stange (kg)<input class="ginput num" inputmode="decimal" data-set="bar" value="${st.bar}"></label>
       <div class="gfield">Verfügbare Scheiben (kg)<div class="gchips">${[25, 20, 15, 10, 5, 2.5, 2, 1.25, 1, 0.5].map(p => `<button class="gchipb${st.plates.includes(p) ? ' on' : ''}" data-plate="${p}">${fmtKg(p)}</button>`).join('')}</div></div>
       <div class="gfield">Meine Ausrüstung zuhause<div class="gchips">${Object.entries(EQUIP).filter(([k]) => !['none', 'machine', 'cable'].includes(k)).map(([k, [l, i]]) => `<button class="gchipb${have.includes(k) ? ' on' : ''}" data-equip="${k}">${i} ${l}</button>`).join('')}</div></div>
       <label class="gfield">Operierte Schulter (Reha)<select class="ginput" data-set="side"><option value="r" ${st.side === 'r' ? 'selected' : ''}>Rechts</option><option value="l" ${st.side === 'l' ? 'selected' : ''}>Links</option></select></label>
       <p class="small muted">Die Reha-Abbildungen zeigen die operierte Schulter rechts. Ist es bei dir die linke, gelten die Bewegungen spiegelbildlich.</p></section>
+    <section class="card"><h2>📄 Bericht für Trainer oder Physio</h2><p class="small muted">Übersicht, Fortschritt je Übung, Schmerzverlauf, Körperwerte und alle Einheiten – zum Drucken oder als PDF speichern.</p><div class="row"><select class="ginput" data-repd style="max-width:180px">${[[28, '4 Wochen'], [42, '6 Wochen'], [84, '12 Wochen'], [365, '1 Jahr']].map(([v, l]) => `<option value="${v}" ${v === 42 ? 'selected' : ''}>${l}</option>`).join('')}</select><button class="btn" data-report>📄 Bericht öffnen</button></div>
+      <p class="small muted">❤️ Pulsgurt: unter <a href="#/devices">Geräte</a> verbinden – im Training werden Puls und Kalorien dann mitgeschrieben.</p></section>
     <section class="card"><h2>💾 Daten</h2><p class="small muted">Deine Gym-Daten liegen auf diesem Gerät und sind in der normalen IndooRado-Sicherung und im Cloud-Abgleich enthalten.</p>
       <div class="row"><button class="btn sm" data-csv>⬇ CSV (Tabellenkalkulation)</button><button class="btn sm" data-jsonout>⬇ JSON-Sicherung</button><label class="btn sm">⬆ JSON laden<input type="file" accept=".json,application/json" data-jsonin hidden></label></div></section>`;
 }
@@ -365,6 +368,8 @@ async function onClick(e) {
   if (q('[data-prestart]')) { G.prog = { id: q('[data-prestart]').dataset.prestart, idx: 0, start: new Date().toISOString() }; save(); draw(); return; }
   if (q('[data-pstop]')) { if (await ask('Plan beenden?', 'Dein Verlauf bleibt erhalten.', 'Beenden', true)) { G.prog = null; save(); draw(); } return; }
   if (q('[data-rehapick]')) { rehaPick(); return; }
+  if (q('[data-assist]')) { import('../gym/assist.js').then(m => m.planAssistant(refresh)); return; }
+  if (q('[data-report]')) { import('../gym/assist.js').then(m => m.report(+(host.querySelector('[data-repd]')?.value || 42))); return; }
   if (q('[data-lv]')) { logView = q('[data-lv]').dataset.lv; draw(); return; }
   if (q('[data-log]')) { logSheet(q('[data-log]').dataset.log); return; }
   if (q('[data-csv]')) { download(`indoorado-gym-${C.dayKey()}.csv`, C.csv(), 'text/csv'); return; }

@@ -1,7 +1,7 @@
 // Gym-Begleiter als Trainer: Anstrengung (RIR/RPE), Live-Anpassung des Gewichts, Entlastungswochen, Erholung je Muskel
 // (inkl. Radfahrten), Körperkarte, Trainingsbelastung (fließt in Fitness/Form der App ein) und Planungs-Tipps Rad + Kraft.
 import { G, save, ex, parseDose, stepOf, bests, history, isWork, e1rm, fmtKg, fmtSec, durMin, weekStart, regionSets } from './core.js';
-import { REGIONS, regionOf, MUSCLES } from './data.js';
+import { REGIONS, regionOf, MUSCLES, EX as EXALL_ } from './data.js';
 
 /* ---------- Anstrengung: RIR (Wiederholungen im Tank) oder RPE ---------- */
 export const effMode = () => G.settings.effort ?? (G.settings.rpe ? 'rpe' : '');
@@ -157,3 +157,45 @@ export function planTip({ rides = [], bike = null, next = null, R }) {
 }
 export const regionLabel = k => REGIONS.find(r => r[0] === k)?.[1] || k;
 export { regionSets };
+
+/* ---------- Automatisches Aufwärmen (5 min) passend zu den Muskeln des Tages ---------- */
+const WARM = {
+  legs: [['hipcircle', 10], ['ankle', 8], ['bwsquat', 10], ['hip9090', 6]],
+  upper: [['armcircle', 10], ['openbook', 6], ['snowangel', 8], ['catcow', 8]],
+  core: [['catcow', 8], ['birddog', 6]],
+};
+export function warmupItems(items) {
+  const reg = new Set(); for (const it of items) for (const m of ex(it.ex).m || []) reg.add(regionOf(m));
+  if (!reg.size || [...reg].every(r => r === 'mobility' || r === 'cardio')) return [];
+  const pick = [['jack', 0, 30]]; // 30 s Hampelmann zum Warmwerden
+  if (reg.has('legs')) pick.push(...WARM.legs.slice(0, reg.has('chest') || reg.has('back') || reg.has('shoulders') ? 2 : 4));
+  if (reg.has('chest') || reg.has('back') || reg.has('shoulders') || reg.has('arms')) pick.push(...WARM.upper.slice(0, reg.has('legs') ? 2 : 4));
+  if (pick.length < 4) pick.push(...WARM.core);
+  const seen = new Set();
+  return pick.filter(([id]) => EX_OK(id) && !seen.has(id) && seen.add(id)).slice(0, 5).map(([id, reps, sec]) => {
+    const e = ex(id), t = e.type === 't' || sec;
+    return { ex: id, dose: t ? `1×${sec || 30} s` : `1×${reps}`, rest: 0, warm: true, note: '', hint: '', ss: null, pain: null, tempo: '',
+      sets: [{ t: 'w', kg: '', reps: t ? '' : reps, sec: t ? (sec || 30) : '', done: false }] };
+  });
+}
+const EX_OK = id => ex(id).n !== 'Unbekannte Übung';
+export function addWarmup(w) {
+  if (G.settings.autoWarm === false || w.warmAdded || w.items.length < 2 || w.items.every(it => ex(it.ex).src === 'reha')) return w;
+  const add = warmupItems(w.items); if (add.length) { w.items.unshift(...add); w.warmAdded = true; } return w;
+}
+
+/* ---------- Übung tauschen: passende Alternativen ---------- */
+export function alternatives(id, equipOk = () => true, n = 6) {
+  const e = ex(id), m0 = e.m?.[0]; if (!m0) return [];
+  const sc = x => (x.m?.[0] === m0 ? 10 : x.m?.includes(m0) ? 6 : 0) + (x.s || []).filter(m => e.s?.includes(m)).length + (x.type === e.type ? 2 : 0) - Math.abs((x.lvl || 1) - (e.lvl || 1)) + (x.pat === e.pat ? 1 : 0);
+  return Object.values(EXALL()).filter(x => x.id !== id && x.src !== 'reha' && (x.m?.[0] === m0 || x.m?.includes(m0)) && equipOk(x)).sort((a, b) => sc(b) - sc(a)).slice(0, n);
+}
+const EXALL = () => EXALL_;
+
+/* ---------- Pulsgurt im Krafttraining ---------- */
+// Kalorien aus dem Puls (Keytel et al. 2005), Minuten × kcal/min
+export function hrKcal(hrAvg, min, p) {
+  if (!hrAvg || !min) return 0; const age = p.age || 40, kg = p.kg || 75;
+  const perMin = p.sex === 'f' ? (-20.4022 + .4472 * hrAvg - .1263 * kg + .074 * age) / 4.184 : (-55.0969 + .6309 * hrAvg + .1988 * kg + .2017 * age) / 4.184;
+  return Math.max(0, Math.round(perMin * min));
+}
