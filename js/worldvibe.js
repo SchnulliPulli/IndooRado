@@ -5,6 +5,7 @@
 //   im Weltall ziehst du eine Leuchtspur
 // • Licht im Musiktakt auf der Weltall- und der Wolkenstrecke
 import * as THREE from 'three';
+import { hazy } from './worldground.js';
 
 const STYLE = {
   lava: 'volcano', dino: 'volcano', tropical: 'volcano', pirate: 'volcano', jungle: 'hills',
@@ -42,12 +43,12 @@ export function buildVibe(world, opt = {}) {
       const f = heightFn(style, seed), seg = 360, pos = [], colr = [], idx = [], top = base.clone().lerp(hor, mix), bot = base.clone().lerp(hor, Math.min(1, mix + .25));
       for (let i = 0; i <= seg; i++) {
         const a = i / seg * Math.PI * 2, h = f(a) * sc * (style === 'mountain' ? (th.mountains ?? .5) + .3 : 1);
-        pos.push(Math.cos(a) * rad, -250, Math.sin(a) * rad, Math.cos(a) * rad, h, Math.sin(a) * rad);
+        pos.push(Math.cos(a) * rad, -550 - (R.maxE - R.minE) * .6, Math.sin(a) * rad, Math.cos(a) * rad, h, Math.sin(a) * rad);
         colr.push(bot.r, bot.g, bot.b, top.r, top.g, top.b);
         if (i < seg) { const b = i * 2; idx.push(b, b + 1, b + 2, b + 1, b + 3, b + 2); }
       }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(colr, 3)); g.setIndex(idx);
-      const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, side: THREE.DoubleSide, depthWrite: false })); m.renderOrder = ro; m.frustumCulled = false; world.far.add(m);
+      const m = new THREE.Mesh(g, hazy(new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, side: THREE.DoubleSide, depthWrite: false }))); m.renderOrder = ro; m.frustumCulled = false; m.material.color = world.far.material.color; world.far.add(m);
     }
   }
 

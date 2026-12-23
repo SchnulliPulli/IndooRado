@@ -41,7 +41,8 @@ async function renderPage(el, [rid]) {
   // Kommt man von der Workout-Auswahl: Hinweis oben, „Mit Workout fahren“ bei der Strecke
   const RP = await import('../routepick.js'), pick = RP.picking() && sel.workoutId;
   const pw = pick ? await (await import('../workouts.js')).getWorkout(sel.workoutId).catch(() => null) : null;
-  const pickBanner = pw ? `<section class="card pickbanner"><div><div class="small muted">Schritt 2 von 2 · Strecke wählen</div><b>🏋️ ${esc(pw.name)}</b><div class="small muted">Wähle links eine Strecke und tippe auf „Mit Workout fahren“.</div></div><button class="btn sm ghost" id="rPickX" title="Workout abwählen">✕ Ohne Workout</button></section>` : '';
+  let rnd = false; try { rnd = !!pw && sessionStorage.getItem('vvRand') === cur.id; sessionStorage.removeItem('vvRand'); } catch (e) { }
+  const pickBanner = pw ? `<section class="card pickbanner"><div><div class="small muted">Schritt 2 von 2 · Strecke wählen</div><b>🏋️ ${esc(pw.name)}</b><div class="small muted">${rnd ? `🎲 Ausgelost: <b class="rndn">${esc(cur.name)}</b>` : 'Wähle links eine Strecke und tippe auf „Mit Workout fahren“.'}</div></div><div class="row"><button class="btn sm ${rnd ? '' : 'pri'}" id="rRand" title="Lost eine Strecke aus, passend zur Länge des Workouts und zur gewählten Kategorie">🎲 ${rnd ? 'Neu auslosen' : 'Zufällige Strecke'}</button>${rnd ? '<a class="btn sm pri" href="#/ride" id="rRndGo">🏋️ Mit Workout fahren</a>' : ''}<button class="btn sm ghost" id="rPickX" title="Workout abwählen">✕ Ohne Workout</button></div></section>` : '';
   el.innerHTML = `
   <section class="pagehead"><h1>Strecken</h1><span class="row"><a class="btn pri" href="#/osmplan">🗺️ Routenplaner</a><a class="btn" href="#/builder">🧱 Baukasten</a><button class="btn" id="rVideo" title="Eigene Aufnahme (GoPro, Handy) mit GPX: das Video läuft passend zu deinem Tempo">🎬 Videofahrt</button><button class="btn" id="rStrava">Von Strava laden</button><label class="btn">GPX importieren<input type="file" id="rFile" accept=".gpx,.xml" multiple hidden></label></span></section>
   ${pickBanner}
@@ -59,6 +60,8 @@ async function renderPage(el, [rid]) {
   $('#rQ', el).oninput = filt;
   for (const b of el.querySelectorAll('.rcats button')) b.onclick = () => { cat = b.dataset.cat; try { localStorage.setItem('vvRouteCat', cat); } catch (e) { } for (const x of el.querySelectorAll('.rcats button')) x.setAttribute('aria-pressed', x === b); filt(); };
   filt();
+  if ($('#rRand', el)) $('#rRand', el).onclick = () => RP.pickRandomFor(sel.workoutId, cat);
+  if ($('#rRndGo', el)) $('#rRndGo', el).onclick = () => { sel.routeId = cur.id; saveSel(); RP.donePicking(); };
   el.querySelector('.ritem.on')?.scrollIntoView({ block: 'nearest' });
   const load = async files => {
     let n = 0;

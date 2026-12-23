@@ -3,6 +3,7 @@
 // und Ägypten (Pyramiden, Sphinx, Pharaonen-Kolosse, Obelisken, Tempelsäulen, Krokodile am Nilufer, Nilpferde, Kamelkarawane).
 // Alle Tiere melden sich als Geräuschquellen (src: Art, Position an der Strecke, Abstand zur Straße) für sound.js.
 import * as THREE from 'three';
+import { settle } from './worldground.js';
 import { animalGeo } from './worldplus.js';
 
 function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -43,7 +44,7 @@ export function buildLife(w, R, H) {
   };
   const walkers = []; // bewegte Gruppen entlang der Strecke { m, d, off, v }
   const stone = '#d9cfba', marble = '#f2efe8';
-  const mesh = (g, p, yaw, s = 1) => { const m = new THREE.Mesh(g, vc); m.position.copy(p); m.rotation.y = yaw; m.scale.setScalar(s); m.castShadow = true; scene.add(m); return m; };
+  const mesh = (g, p, yaw, s = 1) => { const m = new THREE.Mesh(g, vc); m.position.copy(p); m.rotation.y = yaw; m.scale.setScalar(s); m.castShadow = true; settle(R, m, g); scene.add(m); return m; };
 
   /* ---------- Bauernhöfe ---------- */
   if (FARM.has(key) || th.cows) {
@@ -66,7 +67,7 @@ export function buildLife(w, R, H) {
       for (const z of [6, 14]) parts.push(B(10, .1, .08, 6, .9, z, '#8a6a48'), B(10, .1, .08, 6, .5, z, '#8a6a48'));
       for (const x of [1, 11]) parts.push(B(.08, .1, 8, x, .9, 10, '#8a6a48'), B(.08, .1, 8, x, .5, 10, '#8a6a48'));
       parts.push(B(10, .05, 8, 6, .03, 10, '#7a5a3e')); // Matsch
-      const m = new THREE.Mesh(merge(parts), vc); m.castShadow = m.receiveShadow = true; g.add(m); scene.add(g);
+      const m = new THREE.Mesh(merge(parts), vc); m.castShadow = m.receiveShadow = true; g.add(m); settle(R, g, m.geometry); scene.add(g);
       const local = (x, z) => { const v = V3(x, 0, z).applyEuler(g.rotation).add(g.position); v.y = R.heightAt(v.x, v.z); return v; };
       for (let k = 0; k < 3 + (r() * 3 | 0); k++) mesh(G('pig'), local(2 + r() * 8, 7.5 + r() * 5.5), r() * 6);
       mesh(G('donkey'), local(-6 - r() * 4, 9 + r() * 4), r() * 6);
@@ -168,7 +169,7 @@ export function buildLife(w, R, H) {
         } else {
           for (let i = 0; i < 6; i++) { const a = r() * 6.28, rr = r() * c.rad * .6; parts.push(B(1 + r() * 2, .6 + r() * 2.5, 1 + r() * 2, Math.cos(a) * rr, .8, Math.sin(a) * rr, r() < .5 ? st2 : moss)); }
         }
-        const m = new THREE.Mesh(merge(parts), vc); m.castShadow = m.receiveShadow = true; g.add(m); scene.add(g);
+        const m = new THREE.Mesh(merge(parts), vc); m.castShadow = m.receiveShadow = true; g.add(m); settle(R, g, m.geometry); scene.add(g);
         // Lianen und Affen auf dem Tempel
         if (c.temple) for (let k = 0; k < 3; k++) { const mo = new THREE.Mesh(monkeyG, vc); mo.position.set((r() - .5) * 6, 2.6 * (2 + k * 2), (r() - .5) * 6); mo.rotation.y = r() * 6; mo.castShadow = true; g.add(mo); src('monkey', c.d, Math.abs(c.rad)); }
       }

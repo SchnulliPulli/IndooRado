@@ -4,6 +4,7 @@
 // spots: [{ key, d, side }] – Station, Streckenmeter und Seite, auf der das Wunder bzw. der Berg steht.
 import { human } from './figures.js';
 import * as THREE from 'three';
+import { settle } from './worldground.js';
 import { animalGeo } from './worldplus.js';
 
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -18,7 +19,7 @@ export function buildTourLife(w, R, H, spots) {
   const Sp = (rad, x, y, z, c, sx = 1, sy = 1, sz = 1) => colored(new THREE.SphereGeometry(rad, 12, 9).scale(sx, sy, sz).translate(x, y, z), c);
   const Cone = (rad, h, x, y, z, c, seg = 10) => colored(new THREE.ConeGeometry(rad, h, seg).translate(x, y, z), c);
   const geo = {}, G = k => geo[k] ||= animalGeo(k, colored, merge);
-  const mesh = (g, p, yaw = 0, s = 1) => { const m = new THREE.Mesh(g, vc); m.position.copy(p); m.rotation.y = yaw; m.scale.setScalar(s); m.castShadow = true; scene.add(m); return m; };
+  const mesh = (g, p, yaw = 0, s = 1) => { const m = new THREE.Mesh(g, vc); m.position.copy(p); m.rotation.y = yaw; m.scale.setScalar(s); m.castShadow = true; settle(R, m, g); scene.add(m); return m; };
   const face = (d, side) => -R.headAt(d) + (side > 0 ? -Math.PI / 2 : Math.PI / 2); // Vorderseite (+z) zur Straße
   const fwd = d => -R.headAt(d); // in Fahrtrichtung
   const free = (p, m) => { const n = R.nearest(p.x, p.z); return !n || n.dist > m; };

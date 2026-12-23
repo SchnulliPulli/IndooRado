@@ -112,7 +112,7 @@ export async function render(el) {
   <div class="hblk" data-blk="devices"><section class="card"><div class="row between"><h2>Geräte</h2><a href="#/devices" class="small">Details und Tasten anlernen</a></div><div id="devs"></div></section></div>
   <div class="hblk" data-blk="setup"><section class="card">
     <h2>Fahrt einrichten</h2>
-    <h3 class="sub">Strecke</h3>
+    <div class="row between"><h3 class="sub">Strecke</h3><button class="btn sm" id="rtRand" title="Lost eine Strecke aus, passend zur Länge des Workouts">🎲 Zufällige Strecke</button></div>
     <div class="routepick scroll" id="routePick">${routes.map(r => { const s = quickStats(r); return `
       <button class="rcard ${r.id === sel.routeId ? 'on' : ''}" data-rid="${esc(r.id)}" title="Doppelt antippen: sofort losfahren" style="--sky:${(THEMES[r.theme] || THEMES.meadow).sky[0]}">
         <div class="row between">${routeMapSvg(r, 56)}<div class="rc-meta num">${fmtKm(s.dist)} km<br>${Math.round(s.asc)} hm</div></div>
@@ -176,6 +176,7 @@ export async function render(el) {
     sel.workoutId = b.dataset.plansel || b.dataset.plango; saveSel();
     if (b.dataset.plango) location.hash = '#/ride'; else render(el);
   });
+  $('#rtRand', el).onclick = async () => { const r = await (await import('../routepick.js')).randomRoute(sel.workoutId), b = el.querySelector(`#routePick [data-rid="${CSS.escape(r.id)}"]`); if (!b) return; b.click(); b.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }); bus.emit('toast', '🎲 ' + r.name); };
   $('#routePick', el).onclick = e => { const b = e.target.closest('[data-rid]'); if (!b) return; sel.routeId = b.dataset.rid; saveSel(); for (const x of el.querySelectorAll('.rcard')) x.classList.toggle('on', x === b); $('#featR', el).innerHTML = featuredRoute(routes.find(r => r.id === sel.routeId)); };
   const modeTxt = { gear: 'Wie draußen schalten: Trittfrequenz, Gang, Steigung und Gewicht bestimmen die Leistung, der Trainer stellt sie im ERG-Modus ein. Ideal mit Trainern ohne Schaltung und Lenkertasten.', sim: 'Die Steigung geht direkt an den Trainer (beim D100 bis etwa 6 %). Schalten nur mit echter Kassette.', erg: 'Feste Wattzahl, mit + und − in 10-W-Schritten verstellbar.', hr: 'Du gibst einen Zielpuls vor, der Trainer regelt die Watt alle 5 Sekunden nach. Ideal für ruhige Grundlagenfahrten. Braucht einen Pulsgurt.' };
   const updMode = () => { for (const b of $('#modeSeg', el).children) b.setAttribute('aria-pressed', String(b.dataset.m === sel.mode)); $('#modeTxt', el).textContent = modeTxt[sel.mode]; $('#hrBox', el).hidden = sel.mode !== 'hr'; };

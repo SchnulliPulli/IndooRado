@@ -1639,8 +1639,8 @@ body:not(.isphone) .nav a.mob { display: none; }
 .storecard .strow .switch { flex: none; }
 .storecard .stnote { margin-top: 12px; }
 /* Strecken: Hinweis „Strecke für das gewählte Workout wählen“ */
-.pickbanner { display: flex; justify-content: space-between; align-items: center; gap: 12px; border: 1px solid color-mix(in srgb, var(--acc) 55%, var(--line)); background: color-mix(in srgb, var(--acc) 10%, var(--panel)); }
-.pickbanner b { font-size: 16px; }
+.pickbanner { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; border: 1px solid color-mix(in srgb, var(--acc) 55%, var(--line)); background: color-mix(in srgb, var(--acc) 10%, var(--panel)); }
+.pickbanner b { font-size: 16px; } .pickbanner b.rndn { font-size: 14px; color: var(--txt, inherit); }
 
 /* Workout: Vorschau aufs nächste Intervall (in der Meldungsspalte oben Mitte) und Countdown */
 .msgstack .woprev{position:static;width:100%;box-sizing:border-box;opacity:0;transform:translateY(-6px);transition:opacity .3s,transform .3s;background:var(--hudbg);border:1px solid rgba(255,255,255,.18);border-left:6px solid var(--hudacc);border-radius:12px;padding:10px 14px;display:flex;flex-direction:column;gap:2px;text-align:left}

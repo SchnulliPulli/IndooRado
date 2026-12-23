@@ -104,6 +104,7 @@ export async function render(el) {
       return;
     }
     if (b.dataset.delplan) { if (await dialog({ title: 'Eigenen Plan löschen?', buttons: [{ label: 'Abbrechen', value: false }, { label: 'Löschen', value: true, cls: 'danger' }] })) { await deleteCustomPlan(b.dataset.delplan); render(el); } return; }
+    if (b.dataset.rnd) { (await import('../routepick.js')).pickRandomFor(b.dataset.rnd); return; }
     if (b.dataset.go || b.dataset.pick) { (await import('../routepick.js')).pickRouteFor(b.dataset.go || b.dataset.pick); return; }
     if (b.dataset.skip) { skip(b.dataset.skip); render(el); }
     if (b.dataset.unskip) { unskip(b.dataset.unskip); render(el); }
@@ -124,7 +125,7 @@ function active(pr) {
     <div class="small muted">${pr.done} von ${pr.total} Einheiten · ${pr.finished ? 'Plan abgeschlossen 🎉' : 'Woche ' + pr.week + ' von ' + p.weeks.length}</div>
     <div class="small" title="Gut getroffene Einheiten heben die Intensität um 2 %, abgebrochene oder gedrosselte senken sie um 3 %">📈 Plan passt sich an: Intensität <b>${100 + (progress.planAdapt || 0)} %</b>${progress.planAdapt ? '' : ' (noch keine Anpassung)'}</div>
     ${next ? `<div class="nextwo"><div><div class="small muted">Als Nächstes</div><b>${esc(next.name)}</b> <span class="small muted num">· ${fmtDur(stats(next).dur)} · TSS ${stats(next).tss}</span></div><canvas class="pwc" data-id="${next.id}"></canvas>
-      <div class="row end"><button class="btn sm ghost" data-skip="${next.id}">Überspringen</button><button class="btn sm pri" data-go="${next.id}">Auswählen · Strecke ›</button></div></div>` : ''}
+      <div class="row end"><button class="btn sm ghost" data-skip="${next.id}">Überspringen</button><button class="btn sm" data-rnd="${next.id}" title="Mit zufälliger Strecke" aria-label="Mit zufälliger Strecke">🎲</button><button class="btn sm pri" data-go="${next.id}">Auswählen · Strecke ›</button></div></div>` : ''}
     <div class="weeks">${p.weeks.map((w, i) => `<div class="wk ${next?.week === i + 1 ? 'cur' : ''}"><div class="small muted">Woche ${i + 1} · ${wkDates(i)}${isNow(i) ? ' · <b style="color:var(--acc)">diese Woche</b>' : ''}</div>${w.map(x => {
       const st = d[x.id] ? (d[x.id].skipped ? 'skip' : 'done') : x.id === next?.id ? 'next' : '';
       return `<div class="wkit ${st}" title="${esc(x.name)} – antippen für Details" data-wv="${esc(p.id)}|${esc(x.id)}" role="button" tabindex="0"><span class="dot"></span><span class="nm">${esc(x.name)}</span><span class="small muted num">${Math.round(stats(x).dur / 60)}′</span>${st === 'skip' ? `<button class="btn xs ghost" data-unskip="${x.id}">↺</button>` : st === '' || st === 'next' ? `<button class="btn xs ghost" data-go="${x.id}" title="Auswählen und Strecke wählen">Wählen ›</button>` : ''}</div>`;
@@ -206,9 +207,9 @@ async function showWorkout(w, pl) {
     <canvas class="pwc wvprev" id="wvCv"></canvas>
     ${w.desc ? `<p class="small">${esc(w.desc)}</p>` : ''}
     <details class="small"><summary>Ablauf (${segs.length} Abschnitte)</summary><ol class="wvsteps">${rows.map(r => `<li>${r.n > 1 ? r.n + '× ' : ''}${r.t}</li>`).join('')}</ol></details>`;
-  const pr = dialog({ title: w.name, html, buttons: [{ label: 'Schließen', value: null }, { label: 'Auswählen · Strecke ›', value: 'go', cls: 'pri' }] });
+  const pr = dialog({ title: w.name, html, buttons: [{ label: 'Schließen', value: null }, { label: '🎲 Zufällige Strecke', value: 'rnd' }, { label: 'Auswählen · Strecke ›', value: 'go', cls: 'pri' }] });
   const cv = document.querySelector('#wvCv'); if (cv) requestAnimationFrame(() => drawWorkout(cv, w));
-  if ((await pr) === 'go') (await import('../routepick.js')).pickRouteFor(w.id);
+  const a = await pr; if (a) { const P = await import('../routepick.js'); if (a === 'rnd') P.pickRandomFor(w.id); else P.pickRouteFor(w.id); }
 }
 
 const qnorm = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');

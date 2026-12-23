@@ -411,11 +411,12 @@ export function prepare(raw) {
   }
   function farBase(px, pz) {
     const cx = Math.floor(px / FAR), cz = Math.floor(pz / FAR);
-    let bd = Infinity, be = meanE, bi = -1;
+    let bd = Infinity, be = meanE, bi = -1, ws = 1 / 1400 ** 4, es = meanE * ws; // es/ws: weiches Mittel aller nahen Straßenpunkte
     for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) {
       const l = far.get(key(cx + a, cz + b)); if (!l) continue;
-      for (const i of l) { const dd = (x[i] - px) ** 2 + (z[i] - pz) ** 2; if (dd < bd) { bd = dd; be = e[i]; bi = i; } }
+      for (const i of l) { const dd = (x[i] - px) ** 2 + (z[i] - pz) ** 2, w = 1 / (dd * dd + 1); ws += w; es += e[i] * w; if (dd < bd) { bd = dd; be = e[i]; bi = i; } }
     }
+    be = lerp(be, es / ws, smooth(260, 520, Math.sqrt(bd))); // abseits kein Sprung (Steilwand) zwischen zwei Straßenabschnitten
     let side = 0;
     if (bi >= 0) { const j = Math.min(N, bi + 1), i0 = j === bi ? bi - 1 : bi; const ux = x[j] - x[i0], uz = z[j] - z[i0]; side = Math.sign(ux * (pz - z[i0]) - uz * (px - x[i0])); }
     return { ele: be, dist: bi >= 0 ? Math.sqrt(bd) : 5000, side, i: bi };

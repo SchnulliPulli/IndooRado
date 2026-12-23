@@ -21,7 +21,7 @@ import { buildGags } from './worldgags.js';
 import { buildWonders } from './worldwonders.js';
 import { landPolys, landGrid } from './osm.js';
 
-const CHUNK = 256;
+import { CHUNK, BANK, shoulder, installGround, FarLand, farHaze, hazy } from './worldground.js';
 const QUALITY = {
   // Ultra: zweite, deutlich detailreichere Darstellung (Städte, Verkehr, Tiere, Seen …) für starke Geräte, siehe worldplus.js
   ultra: { pr: 2, shadow: 4096, radius: 5, res: 48, trees: 1.35, aa: true, ultra: true },
@@ -417,7 +417,7 @@ export class World {
     this.route = route; this.profile = profile; this.latK = Math.min(1, (route.roadW || 3.3) / 3.3);
     this.qKey = (profile.quality === 'auto' || !QUALITY[profile.quality]) ? autoQuality() : profile.quality;
     const Q = this.Q = QUALITY[this.qKey];
-    this.canvas = canvas;
+    this.canvas = canvas; installGround(route, route.realTerrain ? Math.max(Q.res, 48) : Q.res); // ab hier liefert route.heightAt die gezeichnete Fläche
     // Mit Nachbearbeitung glättet deren eigenes Zielbild die Kanten; die Glättung der Leinwand wäre dann doppelte Arbeit
     const willPost = Q.aa && this.qKey !== 'medium' && profile.post !== false && !opt.noPost;
     const r = this.renderer = opt.renderer || new THREE.WebGLRenderer({ canvas, antialias: Q.aa && !willPost, powerPreference: 'high-performance', preserveDrawingBuffer: false });
@@ -460,6 +460,7 @@ export class World {
     if (this.living && (this.qKey === 'high' || this.qKey === 'ultra') && !opt.noPost && !route.theme.moon && !route.theme.noTufts) this.grass = buildGrass(this);
     if (this.living) { this.flare = FX.makeFlare(this.scene); this.parts = FX.makeParticles(this.scene, FX.particleKind(route.theme), this.qKey === 'ultra' ? 480 : this.qKey === 'high' ? 320 : 180); this.specs = FX.makeSpectators(this, route, this.vcMat); }
     if (route.realTerrain) { this.buildDemFar(); this.scene.fog.far = 7000; this.scene.fog.near = viewR * .6; }
+    else if (!th.underwater && !th.indoor && th.toy !== 'kitchen' && th.toy !== 'room') this.farLand = new FarLand(this);
     if (route.osm) this.buildOsm();
     if (route.land) this.buildLakes();
     this.npcs = [];
@@ -558,20 +559,20 @@ export class World {
     // Wechselnder Belag: Art und Breite je Stützpunkt
     const kindAt = i => R.mixed ? R.surfaceAt(i * R.step) : (R.surface || 'asphalt'), widthAt = i => R.mixed ? R.widthAt(i * R.step) : W0;
     const pos = new Float32Array((N + 1) * 2 * 3), uv = new Float32Array((N + 1) * 2 * 2);
-    const sp = new Float32Array((N + 1) * 4 * 3), sc = new Float32Array((N + 1) * 4 * 3);
+    const sp = new Float32Array((N + 1) * 6 * 3), sc = new Float32Array((N + 1) * 6 * 3); // außen je Seite die Böschung bis ins Gelände
     const gravel = col('#8a8275'), grass = col(R.theme.grass[0]), zg = [];
     for (let i = 0; i <= N; i++) {
-      const h = R.head[i], rx = Math.cos(h), rz = Math.sin(h), x = R.x[i], z = R.z[i], y = R.e[i] + .1, W = widthAt(i), SH = W < 3 ? .6 : 1.7, offroad = kindAt(i) !== 'asphalt';
+      const h = R.head[i], rx = Math.cos(h), rz = Math.sin(h), x = R.x[i], z = R.z[i], y = R.e[i] + .1, W = widthAt(i), SH = shoulder(W), E = W + SH + BANK, offroad = kindAt(i) !== 'asphalt';
       pos.set([x - rx * W, y, z - rz * W, x + rx * W, y, z + rz * W], i * 6);
       uv.set([0, i * R.step / 8, 1, i * R.step / 8], i * 4);
-      sp.set([x - rx * (W + SH), y - .32, z - rz * (W + SH), x - rx * W, y - .02, z - rz * W, x + rx * W, y - .02, z + rz * W, x + rx * (W + SH), y - .32, z + rz * (W + SH)], i * 12);
+      sp.set([x - rx * E, y - .32 - BANK * .5, z - rz * E, x - rx * (W + SH), y - .32, z - rz * (W + SH), x - rx * W, y - .02, z - rz * W, x + rx * W, y - .02, z + rz * W, x + rx * (W + SH), y - .32, z + rz * (W + SH), x + rx * E, y - .32 - BANK * .5, z + rz * E], i * 18);
       const gr = R.zones ? (zg[R.zoneAt(i * R.step).i] ||= col(R.zoneAt(i * R.step).theme.grass[0])) : grass;
-      for (let k = 0; k < 4; k++) { const c = (k === 0 || k === 3 || offroad) ? gr : gravel; sc.set([c.r, c.g, c.b], i * 12 + k * 3); }
+      for (let k = 0; k < 6; k++) { const c = (k < 2 || k > 3 || offroad) ? gr : gravel; sc.set([c.r, c.g, c.b], i * 18 + k * 3); }
     }
     const idx = [], sidx = [], byKind = new Map();
     for (let i = 0; i < N; i++) {
       const a = i * 2, b = a + 1, c = a + 2, d = a + 3, k = kindAt(i); (k === kindAt(0) ? idx : (byKind.get(k) || byKind.set(k, []).get(k))).push(a, b, c, b, d, c);
-      const s = i * 4, t = s + 4; sidx.push(s, s + 1, t, s + 1, t + 1, t, s + 2, s + 3, t + 2, s + 3, t + 3, t + 2);
+      const s = i * 6, t = s + 6; for (const k of [0, 1, 3, 4]) sidx.push(s + k, s + k + 1, t + k, s + k + 1, t + k + 1, t + k);
     }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
     g.setIndex([...idx, ...[...byKind.values()].flat()]); g.computeVertexNormals(); g.setIndex(idx); // Normalen über alle Abschnitte
@@ -660,7 +661,7 @@ export class World {
 
   /* Leitpfosten, Kilometersteine, Start/Ziel, Anstiegsbanner */
   buildProps() {
-    const R = this.route, at = (d, off, y = 0) => { const x = R.xAt(d), z = R.zAt(d), h = R.headAt(d); return new THREE.Vector3(x + Math.cos(h) * off, R.eleAt(d) + y, z + Math.sin(h) * off); };
+    const R = this.route, at = (d, off, y = 0) => { const h = R.headAt(d), x = R.xAt(d) + Math.cos(h) * off, z = R.zAt(d) + Math.sin(h) * off; return new THREE.Vector3(x, (Math.abs(off) > 3 ? R.heightAt(x, z) : R.eleAt(d)) + y, z); };
     // Leitpfosten
     const histOf = t => t.viking || t.medieval || t.rome || t.pirate || t.egypt || t.jungle, hist = histOf(R.theme), histAt = d => R.zones ? histOf(R.themeAt(d)) : hist;
     const n = (R.surface || 'asphalt') === 'asphalt' && (!hist || R.zones) ? Math.floor(R.total / 50) * 2 : 0; // keine modernen Leitpfosten in historischen Welten
@@ -679,7 +680,7 @@ export class World {
     const arch = (d, text, opt) => {
       const g = new THREE.Group(), h = R.headAt(d), p = at(d, 0); g.position.copy(p); g.rotation.y = -h;
       const pm = new THREE.MeshLambertMaterial({ color: opt.pole || 0x2b2f35 });
-      for (const s of [-1, 1]) { const pole = new THREE.Mesh(new THREE.BoxGeometry(.45, 6, .45), pm); pole.position.set(s * 5, 3, 0); pole.castShadow = true; g.add(pole); }
+      for (const s of [-1, 1]) { const pole = new THREE.Mesh(new THREE.BoxGeometry(.45, 10, .45), pm); pole.position.set(s * 5, 1, 0); pole.castShadow = true; g.add(pole); }
       const ban = new THREE.Mesh(new THREE.BoxGeometry(10.5, 1.5, .3), [pm, pm, pm, pm, new THREE.MeshBasicMaterial({ map: labelTex(text, { w: 512, h: 80, size: 50, ...opt }) }), new THREE.MeshBasicMaterial({ map: labelTex(text, { w: 512, h: 80, size: 50, ...opt }) })]);
       ban.position.y = 5.6; ban.castShadow = true; g.add(ban); this.scene.add(g);
     };
@@ -713,7 +714,7 @@ export class World {
       }
       if (histAt((t.from + t.to) / 2) || (R.zones && ['candy', 'mushroom', 'clouds', 'savanna'].includes(R.themeKeyAt((t.from + t.to) / 2)))) continue; // keine modernen Laternen und Kirchtürme
       const n = Math.floor((t.to - t.from) / 40), poles = new THREE.InstancedMesh(new THREE.CylinderGeometry(.07, .09, 5, 6).translate(0, 2.5, 0), lampPole, n), heads = new THREE.InstancedMesh(new THREE.BoxGeometry(.9, .14, .3), lampHead, n), m = new THREE.Matrix4();
-      for (let k = 0; k < n; k++) { const d = t.from + 20 + k * 40, s = k % 2 ? 1 : -1, p = at(d, s * 5.2, -.1); m.makeRotationY(-R.headAt(d)); m.setPosition(p); poles.setMatrixAt(k, m); m.setPosition(at(d, s * 4.7, 4.95)); heads.setMatrixAt(k, m); }
+      for (let k = 0; k < n; k++) { const d = t.from + 20 + k * 40, s = k % 2 ? 1 : -1, p = at(d, s * 5.2, -.1); m.makeRotationY(-R.headAt(d)); m.setPosition(p); poles.setMatrixAt(k, m); m.setPosition(at(d, s * 4.7, 0).setY(p.y + 5.05)); heads.setMatrixAt(k, m); }
       poles.castShadow = true; this.scene.add(poles, heads);
       // Kirchturm in der Ortsmitte
       const dm = (t.from + t.to) / 2, side = R.tunnelAt(dm) ? 0 : 1, cp = at(dm, side * 26, -.5);
@@ -818,7 +819,7 @@ export class World {
     // Intervall-Zieltor (wird bei Bedarf positioniert)
     const gate = this.gate = new THREE.Group(); gate.visible = false;
     const gm = new THREE.MeshLambertMaterial({ color: 0x1b1e22 });
-    for (const s of [-1, 1]) { const pole = new THREE.Mesh(new THREE.BoxGeometry(.5, 6.2, .5), gm); pole.position.set(s * 5.1, 3.1, 0); pole.castShadow = true; gate.add(pole); }
+    for (const s of [-1, 1]) { const pole = new THREE.Mesh(new THREE.BoxGeometry(.5, 10.2, .5), gm); pole.position.set(s * 5.1, 1.1, 0); pole.castShadow = true; gate.add(pole); }
     this.gateMat = new THREE.MeshBasicMaterial({ map: labelTex('INTERVALL', { w: 512, h: 96, size: 54, bg: '#ff6a3d', fg: '#111' }), side: THREE.DoubleSide });
     const gb = new THREE.Mesh(new THREE.PlaneGeometry(10.6, 1.8), this.gateMat); gb.position.y = 5.6; gate.add(gb);
     this.gateRing = new THREE.Mesh(new THREE.PlaneGeometry(10.2, .25), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .9 })); this.gateRing.position.y = .25; this.gateRing.rotation.x = -Math.PI / 2; gate.add(this.gateRing);
@@ -855,16 +856,16 @@ export class World {
 
   /* Ferne Berge als Ring und Wolken */
   buildFar() {
-    const R = this.route, amp = R.theme.mountains || .3, seg = 256, rad = 4200;
+    const R = this.route, amp = R.theme.mountains || .3, seg = 256, rad = 4200, foot = -550 - (R.maxE - R.minE) * .6;
     const pos = [], colr = [], idx = [], horizon = col(R.theme.sky[1]), rock = col('#6f8297').lerp(horizon, .45), snow = col('#f4f7fa').lerp(horizon, .25);
     for (let i = 0; i <= seg; i++) {
       const a = i / seg * Math.PI * 2, hgt = 180 + amp * 520 * Math.max(0, fbm(Math.cos(a) * 3 + 10, Math.sin(a) * 3 + 10, 5, 21) + .45);
-      pos.push(Math.cos(a) * rad, -250, Math.sin(a) * rad, Math.cos(a) * rad, hgt, Math.sin(a) * rad);
-      const c = hgt > 520 && amp > .6 ? snow : rock, base = rock.clone().lerp(horizon, .75); colr.push(base.r, base.g, base.b, c.r, c.g, c.b); // Fuß im Dunst: von oben (Drohne, Hubschrauber) keine harte Wand
+      pos.push(Math.cos(a) * rad, foot, Math.sin(a) * rad, Math.cos(a) * rad, hgt, Math.sin(a) * rad);
+      const c = hgt > 520 && amp > .6 && R.theme.snow < 9000 ? snow : rock, base = rock.clone().lerp(horizon, .75); colr.push(base.r, base.g, base.b, c.r, c.g, c.b); // Fuß im Dunst: von oben (Drohne, Hubschrauber) keine harte Wand
       if (i < seg) { const b = i * 2; idx.push(b, b + 1, b + 2, b + 1, b + 3, b + 2); }
     }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(colr, 3)); g.setIndex(idx);
-    this.far = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, side: THREE.DoubleSide })); this.far.renderOrder = -5; /* schreibt Tiefe, damit keine Sterne durch die Berge scheinen */ this.scene.add(this.far);
+    this.far = new THREE.Mesh(g, hazy(new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, side: THREE.DoubleSide }))); this.far.renderOrder = -5; /* schreibt Tiefe, damit keine Sterne durch die Berge scheinen */ this.scene.add(this.far);
   }
   // Echtes Gelände in der Ferne: grobes Netz aus dem Höhenmodell (liegt etwas tiefer als die Nahkacheln)
   // Echte Gebäude (OpenStreetMap): Wände mit Fensterreihen, flache oder geneigte Dächer; je 600-m-Kachel eine Geometrie
@@ -977,7 +978,7 @@ export class World {
   buildChunk(cx, cz) {
     const R = this.route, res = R.realTerrain ? Math.max(this.Q.res, 48) : this.Q.res, n = res + 1, s = CHUNK / res; // echtes Gelände: feineres Netz, damit Hänge die Straße nicht schneiden
     const pos = new Float32Array(n * n * 3), uv = new Float32Array(n * n * 2), colr = new Float32Array(n * n * 3);
-    const x0 = cx * CHUNK, z0 = cz * CHUNK;
+    const x0 = cx * CHUNK, z0 = cz * CHUNK, gt = R.groundTile(cx, cz);
     // Kombi-Strecken: Thema der Kachelmitte für Mengen, je Punkt bzw. Objekt das Thema seiner Zone (im Übergang gemischt)
     const cm = R.zones ? R.zoneMixXZ(x0 + CHUNK / 2, z0 + CHUNK / 2) : null, th = cm ? (cm[2] < .5 ? cm[0] : cm[1]).theme : R.theme;
     const pal = t => ({ g0: col(t.grass[0]), g1: col(t.grass[1]), g2: col(t.grass[2]), rockC: col(t.rock || '#7d7a74'), fields: t.fields?.map(f => f && col(f)), snow: t.snow }), PZ = R.zones ? (this.zPal ||= R.zones.map(Z => pal(Z.theme))) : [pal(th)];
@@ -985,7 +986,7 @@ export class World {
     const zr = rng(hash2(cx + 77, cz + 99)), zthAt = nn => { if (!R.zones) return th; const m = nn && nn.dist < 260 ? R.zoneMix(nn.i * R.step) : cm; return (zr() < m[2] ? m[1] : m[0]).theme; }, zIdx = t => R.zones ? R.zones.findIndex(Z => Z.theme === t) : 0;
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
       const x = x0 + i * s, z = z0 + j * s, k = j * n + i;
-      pos[k * 3] = x; pos[k * 3 + 1] = R.heightAt(x, z); pos[k * 3 + 2] = z;
+      pos[k * 3] = x; pos[k * 3 + 1] = gt[k] = R.zones || gt[k] !== gt[k] ? R.heightRaw(x, z) : gt[k]; pos[k * 3 + 2] = z;
       if (R.zones) { const m = R.zmixLast() || cm; za[k] = m[0].i; zb[k] = m[1].i; zw[k] = m[2]; }
       uv[k * 2] = x / 7; uv[k * 2 + 1] = z / 7;
     }
@@ -1031,7 +1032,7 @@ export class World {
         if (this.clearings?.some(c => (x - c.x) ** 2 + (z - c.z) ** 2 < c.r2)) continue;
         const y = R.heightAt(x, z); if (y > treeline || (R.water != null && y < R.water + 1.5)) continue;
         const kind = lc === 2 ? (r() < .9 ? 'conifer' : 'leafy') : lc === 1 ? (r() < .12 ? 'conifer' : 'leafy') : (r() < .5 ? 'conifer' : 'leafy');
-        objs[kind].push([x, y - .2, z, .85 + r() * .85, r() * 6.28, .78 + r() * .35]);
+        objs[kind].push([x, y - .2 - Math.min(1.2, R.slopeAt(x, z) * .5), z, .85 + r() * .85, r() * 6.28, .78 + r() * .35]);
       }
     }
     const tMax = R.zones ? Math.max(...R.zones.map(Z => Z.theme.trees)) : th.trees, tries = landAt || R.mlyAt ? Math.round(600 * Q) : Math.round(420 * (cm && cm[2] > 0 ? tMax : th.trees) * Q), th0 = th;
@@ -1053,12 +1054,12 @@ export class World {
       // Waldflächen: Rauschen bündelt Bäume
       else if (!th.cactus && fbm(x / 260, z / 260, 2, 13) < (th.trees > .8 ? -.35 : -.05) && dist > 30) continue;
       const kind = lc === 2 ? (r() < .9 ? 'conifer' : 'leafy') : lc === 1 ? (r() < .12 ? 'conifer' : 'leafy') : lc === 3 ? (r() < .5 ? 'conifer' : 'leafy') : r() < (th.palm || 0) ? 'palm' : r() < (th.cactus || 0) ? 'cactus' : r() < th.conifer ? 'conifer' : 'leafy';
-      objs[kind].push([x, y - .2, z, .75 + r() * .75, r() * 6.28, .85 + r() * .3, zIdx(th)]);
+      objs[kind].push([x, y - .2 - Math.min(1.2, R.slopeAt(x, z) * .5), z, .75 + r() * .75, r() * 6.28, .85 + r() * .3, zIdx(th)]);
     }
     for (let t = 0; t < Math.round(40 * th.rocks * 4 * Q); t++) {
       const x = x0 + r() * CHUNK, z = z0 + r() * CHUNK, nn = R.nearest(x, z); if (nn && nn.dist < 7) continue;
       const y = R.heightAt(x, z); if (R.water != null && y < R.water) continue;
-      objs.rock.push([x, y - .3, z, .6 + r() * 2.6, r() * 6.28, 1]);
+      const rs = .6 + r() * 2.6; objs.rock.push([x, y - .3 - Math.min(1, R.slopeAt(x, z)) * rs * .3, z, rs, r() * 6.28, 1]);
     }
     for (let t = 0; t < Math.round(420 * Q); t++) {
       const x = x0 + r() * CHUNK, z = z0 + r() * CHUNK, nn = R.nearest(x, z); if (!nn || nn.dist < 5.5 || nn.dist > 45) continue;
@@ -1073,7 +1074,7 @@ export class World {
       if (fbm(x / 400, z / 400, 2, 17) < .05) continue;
       const y = R.heightAt(x, z); if (R.water != null && y < R.water + 1.5) continue;
       const h = R.head[nn.i];
-      objs.house.push([x, y - .3, z, 7 + r() * 5, -h + (r() < .5 ? 0 : Math.PI / 2), 5 + r() * 3, 8 + r() * 6, (r() * 4) | 0, zIdx(th)]);
+      const H = [x, y - .3, z, 7 + r() * 5, -h + (r() < .5 ? 0 : Math.PI / 2), 5 + r() * 3, 8 + r() * 6, (r() * 4) | 0, zIdx(th)]; H[9] = y - R.lowAt(x, z, H[3] / 2, H[6] / 2, H[4]); if (H[9] < 3.5) objs.house.push(H); // Sockel reicht am Hang bis zum Boden, an Steilhängen kein Haus
     }
     // Ortschaften: dichte Bebauung direkt an der Straße, mehrstöckig
     const ultraTowns = this.Q.ultra && !hist && (R.surface || 'asphalt') === 'asphalt' && (R.roadW || 3.3) >= 3 && !['moon', 'clouds', 'lava', 'mushroom', 'space', 'deepsea', 'dino', 'candy'].includes(cm ? R.zones[zIdx(th)].key : R.themeKey); // Ultra baut eigene Städte (worldplus.js)
@@ -1088,7 +1089,7 @@ export class World {
         if (nn.dist - Math.max(w, dd) / 2 < 7.5) continue;
         placed.push([x, z]);
         const y = R.heightAt(x, z), h = R.head[nn.i];
-        objs.house.push([x, y - .4, z, w, -h, near ? 7 + r() * 8 : 5 + r() * 4, dd, (r() * 4) | 0, zIdx(th)]);
+        objs.house.push([x, y - .4, z, w, -h, near ? 7 + r() * 8 : 5 + r() * 4, dd, (r() * 4) | 0, zIdx(th), y - R.lowAt(x, z, w / 2, dd / 2, -h)]);
       }
     }
     return { mesh, objs };
@@ -1100,12 +1101,12 @@ export class World {
     for (let a = -rad; a <= rad; a++) for (let b = -rad; b <= rad; b++) if (a * a + b * b <= rad * rad + 1) want.add(this.chunkKey(cx + a, cz + b));
     for (const [k, c] of this.chunks) if (!want.has(k)) {
       const [a, b] = k.split(',').map(Number);
-      if (Math.max(Math.abs(a - cx), Math.abs(b - cz)) > rad + 1) { this.scene.remove(c.mesh); c.mesh.geometry.dispose(); this.chunks.delete(k); this.instDirty = true; }
+      if (Math.max(Math.abs(a - cx), Math.abs(b - cz)) > rad + 1) { this.scene.remove(c.mesh); c.mesh.geometry.dispose(); this.chunks.delete(k); this.instDirty = true; this.chunkVer = (this.chunkVer || 0) + 1; }
     }
     const missing = [...want].filter(k => !this.chunks.has(k)).map(k => { const [a, b] = k.split(',').map(Number); return { k, a, b, d: (a - cx) ** 2 + (b - cz) ** 2 }; }).sort((p, q) => p.d - q.d);
     const t0 = performance.now();
     for (const m of missing) {
-      this.chunks.set(m.k, this.buildChunk(m.a, m.b)); this.instDirty = true;
+      this.chunks.set(m.k, this.buildChunk(m.a, m.b)); this.instDirty = true; this.chunkVer = (this.chunkVer || 0) + 1;
       if (performance.now() - t0 > budgetMs) break;
     }
     return missing.length;
@@ -1134,7 +1135,7 @@ export class World {
       T.compose(p.set(o[0], o[1], o[2]), q, s.set(1, 1, 1));
       const add = (k, x, y, z, sx = 1, sy = 1, sz = 1) => { L.compose(p.set(x, y, z), q1, s.set(sx, sy, sz)); put(k, m.multiplyMatrices(T, L)); };
       const w = o[3], h = o[5], d = o[6], hs = Math.abs(Math.floor(o[0] * 3 + o[2] * 5));
-      add('hPlinth', 0, -.1, 0, w + .25, .7, d + .25); add('hDoor', 0, 0, d / 2 + .02); add('hDoor', w * .25, 0, -d / 2 - .02);
+      const ft = Math.max(0, o[9] || 0); add('hPlinth', 0, -.1 - ft, 0, w + .25, .7 + ft, d + .25); add('hDoor', 0, 0, d / 2 + .02); add('hDoor', w * .25, 0, -d / 2 - .02);
       if (hs % 3 !== 0) add('hChim', w * .22 * (hs % 2 ? 1 : -1), h + w * .2, d * .2);
       for (const sx of [-1, 1]) { add('hShut', sx * w * .31, h * .62, d / 2 + .03); add('hShut', sx * w * .19, h * .62, d / 2 + .03); }
       if (chalet && h > 5) add('hBalc', 0, h * .58, d / 2 + .5, w * .9, 1, 1);
@@ -1547,14 +1548,14 @@ export class World {
     this.camera.position.copy(this.camPos); this.camera.lookAt(this.camLook);
     // Umgebung mitführen
     const cx = this.camPos.x, cz = this.camPos.z;
-    this.sky.position.set(cx, this.camPos.y, cz); this.far.position.set(cx, R.minE - 60, cz); if (this.farUltra) this.farUltra.position.set(cx, R.minE - 60, cz); this.stars.position.set(cx, this.camPos.y, cz);
+    this.sky.position.set(cx, this.camPos.y, cz); const fy = R.minE - 60 + Math.max(0, this.camPos.y - R.minE) * .55; /* Berge wachsen auf Anstiegen halb mit, ihr Fuß reicht immer bis unter das Land */ this.far.position.set(cx, fy, cz); if (this.farUltra) this.farUltra.position.set(cx, fy, cz); this.stars.position.set(cx, this.camPos.y, cz);
     if (this.water) this.water.position.set(cx, R.water, cz);
     for (const cl of this.clouds) { const u = cl.userData; let ox = ((u.ox - cx * .15) % 6000 + 9000) % 6000 - 3000, oz = ((u.oz - cz * .15) % 6000 + 9000) % 6000 - 3000; cl.position.set(cx + ox, R.maxE + u.y, cz + oz); }
     if (this.earth) this.earth.position.set(this.camPos.x + 2600, this.camPos.y + 1500, this.camPos.z - 3800);
     if (this.themeX) updateThemeExtras(this.themeX, R, dt);
     if (this.zparts) for (const P of this.zparts) if (P.themeX) updateThemeExtras(P.themeX, P.V, dt);
     this.sun.position.copy(rp).addScaledVector(this.sunDir, 200); this.sun.target.position.copy(rp);
-    this.updateChunks(rp.x, rp.z, st.loading ? 40 : 5);
+    this.updateChunks(rp.x, rp.z, st.loading ? 40 : 5); this.farLand?.update(rp.x, rp.z); farHaze(this, !!this.farLand);
     const now = performance.now();
     if (this.instDirty && now - this.lastInst > 400) { this.rebuildInstances(); this.lastInst = now; }
     try { this.atmos?.update(st, dt, inTun); } catch (e) { console.warn('Atmosphäre aus', e); this.atmos?.dispose?.(); this.atmos = null; }
@@ -1565,7 +1566,7 @@ export class World {
     const R = this.route; const x = R.xAt(d), z = R.zAt(d);
     let left = 1; let guard = 0;
     while (left > 0 && guard++ < 400) left = this.updateChunks(x, z, 1000);
-    this.rebuildInstances();
+    this.farLand?.update(x, z, 1e4); this.rebuildInstances();
   }
   capture(w = 1280) {
     this.draw(0);

@@ -10,7 +10,7 @@
 import * as THREE from 'three';
 
 // ---------- Nebel-Erweiterung (global, bevor die ersten Shader gebaut werden) ----------
-// atmA: x = Nebelobergrenze (Welthöhe), y = Übergang, w = Stärke des Bodennebels; atmC: rgb = Dunstfarbe, w = Stärke Luftperspektive.
+// atmA: x = Nebelobergrenze (Welthöhe), y = Übergang, z = Anteil, der auch in der Ferne durchscheint (worldground.js), w = Stärke des Bodennebels; atmC: rgb = Dunstfarbe, w = Stärke Luftperspektive.
 // Bewusst einfache Objekte statt Vektoren: three.js kopiert sie dann nicht pro Material, alle Materialien teilen dieselben Werte.
 const A = { x: -1e5, y: 30, z: 0, w: 0 }, C = { x: .5, y: .6, z: .75, w: 0 };
 export const ATM = { A, C };
@@ -23,10 +23,10 @@ export const ATM = { A, C };
   S.fog_pars_fragment += '\n#ifdef USE_FOG\n\tvarying float vFogWY;\n\tuniform vec4 atmA;\n\tuniform vec4 atmC;\n#endif';
   S.fog_fragment = S.fog_fragment.replace(tail, `
 	#ifndef FOG_EXP2
-	gl_FragColor.rgb = mix( gl_FragColor.rgb, atmC.rgb, atmC.w * smoothstep( fogNear * 0.25, fogFar, vFogDepth ) );
+	gl_FragColor.rgb = mix( gl_FragColor.rgb, atmC.rgb, atmC.w * smoothstep( fogNear * 0.25, fogFar, vFogDepth ) * ( 1.0 - 0.7 * atmA.z * smoothstep( fogNear, fogFar, vFogDepth ) ) );
 	#endif
-	float atmMist = atmA.w * ( 1.0 - smoothstep( atmA.x, atmA.x + atmA.y, vFogWY ) ) * smoothstep( 15.0, 240.0, vFogDepth );
-	gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, max( fogFactor, atmMist ) );`);
+	float atmMist = atmA.w * ( 1.0 - smoothstep( atmA.x, atmA.x + atmA.y, vFogWY ) ) * smoothstep( 15.0, 240.0, vFogDepth ) * ( 1.0 - min( 1.0, atmA.z * 1.6 ) * smoothstep( 350.0, 1300.0, vFogDepth ) );
+	gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, max( fogFactor * ( 1.0 - atmA.z ), atmMist ) );`);
   for (const k of ['basic', 'lambert', 'phong', 'standard', 'physical', 'toon', 'matcap']) { const u = THREE.ShaderLib[k]?.uniforms; if (u) { u.atmA = { value: A }; u.atmC = { value: C }; } }
 })();
 

@@ -6,6 +6,7 @@
 // Gebaut wird auf allen Grafikstufen, nur aus einfachen, zusammengefassten Formen. Vorne ist lokal +z (zur Straße).
 import { human } from './figures.js';
 import * as THREE from 'three';
+import { settle } from './worldground.js';
 import { animalGeo } from './worldplus.js';
 
 function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -24,7 +25,7 @@ export function buildStyle(w, R, H) {
   // Gruppe an der Strecke, Vorderseite (+z) zur Straße
   const place = (d, off, parts, { face = true, extra } = {}) => {
     const p = at(d, off), g = new THREE.Group(); g.position.copy(p); g.rotation.y = -R.headAt(d) + (face ? (off > 0 ? -Math.PI / 2 : Math.PI / 2) : 0); // lokal +z zeigt zur Straße
-    if (parts?.length) { const m = new THREE.Mesh(merge(parts), vc); m.castShadow = m.receiveShadow = true; g.add(m); }
+    if (parts?.length) { const m = new THREE.Mesh(merge(parts), vc); m.castShadow = m.receiveShadow = true; g.add(m); settle(R, g, m.geometry); }
     extra?.(g); scene.add(g); return g;
   };
   // Figur (Mensch): Beine, Körper, Kopf, Arme; Haltung „stand“ oder „sit“
