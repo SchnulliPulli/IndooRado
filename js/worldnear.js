@@ -53,8 +53,8 @@ export function buildNear(world) {
   const R = world.route, th = R.theme; if (th.indoor || world.qKey === 'low' || R.video) return null;
   const SP = world.qKey === 'medium' ? 5 : 3.4, AH = 105, BACK = 12, n = Math.ceil((AH + BACK) / SP) * 2 + 4, mat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: th.jungle || th.dinos ? THREE.DoubleSide : THREE.FrontSide });
   const zones = R.zones ? R.zones.map(z => [z.theme, z.key]) : [[th, R.themeKey]];
-  const sets = zones.map(([t, k]) => setFor(t, k, t.particles === 'snow').filter(x => x[1] > 0).map(([mk, p, straight]) => { const im = new THREE.InstancedMesh(mk(), mat, n); im.count = 0; im.frustumCulled = false; im.castShadow = world.qKey !== 'medium'; world.scene.add(im); return { im, p, straight }; }));
-  const h = (k, s) => { const v = Math.sin(k * 127.1 + s * 311.7) * 43758.5453; return v - Math.floor(v); }, M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'), P = new THREE.Vector3(), S = new THREE.Vector3(); let last = null;
+  const sets = zones.map(([t, k]) => setFor(t, k, t.particles === 'snow').filter(x => x[1] > 0).map(([mk, p, straight]) => { const im = new THREE.InstancedMesh(mk(), mat, n); im.count = 0; im.frustumCulled = false; im.castShadow = world.qKey !== 'medium'; world.scene.add(im); im.geometry.computeBoundingBox(); const b = im.geometry.boundingBox; return { im, p, straight, wide: !straight && Math.max(b.max.x - b.min.x, b.max.z - b.min.z) > .9 }; }));
+  const h = (k, s) => { const v = Math.sin(k * 127.1 + s * 311.7) * 43758.5453; return v - Math.floor(v); }, M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'), P = new THREE.Vector3(), S = new THREE.Vector3(), T = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), V = new THREE.Vector3(); let last = null;
   return {
     update(st) {
       const k0 = Math.floor((st.dist - BACK) / SP); if (k0 === last) return; last = k0; for (const Z of sets) for (const s of Z) s.im.count = 0;
@@ -64,7 +64,7 @@ export function buildNear(world) {
         const W = (R.mixed ? R.widthAt(d) : R.roadW || 3.3) + 1.3, off = sd * (W + (s.straight ? .5 : h(k, sd + 11) * h(k, sd + 11) * 3.2)), a = R.headAt(d), x = R.xAt(d) + Math.cos(a) * off, z = R.zAt(d) + Math.sin(a) * off;
         if (world.forks?.forks?.some(f => Math.sign(f.off((f.d0 + f.d1) / 2)) === sd && d > f.d0 - 5 && d < f.d1 + 5)) continue;
         const y = R.heightAt(x, z); if (R.water != null && y < R.water + .4) continue; const q = .75 + h(k, sd + 5) * .6;
-        E.set(s.straight ? Math.atan((R.gradeAt(d) || 0) / 100) : 0, s.straight ? -a : h(k, sd + 9) * 6.3, 0); M.compose(P.set(x, y - .03, z), Q.setFromEuler(E), S.setScalar(s.straight ? 1 : q)); if (s.im.count < n) s.im.setMatrixAt(s.im.count++, M);
+        E.set(s.straight ? Math.atan((R.gradeAt(d) || 0) / 100) : 0, s.straight ? -a : h(k, sd + 9) * 6.3, 0); M.compose(P.set(x, y - .03, z), (Q.setFromEuler(E), s.wide && Q.premultiply(T.setFromUnitVectors(UP, V.set(R.heightAt(x - .6, z) - R.heightAt(x + .6, z), 1.2, R.heightAt(x, z - .6) - R.heightAt(x, z + .6)).normalize())), Q), S.setScalar(s.straight ? 1 : q)); if (s.im.count < n) s.im.setMatrixAt(s.im.count++, M);
       }
       for (const Z of sets) for (const s of Z) s.im.instanceMatrix.needsUpdate = true;
     },

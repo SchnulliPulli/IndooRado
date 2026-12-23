@@ -4,7 +4,7 @@
 // Tiere (Rehe, Hasen, Pferde, Schafe, Zebras …), Vogelschwärme, Blumen, Büsche, Zäune, Heuballen, Windräder und
 // Stromleitungen. Alles hängt an der vorhandenen Welt (world.js); ohne „ultra“ bleibt die bisherige Grafik unverändert.
 import * as THREE from 'three';
-import { hazy } from './worldground.js';
+import { hazy, drape } from './worldground.js';
 import { vehicleGeos } from './vehicles.js';
 import { bakeRider } from './riderbake.js';
 
@@ -211,7 +211,7 @@ export function buildPlus(w, R, H) {
       const mesh = new THREE.Mesh(g, k === 'glass' ? (P.glassMat ||= wallMaterial(true)) : (P.wallMat ||= wallMaterial(false))); mesh.castShadow = mesh.receiveShadow = true; w.scene.add(mesh);
     }
     if (rp.length) addMesh(rp, rc, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), false, true);
-    if (props.length) { const m = new THREE.Mesh(merge(props), vc); m.castShadow = true; m.receiveShadow = true; w.scene.add(m); }
+    if (props.length) { const m = new THREE.Mesh(merge(props), vc); drape(R, m, m.matrixWorld, false, .9, .42); m.castShadow = true; m.receiveShadow = true; w.scene.add(m); }
     // Parkende Autos: nur im Zentrum und Wohnviertel, mit Lücken
     const spots = []; for (const s of [-1, 1]) for (let d = t.from + 15; d < t.to - 15; d += 6.5) if (zoneOf(d) !== 'edge' && !nearCross(d) && tr() < .12 && !R.tunnelAt(d, 5) && !(plaza && Math.abs(d - dm) < 25)) spots.push([d, s]);
     if (spots.length) {
@@ -351,7 +351,7 @@ export function buildPlus(w, R, H) {
       if (inTown(d, 60) || !free(c.x, c.z, rad + 14)) continue;
       const hs = [gy(c.x, c.z)]; for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2; hs.push(gy(c.x + Math.cos(a) * rad, c.z + Math.sin(a) * rad)); }
       const mn = Math.min(...hs), mx = Math.max(...hs); if (mx - mn > 2.6) continue;
-      const lvl = hs.reduce((a, b) => a + b, 0) / hs.length + .5;
+      const lvl = mn + (mx - mn) * .4 + .3; // eher in der Mulde als auf einem Damm
       const water = new THREE.Mesh(new THREE.CircleGeometry(rad, 48).rotateX(-Math.PI / 2), new THREE.MeshPhongMaterial({ color: winter ? 0xcfe3ee : 0x2a6a8f, specular: winter ? 0xffffff : 0x8fb8d8, shininess: winter ? 30 : 90, transparent: true, opacity: winter ? .95 : .9 }));
       water.position.set(c.x, lvl, c.z); water.receiveShadow = true; w.scene.add(water); (P.lakes ||= []).push(water);
       // Uferstreifen: vom Wasserrand schräg hinunter/hinauf ins Gelände (verdeckt Kanten)

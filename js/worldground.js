@@ -105,11 +105,28 @@ export const farHaze = (w, on) => {
 const HZ = { k: { value: 0 } };
 export const hazy = m => { m.onBeforeCompile = sh => { sh.uniforms.hzK = HZ.k; sh.fragmentShader = 'uniform float hzK;\n' + sh.fragmentShader.replace('void main() {', 'void main() {\n\tif ( hzK > 0.0 && fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) ) < hzK ) discard;'); }; m.customProgramCacheKey = () => 'hazy'; return m; };
 
-// Breite Bauten am Hang: so weit absenken, dass auch die talseitige Kante den Boden berührt (höchstens 1 m).
+// Breite Bauten am Hang: so weit absenken, dass auch die talseitige Kante den Boden berührt (höchstens 35 cm, den Rest übernimmt drape).
 // Nur für Objekte, die am Boden stehen; Schwebendes und Schmales (Tiere, Pfosten) bleibt unverändert.
 export function settle(R, o, geo) {
   if (!R.lowAt || !geo?.attributes?.position) return o; if (!geo.boundingBox) geo.computeBoundingBox(); const b = geo.boundingBox, s = o.scale.x, hx = Math.max(-b.min.x, b.max.x) * s, hz = Math.max(-b.min.z, b.max.z) * s;
   if (Math.max(hx, hz) < 2.2 || Math.max(hx, hz) > 40 || Math.abs(b.min.y * s) > .6) return o;
   const p = o.position; if (Math.abs(p.y - R.heightAt(p.x, p.z)) > .7) return o;
-  const gap = p.y + b.min.y * s - R.lowAt(p.x, p.z, hx * .9, hz * .9, o.rotation.y); if (gap > .05) p.y -= Math.min(1, gap); return o;
+  const gap = p.y + b.min.y * s - R.lowAt(p.x, p.z, hx * .9, hz * .9, o.rotation.y); if (gap > .05) { p.y -= Math.min(.35, gap); o.updateMatrix(); const m = o.isMesh ? o : o.children.find(c => c.geometry === geo); if (m) drape(R, m, o.matrix); } return o;
+}
+
+// Unterkanten bis in den Boden ziehen: jedes zusammenhängende Teil (Wand, Pfosten, Sockel), das auf einer Seite aufsitzt,
+// bekommt dort, wo das Gelände abfällt, längere Wände. mat = Weltmatrix; low = nur Teile an der Unterkante des Objekts.
+export function drape(R, m, mat, low = true, max = 6, touch = .12) {
+  if (!R.heightAt || !m.geometry?.attributes.position) return; const src = m.geometry.attributes.position, n = src.count, id = m.geometry.index?.array, U = new Int32Array(n), H = new Map(), f = i => { while (U[i] !== i) i = U[i] = U[U[i]]; return i; };
+  let y0 = Infinity; for (let i = 0; i < n; i++) { y0 = Math.min(y0, src.getY(i)); U[i] = i; const k = Math.round(src.getX(i) * 100) + '_' + Math.round(src.getY(i) * 100) + '_' + Math.round(src.getZ(i) * 100), o = H.get(k); if (o === undefined) H.set(k, i); else U[i] = f(o); }
+  const N = id ? id.length : n, ix = t => id ? id[t] : t; for (let t = 0; t + 2 < N; t += 3) { U[f(ix(t))] = f(ix(t + 1)); U[f(ix(t + 1))] = f(ix(t + 2)); }
+  const G = new Map(); for (let i = 0; i < n; i++) { const r = f(i), g = G.get(r), y = src.getY(i); if (!g) G.set(r, { lo: y, v: [i] }); else { g.lo = Math.min(g.lo, y); g.v.push(i); } }
+  const v = new THREE.Vector3(), inv = mat.clone().invert(); let pos = null;
+  for (const g of G.values()) {
+    if (low && g.lo > y0 + .35) continue; const b = g.v.filter(i => src.getY(i) < g.lo + .02); if (new Set(b.map(i => Math.round(src.getX(i) * 50) + '_' + Math.round(src.getZ(i) * 50))).size < 3) continue; // Räder, Spitzen
+    const gap = b.map(i => { v.fromBufferAttribute(src, i).applyMatrix4(mat); return v.y - R.heightAt(v.x, v.z); }), hi = Math.max(...gap), lo = Math.min(...gap); if (hi < .02 || hi > max || lo > touch) continue;
+    if (!pos) { if (low) m.geometry = m.geometry.clone(); pos = m.geometry.attributes.position; }
+    b.forEach((i, k) => { if (gap[k] > -.1) { v.fromBufferAttribute(src, i).applyMatrix4(mat); v.y -= gap[k] + .12; v.applyMatrix4(inv); pos.setXYZ(i, v.x, v.y, v.z); } });
+  }
+  if (pos) { pos.needsUpdate = true; m.geometry.computeBoundingSphere(); m.geometry.boundingBox = null; }
 }

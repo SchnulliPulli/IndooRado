@@ -21,7 +21,7 @@ import { buildGags } from './worldgags.js';
 import { buildWonders } from './worldwonders.js';
 import { landPolys, landGrid } from './osm.js';
 
-import { CHUNK, BANK, shoulder, installGround, FarLand, farHaze, hazy } from './worldground.js';
+import { CHUNK, BANK, shoulder, installGround, FarLand, farHaze, hazy, drape } from './worldground.js';
 const QUALITY = {
   // Ultra: zweite, deutlich detailreichere Darstellung (Städte, Verkehr, Tiere, Seen …) für starke Geräte, siehe worldplus.js
   ultra: { pr: 2, shadow: 4096, radius: 5, res: 48, trees: 1.35, aa: true, ultra: true },
@@ -614,6 +614,11 @@ export class World {
       const lr = new THREE.Mesh(lg, k === k0 ? road.material : new THREE.MeshPhongMaterial({ map: texOf(k), specular: 0x0b0b0b, shininess: 12, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 })); lr.receiveShadow = true; this.scene.add(lr);
       const lsg = new THREE.BufferGeometry(); lsg.setAttribute('position', new THREE.BufferAttribute(ls, 3)); lsg.setAttribute('color', new THREE.BufferAttribute(lc, 3)); lsg.setIndex(flip([...lsi])); lsg.computeVertexNormals();
       const lsm = new THREE.Mesh(lsg, sh.material); lsm.receiveShadow = true; this.scene.add(lsm);
+      { // Böschung neben der Auslaufstraße: vom Bankett bis ins Gelände
+        const bp = new Float32Array(n * 12), bi = []; for (let j = 0; j < n; j++) for (const [q, s] of [[0, 0], [9, 6]]) { const o = j * 12, x = ls[o + q], y = ls[o + q + 1], z = ls[o + q + 2], cx = P[j][0], cz = P[j][1], k = 1 + 2.6 / (W + SH), fx = cx + (x - cx) * k, fz = cz + (z - cz) * k; bp.set([x, y, z, fx, Math.min(y - .1, R.heightAt(fx, fz) - .15), fz], o + s); }
+        for (let j = 0; j < n - 1; j++) for (const s of [0, 2]) { const a = j * 4 + s, b = a + 4; bi.push(a, a + 1, b, b, a + 1, b + 1); }
+        const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.BufferAttribute(bp, 3)); bg.setIndex(bi); bg.computeVertexNormals(); const bm = new THREE.Mesh(bg, new THREE.MeshLambertMaterial({ color: grass, side: THREE.DoubleSide })); bm.receiveShadow = true; this.scene.add(bm);
+      }
       const leg = new THREE.BufferGeometry(); leg.setAttribute('position', new THREE.BufferAttribute(le, 3)); leg.setIndex(lsi);
       this.scene.add(new THREE.Mesh(leg, new THREE.MeshBasicMaterial({ color: off ? 0xb9b2a4 : 0xe9ecef, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 })));
     }
@@ -726,7 +731,7 @@ export class World {
       const nave = new THREE.Mesh(new THREE.BoxGeometry(9, 8, 16), new THREE.MeshLambertMaterial({ color: 0xece4d6 })); nave.position.set(0, 4, -10); nave.castShadow = true; tower.add(nave);
       const roofM = new THREE.MeshLambertMaterial({ color: 0x8b3a2b });
       for (const s of [-1, 1]) { const rf = new THREE.Mesh(new THREE.BoxGeometry(5.6, .3, 16.6), roofM); rf.position.set(s * 2.3, 9.6, -10); rf.rotation.z = -s * .62; rf.castShadow = true; tower.add(rf); }
-      this.scene.add(tower);
+      tower.updateMatrixWorld(true); for (const m of [body, nave]) drape(R, m, m.matrixWorld); this.scene.add(tower);
     }
     // Küste: Leuchtturm und Segelboote auf dem Meer
     if (R.theme.coast && R.water != null && !R.theme.egypt) {

@@ -3,7 +3,7 @@
 // und Ägypten (Pyramiden, Sphinx, Pharaonen-Kolosse, Obelisken, Tempelsäulen, Krokodile am Nilufer, Nilpferde, Kamelkarawane).
 // Alle Tiere melden sich als Geräuschquellen (src: Art, Position an der Strecke, Abstand zur Straße) für sound.js.
 import * as THREE from 'three';
-import { settle } from './worldground.js';
+import { settle, drape } from './worldground.js';
 import { animalGeo } from './worldplus.js';
 
 function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -330,7 +330,7 @@ export function buildLife(w, R, H) {
       tower(-8, -8, 6, 30, parts); parts.push(B(22, 12, 11, 12, 6, -12, '#cfc6b4'), colored(new THREE.CylinderGeometry(.01, 9, 6, 4).rotateY(Math.PI / 4).scale(1.4, 1, .75).translate(12, 15, -12), '#8b3a2b'));
       for (let k = 0; k < 6; k++) parts.push(B(1.2, 2.4, .1, 4 + k * 3.2, 7, -6.45, '#3a4a6a'));
       parts.push(B(8, 9, 12, -14, 4.5, 16, '#d9d0bd'), colored(new THREE.CylinderGeometry(.01, 6, 5, 4).rotateY(Math.PI / 4).scale(1, 1, 1.5).translate(-14, 11.5, 16), '#5f5a55'), B(2.5, 8, 2.5, -14, 12, 9.5, '#d9d0bd'), colored(new THREE.ConeGeometry(2, 5, 4).rotateY(Math.PI / 4).translate(-14, 18.5, 9.5), '#5f5a55'));
-      const m = new THREE.Mesh(merge(parts), vc); m.castShadow = m.receiveShadow = true; g.add(m);
+      const m = new THREE.Mesh(merge(parts), vc); m.castShadow = m.receiveShadow = true; g.add(m); g.updateMatrix(); drape(R, m, g.matrix, false, 3);
       for (const [x, y, z, i] of [[-8, 43, -8, 0], [-S2, 26, -S2, 1], [S2, 26, -S2, 2], [S2, 26, S2, 0], [-S2, 26, S2, 1]]) { const pole = new THREE.Mesh(new THREE.CylinderGeometry(.12, .12, 6, 6), new THREE.MeshLambertMaterial({ color: 0x3a3a3a })); pole.position.set(x, y, z); g.add(pole); const f = new THREE.Mesh(new THREE.PlaneGeometry(3, 1.6).translate(1.5, 0, 0), flagMats[i]); f.position.set(x, y + 2.2, z); g.add(f); flags.push(f); }
       // Fahnen und Wimpel an der Straße zur Burg
       scene.add(g); src('horn', best, EDGE + 110); src('crowd', best, EDGE + 120); L.castle = best; }
