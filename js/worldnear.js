@@ -64,6 +64,7 @@ export function buildNear(world) {
         const W = (R.mixed ? R.widthAt(d) : R.roadW || 3.3) + 1.3, off = sd * (W + (s.straight ? .5 : h(k, sd + 11) * h(k, sd + 11) * 3.2)), a = R.headAt(d), x = R.xAt(d) + Math.cos(a) * off, z = R.zAt(d) + Math.sin(a) * off;
         if (world.forks?.forks?.some(f => Math.sign(f.off((f.d0 + f.d1) / 2)) === sd && d > f.d0 - 5 && d < f.d1 + 5)) continue;
         const y = R.heightAt(x, z); if (R.water != null && y < R.water + .4) continue; const q = .75 + h(k, sd + 5) * .6;
+        if (s.wide) { const gx = (R.heightAt(x + .6, z) - R.heightAt(x - .6, z)) / 1.2, gz = (R.heightAt(x, z + .6) - R.heightAt(x, z - .6)) / 1.2; let edge = false; for (let i = 0; i < 8 && !edge; i++) { const u = Math.cos(i * .7854) * 1.5, v = Math.sin(i * .7854) * 1.5; edge = R.heightAt(x + u, z + v) < y + gx * u + gz * v - .18; } if (edge) continue; } // Geländekante: Langes würde überstehen
         E.set(s.straight ? Math.atan((R.gradeAt(d) || 0) / 100) : 0, s.straight ? -a : h(k, sd + 9) * 6.3, 0); M.compose(P.set(x, y - .03, z), (Q.setFromEuler(E), s.wide && Q.premultiply(T.setFromUnitVectors(UP, V.set(R.heightAt(x - .6, z) - R.heightAt(x + .6, z), 1.2, R.heightAt(x, z - .6) - R.heightAt(x, z + .6)).normalize())), Q), S.setScalar(s.straight ? 1 : q)); if (s.im.count < n) s.im.setMatrixAt(s.im.count++, M);
       }
       for (const Z of sets) for (const s of Z) s.im.instanceMatrix.needsUpdate = true;

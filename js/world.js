@@ -615,7 +615,8 @@ export class World {
       const lsg = new THREE.BufferGeometry(); lsg.setAttribute('position', new THREE.BufferAttribute(ls, 3)); lsg.setAttribute('color', new THREE.BufferAttribute(lc, 3)); lsg.setIndex(flip([...lsi])); lsg.computeVertexNormals();
       const lsm = new THREE.Mesh(lsg, sh.material); lsm.receiveShadow = true; this.scene.add(lsm);
       { // Böschung neben der Auslaufstraße: vom Bankett bis ins Gelände
-        const bp = new Float32Array(n * 12), bi = []; for (let j = 0; j < n; j++) for (const [q, s] of [[0, 0], [9, 6]]) { const o = j * 12, x = ls[o + q], y = ls[o + q + 1], z = ls[o + q + 2], cx = P[j][0], cz = P[j][1], k = 1 + 2.6 / (W + SH), fx = cx + (x - cx) * k, fz = cz + (z - cz) * k; bp.set([x, y, z, fx, Math.min(y - .1, R.heightAt(fx, fz) - .15), fz], o + s); }
+        const bp = new Float32Array(n * 12), bi = []; for (let j = 0; j < n; j++) for (const [q, s] of [[0, 0], [9, 6]]) { const o = j * 12, x = ls[o + q], y = ls[o + q + 1], z = ls[o + q + 2], cx = P[j][0], cz = P[j][1], k = 1 + Math.min(2.6, .3 + Math.max(0, y - R.heightAt(x, z)) * 2) / (W + SH), // nur so breit, wie es der Höhenunterschied braucht
+          fx = cx + (x - cx) * k, fz = cz + (z - cz) * k; bp.set([x, y, z, fx, Math.min(y - .1, R.heightAt(fx, fz) - .15), fz], o + s); }
         for (let j = 0; j < n - 1; j++) for (const s of [0, 2]) { const a = j * 4 + s, b = a + 4; bi.push(a, a + 1, b, b, a + 1, b + 1); }
         const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.BufferAttribute(bp, 3)); bg.setIndex(bi); bg.computeVertexNormals(); const bm = new THREE.Mesh(bg, new THREE.MeshLambertMaterial({ color: grass, side: THREE.DoubleSide })); bm.receiveShadow = true; this.scene.add(bm);
       }

@@ -3,7 +3,7 @@
 // und Ägypten (Pyramiden, Sphinx, Pharaonen-Kolosse, Obelisken, Tempelsäulen, Krokodile am Nilufer, Nilpferde, Kamelkarawane).
 // Alle Tiere melden sich als Geräuschquellen (src: Art, Position an der Strecke, Abstand zur Straße) für sound.js.
 import * as THREE from 'three';
-import { settle, drape } from './worldground.js';
+import { settle, drape, lean } from './worldground.js';
 import { animalGeo } from './worldplus.js';
 
 function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -220,7 +220,7 @@ export function buildLife(w, R, H) {
     const crocs = [], hippos = [];
     for (let d = 300; d < R.total - 200; d += 260 + r() * 300) {
       const b = bank(d); if (b == null) continue;
-      if (r() < .6) { const p = at(d, side * (b - 2.5)); p.y = Math.max(p.y, R.water) + .05; const m = mesh(G('croc'), p, -R.headAt(d) + (r() < .5 ? Math.PI / 2 : -Math.PI / 2) * side + (r() - .5), 1 + r() * .4); crocs.push({ m, ph: r() * 6 }); src('croc', d, b); }
+      if (r() < .6) { const p = at(d, side * (b - 2.5)); p.y = Math.max(p.y, R.water) + .05; const m = mesh(G('croc'), p, -R.headAt(d) + (r() < .5 ? Math.PI / 2 : -Math.PI / 2) * side + (r() - .5), 1 + r() * .4); lean(R, m); crocs.push({ m, ph: r() * 6 }); src('croc', d, b); }
       if (r() < .5) for (let k = 0; k < 1 + (r() * 3 | 0); k++) { const p = at(d + (r() - .5) * 20, side * (b + 8 + r() * 25)); p.y = R.water - .9; const m = mesh(G('hippo'), p, r() * 6, 1 + r() * .3); hippos.push({ m, y: p.y, ph: r() * 6 }); src('hippo', d, b + 15); }
     }
     L.upd.push(t => { for (const h of hippos) { h.m.position.y = h.y + Math.sin(t * .6 + h.ph) * .25; h.m.rotation.y += Math.sin(t * .2 + h.ph) * .0015; } for (const c of crocs) c.m.rotation.y += Math.sin(t * .3 + c.ph) * .0008; });

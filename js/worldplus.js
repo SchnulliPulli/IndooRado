@@ -394,7 +394,7 @@ export function buildPlus(w, R, H) {
   if (theme === 'egypt') herds.push(['hippo', 3, 3, 25, 140], ['flamingo', 3, 7, 20, 120]);
   for (const [kind, groups, per, min, max] of herds) {
     const geo = animalGeo(kind, colored, merge), n = groups * per, m = im(geo, vc, n, true); let k = 0;
-    for (let g = 0; g < groups; g++) { const q = spotOut(min, max, 80); if (!q) continue; for (let j = 0; j < per; j++) { const p = V3(q.p.x + (r() - .5) * per * 3, 0, q.p.z + (r() - .5) * per * 3); if (!free(p.x, p.z, EDGE + 3)) continue; p.y = gy(p.x, p.z); const a = { kind, m, i: k++, p, yaw: r() * 6.28, v: 0, t: r() * 6, flee: 0, hop: 0 }; P.animals.push(a); put(m, a.i, p, a.yaw); } }
+    for (let g = 0; g < groups; g++) { const q = spotOut(min, max, 80); if (!q) continue; for (let j = 0; j < per; j++) { const p = V3(q.p.x + (r() - .5) * per * 3, 0, q.p.z + (r() - .5) * per * 3); if (!free(p.x, p.z, EDGE + 3)) continue; p.y = gy(p.x, p.z); const a = { kind, m, i: k++, p, yaw: r() * 6.28, v: 0, t: r() * 6, flee: 0, hop: 0 }; P.animals.push(a); put(m, a.i, p, a.yaw, S1, kind === 'croc' ? pitchAt(R, p, a.yaw) : 0); } }
     m.count = k;
   }
   // Vogelschwärme
@@ -484,6 +484,7 @@ export function animalGeo(kind, colored, merge) {
 
 /* ---------- Animation ---------- */
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _p = new THREE.Vector3(), _s = new THREE.Vector3(1, 1, 1), _c = new THREE.Color();
+const pitchAt = (R, p, yaw, L = 1.6) => { const s = Math.sin(yaw) * L, c = Math.cos(yaw) * L; return -Math.atan2(R.heightAt(p.x + s, p.z + c) - R.heightAt(p.x - s, p.z - c), 2 * L); }; // lange Tiere liegen mit dem Hang
 function setM(im, i, x, y, z, yaw, pitch = 0, roll = 0, sc = 1) { _e.set(pitch, yaw, roll); _q.setFromEuler(_e); _p.set(x, y, z); _s.setScalar(sc); _m.compose(_p, _q, _s); im.setMatrixAt(i, _m); }
 function stepPeds(T, dt, force) {
   const P = T.peds, Rr = T.R; if (!Rr) return;
@@ -559,7 +560,7 @@ function updatePlus(P, st, dt) {
     else if (a.t < 0) { a.t = 3 + Math.random() * 7; a.v = Math.random() < .35 ? (a.kind === 'rabbit' ? 1.6 : .45) : 0; if (a.v) a.yaw += (Math.random() - .5) * 1.6; }
     if (a.v) { const nx = a.p.x + Math.sin(a.yaw) * a.v * dt, nz = a.p.z + Math.cos(a.yaw) * a.v * dt, n = R.nearest(nx, nz); if (n && n.dist < (R.roadW || 3.3) + 4) { a.yaw += Math.PI; a.v = a.flee ? a.v : 0; } else { a.p.x = nx; a.p.z = nz; a.p.y = R.heightAt(nx, nz); } }
     const hop = (a.kind === 'rabbit' || a.flee) && a.v ? Math.abs(Math.sin(t * (a.flee ? 9 : 7) + a.i)) * (a.flee ? .45 : .18) : 0;
-    setM(a.m, a.i, a.p.x, a.p.y + hop, a.p.z, a.yaw + Math.PI, 0); dirty.add(a.m);
+    setM(a.m, a.i, a.p.x, a.p.y + hop, a.p.z, a.yaw + Math.PI, a.kind === 'croc' ? pitchAt(R, a.p, a.yaw + Math.PI) : 0); dirty.add(a.m);
   }
   for (const m of dirty) m.instanceMatrix.needsUpdate = true;
   // Vögel: Schwärme kreisen über der Gegend vor dem Fahrer
