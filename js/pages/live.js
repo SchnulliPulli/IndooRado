@@ -22,7 +22,7 @@ export async function render(el) {
   tick(); timer = setInterval(tick, 5000);
   const off = bus.on('liveRt', () => { if (!timer) return off?.(); tick(); }); // sofort neu zeichnen, wenn der Echtzeitkanal etwas bringt
 }
-const fresh = L => liveFresh(L);
+const fresh = L => liveFresh(L, true);
 async function draw(el, L) {
   const body = $('#lvBody', el); if (!body) return;
   const map = fresh(L) ? await (await import('../livemap.js')).liveMapSvg(L.routeId, L.pos) : '';

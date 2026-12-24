@@ -552,7 +552,7 @@ async function init() {
       else if (d.kind === 'friendreq') { toast(`👋 ${d.name || 'Jemand'} möchte mit dir befreundet sein – siehe Nachrichten`, 6000); bus.emit('inbox'); }
       else if (d.kind === 'invite') { const i = d.info || {}; bus.emit('invite', { kind: i.k === 'ride' ? 'ride' : 'lobby', uid: d.from, from: '', name: d.name, lobby: i.lobby, title: i.title, route: i.route, routeName: i.routeName, look: {} }); }
       else if (d.kind === 'relay') { const i = d.info || {}, m = i.k === 'turn' ? `🏃 Du bist dran! ${d.name || 'Ein Freund'} übergibt dir den Stab` : `🤝 ${d.name || 'Ein Freund'} lädt dich zu einem gemeinsamen Vorhaben ein`; toast(m, 7000); bus.emit('quests'); import('./notilog.js').then(N => N.addNote({ icon: i.k === 'turn' ? '🏃' : '🤝', title: m, body: i.title || '', act: { t: 'href', href: './#/quests' } })); bus.emit('inbox'); }
-      else if (d.kind === 'live') { if (currentKey !== 'ride') toast(`📱 Deine Fahrt auf einem anderen Gerät läuft${d.info?.routeName ? ': ' + d.info.routeName : ''} – Fernbedienung unter Start › Fernbedienung`, 6000); }
+      else if (d.kind === 'live') import('./livebanner.js').then(m => m.liveHint({ route: d.info?.routeName || '', state: 'riding' }));
       else if (d.kind === 'missed') { bus.emit('callsignal', { kind: 'callend', uid: d.from, name: d.name }); toast(`📵 Verpasster Anruf von ${d.name || 'Freund'}`, 6000); import('./notilog.js').then(N => N.addNote({ icon: '📵', title: `Verpasster Anruf von ${d.name || 'Freund'}`, act: { t: 'chat', uid: d.from } })); bus.emit('inbox'); } }
   });
   import('./afterride.js').then(m => m.initAfter());
@@ -602,7 +602,7 @@ async function init() {
   // Barrierefreiheit: Sprunglink zum Inhalt (ohne den Hash-Router zu stören), Tastenkürzel-Übersicht mit ?
   const sk = document.getElementById('skipLink'); if (sk) sk.onclick = e => { e.preventDefault(); document.getElementById('view')?.focus(); };
   import('./shortcuts.js').then(m => m.initShortcuts());
-  onlineP.finally(() => import('./online/client.js').then(O => { if (O.configured()) { import('./call.js'); import('./msgpop.js'); } })); // erst nach dem Laden der Online-Konfiguration // Videoanrufe: nur mit Online-Konto, lädt nichts Externes ohne Anruf
+  onlineP.finally(() => import('./online/client.js').then(O => { if (O.configured()) { import('./call.js'); import('./msgpop.js'); import('./livebanner.js'); } })); // erst nach dem Laden der Online-Konfiguration // Videoanrufe: nur mit Online-Konto, lädt nichts Externes ohne Anruf
   import('./sensors.js').then(m => m.reconnectSensors()).catch(() => { });
   // NAS-Abgleich: neuerer Stand vom NAS wird übernommen, danach Seite neu aufbauen
   // Erst den Online-Login abwarten: angemeldet läuft der Abgleich über das Konto (bindOnline), sonst wie bisher über NAS/Cloud

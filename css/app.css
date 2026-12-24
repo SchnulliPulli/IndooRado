@@ -2829,3 +2829,9 @@ input,textarea,[contenteditable],.selectable{-webkit-touch-callout:default}
 
 .rdperf{align-items:flex-start}.rdperf small{display:block;white-space:normal!important}.rdperf .btn{margin-top:8px}
 .playseg+small{display:block;margin-top:6px}
+
+/* Fahrt mit Videoanruf oder Chat (oder Gerät am Limit): keine Unschärfe hinter den Anzeigen, die müsste sonst in jedem Bild neu gerechnet werden */
+body.rideload .ridewrap :is(.hbox,.gradebox,.gearval,.gbtn,.hud-wo,.riders,.tbtn,.elevwrap,.miniwrap,.xgraph,.pring,.tbpop,.photobar,#_),body.rideload :is(.modal.ridechat .frdlg,.demopad,.duohud,#_){backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+body.rideload .ridewrap[data-hudstyle=glass] :is(.hbox,.gradebox,.gearval,.gbtn:not(:active),.hud-wo,.riders,.tbtn:not(.stop):not(.on):not(:active),.elevwrap,.miniwrap,.xgraph,#_){background:linear-gradient(160deg,rgba(255,255,255,.2),rgba(255,255,255,.04) 55%),rgba(14,20,28,.58)!important}
+body.rideload .modal.ridechat .frdlg{background:rgba(18,22,28,.97)}
+.callwin{contain:layout paint}

@@ -9,7 +9,7 @@ export class Pace {
   // true: dieses Bildschirmbild auslassen. moving = es wird gefahren
   skip(now, moving) {
     const dt = now - this.last; this.last = now; this.screen(dt); if (moving) this.idle = now; const rest = now - this.idle > 4000;
-    const want = this.cap === '30' ? 33.4 : rest ? 33.4 : this.cap === 'max' ? 0 : 16.7;
+    const want = this.cap === '30' || this.calm ? 33.4 : rest ? 33.4 : this.cap === 'max' ? 0 : 16.7;
     this.div = Math.max(1, Math.floor(want / this.r + .12)); if (++this.k < this.div) return true; this.k = 0;
     if (moving && this.prev) { const f = now - this.prev; if (f < 1000) { this.n++; this.ms += f; if (f > this.target * 1.7) this.slow++; } } this.prev = moving ? now : 0; return false;
   }

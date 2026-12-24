@@ -150,7 +150,7 @@ async function liveTick(el) {
   const box = $('#cLive', el); if (!box) { clearInterval(timer); return; }
   let L = null; try { L = await (await import('../tv.js')).liveNow(); } catch (e) { }
   // Nicht flackern: erst nach zwei Fehlversuchen hintereinander ausblenden
-  let fresh = liveFresh(L); if (!fresh && L === null && !$('#cLiveWrap', el)?.hidden && (liveMiss = (liveMiss || 0) + 1) < 2) return; if (fresh || L) liveMiss = 0;
+  let fresh = liveFresh(L, true); if (!fresh && L === null && !$('#cLiveWrap', el)?.hidden && (liveMiss = (liveMiss || 0) + 1) < 2) return; if (fresh || L) liveMiss = 0;
   const wrap = $('#cLiveWrap', el); if (wrap) wrap.hidden = !fresh;
   // Fernbedienung nur zusammen mit einer laufenden Fahrt; Workout- und Demo-Felder nur, wenn dort aktiv
   const rc = $('#cRemote', el); if (rc && fresh) { const st = { gear: L.rc ? L.rc.gear : false, wo: L.rc ? L.rc.wo : !!L.wo }, k = JSON.stringify(st), m = $('#rmMain', el); if (m && m.dataset.k !== k) { m.dataset.k = k; m.innerHTML = rmLayout(st); } const tr = $('#rmTrim', el); if (tr) tr.hidden = !L.rc?.trim; }
@@ -158,7 +158,7 @@ async function liveTick(el) {
   if (!fresh) return;
   const pct = L.total ? Math.min(100, (L.pos / L.total) * 100) : 0, w = L.wo;
   const map = await (await import('../livemap.js')).liveMapSvg(L.routeId, L.pos); if (!el.isConnected) return;
-  box.innerHTML = `<div class="row between"><div><span class="livedot"></span> <a href="#/live"><b>Live</b> ›</a> <span class="small muted">· ${esc(L.route)}${L.state === 'paused' || L.state === 'auto' ? ' · Pause' : ''}</span></div><span class="small muted num">${fmtT(L.t)}</span></div>
+  box.innerHTML = `<div class="row between"><div><span class="livedot"></span> <a href="#/live"><b>Live</b> ›</a> <span class="small muted">· ${esc(L.route)}${L.state === 'ready' ? ' · Bereit' : L.state === 'paused' || L.state === 'auto' ? ' · Pause' : ''}</span></div><span class="small muted num">${fmtT(L.t)}</span></div>
     <div class="livebig"><div><b class="num">${L.p}</b><span>Watt</span></div><div><b class="num" style="color:var(--hr)">${L.hr ?? '–'}</b><span>Puls</span></div><div><b class="num" style="color:var(--cad)">${L.cad ?? '–'}</b><span>U/min</span></div></div>
     <div class="tiles">${[[String(L.v).replace('.', ','), 'km/h'], [fmtKm(L.odo), 'km'], [L.asc, 'Hm'], [String(L.grade).replace('.', ',') + ' %', 'Steigung'], ...(L.place ? [[L.place + '.', 'Platz']] : []), ...(L.ghost != null ? [[(L.ghost >= 0 ? '−' : '+') + Math.abs(L.ghost) + ' m', 'zum Geist']] : [])].map(([v, l]) => `<div class="tile"><b class="num">${v}</b><span>${l}</span></div>`).join('')}</div>
     ${w ? `<div class="livewo"><div class="row between small"><b>${esc(w.name)}</b><span class="num">${w.i ? `Intervall ${w.i}/${w.n} · noch ${fmtT(w.left)}` : 'fertig'}</span></div>${w.target ? `<div class="small">Ziel <b class="num">${w.target} W</b></div>` : ''}<div class="bar"><i style="width:${Math.min(100, w.done / w.total * 100).toFixed(1)}%"></i></div></div>` : ''}

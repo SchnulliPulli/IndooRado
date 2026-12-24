@@ -150,7 +150,7 @@ async function openFriend(sb, me, f, redraw) {
     if (data.calls === false) noCall(`${f.display_name} hat Anrufe ausgeschaltet`);
     if (data.msgs === false) { const fm = w.querySelector('#chForm'); fm.classList.add('chatoff'); fm.innerHTML = `<p class="small muted">🔕 ${esc(f.display_name)} empfängt gerade keine Nachrichten.</p>`; }
   }, () => { });
-  loadChat(); clearInterval(chatT); chatT = setInterval(() => w.isConnected ? loadChat() : clearInterval(chatT), 5000);
+  loadChat(); clearInterval(chatT); chatT = setInterval(() => w.isConnected ? loadChat() : clearInterval(chatT), w.classList.contains('ridechat') ? 15000 : 5000); // neue Nachrichten kommen ohnehin sofort (chatnew)
   const offNew = bus.on('chatnew', x => { if (!w.isConnected) return offNew(); if (x?.uid === f.id) loadChat(); }); // neue Nachricht sofort anzeigen
   w.dataset.chat = f.id;
   setTimeout(() => w.querySelector('#chTxt')?.focus(), 50);

@@ -55,10 +55,10 @@ export async function pushTo(to, kind, room, info) {
 export async function pushLive(routeName) {
   try {
     if (!O.loggedIn() || profile.notif?.live === false) return;
-    const k = 'vvLivePush', last = +localStorage.getItem(k) || 0; if (Date.now() - last < 6e5) return; localStorage.setItem(k, String(Date.now()));
+    const k = 'vvLivePush', last = +localStorage.getItem(k) || 0; if (Date.now() - last < 6e5) return; localStorage.setItem(k, String(Date.now())); const again = () => localStorage.removeItem(k); // nicht verschickt: beim Losfahren noch einmal versuchen
     let skip = ''; try { skip = (await (await navigator.serviceWorker?.getRegistration())?.pushManager.getSubscription())?.endpoint || ''; } catch (e) { }
-    await (await O.client()).functions.invoke('push', { body: { to: O.online.user.id, kind: 'live', skip, info: { k: 'ride', routeName: String(routeName || '').slice(0, 40) } } });
-  } catch (e) { }
+    const r = await (await O.client()).functions.invoke('push', { body: { to: O.online.user.id, kind: 'live', skip, info: { k: 'ride', routeName: String(routeName || '').slice(0, 40) } } }); if (r.error) again();
+  } catch (e) { try { localStorage.removeItem('vvLivePush'); } catch (x) { } }
 }
 
 // Admin: VAPID-Schlüsselpaar im Browser erzeugen (verlässt das Gerät nicht)

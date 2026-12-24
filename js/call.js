@@ -181,7 +181,7 @@ async function openWindow(room, peer, mode = 'av', take = false) {
     if (b.dataset.cw === 'mic' || b.dataset.cw === 'cam') { const tr = call.local?.getTracks().filter(t => t.kind === (b.dataset.cw === 'mic' ? 'audio' : 'video')) || []; tr.forEach(t => t.enabled = !t.enabled); b.classList.toggle('off', tr.length && !tr[0].enabled); }
   });
   // Kamera und Mikrofon
-  const want = { audio: mode !== 'video' ? { echoCancellation: true, noiseSuppression: true } : false, video: mode !== 'audio' ? { width: { ideal: 640 }, height: { ideal: 360 }, frameRate: { ideal: 24 } } : false };
+  const want = { audio: mode !== 'video' ? { echoCancellation: true, noiseSuppression: true } : false, video: mode !== 'audio' ? { width: { ideal: 640 }, height: { ideal: 360 }, frameRate: eco ? { ideal: 15, max: 15 } : { ideal: 24 } } : false };
   try { call.local = await navigator.mediaDevices.getUserMedia(want); }
   catch (e) { toast(`Kein Zugriff auf ${mode === 'audio' ? 'das Mikrofon' : mode === 'video' ? 'die Kamera' : 'Kamera/Mikrofon'}: ${e.message}`, 5000); return hangUp(false); }
   if (call.room !== room) return;
@@ -214,7 +214,7 @@ async function openWindow(room, peer, mode = 'av', take = false) {
     grid.appendChild(tile); w.querySelector('.cwwait')?.remove();
     const P = { uid, name: name || 'Freund', pc, tile, polite: me > uid, makingOffer: false, ignoreOffer: false, started: false, relay: null, restartT: null };
     call.peers.set(uid, P); call.maxPeers = Math.max(call.maxPeers || 0, call.peers.size); if (!call.pc) call.pc = pc; names();
-    P.start = () => { if (P.started) return; P.started = true; for (const t of call.local.getTracks()) { const snd = pc.addTrack(t, call.local); if (t.kind === 'video') { try { const pr = snd.getParameters(); pr.encodings = pr.encodings?.length ? pr.encodings : [{}]; pr.encodings[0].maxBitrate = 600000; pr.degradationPreference = 'balanced'; snd.setParameters(pr).catch(() => { }); } catch (e) { } } } bitrate(); };
+    P.start = () => { if (P.started) return; P.started = true; for (const t of call.local.getTracks()) pc.addTrack(t, call.local); bitrate(); };
     pc.onnegotiationneeded = async () => { try { P.makingOffer = true; await pc.setLocalDescription(); send(uid, { desc: pc.localDescription.toJSON() }); } catch (e) { console.warn('Anruf', e); } finally { P.makingOffer = false; } };
     pc.onicecandidate = ({ candidate }) => { if (candidate) send(uid, { cand: candidate.toJSON() }); };
     pc.ontrack = ({ streams, track }) => {
@@ -314,7 +314,13 @@ async function route(pc) {
   } catch (e) { return null; }
 }
 // Über die Weiterleitung weniger Datenrate (spart TURN-Kontingent)
-function capVideo(pc, bps) { for (const snd of pc.getSenders()) if (snd.track?.kind === 'video') { try { const pr = snd.getParameters(); pr.encodings = pr.encodings?.length ? pr.encodings : [{}]; pr.encodings[0].maxBitrate = bps; snd.setParameters(pr).catch(() => { }); } catch (e) { } } }
+// Während der Fahrt weniger Bilder und kleinere Auflösung senden (Kodieren kostet sonst Bildrate in der 3D-Welt)
+let eco = false;
+export function setEco(on) {
+  if (eco === on) return; eco = on; const v = call.local?.getVideoTracks()[0]; v?.applyConstraints({ width: { ideal: 640 }, height: { ideal: 360 }, frameRate: on ? { ideal: 15, max: 15 } : { ideal: 24 } }).catch(() => { });
+  for (const P of call.peers.values()) capVideo(P.pc);
+}
+function capVideo(pc, bps) { for (const snd of pc.getSenders()) if (snd.track?.kind === 'video') { try { const pr = snd.getParameters(); pr.encodings = pr.encodings?.length ? pr.encodings : [{}]; if (bps) pr.encodings[0].maxBitrate = bps; pr.degradationPreference = 'balanced'; pr.encodings[0].maxFramerate = eco ? 15 : 24; pr.encodings[0].scaleResolutionDownBy = eco ? 1.5 : 1; snd.setParameters(pr).catch(() => { }); } catch (e) { } } }
 // Sicherheitscode aus den Schlüssel-Fingerabdrücken beider Geräte (DTLS): gleich auf beiden Seiten, wenn niemand dazwischen sitzt
 async function sas(pc) {
   try {

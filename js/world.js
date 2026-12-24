@@ -523,7 +523,7 @@ export class World {
   autoRes() {
     const now = performance.now(), f = this.pfT ? now - this.pfT : 0; this.pfT = now; if (f <= 0 || f > 400) return;
     const goal = this.targetMs || 16.7; this.frameAvg = (this.frameAvg ?? goal) * .95 + f * .05; this.frameN = (this.frameN || 0) + 1;
-    const max = Math.min(window.devicePixelRatio || 1, this.Q.pr), cur = this.renderer.getPixelRatio(), A = this.ar ||= { good: 0, wait: 12e3, t: 0, sum: 0, ms: 0, ex: { mb: this.post?.mb, ao: this.post?.aoK, ssr: this.post?.ssr } };
+    const max = this.maxPr(), cur = this.renderer.getPixelRatio(), A = this.ar ||= { good: 0, wait: 12e3, t: 0, sum: 0, ms: 0, ex: { mb: this.post?.mb, ao: this.post?.aoK, ssr: this.post?.ssr } };
     A.ms += f; A.sum += f * Math.min(1, cur / max); if (this.frameN % 60) return;
     let next = cur; const slow = this.frameAvg > Math.max(goal * 1.3, goal + 4), P = this.post;
     if (slow) {
@@ -531,17 +531,28 @@ export class World {
       // erst die teuren Extras weglassen (Bewegungsunschärfe, weiche Schatten, dann das Grasfeld), bevor das Bild sehr unscharf wird
       if (cur <= max - .14 && P?.mb) P.mb = false; else if (cur <= max - .29 && P?.aoK > 0) { P.aoK = 0; P.ssr = false; }
       else if (cur <= max - .44 && this.grass) { this.scene.remove(this.grass.mesh); this.grass.mesh.geometry.dispose(); this.grass.mesh.material.dispose(); this.grass.mesh.dispose(); this.grass = null; }
-      if (cur > .6) next = Math.max(.6, cur - .15);
+      if (cur > .6) next = Math.max(.6, Math.min(cur - .15, cur * Math.max(.6, Math.sqrt(goal * 1.15 / this.frameAvg)))); // deutlich zu langsam: ein großer Schritt statt vieler kleiner Hänger
     } else if (this.frameAvg < goal * 1.08) {
-      if (!A.good) A.good = now; else if (now - A.good > A.wait && (cur < max || (P && !P.mb && A.ex.mb))) { A.good = now; A.t = now; next = Math.min(max, cur + .1); if (P && next > max - .29 && P.aoK === 0 && A.ex.ao) { P.aoK = A.ex.ao; P.ssr = A.ex.ssr; } else if (P && next > max - .1 && A.ex.mb) P.mb = true; }
+      if (!A.good) A.good = now; else if (now - A.good > A.wait && (cur < max || (!this.loadOn && P && !P.mb && A.ex.mb))) { A.good = now; A.t = now; next = Math.min(max, cur + .1); if (this.loadOn) { /* Extras bleiben aus */ } else if (P && next > max - .29 && P.aoK === 0 && A.ex.ao) { P.aoK = A.ex.ao; P.ssr = A.ex.ssr; } else if (P && next > max - .1 && A.ex.mb) P.mb = true; }
     } else A.good = now;
     if (next !== cur) { this.renderer.setPixelRatio(next); this.resize(); }
   }
+  maxPr() { return Math.max(.6, Math.min(window.devicePixelRatio || 1, this.Q.pr) * (this.loadOn ? .8 : 1)); }
+  // Videoanruf läuft mit: teure Extras aus, etwas weniger Auflösung, Schatten nur in jedem zweiten Bild
+  setLoad(on) {
+    const P = this.post, A = this.ar ||= { good: 0, wait: 12e3, t: 0, sum: 0, ms: 0, ex: { mb: P?.mb, ao: P?.aoK, ssr: P?.ssr } }; this.loadOn = on;
+    if (P && !P.lite) { if (on) { P.mb = false; P.aoK = 0; P.ssr = false; } else { P.mb = A.ex.mb; P.aoK = A.ex.ao; P.ssr = A.ex.ssr; } }
+    if (this.Q.shadow) this.renderer.shadowMap.autoUpdate = !on;
+    const m = this.maxPr(); if (on && this.renderer.getPixelRatio() > m) { this.renderer.setPixelRatio(m); this.resize(); }
+    A.good = 0; A.t = 0; A.wait = 6e3; this.frameAvg = null;
+  }
+  lagging() { return this.frameN > 300 && this.renderer.getPixelRatio() < this.maxPr() * .8; }
   // Mittlerer Anteil der vollen Auflösung über die Fahrt
   resShare() { return this.ar?.ms ? this.ar.sum / this.ar.ms : 1; }
   dofNow() { if (this.profile?.dof === false || this.fx === false) return 0; return this.photo ? this.photo.dof ?? .8 : this.repOn ? .75 : (this.slowmo || 1) < .9 ? .7 : 0; }
   draw(dt = .016, sprint = 0) { if (this.hold) return; drawing = true; try { this.draw1(dt, sprint); } finally { drawing = false; } }
   draw1(dt, sprint) {
+    if (this.loadOn && (this.shN = (this.shN || 0) + 1) % 2) this.renderer.shadowMap.needsUpdate = true;
     this.cull.update(this.camera, this.rider.root.position, this.sunDir); // auch für Fotos mit eigener Kamera
     if (this.post) { try { this.post.render(this.scene, this.camera, { dt, sprint: this.fx === false ? 0 : sprint, dark: this.darkK || 0, pulse: this.fx === false ? 0 : this.beatK || 0, rays: this.fx === false ? null : this.atmos?.rays, drops: this.atmos?.drops || 0, sky: this.skyMat.uniforms, mb: this.fx === false || this.photo || this.calmMode() ? 0 : 1, rider: this.riderMid(), dof: this.dofNow(), foc: this.camera.position.distanceTo(this.rider.root.position), flow: this.flowK || 0 }); return; } catch (e) { console.warn('Nachbearbeitung aus', e); this.post.dispose?.(); this.post = null; this.skyMat.uniforms.skyA.value = 1; this.renderer.setRenderTarget(null); } }
     this.renderer.render(this.scene, this.camera);
