@@ -94,14 +94,14 @@ export function buildVibe(world, opt = {}) {
     const c = new THREE.Color(); for (let i = 0; i < 260; i++) im.setColorAt(i, c.set(['#ff5fa2', '#ffd23f', '#ffffff', '#b07bff', '#ff7a3d', '#5fd0ff'][i % 6]));
     flowers = { im, i: 0, born: new Float32Array(260), pos: [], acc: 0 };
   }
-  // ---- Leuchtspur im Weltall
+  // ---- Leuchtspur im Weltall: flaches Band mit weichem Rand. Punkte liegen in festem Abstand, der Anfang hängt in jedem Bild am Hinterrad.
   let trail = null;
   if (key === 'space' || key === 'moon') {
-    const n = 70, g = new THREE.BufferGeometry(), p = new Float32Array(n * 2 * 3), idx = [];
-    for (let i = 0; i < n - 1; i++) { const a = i * 2; idx.push(a, a + 2, a + 1, a + 2, a + 3, a + 1); }
-    g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setIndex(idx);
-    const m = new THREE.MeshBasicMaterial({ color: 0x5fe8ff, transparent: true, opacity: .55, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending });
-    const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; scene.add(mesh); trail = { mesh, p, n, pts: [], acc: 0 };
+    const n = 64, g = new THREE.BufferGeometry(), p = new Float32Array(n * 9), c = new Float32Array(n * 9), idx = [];
+    for (let i = 0; i < n - 1; i++) { const a = i * 3; idx.push(a, a + 3, a + 1, a + 1, a + 3, a + 4, a + 1, a + 4, a + 2, a + 2, a + 4, a + 5); }
+    g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.setIndex(idx);
+    const m = new THREE.MeshBasicMaterial({ color: 0x5fe8ff, vertexColors: true, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending });
+    const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; scene.add(mesh); trail = { mesh, p, c, n, pts: [], w: .3 };
   }
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sv = new THREE.Vector3(), pv = new THREE.Vector3();
 
@@ -126,11 +126,15 @@ export function buildVibe(world, opt = {}) {
       for (let i = 0; i < F.im.count; i++) { const P = F.pos[i]; if (!P) continue; const age = t - F.born[i], s = Math.min(1, age / .6) * (age > 60 ? Math.max(0, 1 - (age - 60) / 5) : 1); m4.compose(pv.set(P[0], P[1], P[2]), q, sv.setScalar(s * (1 + .3 * Math.sin(i)))); F.im.setMatrixAt(i, m4); }
       F.im.instanceMatrix.needsUpdate = true; }
     // Leuchtspur
-    if (trail) { const T = trail; T.acc += dt;
-      if (T.acc > .08) { T.acc = 0; const h = world.riderHead ?? R.headAt(st.dist); T.pts.unshift([rp.x - Math.sin(h) * .9, rp.y, rp.z + Math.cos(h) * .9]); if (T.pts.length > T.n) T.pts.pop(); }
-      const w = .35 + Math.min(1, ftp ? pw / ftp : 0) * .5;
-      for (let i = 0; i < T.n; i++) { const P = T.pts[Math.min(i, T.pts.length - 1)] || [rp.x, rp.y, rp.z], k = 1 - i / T.n; T.p.set([P[0], P[1] + .25, P[2], P[0], P[1] + .25 + w * k, P[2]], i * 6); }
-      T.mesh.geometry.attributes.position.needsUpdate = true; T.mesh.geometry.computeBoundingSphere(); T.mesh.material.opacity = .25 + .45 * Math.min(1, (st.v || 0) / 8); }
+    if (trail) { const T = trail, STEP = .6, h = world.rider.root.rotation.y, H = [rp.x + Math.sin(h) * .8, rp.y + .16, rp.z + Math.cos(h) * .8], A = T.pts;
+      const far = A.length ? Math.hypot(H[0] - A[0][0], H[2] - A[0][2]) : 0; if (far > 15) A.length = 0; // gebeamt, neue Runde
+      if (!A.length) A.push(H); else for (let g = far; g >= STEP; g -= STEP) { const P = A[0], f = STEP / g; A.unshift([P[0] + (H[0] - P[0]) * f, P[1] + (H[1] - P[1]) * f, P[2] + (H[2] - P[2]) * f]); }
+      if (A.length > T.n - 1) A.length = T.n - 1;
+      T.w += (.09 + Math.min(1, ftp ? pw / ftp : 0) * .11 - T.w) * Math.min(1, dt * 2); const part = Math.hypot(H[0] - A[0][0], H[2] - A[0][2]) / STEP;
+      let nx = Math.cos(h), nz = -Math.sin(h);
+      for (let i = 0; i < T.n; i++) { const P = i ? A[Math.min(i - 1, A.length - 1)] : H, Q = i ? A[Math.min(i, A.length - 1)] : A[0], dx = P[0] - Q[0], dz = P[2] - Q[2], l = Math.hypot(dx, dz); if (l > .05) { nx = -dz / l; nz = dx / l; if (nx * Math.cos(h) - nz * Math.sin(h) < 0) { nx = -nx; nz = -nz; } }
+        const k = i ? Math.max(0, 1 - (i - 1 + part) / (T.n - 2)) : 1, s = i ? (i - 1 + part) * STEP : 0, w = T.w * (.35 + .65 * k) * (.12 + .88 * Math.min(1, s / 2.5)), o = i * 9, b = k * k * (.35 + .65 * Math.min(1, s / 1.5)); T.p.set([P[0] - nx * w, P[1], P[2] - nz * w, P[0], P[1], P[2], P[0] + nx * w, P[1], P[2] + nz * w], o); T.c[o + 3] = T.c[o + 4] = T.c[o + 5] = b; }
+      T.mesh.geometry.attributes.position.needsUpdate = T.mesh.geometry.attributes.color.needsUpdate = true; T.mesh.material.opacity = .75 * Math.min(1, (st.v || 0) / 6); T.mesh.visible = (st.v || 0) > .2; }
   };
   V.dispose = () => { for (const f of V.fw) scene.remove(f.pts); if (V.chalk) scene.remove(V.chalk); if (flowers) scene.remove(flowers.im); if (trail) scene.remove(trail.mesh); };
   return V;

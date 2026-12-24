@@ -269,7 +269,7 @@ async function start(el) {
   if (!S.videoOn) { await world.warm(); if (!el.isConnected || S?.world !== world) return; }
   if (sessionStorage.getItem('dailyNext')) { sessionStorage.removeItem('dailyNext'); S.daily = daily(); $('#startCard', el).innerHTML = `<b>🗓️ Tagesherausforderung</b><span>${esc(S.daily.text)}. Tritt los, die Uhr startet mit dem ersten Tritt.</span>`; }
   { let ev = null; try { ev = JSON.parse(sessionStorage.getItem('eventRide') || 'null'); } catch (e) { } sessionStorage.removeItem('eventRide'); if (ev) $('#startCard', el).innerHTML = `<b>📅 Event: ${esc(ev.title)}</b><span>Alle Teilnehmer fahren auf dieser Strecke und sehen sich gegenseitig. Tritt los, wenn es losgeht!</span>`; }
-  if (sessionStorage.getItem('quickStart')) { sessionStorage.removeItem('quickStart'); S.quick = true; setTimeout(() => { if (S?.alive && S.state === 'ready') begin(); }, 800); }
+  if (sessionStorage.getItem('quickStart')) { sessionStorage.removeItem('quickStart'); S.quick = true; const q0 = performance.now(), qi = setInterval(() => { if (!S?.alive || S.state !== 'ready') return clearInterval(qi); if (S.shown && performance.now() - q0 > 800) { clearInterval(qi); begin(); } }, 100); }
   if (sessionStorage.getItem('ttNext')) { sessionStorage.removeItem('ttNext'); ttSetup(S); $('#startCard', el).innerHTML = `<b>⏱️ Zeitfahren: ${fmtKm(S.tt.dist)} km</b><span>Allein gegen die Uhr, ohne Windschatten.${S.tt.best ? ' Bestzeit ' + fmtT(S.tt.best.time) + '.' : ''} Tritt los!</span>`; }
   // Rennen gegen Bots (von der Startseite oder Streckenseite gewählt)
   if (sessionStorage.getItem('raceNext')) {
@@ -313,7 +313,7 @@ async function start(el) {
     S.live.onEnv = (gid, env, from) => { if (!S?.group || S.group.isHost || gid !== S.group.id || from !== S.group.hostSid) return; if (env.time === S.env.time && env.weather === S.env.weather) return; S.env = env; S.world.setEnv(env, 35); updEnvPanel(); flash('👥 Gastgeber: ' + ENV_L[env.time] + ', ' + ENV_L[env.weather], 2500); };
     if (S.group?.isHost) setTimeout(() => S?.live?.sendEnv(S.group.id, S.env), 3000);
   }).catch(e => { if (e) console.warn('Live:', e); });
-  $('#load').hidden = true;
+  reveal(true); // Ladeanzeige bleibt, bis die Strecke wirklich zu sehen ist
   if (wo) { $('#woBox').hidden = false; $('#woName').textContent = S.planLabel ? S.planLabel + ' · ' + wo.name : wo.name; }
   if (S.pacer) { $('#pacerBox').hidden = false; if (S.pacer.buddy) { $('#pacerL').textContent = 'zu ' + S.pacer.name; setTimeout(() => S?.alive && flash(`🤝 ${S.pacer?.name} fährt mit dir: immer ein bisschen stärker als du. Bleib dran oder hau ab!`, 4000), 1500); } }
   updMode(); updGear(); updNpcBtn(); updSnd(); updEnvPanel();
@@ -354,8 +354,9 @@ async function start(el) {
     const rf = S.rep && replayFrame(S.rep, S.world, dt);
     if (S.videoOn) S.vsync.update(dist, S.v * SPEED, moving); // Videofahrt: 3D-Welt ruht, das Video folgt dem Tempo
     else if (rf) { S.world.update({ ftp: profile.ftp, bpm: 0, free: false, fghosts: null, ghostDist: null, replay: true, ...rf }, dt * S.rep.on.speed); replayAfter(S.rep); }
-    else { const wst = { sprint: S.sprintK, odo: S.odo, power: S.p3.length ? S.p3.at(-1) : 0, ftp: profile.ftp, bpm: music.playing ? music.bpm : 0, free: !S.wo && !S.group, fghosts, dist, lat: S.lat ?? 1.5, ghostDist, v: S.v, crank: S.rcrank, pacerDist: pd, pacerV: S.pacer?.v, pacerCrank: S.pacer?.crank, npcs }; if (S.rep && moving) recFrame(S.rep, wst, dt); S.world.update(wst, dt); }
+    else { const wst = { loading: !S.shown, sprint: S.sprintK, odo: S.odo, power: S.p3.length ? S.p3.at(-1) : 0, ftp: profile.ftp, bpm: music.playing ? music.bpm : 0, free: !S.wo && !S.group, fghosts, dist, lat: S.lat ?? 1.5, ghostDist, v: S.v, crank: S.rcrank, pacerDist: pd, pacerV: S.pacer?.v, pacerCrank: S.pacer?.crank, npcs }; if (S.rep && moving) recFrame(S.rep, wst, dt); S.world.update(wst, dt); }
     if (now - S.lastHud > 200) { S.lastHud = now; hud(); }
+    S.drawn = (S.drawn || 0) + 1;
   };
   S.raf = requestAnimationFrame(frame);
   lockScreen();
@@ -1001,7 +1002,7 @@ async function beam(d) {
   if (S.pacer) S.pacer.d = d;
   if (S.npcOn) { for (const n of S.field) { if (n.remote) continue; const off = (n.i % 2 ? 1 : -1) * (20 + (n.i * 37) % 300); n.d = R.loop ? ((d + off) % R.total + R.total) % R.total : clamp(d + off, 0, R.total - 10); n.v = S.v; n.gap = gapOf(R, n.d, d); } }
   S.world.clearTraffic?.(); S.world.camInit = false; S.world.preload(d); setTimeout(() => S?.live?.sendNow(), 50);
-  $('#load', S.el).hidden = true; flash('Gebeamt nach km ' + fmtKm(d), 1800);
+  reveal(); flash('Gebeamt nach km ' + fmtKm(d), 1800);
 }
 function updNpcBtn() { const l = S?.el && $('#tNpcL', S.el), r = S?.el && $('#riders', S.el); if (l) l.textContent = S.npcOn ? 'Feld an' : 'Feld aus'; if (r) r.hidden = !S.npcOn && !S.fg?.length; }
 function togglePause() {
@@ -1139,6 +1140,16 @@ function loadCheck() {
   if (call && !S.pace.calm && performance.now() - S.callT > 4000 && w?.frameAvg > S.pace.target * 1.35) { S.pace.calm = true; w.frameAvg = null; }
   if (w?.lagging?.()) S.plainHud = true; // Gerät am Limit: Unschärfe bleibt für diese Fahrt aus
   document.body.classList.toggle('rideload', call || chat || (on && !!S.plainHud));
+}
+// Ladeanzeige erst wegnehmen, wenn die Welt gezeichnet, die Umgebung geladen und die Anzeigen gefüllt sind (sonst sieht man kurz
+// nur Himmel und leere Kästen). Spätestens nach 8 s, damit nie jemand hängen bleibt.
+function reveal(first) {
+  const Sx = S, t0 = performance.now(), n0 = S.drawn || 0, l = $('#load', S.el); S.shown = false;
+  const iv = setInterval(() => {
+    if (S !== Sx || !S?.alive) return clearInterval(iv);
+    const n = (S.drawn || 0) - n0, late = performance.now() - t0 > 8000; if (!late && !(S.videoOn ? n >= 1 : n >= 3 && !S.world?.chunkLeft)) return;
+    clearInterval(iv); S.shown = true; if (!l) return; if (first) { l.classList.add('out'); setTimeout(() => { l.hidden = true; l.classList.remove('out'); }, 300); } else l.hidden = true;
+  }, 50);
 }
 function begin() { import('../ridedone.js').catch(() => { }); announce(S.route); import('../rideguard.js').then(G => G.guardRide(() => !!S && (S.parked || S.state === 'riding' || S.state === 'paused' || S.samples.length > 0), t => flash(t, 1800))).catch(() => { }); S.state = 'riding'; S.startWall = Date.now(); $('#startCard', S.el).hidden = true; flash(S.race ? '🏁 Rennen läuft!' : S.formMsg ? S.formMsg : S.planAdaptMsg ? `Plan angepasst: Intensität ${100 + S.wOff} %` : 'Los geht’s!', 1800); }
 

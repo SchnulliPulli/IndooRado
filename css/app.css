@@ -224,6 +224,7 @@ span.badge{display:inline-flex;padding:5px 10px;font-weight:600}span.badge svg{w
 .ridewrap{position:fixed;inset:0;background:#7fb6e6;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:manipulation}
 .ridewrap>canvas#gl{position:absolute;inset:0;width:100%;height:100%;display:block}
 .loading{position:absolute;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;z-index:40;color:var(--soft)}
+.loading.out{opacity:0;transition:opacity .28s;pointer-events:none}
 .hbox{background:var(--hudbg);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-radius:12px;padding:5px 12px 4px;text-align:center;min-width:76px}
 .hbox b{display:block;font-size:34px;line-height:1;font-weight:700}
 .hbox span{font-size:12px;color:var(--hudmuted)}.hbox span i{font-style:normal}

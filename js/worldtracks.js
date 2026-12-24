@@ -10,7 +10,7 @@ export function trackKind(world, d, winter) {
 }
 const SEG = 260, STEP = .55, LIFE = 150; // Punkte je Fahrer, Abstand in m, Sekunden bis zugeweht
 export function makeTracks(world, winter = false) {
-  const scene = world.scene, R = world.route, T = new Map(), max = world.qKey === 'low' ? 3 : world.qKey === 'medium' ? 6 : 14; let now = 0, film = null, kind0;
+  const scene = world.scene, R = world.route, DUST = R.theme?.moon ? [.13, .13, .15] : [.3, .21, .12], T = new Map(), max = world.qKey === 'low' ? 3 : world.qKey === 'medium' ? 6 : 14; let now = 0, film = null, kind0;
   // Alle Spuren teilen sich ein Material; die Deckkraft steckt je Ecke im Alphakanal
   const mat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 });
   const mk = () => { const g = new THREE.BufferGeometry(), pos = new Float32Array(SEG * 12), col = new Float32Array(SEG * 16), ix = []; for (let i = 0; i < SEG; i++) { const a = i * 4; ix.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 4)); g.setIndex(ix); const m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.renderOrder = 2; scene.add(m); return { m, pos, col, born: new Float32Array(SEG).fill(-1e9), k: new Uint8Array(SEG), i: 0, last: null }; };
@@ -22,16 +22,24 @@ export function makeTracks(world, winter = false) {
     const kind = trackKind(world, d, winter); if (kind) { const w = .045, i = t.i, a = pt(t.last[0], t.last[1] - w, .125), b = pt(t.last[0], t.last[1] + w, .125), c = pt(d, lat - w, .125), e = pt(d, lat + w, .125); t.pos.set([...a, ...b, ...c, ...e], i * 12); t.born[i] = now; t.k[i] = kind === 'snow' ? 1 : 2; t.i = (i + 1) % SEG; t.dirty = true; }
     t.last = [d, lat];
   };
+  // Das angefangene Stück unter dem eigenen Rad wächst in jedem Bild mit, sonst springt das Spurende alle 55 cm
+  const tip = (d, lat) => {
+    const t = T.get('me'); if (!t?.last) return; if (R.loop) d = ((d % R.total) + R.total) % R.total; const g = d - t.last[0], i = t.i; if (g < 0 || g > 12) return;
+    const kind = trackKind(world, d, winter), w = .045, C = t.col, s = kind === 'snow' ? [.2, .25, .32, .62] : [...DUST, .5]; if (!kind) s[3] = 0; else t.pos.set([...pt(t.last[0], t.last[1] - w, .125), ...pt(t.last[0], t.last[1] + w, .125), ...pt(d, lat - w, .125), ...pt(d, lat + w, .125)], i * 12);
+    for (let k = 0; k < 4; k++) C.set(s, i * 16 + k * 4);
+    t.m.geometry.attributes.position.needsUpdate = t.m.geometry.attributes.color.needsUpdate = true;
+  };
   let acc = 0;
   return {
     get count() { return T.size; }, kind: () => kind0,
     update(st, dt) {
-      now += dt; acc += dt; if (acc < .05) return; acc = 0;
-      step('me', st.dist, st.lat ?? 1.5); st.npcs?.forEach((n, i) => { if (n && Math.abs(n.d - st.dist) < 160) step('n' + i, n.d, n.lat); });
+      now += dt; acc += dt; step('me', st.dist, st.lat ?? 1.5); if (acc < .05) return tip(st.dist, st.lat ?? 1.5); acc = 0;
+      st.npcs?.forEach((n, i) => { if (n && Math.abs(n.d - st.dist) < 160) step('n' + i, n.d, n.lat); });
       kind0 = trackKind(world, st.dist, winter);
       for (const [id, t] of T) { if (id !== 'me' && now - t.seen > LIFE) { scene.remove(t.m); t.m.geometry.dispose(); T.delete(id); continue; }
-        if ((t.n = (t.n || 0) + 1) % 10 && !t.dirty) continue; const C = t.col; for (let i = 0; i < SEG; i++) { const age = now - t.born[i], al = age > LIFE ? 0 : (t.k[i] === 1 ? .62 : .5) * (1 - age / LIFE), o = i * 16, s = t.k[i] === 1 ? [.2, .25, .32] : [.3, .21, .12]; for (let k = 0; k < 4; k++) { C[o + k * 4] = s[0]; C[o + k * 4 + 1] = s[1]; C[o + k * 4 + 2] = s[2]; C[o + k * 4 + 3] = al; } }
+        if ((t.n = (t.n || 0) + 1) % 10 && !t.dirty) continue; const C = t.col; for (let i = 0; i < SEG; i++) { const age = now - t.born[i], al = age > LIFE ? 0 : (t.k[i] === 1 ? .62 : .5) * (1 - age / LIFE), o = i * 16, s = t.k[i] === 1 ? [.2, .25, .32] : DUST; for (let k = 0; k < 4; k++) { C[o + k * 4] = s[0]; C[o + k * 4 + 1] = s[1]; C[o + k * 4 + 2] = s[2]; C[o + k * 4 + 3] = al; } }
         t.m.geometry.attributes.color.needsUpdate = true; if (t.dirty) t.m.geometry.attributes.position.needsUpdate = true; t.dirty = false; }
+      tip(st.dist, st.lat ?? 1.5);
     },
     dispose() { for (const t of T.values()) { scene.remove(t.m); t.m.geometry.dispose(); } T.clear(); mat.dispose(); },
   };

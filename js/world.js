@@ -1572,7 +1572,7 @@ export class World {
     if (this.themeX) updateThemeExtras(this.themeX, R, dt);
     if (this.zparts) for (const P of this.zparts) if (P.themeX) updateThemeExtras(P.themeX, P.V, dt);
     this.sun.position.copy(rp).addScaledVector(this.sunDir, 200); this.sun.target.position.copy(rp);
-    this.updateChunks(rp.x, rp.z, st.loading ? 40 : 5); this.farLand?.update(rp.x, rp.z); farHaze(this, !!this.farLand);
+    this.chunkLeft = this.updateChunks(rp.x, rp.z, st.loading ? 40 : 5); this.farLand?.update(rp.x, rp.z); farHaze(this, !!this.farLand);
     const now = performance.now();
     if (this.instDirty && now - this.lastInst > 400) { this.rebuildInstances(); this.lastInst = now; }
     try { this.atmos?.update(st, dt, inTun); } catch (e) { console.warn('Atmosphäre aus', e); this.atmos?.dispose?.(); this.atmos = null; }
